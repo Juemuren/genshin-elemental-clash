@@ -1,0 +1,37 @@
+# 技术栈
+
+## 核心逻辑
+
+- 编程语言 TypeScript
+- 函数式库 Effect
+- 状态管理 Zustand
+- 数据与存档校验 Zod
+
+## 用户界面
+
+- 组件 React
+- 样式 Emotion
+- 动画 Motion
+
+## 代码质量
+
+- 静态检查 Biome
+- 单元测试 Vitest
+- 端到端测试 Playwright
+
+代码质量详细文档见 [quality.md](quality.md)。
+
+## 持续集成
+
+- 包管理 pnpm
+- 构建 Vite
+- 部署 GitHub
+
+持续集成详细文档见 [ci.md](ci.md)。
+
+## JavaScript / Web API
+
+- 存档格式 JSON
+- 本地存储 LocalStorage
+- 人工智能异步计算 WebWorker
+- 多人联机 WebRTC
