@@ -15,7 +15,7 @@
 
 ## 代码质量
 
-- 静态检查 Biome
+- 静态检查和格式化 Biome
 - 单元测试 Vitest
 - 端到端测试 Playwright
 
