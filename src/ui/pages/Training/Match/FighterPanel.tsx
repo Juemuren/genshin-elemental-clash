@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { characterInfo } from "../../../../content/characters";
 import type { Fighter } from "../../../../engine/types";
+import { Button } from "../../../components/Button";
+import { CharacterIdentity } from "../../../components/CharacterIdentity";
 import { ElementIcon } from "../../../components/ElementIcon";
 import { cardFace, copy, entity } from "../../../i18n";
 import { elementAppearance } from "../../../presentation/element-appearance";
 import { fighterBadges } from "../../../presentation/fighter-badges";
+import * as S from "./styles";
 
 export function FighterPanel({
   fighter,
@@ -21,15 +24,9 @@ export function FighterPanel({
   const aura = fighter.aura;
   const corpses = fighter.piles.corpses ?? [];
   return (
-    <section
-      className="fighter panel"
-      style={elementAppearance(character.element).style}
-    >
-      <div className="identity">
-        <ElementIcon element={character.element} />
-        <h2>{name}</h2>
-      </div>
-      <div className="health-label">
+    <S.Fighter style={elementAppearance(character.element).style}>
+      <CharacterIdentity element={character.element} name={name} />
+      <S.HealthLabel>
         <span>{copy(t, "hp")}</span>
         <strong>
           {copy(t, "hpValue", {
@@ -37,15 +34,15 @@ export function FighterPanel({
             max: character.hp,
           })}
         </strong>
-      </div>
-      <progress
+      </S.HealthLabel>
+      <S.HealthMeter
         aria-label={copy(t, "hpLabel", {
           character: name,
         })}
         max={character.hp}
         value={Math.max(0, fighter.hp)}
       />
-      <div className="fighter-meta">
+      <S.FighterMeta>
         <span>{copy(t, "ap", { current: fighter.ap, max: character.ap })}</span>
         {fighterBadges.map(({ key, count, hideZero }) => {
           const value = count(fighter, handCount);
@@ -56,34 +53,34 @@ export function FighterPanel({
           );
         })}
         {aura && (
-          <span className="aura">
+          <S.Aura>
             <ElementIcon element={aura} />
             {copy(t, "aura")}
-          </span>
+          </S.Aura>
         )}
         {fighter.statuses.map((value) => (
           <span key={value}>{entity(t, "statuses", value)}</span>
         ))}
-      </div>
+      </S.FighterMeta>
       {corpses.length > 0 && (
-        <p className="corpses">
+        <S.Corpses>
           {copy(t, "corpses", {
             faces: corpses
               .map((card) => cardFace(t, card, true))
               .join(copy(t, "listSeparator")),
           })}
-        </p>
+        </S.Corpses>
       )}
       {target && (
-        <button
+        <Button
           type="button"
-          className={target.selected ? "primary" : undefined}
+          variant={target.selected ? "primary" : undefined}
           aria-pressed={target.selected}
           onClick={target.select}
         >
           {copy(t, "selectCardTarget", { character: name })}
-        </button>
+        </Button>
       )}
-    </section>
+    </S.Fighter>
   );
 }

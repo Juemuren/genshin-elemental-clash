@@ -1,230 +1,222 @@
 import styled from "@emotion/styled";
 import { motion } from "motion/react";
 import { breakpoints } from "../../../styles/breakpoints";
+import { panel } from "../../../styles/mixins";
 
-export const Board = styled(motion.section)`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 1rem;
-  @media (max-width: ${breakpoints.board}px) { grid-template-columns: 1fr; }
+export const Board = styled(motion.section)({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 280px",
+  gap: "1rem",
+  [`@media (max-width: ${breakpoints.board}px)`]: {
+    gridTemplateColumns: "1fr",
+  },
+});
 
-  .arena {
-    display: grid;
-    align-content: start;
-    gap: 1rem;
-    min-width: 0;
-  }
-  
-  .arena-top,
-  .health-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.6rem;
-  }
-  
-  .arena-top h1 {
-    font-size: clamp(1.55rem, 3vw, 2.2rem);
-  }
-  
-  .arena-top p {
-    margin-top: 0.25rem;
-  }
-  
-  .pile {
-    display: flex;
-    gap: 0.7rem;
-    color: var(--muted);
-    font-size: 0.9rem;
-    white-space: nowrap;
-  }
-  
-  .pile strong {
-    color: var(--gold);
-  }
-  
-  .fighters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-  }
-  
-  .fighter {
-    display: grid;
-    gap: 0.65rem;
-    background: linear-gradient(125deg, var(--element), var(--panel) 72%);
-  }
-  
-  .health-label {
-    color: var(--white);
-    font-size: 0.9rem;
-  }
-  
-  progress {
-    width: 100%;
-    height: 8px;
-    border: 0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--meter-track);
-    accent-color: var(--gold);
-  }
-  
-  progress::-webkit-progress-bar {
-    background: var(--meter-track);
-  }
-  
-  progress::-webkit-progress-value {
-    background: var(--gold);
-  }
-  
-  progress::-moz-progress-bar {
-    background: var(--gold);
-  }
-  
-  .fighter-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.7rem;
-    color: var(--stat-text);
-    font-size: 0.88rem;
-  }
-  
-  .aura {
-    display: inline-flex;
-    gap: 0.25rem;
-    align-items: center;
-  }
-  
-  .aura .element-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-  
-  .corpses {
-    font-size: 0.85rem;
-  }
-  
-  .controls,
-  .outcome {
-    display: grid;
-    justify-items: start;
-    gap: 0.65rem;
-  }
-  
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  
-  .hand-heading {
-    margin-bottom: 0.6rem;
-  }
-  
-  .hand {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-    gap: 0.55rem;
-    align-items: stretch;
-  }
-  
-  .play-card {
-    background: var(--card);
-    color: var(--card-text);
-    position: relative;
-    min-height: 157px;
-    display: grid;
-    text-align: left;
-    gap: 0.32rem;
-    align-content: start;
-    padding: 0.7rem;
-    border: 2px solid transparent;
-  }
-  
-  .play-card:hover:not(:disabled),
-  .play-card[aria-pressed="true"] {
-    border-color: var(--card-border);
-  }
+export const Arena = styled.section({
+  display: "grid",
+  alignContent: "start",
+  gap: "1rem",
+  minWidth: 0,
+});
 
-  .play-card[aria-pressed="true"] {
-    background: var(--card-selected);
-  }
-  
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.82rem;
-    font-weight: 650;
-  }
-  
-  .card-symbol {
-    font-size: 1.7rem;
-    line-height: 1;
-  }
-  
-  .card-symbol,
-  .card-face-value {
-    color: var(--suit-color, inherit);
-  }
-  
-  .play-card small {
-    line-height: 1.4;
-    font-size: 0.8rem;
-  }
-  
-  .pick-index {
-    position: absolute;
-    inset: auto 0.4rem 0.4rem auto;
-    border-radius: 50%;
-    width: 1.4rem;
-    height: 1.4rem;
-    display: grid;
-    place-items: center;
-    background: var(--selection);
-    color: var(--white);
-  }
-  
-  .sidebar {
-    display: grid;
-    gap: 0.7rem;
-    align-content: start;
-  }
-  
-  .log-panel h2,
-  .skill-panel h2 {
-    margin-bottom: 0.7rem;
-  }
-  
-  .log {
-    height: 200px;
-    overflow: auto;
-    color: var(--muted);
-    font-size: 0.9rem;
-    line-height: 1.5;
-  }
-  
-  .log div {
-    padding: 0.3rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  
-  .leave {
-    justify-self: start;
-  }
-  
-  .leave-confirm p {
-    margin-bottom: 0.6rem;
-  }
+export const ArenaHeader = styled.div({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+  gap: "0.6rem",
+  h1: {
+    fontSize: "clamp(1.55rem, 3vw, 2.2rem)",
+  },
+  p: {
+    marginTop: "0.25rem",
+  },
+});
 
-  @media (max-width: ${breakpoints.compact}px) {
-    .pile {
-      flex-direction: column;
-      gap: 0.1rem;
-    }
+export const Pile = styled.div({
+  display: "flex",
+  gap: "0.7rem",
+  color: "var(--muted)",
+  fontSize: "0.9rem",
+  whiteSpace: "nowrap",
+  strong: {
+    color: "var(--gold)",
+  },
+  [`@media (max-width: ${breakpoints.compact}px)`]: {
+    flexDirection: "column",
+    gap: "0.1rem",
+  },
+});
 
-    .hand {
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-    }
-  }
-`;
+export const Fighters = styled.div({
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr",
+  gap: "0.8rem",
+});
+
+export const Fighter = styled.section(panel, {
+  display: "grid",
+  gap: "0.65rem",
+  background: "linear-gradient(125deg, var(--element), var(--panel) 72%)",
+});
+
+export const HealthLabel = styled.div({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "baseline",
+  gap: "0.6rem",
+  color: "var(--white)",
+  fontSize: "0.9rem",
+});
+
+export const HealthMeter = styled.progress({
+  width: "100%",
+  height: "8px",
+  border: 0,
+  borderRadius: "8px",
+  overflow: "hidden",
+  background: "var(--meter-track)",
+  accentColor: "var(--gold)",
+  "&::-webkit-progress-bar": {
+    background: "var(--meter-track)",
+  },
+  "&::-webkit-progress-value": {
+    background: "var(--gold)",
+  },
+  "&::-moz-progress-bar": {
+    background: "var(--gold)",
+  },
+});
+
+export const FighterMeta = styled.div({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "0.45rem 0.7rem",
+  color: "var(--stat-text)",
+  fontSize: "0.88rem",
+});
+
+export const Aura = styled.span({
+  display: "inline-flex",
+  gap: "0.25rem",
+  alignItems: "center",
+  img: {
+    width: "1rem",
+    height: "1rem",
+  },
+});
+
+export const Corpses = styled.p({
+  fontSize: "0.85rem",
+});
+
+export const Controls = styled.section(panel, {
+  display: "grid",
+  justifyItems: "start",
+  gap: "0.65rem",
+});
+
+export const Actions = styled.div({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "0.4rem",
+});
+
+export const HandHeading = styled.h2({
+  marginBottom: "0.6rem",
+});
+
+export const Hand = styled.div({
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(132px, 1fr))",
+  gap: "0.55rem",
+  alignItems: "stretch",
+  [`@media (max-width: ${breakpoints.compact}px)`]: {
+    gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))",
+  },
+});
+
+export const PlayCard = styled.button({
+  background: "var(--card)",
+  color: "var(--card-text)",
+  position: "relative",
+  minHeight: "157px",
+  display: "grid",
+  textAlign: "left",
+  gap: "0.32rem",
+  alignContent: "start",
+  padding: "0.7rem",
+  border: "2px solid transparent",
+  '&:hover:not(:disabled), &[aria-pressed="true"]': {
+    borderColor: "var(--card-border)",
+  },
+  '&[aria-pressed="true"]': {
+    background: "var(--card-selected)",
+  },
+  small: {
+    lineHeight: 1.4,
+    fontSize: "0.8rem",
+  },
+});
+
+export const CardTop = styled.span({
+  display: "flex",
+  justifyContent: "space-between",
+  fontSize: "0.82rem",
+  fontWeight: 650,
+});
+
+export const FaceValue = styled.span({
+  color: "var(--suit-color, inherit)",
+});
+
+export const CardSymbol = styled.span({
+  fontSize: "1.7rem",
+  lineHeight: 1,
+  color: "var(--suit-color, inherit)",
+});
+
+export const PickIndex = styled.span({
+  position: "absolute",
+  inset: "auto 0.4rem 0.4rem auto",
+  borderRadius: "50%",
+  width: "1.4rem",
+  height: "1.4rem",
+  display: "grid",
+  placeItems: "center",
+  background: "var(--selection)",
+  color: "var(--white)",
+});
+
+export const Sidebar = styled.aside({
+  display: "grid",
+  gap: "0.7rem",
+  alignContent: "start",
+});
+
+export const SidebarPanel = styled.section(panel, {
+  h2: {
+    marginBottom: "0.7rem",
+  },
+});
+
+export const Log = styled.div({
+  height: "200px",
+  overflow: "auto",
+  color: "var(--muted)",
+  fontSize: "0.9rem",
+  lineHeight: 1.5,
+  div: {
+    padding: "0.3rem 0",
+    borderBottom: "1px solid var(--line)",
+  },
+});
+
+export const Leave = styled.button({
+  justifySelf: "start",
+});
+
+export const LeaveConfirm = styled.div(panel, {
+  p: {
+    marginBottom: "0.6rem",
+  },
+});

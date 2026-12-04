@@ -6,6 +6,8 @@ import {
   type PlayerCharacter,
   playable,
 } from "../../../../content/characters";
+import { Button } from "../../../components/Button";
+import { CharacterIdentity } from "../../../components/CharacterIdentity";
 import { ElementIcon } from "../../../components/ElementIcon";
 import { SkillList } from "../../../components/SkillList";
 import { copy, entity } from "../../../i18n";
@@ -20,18 +22,14 @@ export function Lobby() {
   const character = characters[selected];
   return (
     <S.Lobby key="lobby" {...enterScene}>
-      <div className="lobby-main">
+      <S.LobbyMain>
         <h1>{copy(t, "training")}</h1>
         <p>{copy(t, "trainingIntro", { hp: characters.dummy.hp })}</p>
-        <section
-          className="character-grid"
-          aria-label={copy(t, "chooseCharacter")}
-        >
+        <S.CharacterGrid aria-label={copy(t, "chooseCharacter")}>
           {playable.map((id) => (
-            <button
+            <S.Character
               type="button"
               key={id}
-              className="character"
               style={elementAppearance(characters[id].element).style}
               aria-pressed={selected === id}
               onClick={() => setSelected(id)}
@@ -44,27 +42,20 @@ export function Lobby() {
                   ap: characters[id].ap,
                 })}
               </span>
-            </button>
+            </S.Character>
           ))}
-        </section>
-      </div>
-      <aside
-        className="character-detail panel"
-        style={elementAppearance(character.element).style}
-      >
-        <div className="identity">
-          <ElementIcon element={character.element} />
-          <h2>{entity(t, "characters", selected, "name")}</h2>
-        </div>
+        </S.CharacterGrid>
+      </S.LobbyMain>
+      <S.CharacterDetail style={elementAppearance(character.element).style}>
+        <CharacterIdentity
+          element={character.element}
+          name={entity(t, "characters", selected, "name")}
+        />
         <SkillList character={selected} />
-        <button
-          type="button"
-          className="primary"
-          onClick={() => start(selected)}
-        >
+        <Button type="button" variant="primary" onClick={() => start(selected)}>
           {copy(t, "start")}
-        </button>
-      </aside>
+        </Button>
+      </S.CharacterDetail>
     </S.Lobby>
   );
 }

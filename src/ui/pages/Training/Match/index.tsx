@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import { cost } from "../../../../content/training";
 import type { Seat } from "../../../../engine/types";
+import { Button } from "../../../components/Button";
 import { SkillList } from "../../../components/SkillList";
 import { copy, entity, formatMessage } from "../../../i18n";
 import { phasePresentation } from "../../../presentation/phases";
@@ -52,8 +53,8 @@ export function MatchScreen() {
   }
   return (
     <S.Board {...enterScene}>
-      <section className="arena">
-        <div className="arena-top">
+      <S.Arena>
+        <S.ArenaHeader>
           <div>
             <h1>{copy(t, "training")}</h1>
             <p>
@@ -67,7 +68,7 @@ export function MatchScreen() {
               })}
             </p>
           </div>
-          <div className="pile">
+          <S.Pile>
             <span>
               <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
             </span>
@@ -77,9 +78,9 @@ export function MatchScreen() {
                 values={{ count: game.discardCount }}
               />
             </span>
-          </div>
-        </div>
-        <div className="fighters">
+          </S.Pile>
+        </S.ArenaHeader>
+        <S.Fighters>
           <FighterPanel
             fighter={game.player}
             handCount={game.player.hand.length}
@@ -90,19 +91,19 @@ export function MatchScreen() {
             handCount={game.dummy.handCount}
             target={targetControl(1)}
           />
-        </div>
+        </S.Fighters>
         {game.result ? (
-          <section className="panel outcome" role="status">
+          <S.Controls role="status">
             <h2>{entity(t, "results", game.result)}</h2>
             {lastMessage?.kind === "finished" && (
               <p>{formatMessage(t, lastMessage.reason)}</p>
             )}
-            <button type="button" className="primary" onClick={leave}>
+            <Button type="button" variant="primary" onClick={leave}>
               {copy(t, "back")}
-            </button>
-          </section>
+            </Button>
+          </S.Controls>
         ) : choosingTarget ? (
-          <section className="panel controls">
+          <S.Controls>
             <h2 aria-live="polite">
               {copy(
                 t,
@@ -111,23 +112,23 @@ export function MatchScreen() {
                   : "confirmCardUse",
               )}
             </h2>
-            <div className="actions">
-              <button
+            <S.Actions>
+              <Button
                 type="button"
-                className="primary"
+                variant="primary"
                 disabled={cardPlay.target === undefined}
                 onClick={cardPlay.confirm}
               >
                 {copy(t, "useSelectedCard")}
-              </button>
+              </Button>
               <button type="button" onClick={cardPlay.cancel}>
                 {copy(t, "cancel")}
               </button>
-            </div>
+            </S.Actions>
             {error && <p role="alert">{formatMessage(t, error)}</p>}
-          </section>
+          </S.Controls>
         ) : (
-          <section className="panel controls">
+          <S.Controls>
             <h2 aria-live="polite">
               {game.decision
                 ? formatMessage(t, game.decision)
@@ -142,16 +143,16 @@ export function MatchScreen() {
                 })}
               </p>
             )}
-            <div className="actions">
+            <S.Actions>
               {actions
                 .filter((offer) => offer.action.kind !== "play")
                 .map((offer) => {
                   const active = selectable?.key === offer.key;
                   return (
-                    <button
+                    <Button
                       type="button"
                       key={offer.key}
-                      className={active ? "primary" : ""}
+                      variant={active ? "primary" : undefined}
                       disabled={
                         active && picked.length !== offer.selection?.count
                       }
@@ -162,7 +163,7 @@ export function MatchScreen() {
                             action: formatMessage(t, offer.label),
                           })
                         : formatMessage(t, offer.label)}
-                    </button>
+                    </Button>
                   );
                 })}
               {selectable && !mandatory && (
@@ -170,16 +171,14 @@ export function MatchScreen() {
                   {copy(t, "cancel")}
                 </button>
               )}
-            </div>
+            </S.Actions>
             {error && <p role="alert">{formatMessage(t, error)}</p>}
-          </section>
+          </S.Controls>
         )}
         <section aria-label={handTitle}>
-          <h2 className="hand-heading">{handTitle}</h2>
-          {hand.length === 0 && (
-            <p className="empty-hand">{copy(t, "emptyHand")}</p>
-          )}
-          <div className="hand">
+          <S.HandHeading>{handTitle}</S.HandHeading>
+          {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
+          <S.Hand>
             {hand.map((card) => {
               const play = actions.find(
                 (offer) =>
@@ -209,14 +208,13 @@ export function MatchScreen() {
                 />
               );
             })}
-          </div>
+          </S.Hand>
         </section>
-      </section>
-      <aside className="sidebar">
-        <section className="panel log-panel">
+      </S.Arena>
+      <S.Sidebar>
+        <S.SidebarPanel>
           <h2>{copy(t, "log")}</h2>
-          <div
-            className="log"
+          <S.Log
             ref={log}
             role="log"
             aria-live="off"
@@ -225,17 +223,17 @@ export function MatchScreen() {
             {events.map((event) => (
               <div key={event.id}>{formatMessage(t, event.message)}</div>
             ))}
-          </div>
-        </section>
-        <section className="panel skill-panel">
+          </S.Log>
+        </S.SidebarPanel>
+        <S.SidebarPanel>
           <h2>{copy(t, "skills")}</h2>
           <SkillList character={game.player.character} />
-        </section>
+        </S.SidebarPanel>
         {!game.result &&
           (leaving ? (
-            <div className="panel leave-confirm">
+            <S.LeaveConfirm>
               <p>{copy(t, "leaveWarning")}</p>
-              <div className="actions">
+              <S.Actions>
                 <button
                   type="button"
                   onClick={() => {
@@ -249,18 +247,14 @@ export function MatchScreen() {
                 <button type="button" onClick={() => setLeaving(false)}>
                   {copy(t, "continue")}
                 </button>
-              </div>
-            </div>
+              </S.Actions>
+            </S.LeaveConfirm>
           ) : (
-            <button
-              type="button"
-              className="leave"
-              onClick={() => setLeaving(true)}
-            >
+            <S.Leave type="button" onClick={() => setLeaving(true)}>
               {copy(t, surrender ? "surrender" : "back")}
-            </button>
+            </S.Leave>
           ))}
-      </aside>
+      </S.Sidebar>
     </S.Board>
   );
 }
