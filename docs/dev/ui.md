@@ -2,15 +2,14 @@
 
 ## 目录结构
 
-目录结构示例：
-
 ```txt
 ui/
 ├── components/       # 通用组件
 ├── hooks/            # 公共交互逻辑
 ├── styles/           # 公共样式
+├── i18n/             # 文案资源
+├── presentation/     # 展示声明
 ├── pages/            # 游戏场景
-├── store/            # 状态订阅
 ├── App.tsx
 └── main.tsx
 ```
@@ -38,11 +37,10 @@ ui/
 
 公共样式：
 
-- 设计变量集中定义在 `styles/tokens.ts`，避免在业务组件中大量硬编码颜色、间距、字体大小等属性
-- 在 Token 基础上建立语义化主题 `styles/theme.ts`，避免组件直接依赖具体色值
-- 全局样式集中在 `styles/global.tsx` 中管理。全局样式应尽量保持精简
-- 在 `styles/breakpoints.ts` 里统一维护断点，避免不同场景出现不一致的响应式规则
-- 重复出现的样式片段，抽象到 `styles/mixins.ts` 中进行复用
+- 主题颜色 `styles/theme.ts`
+- 全局样式 `styles/global.tsx`
+- 响应式断点 `styles/breakpoints.ts`
+- 可复用样式片段 `styles/mixins.ts`
 
 组件样式：
 
@@ -55,3 +53,39 @@ ui/
 
 - 高频动态样式使用 CSS Variables
 - 静态样式提升到模块作用域，不在 render 内创建
+
+## 文案
+
+使用 `react-i18next` 管理文案。
+
+各语言文案资源位于：
+
+- 中文：`src/ui/i18n/locales/zh-CN/`
+
+文件按用途拆分为：
+
+- `ui.json`：界面文本和无障碍名称
+- `messages.json`：对局消息模板
+- `rules.json`：规则术语
+- `skills.json`：技能描述
+- `cards.json`：卡牌描述
+- `characters.json`：角色名称
+
+架构设计：
+
+- 角色、卡牌、技能、元素、阶段和状态等通过稳定 ID 查询翻译
+- 包含动态值的句子用完整模板和命名插值，以便翻译时调整语序
+
+消息的生成和展示见 [message.md](message.md)。
+
+## 展示声明
+
+所有影响用户界面展示的代码，都需要通过声明式的方式集中到一处统一管理：
+
+- `styles/`：样式。详见 [#样式](#样式)
+- `locales/`：文案。详见 [#文案](#文案)
+- `presentation/element-appearance.ts`：元素图标
+- `presentation/suit-appearance.ts`：花色符号
+- `presentation/phases.ts`：阶段标题和说明
+- `presentation/fighter-badges.ts`：角色面板的数值徽标
+- `presentation/scene-animation.ts`：场景入场动画

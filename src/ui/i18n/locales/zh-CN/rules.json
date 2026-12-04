@@ -1,0 +1,59 @@
+{
+  "phases": {
+    "prepare": "准备",
+    "start": "开始",
+    "judgment": "判定",
+    "draw": "摸牌",
+    "play": "出牌",
+    "discard": "弃牌",
+    "end": "结束"
+  },
+  "results": {
+    "victory": "胜利",
+    "defeat": "失败",
+    "draw": "平局"
+  },
+  "statuses": {
+    "freeze": "冻结",
+    "dormant": "休眠",
+    "quicken": "激发",
+    "burning": "燃烧",
+    "petrify": "石化"
+  },
+  "reactions": {
+    "freeze": "冻结",
+    "dormant": "休眠",
+    "quicken": "激发",
+    "burning": "燃烧",
+    "petrify": "石化",
+    "swirl": "扩散",
+    "vaporize": "蒸发",
+    "melt": "融化",
+    "electroCharged": "感电",
+    "overload": "超载",
+    "superconduct": "超导",
+    "bloom": "生长",
+    "erosion": "侵蚀"
+  },
+  "elements": {
+    "pyro": "火",
+    "hydro": "水",
+    "ameno": "风",
+    "electro": "雷",
+    "dendro": "草",
+    "cryo": "冰",
+    "geo": "岩"
+  },
+  "suits": {
+    "heart": "红桃",
+    "diamond": "方片",
+    "spade": "黑桃",
+    "club": "梅花"
+  },
+  "ranks": {
+    "1": "A",
+    "11": "J",
+    "12": "Q",
+    "13": "K"
+  }
+}

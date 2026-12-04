@@ -1,0 +1,68 @@
+import type { Card, Phase, Result } from "./game";
+
+export type GameMessage =
+  | { kind: "surrender" }
+  | { kind: "draw"; count: number }
+  | { kind: "skipDraw" }
+  | { kind: "endPlay" }
+  | { kind: "playCard"; face: Card }
+  | { kind: "confirmDiscard" }
+  | { kind: "skippedTurn"; character: string }
+  | { kind: "autoDiscard"; character: string; count: number }
+  | { kind: "judged"; skill: string; face: Card }
+  | { kind: "played"; character: string; target: string; face: Card }
+  | { kind: "started"; character: string; opponent: string }
+  | { kind: "illegalAction" }
+  | { kind: "surrendered"; character: string }
+  | { kind: "discarded"; count: number }
+  | { kind: "pass" }
+  | { kind: "phase"; character: string; phase: Phase }
+  | { kind: "finished"; result: Result; reason: GameMessage }
+  | { kind: "deckExhausted" }
+  | { kind: "reshuffled" }
+  | { kind: "drew"; character: string; count: number }
+  | { kind: "healed"; character: string; amount: number }
+  | { kind: "restored"; character: string; amount: number }
+  | { kind: "statusCleared"; character: string; status: string }
+  | { kind: "statusApplied"; character: string; status: string }
+  | { kind: "died"; character: string }
+  | { kind: "dodgePrompt" }
+  | { kind: "attached"; character: string; element: string }
+  | { kind: "reacted"; reaction: string }
+  | { kind: "guardPrompt"; amount: number }
+  | { kind: "damaged"; character: string; amount: number; damageType: string }
+  | { kind: "dying"; character: string }
+  | { kind: "rescuePrompt"; character: string }
+  | { kind: "dodged"; character: string; card: string }
+  | { kind: "guarded"; character: string; card: string }
+  | { kind: "rescued"; character: string; card: string }
+  | { kind: "card"; face: Card }
+  | { kind: "eroded"; character: string }
+  | { kind: "skillCardsGained"; skill: string; count: number }
+  | { kind: "skillApOption"; skill: string; count: number }
+  | { kind: "keepAndBottomPrompt"; skill: string; count: number }
+  | { kind: "confirmOrder" }
+  | { kind: "skillDraw"; skill: string; count: number }
+  | { kind: "skill"; skill: string }
+  | { kind: "emptyEquipmentSwap"; skill: string }
+  | { kind: "discardedCard"; character: string; face: Card }
+  | { kind: "distanceSet"; skill: string; distance: number; character: string }
+  | { kind: "damageTarget"; amount: number; element: string; character: string }
+  | { kind: "healTarget"; character: string }
+  | { kind: "judgmentColor"; skill: string; black: boolean }
+  | { kind: "corpsePlaced"; skill: string; face: Card }
+  | { kind: "skillActivated"; skill: string; character: string }
+  | { kind: "deckOrderPrompt"; skill: string }
+  | { kind: "deckSplit"; top: number; bottom: number }
+  | { kind: "damagePrevented"; skill: string }
+  | { kind: "judgmentReplaced"; skill: string; face: Card }
+  | { kind: "revealDeckPrompt"; skill: string }
+  | { kind: "reveal" }
+  | { kind: "skillSuitOption"; skill: string; suit: string }
+  | {
+      kind: "matchingSuitDefensePrompt";
+      skill: string;
+      required: number;
+      amount: number;
+    }
+  | { kind: "replaceJudgmentPrompt"; skill: string };

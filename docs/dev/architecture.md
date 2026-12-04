@@ -32,6 +32,7 @@
 
 - 游戏引擎 [engine.md](engine.md)
 - 游戏内容 [content.md](content.md)
+- 游戏消息 [message.md](message.md)
 - 游戏存储 [store.md](store.md)
 - 玩家控制器 [controller.md](controller.md)
 - 多人联机 [multiplayer.md](multiplayer.md)
@@ -67,8 +68,12 @@ src/            源代码
   shared/         跨模块复用
 tests/            测试
   unit/             单元测试
-  integration       集成测试
+  integration/      集成测试
   e2e/              端到端测试
+  fixtures/         测试共用场景与数据
 ```
 
-用户界面的详细目录结构见 [ui.md](ui.md)。
+更详细的目录结构见：
+
+- 用户界面 [ui.md](ui.md)
+- 测试 [quality.md](quality.md)
