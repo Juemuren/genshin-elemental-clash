@@ -1,0 +1,8 @@
+{
+  "id": "keqing",
+  "order": 3,
+  "hp": 5,
+  "ap": 5,
+  "element": "electro",
+  "skills": ["瞬影", "玉衡", "云来"]
+}

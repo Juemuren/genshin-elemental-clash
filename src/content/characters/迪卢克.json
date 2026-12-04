@@ -1,0 +1,8 @@
+{
+  "id": "diluc",
+  "order": 0,
+  "hp": 6,
+  "ap": 6,
+  "element": "pyro",
+  "skills": ["逆焰", "黎明"]
+}

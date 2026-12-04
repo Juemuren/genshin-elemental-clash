@@ -16,7 +16,7 @@ describe("diluc", () => {
     "逆焰在 $hp HP 时使攻击费用为 $price",
     ({ hp, price }) => {
       const state = playing();
-      const attack = card("attack");
+      const attack = card("普通攻击");
       const [diluc] = state.fighters;
       diluc.hp = hp;
       diluc.ap = price;

@@ -67,16 +67,11 @@ ui/
 - `ui.json`：界面文本和无障碍名称
 - `messages.json`：对局消息模板
 - `rules.json`：规则术语
-- `skills.json`：技能描述
-- `cards.json`：卡牌描述
-- `characters.json`：角色名称
 
-架构设计：
+其余部分的文案见：
 
-- 角色、卡牌、技能、元素、阶段和状态等通过稳定 ID 查询翻译
-- 包含动态值的句子用完整模板和命名插值，以便翻译时调整语序
-
-消息的生成和展示见 [message.md](message.md)。
+- 卡牌、角色和技能的名称和描述，见 [游戏内容](content.md)
+- 消息的生成和展示，见 [message.md](message.md)
 
 ## 展示声明
 

@@ -1,53 +1,48 @@
-import type { CharacterRule } from "../engine/rules";
-import type { Element } from "./elements";
-import type { skillCatalog } from "./skills";
+import * as z from "zod";
+import { elements } from "./elements";
+import { loadContent } from "./load-content";
+import { skillIdByName } from "./skills";
 
-interface Character extends CharacterRule {
-  element: Element;
-  skills: readonly (keyof typeof skillCatalog)[];
-}
+const characterDefinition = z.object({
+  id: z.string().min(1),
+  order: z.number().int().optional(),
+  hp: z.number().int().positive(),
+  ap: z.number().int().nonnegative(),
+  element: z.enum(elements),
+  skills: z.array(z.string()),
+  playable: z.boolean().default(true),
+});
 
-export const characters = {
-  diluc: {
-    hp: 6,
-    ap: 6,
-    element: "pyro",
-    skills: ["reverseFlame", "dawn"],
-  },
-  jean: {
-    hp: 5,
-    ap: 5,
-    element: "ameno",
-    skills: ["courtesy", "windflower", "dandelion"],
-  },
-  mona: {
-    hp: 4,
-    ap: 5,
-    element: "hydro",
-    skills: ["oracle", "mirror", "stargaze"],
-  },
-  keqing: {
-    hp: 5,
-    ap: 5,
-    element: "electro",
-    skills: ["shift", "jade", "cloud"],
-  },
-  qiqi: {
-    hp: 5,
-    ap: 5,
-    element: "hydro",
-    skills: ["zombie", "ice"],
-  },
-  dummy: {
-    hp: 100,
-    ap: 0,
-    element: "dendro",
-    skills: ["restrain", "disarm"],
-  },
-} satisfies Record<string, Character>;
+const definitions = loadContent(
+  import.meta.glob("./characters/*.json", { eager: true, import: "default" }),
+  characterDefinition,
+);
 
-export type CharacterId = keyof typeof characters;
-export const characterInfo = (id: string) => characters[id as CharacterId];
+export const characterText = Object.fromEntries(
+  definitions.map(({ id, name }) => [id, { name }]),
+);
+
+export const characters = Object.fromEntries(
+  definitions.map(({ id, name, hp, ap, element, skills }) => [
+    id,
+    {
+      hp,
+      ap,
+      element,
+      skills: skills.map((skill) => {
+        const skillId = skillIdByName.get(skill);
+        if (skillId === undefined)
+          throw new Error(`${name}引用了未知技能：${skill}`);
+        return skillId;
+      }),
+    },
+  ]),
+);
+
+export const characterInfo = (id: string) => characters[id];
 export const characterSkills = (id: string) => characterInfo(id).skills;
-export type PlayerCharacter = Exclude<CharacterId, "dummy">;
-export const playable = ["diluc", "jean", "mona", "keqing", "qiqi"] as const;
+
+export const playable = definitions
+  .filter((character) => character.playable)
+  .map((character) => character.id);
+export type PlayerCharacter = (typeof playable)[number];

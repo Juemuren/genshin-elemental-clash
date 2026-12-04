@@ -7,12 +7,15 @@ describe("keqing", () => {
     const state = playing("keqing");
     state.fighters[0].ap = 2;
     state.fighters[0].hand = [
-      card("sweet"),
-      card("block", 1001),
-      card("block", 1002),
+      card("甜甜花酿鸡"),
+      card("格挡", 1001),
+      card("格挡", 1002),
     ];
-    state.deck.unshift(card("attack", 2000), card("sweet", 2001, "heart"));
-    state.fighters[1].hand = [card("attack", 2002)];
+    state.deck.unshift(
+      card("普通攻击", 2000),
+      card("甜甜花酿鸡", 2001, "heart"),
+    );
+    state.fighters[1].hand = [card("普通攻击", 2002)];
     const shifted = send(state, {
       kind: "skill",
       skill: "shift",

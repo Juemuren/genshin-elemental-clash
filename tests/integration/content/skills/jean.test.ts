@@ -5,7 +5,7 @@ describe("jean", () => {
   test("风花在花色或点数相同时摸牌", () => {
     const state = playing("jean");
     state.fighters[0].hp = 3;
-    state.fighters[0].hand = [card("attack"), card("attack", 1001)];
+    state.fighters[0].hand = [card("普通攻击"), card("普通攻击", 1001)];
     const first = send(state, { kind: "play", card: 1000, target: 1 });
     const second = send(first, { kind: "play", card: 1001, target: 1 });
     expect(second.fighters[0].hand).toHaveLength(1);

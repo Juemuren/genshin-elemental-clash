@@ -3,10 +3,13 @@ import type {
   Action,
   Answer,
   Card,
+  Decision,
   EffectFrame,
   Fighter,
   GameEvent,
   GameMessage,
+  Hit,
+  Judgment,
   Offer,
   Seat,
   Selection,
@@ -15,7 +18,7 @@ import type {
 
 export const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
-export function selectCards(cards: Card[], count: number): Selection {
+export function selectCards(cards: readonly Card[], count: number): Selection {
   return { cards: cards.map((card) => card.id), count };
 }
 
@@ -115,7 +118,7 @@ export class Resolution {
       1,
       this.skills(seat).reduce(
         (distance, skill) =>
-          distance + (skill.distanceModifier?.(this.state, seat, target) ?? 0),
+          distance + (skill.distanceModifier?.(this, seat, target) ?? 0),
         base,
       ),
     );
@@ -134,6 +137,99 @@ export class Resolution {
 
   runEffect(frame: EffectFrame, answer?: Answer) {
     this.rules.effects[frame.id].run(this, frame, answer);
+  }
+
+  get currentPhase() {
+    return this.state.phase;
+  }
+
+  get activeSeat() {
+    return this.state.turn;
+  }
+
+  get availableCards() {
+    return this.state.deck.length + this.state.discard.length;
+  }
+
+  get livingCount() {
+    return this.state.fighters.filter((fighter) => !fighter.dead).length;
+  }
+
+  get previousCard(): Readonly<Card> | undefined {
+    return this.state.previous;
+  }
+
+  fighter(seat: Seat): Readonly<Pick<Fighter, "hp" | "ap" | "limited">> & {
+    readonly hand: readonly Card[];
+  } {
+    return this.state.fighters[seat];
+  }
+
+  pile(seat: Seat, name: string): readonly Card[] {
+    return this.state.fighters[seat].piles[name] ?? [];
+  }
+
+  placeInPile(seat: Seat, name: string, card: Card) {
+    const piles = this.state.fighters[seat].piles;
+    piles[name] ??= [];
+    piles[name].push(card);
+  }
+
+  usedSkill(id: string) {
+    return this.state.used.includes(id);
+  }
+
+  markSkillUsed(id: string) {
+    this.state.used.push(id);
+  }
+
+  spendAP(seat: Seat, amount: number) {
+    this.state.fighters[seat].ap -= amount;
+  }
+
+  spendLimited(seat: Seat) {
+    this.state.fighters[seat].limited--;
+  }
+
+  giveCards(seat: Seat, cards: readonly Card[]) {
+    this.state.fighters[seat].hand.push(...cards);
+  }
+
+  returnToDeck(cards: readonly Card[], position: "top" | "bottom") {
+    if (position === "top") this.state.deck.unshift(...cards);
+    else this.state.deck.push(...cards);
+  }
+
+  ask(decision: Omit<Decision, "handler">, continuation: EffectFrame) {
+    this.state.decision = { ...decision, handler: continuation };
+  }
+
+  attack(hit: Hit) {
+    this.state.stack.push({ kind: "attack", hit });
+  }
+
+  damage(hit: Hit) {
+    this.state.stack.push({ kind: "hit", hit });
+  }
+
+  continueDefense(hit: Hit) {
+    this.state.stack.push({ kind: "defend", hit });
+  }
+
+  judge(remaining: number, judgment: Judgment) {
+    this.state.stack.push({ kind: "judge", remaining, judgment });
+  }
+
+  resolveJudgment(judgment: Judgment, card: Card) {
+    this.state.stack.push({ kind: "judgeResult", judgment, card });
+  }
+
+  replaceJudgment(seat: Seat, card: Card, replacement: number) {
+    const [result] = this.remove(seat, [replacement]);
+    if (!result) return card;
+    this.state.discard.pop();
+    this.state.discard.push(card);
+    return result;
   }
 
   phase(value: State["phase"]) {

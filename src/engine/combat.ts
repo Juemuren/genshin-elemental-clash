@@ -35,7 +35,8 @@ export function attack(game: Resolution, hit: Hit) {
   const eligible = game.canUseCards(seat) && !game.blocked(seat, "defense");
   const cards = eligible
     ? game.state.fighters[seat].hand.filter(
-        (card) => game.rules.cards[card.kind].defense?.dodge,
+        (card) =>
+          game.rules.cards[card.kind].respond?.whenAttacked?.cancelTarget,
       )
     : [];
   if (cards.length)
@@ -107,7 +108,7 @@ export function defend(game: Resolution, hit: Hit) {
   const cards = eligible
     ? fighter.hand.filter(
         (card) =>
-          game.rules.cards[card.kind].defense?.reduce &&
+          game.rules.cards[card.kind].use?.duringDamage &&
           fighter.ap >= game.cost(seat, card),
       )
     : [];
@@ -163,7 +164,7 @@ export function rescue(game: Resolution, target: Seat, responder: Seat) {
   if (game.state.fighters[target].hp > 0) return;
   const cards = game.canUseCards(responder)
     ? game.state.fighters[responder].hand.filter((card) => {
-        const rule = game.rules.cards[card.kind].rescue;
+        const rule = game.rules.cards[card.kind].respond?.rescue;
         return rule && (!rule.selfOnly || target === responder);
       })
     : [];
@@ -209,7 +210,7 @@ export function reply(game: Resolution, action: Answer) {
         const [card] = game.remove(seat, [Number(action.option)]);
         const rule = game.rules.cards[card.kind];
         state.fighters[seat].ap -= game.cost(seat, card);
-        handler.hit.amount -= rule.defense?.reduce ?? 0;
+        handler.hit.amount -= rule.use?.duringDamage?.reduce ?? 0;
         game.log({
           kind: "guarded",
           character: game.characterId(seat),
@@ -229,7 +230,7 @@ export function reply(game: Resolution, action: Answer) {
           character: game.characterId(seat),
           card: card.kind,
         });
-        game.heal(handler.target, rule.rescue?.amount ?? 0);
+        game.heal(handler.target, rule.respond?.rescue?.amount ?? 0);
         if (state.fighters[handler.target].hp <= 0) state.stack.push(handler);
       }
       break;

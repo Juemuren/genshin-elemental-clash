@@ -1,0 +1,8 @@
+{
+  "id": "jean",
+  "order": 1,
+  "hp": 5,
+  "ap": 5,
+  "element": "ameno",
+  "skills": ["谦劳", "风花", "公英"]
+}

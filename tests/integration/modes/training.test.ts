@@ -10,13 +10,13 @@ import {
 } from "../../../src/content/training";
 import { playing, send } from "../../fixtures/training";
 
-const playableCards = new Set(["attack", "elemental", "smoked"]);
+const playableCards = new Set(["普通攻击", "元素攻击", "北地烟熏鸡"]);
 
 const trainingPolicy = {
   draw(state) {
     const player = state.fighters[0];
     const attacks = player.hand.filter(
-      (card) => card.kind === "attack" || card.kind === "elemental",
+      (card) => card.kind === "普通攻击" || card.kind === "元素攻击",
     ).length;
     return {
       kind: "draw",

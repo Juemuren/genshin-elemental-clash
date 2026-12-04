@@ -4,7 +4,7 @@ import { card, playing } from "../../fixtures/training";
 
 test("合法出牌包含目标，省略目标或选择非法角色不会结算", () => {
   const state = playing();
-  state.fighters[0].hand = [card("attack"), card("sweet", 1001)];
+  state.fighters[0].hand = [card("普通攻击"), card("甜甜花酿鸡", 1001)];
 
   const plays = legalActions(state).flatMap(({ action }) =>
     action.kind === "play" ? [action] : [],
@@ -28,7 +28,7 @@ test("合法出牌包含目标，省略目标或选择非法角色不会结算",
 
 test("确认对自身使用恢复牌后才支付 AP、弃置卡牌并回复 HP", () => {
   const state = playing();
-  const recovery = card("sweet");
+  const recovery = card("甜甜花酿鸡");
   state.fighters[0].hp = 4;
   state.fighters[0].hand = [recovery];
   state.fighters[1].hp = 90;

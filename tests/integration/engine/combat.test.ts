@@ -23,7 +23,7 @@ describe("防御与救援", () => {
 
   test.each(defenses)("$name", ({ responses, fighter, discarded }) => {
     const state = startTraining("diluc", 73).state;
-    state.fighters[0].hand = [card("dodge"), card("block", 1001)];
+    state.fighters[0].hand = [card("闪避"), card("格挡", 1001)];
     state.fighters[0].sp = 1;
     state.stack.push({
       kind: "attack",
@@ -44,7 +44,7 @@ describe("防御与救援", () => {
   test("可打出救援牌，结算中可拒绝非法响应", () => {
     const state = playing("mona");
     state.fighters[0].hp = 1;
-    state.fighters[0].hand = [card("elemental"), card("smoked", 1001)];
+    state.fighters[0].hand = [card("元素攻击"), card("北地烟熏鸡", 1001)];
     state.fighters[1].aura = "electro";
     const dying = send(state, { kind: "play", card: 1000, target: 1 });
     expect(dying.decision?.handler.kind).toBe("rescue");
@@ -54,4 +54,35 @@ describe("防御与救援", () => {
     const rescued = send(dying, { kind: "answer", option: "1001", cards: [] });
     expect(rescued.fighters[0].hp).toBe(1);
   });
+
+  test.each([
+    { ap: 0, option: "1000", expectedHp: 6 },
+    { ap: 0, option: "pass", expectedHp: 3 },
+    { ap: 2, option: "pass", expectedHp: 5 },
+  ])(
+    "闪避的打出与使用各按自己的条件结算（AP $ap，响应 $option）",
+    ({ ap, option, expectedHp }) => {
+      const state = startTraining("diluc", 73).state;
+      state.fighters[0].ap = ap;
+      state.fighters[0].hand = [card("闪避")];
+      state.stack.push({
+        kind: "attack",
+        hit: { source: 1, target: 0, amount: 3 },
+      });
+
+      let resolved = send(state, { kind: "draw", count: 0 });
+      expect(resolved.decision?.handler.kind).toBe("dodge");
+      resolved = send(resolved, { kind: "answer", option, cards: [] });
+      if (ap === 2) {
+        expect(resolved.decision?.handler.kind).toBe("guard");
+        resolved = send(resolved, {
+          kind: "answer",
+          option: "1000",
+          cards: [],
+        });
+      }
+      expect(resolved.decision).toBeUndefined();
+      expect(resolved.fighters[0]).toMatchObject({ hp: expectedHp, ap: 0 });
+    },
+  );
 });

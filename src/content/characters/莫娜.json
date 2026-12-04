@@ -1,0 +1,8 @@
+{
+  "id": "mona",
+  "order": 2,
+  "hp": 4,
+  "ap": 5,
+  "element": "hydro",
+  "skills": ["占卜", "水镜", "观星"]
+}

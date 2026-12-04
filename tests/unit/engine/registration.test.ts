@@ -21,13 +21,17 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
       pulse: {
         cost: 2,
         attack: true,
-        play: {
-          canTarget: cardTargets.opponentInRange,
-          resolve(game, seat, target) {
-            game.state.stack.push({
-              kind: "hit",
-              hit: { source: seat, target, amount: 1, element: "pulse" },
-            });
+        use: {
+          play: {
+            canTarget: cardTargets.opponentInRange,
+            resolve(game, seat, target) {
+              game.damage({
+                source: seat,
+                target,
+                amount: 1,
+                element: "pulse",
+              });
+            },
           },
         },
       },

@@ -20,9 +20,9 @@ describe("mona", () => {
     const state = playing("mona");
     state.fighters[1].aura = "electro";
     state.fighters[0].hand = [
-      card("elemental"),
-      card("block", 1001),
-      card("attack", 1002),
+      card("元素攻击"),
+      card("格挡", 1001),
+      card("普通攻击", 1002),
     ];
     const reaction = send(state, { kind: "play", card: 1000, target: 1 });
     expect(reaction.decision?.handler).toMatchObject({

@@ -1,40 +1,34 @@
-import type { SkillRule } from "../../engine/rules";
-import { dilucSkills, finishDawn } from "./diluc";
-import { jeanSkills } from "./jean";
-import { cloudJudgment, keqingSkills } from "./keqing";
 import {
-  finishMirror,
-  finishOracle,
-  finishStargaze,
-  monaSkills,
-  revealStargaze,
-} from "./mona";
-import { finishIce, iceJudgment, qiqiSkills } from "./qiqi";
+  type DefineSkillEffect,
+  loadSkill,
+  type SkillDefinition,
+  type SkillEffect,
+} from "../../engine/skills";
+import { contentName } from "../load-content";
 
-export const skillCatalog = {
-  ...dilucSkills,
-  ...jeanSkills,
-  ...keqingSkills,
-  ...monaSkills,
-  ...qiqiSkills,
-  courtesy: {},
-  jade: {},
-  restrain: {
-    forbidCards: true,
-  },
-  disarm: {},
-} satisfies Record<string, SkillRule>;
+const modules = import.meta.glob<
+  (effect: DefineSkillEffect) => SkillDefinition
+>(["./*.ts", "!./index.ts"], { eager: true, import: "default" });
 
-const effects = [
-  finishDawn,
-  finishMirror,
-  finishOracle,
-  finishStargaze,
-  revealStargaze,
-  cloudJudgment,
-  finishIce,
-  iceJudgment,
-];
-export const skillEffects = Object.fromEntries(
-  effects.map((effect) => [effect.id, effect]),
-);
+export const skillIdByName = new Map<string, string>();
+export const skillText: Record<string, { name: string; description: string }> =
+  Object.create(null);
+export const skillCatalog = Object.create(null) as Record<
+  string,
+  SkillDefinition
+>;
+export const skillEffects = Object.create(null) as Record<string, SkillEffect>;
+
+for (const [path, createSkill] of Object.entries(modules)) {
+  const name = contentName(path);
+  const { skill, effects } = loadSkill(createSkill);
+  if (skillCatalog[skill.id]) throw new Error(`重复的技能 ID：${skill.id}`);
+  skillIdByName.set(name, skill.id);
+  skillText[skill.id] = { name, description: skill.description };
+  skillCatalog[skill.id] = skill;
+  for (const effect of effects) {
+    if (skillEffects[effect.id])
+      throw new Error(`重复的技能效果 ID：${effect.id}`);
+    skillEffects[effect.id] = effect;
+  }
+}

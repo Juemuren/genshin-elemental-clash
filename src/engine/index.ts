@@ -31,7 +31,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
   const player = game.state.fighters[seat];
   const living = seats.filter((target) => !game.state.fighters[target].dead);
   return player.hand.flatMap((card) => {
-    const play = game.rules.cards[card.kind].play;
+    const play = game.rules.cards[card.kind].use?.play;
     if (!play || player.ap < game.cost(seat, card)) return [];
     return living
       .filter((target) => play.canTarget(game, seat, target))
@@ -277,7 +277,7 @@ function play(game: Resolution, seat: Seat, id: number, target: Seat) {
     target: game.characterId(target),
     face: card,
   });
-  game.rules.cards[card.kind].play?.resolve(game, seat, target);
+  game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
   for (const skill of game.skills(seat)) skill.afterPlay?.(game, seat, card);
   game.state.previous = card;
 }

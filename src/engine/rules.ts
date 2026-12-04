@@ -11,7 +11,6 @@ import type {
   Result,
   Seat,
   SkillAction,
-  State,
 } from "./types";
 
 type CardTarget = (game: Resolution, seat: Seat, target: Seat) => boolean;
@@ -25,12 +24,17 @@ export const cardTargets = {
 export interface CardRule {
   cost: number;
   attack?: boolean;
-  play?: {
-    canTarget: CardTarget;
-    resolve: (game: Resolution, seat: Seat, target: Seat) => void;
+  use?: {
+    play?: {
+      canTarget: CardTarget;
+      resolve: (game: Resolution, seat: Seat, target: Seat) => void;
+    };
+    duringDamage?: { reduce: number };
   };
-  defense?: { dodge?: boolean; reduce?: number };
-  rescue?: { amount: number; selfOnly?: boolean };
+  respond?: {
+    whenAttacked?: { cancelTarget: true };
+    rescue?: { amount: number; selfOnly: boolean };
+  };
 }
 
 export interface CharacterRule {
@@ -44,7 +48,7 @@ export interface SkillRule {
   limited?: boolean;
   forbidCards?: boolean;
   costModifier?: (fighter: Fighter, card: CardRule) => number;
-  distanceModifier?: (state: State, seat: Seat, target: Seat) => number;
+  distanceModifier?: (game: Resolution, seat: Seat, target: Seat) => number;
   rangeModifier?: (fighter: Fighter) => number;
   offers?: (game: Resolution, seat: Seat) => Offer[];
   activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
