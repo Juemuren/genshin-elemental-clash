@@ -1,0 +1,127 @@
+import type * as z from "zod";
+import type { Resolution } from "./core";
+import type {
+  Answer,
+  Card,
+  EffectFrame,
+  Fighter,
+  Hit,
+  Judgment,
+  Offer,
+  Result,
+  Seat,
+  SkillAction,
+  State,
+} from "./types";
+
+type CardTarget = (game: Resolution, seat: Seat, target: Seat) => boolean;
+
+export const cardTargets = {
+  self: (_game, seat, target) => seat === target,
+  opponentInRange: (game, seat, target) =>
+    seat !== target && game.distance(seat, target) <= game.range(seat),
+} satisfies Record<string, CardTarget>;
+
+export interface CardRule {
+  cost: number;
+  attack?: boolean;
+  play?: {
+    canTarget: CardTarget;
+    resolve: (game: Resolution, seat: Seat, target: Seat) => void;
+  };
+  defense?: { dodge?: boolean; reduce?: number };
+  rescue?: { amount: number; selfOnly?: boolean };
+}
+
+export interface CharacterRule {
+  hp: number;
+  ap: number;
+  element: string;
+  skills: readonly string[];
+}
+
+export interface SkillRule {
+  limited?: boolean;
+  forbidCards?: boolean;
+  costModifier?: (fighter: Fighter, card: CardRule) => number;
+  distanceModifier?: (state: State, seat: Seat, target: Seat) => number;
+  rangeModifier?: (fighter: Fighter) => number;
+  offers?: (game: Resolution, seat: Seat) => Offer[];
+  activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
+  onStart?: (game: Resolution, seat: Seat) => void;
+  afterPlay?: (game: Resolution, seat: Seat, card: Card) => void;
+  beforeDefense?: (game: Resolution, seat: Seat, hit: Hit) => void;
+  onDying?: (game: Resolution, seat: Seat) => boolean;
+  beforeJudgment?: (
+    game: Resolution,
+    seat: Seat,
+    judgment: Judgment,
+    card: Card,
+  ) => void;
+}
+
+export interface StatusRule {
+  block?: readonly ("cards" | "skills" | "defense" | "damage" | "attachment")[];
+  clearOnElement?: readonly string[] | "any";
+  clearOnDamage?: number;
+  clearOnDying?: boolean;
+  boostDamage?: number;
+  beforeTurn?: (game: Resolution, seat: Seat) => "skip" | "resume" | undefined;
+  afterTurn?: (game: Resolution, seat: Seat) => void;
+  afterUse?: (game: Resolution, seat: Seat) => void;
+}
+
+export interface ReactionRule {
+  id: string;
+  bonus?: Readonly<Record<string, number>>;
+  resolve?: (
+    game: Resolution,
+    target: Seat,
+    previous: string,
+    incoming: string,
+  ) => void;
+}
+
+export interface Mode {
+  automatic: readonly [boolean, boolean];
+  initialHand: readonly [number, number];
+  defeat: readonly [Result, Result];
+  surrenderRound: number;
+}
+
+type EffectRunner = (
+  game: Resolution,
+  frame: EffectFrame,
+  answer?: Answer,
+) => void;
+
+export function defineEffect<T extends EffectFrame["data"]>(
+  id: string,
+  schema: z.ZodType<T>,
+  resolve: (game: Resolution, seat: Seat, data: T, answer?: Answer) => void,
+) {
+  return {
+    id,
+    frame: (seat: Seat, data: T): EffectFrame => ({
+      kind: "effect",
+      id,
+      seat,
+      data,
+    }),
+    run: ((game, frame, answer) => {
+      resolve(game, frame.seat, schema.parse(frame.data), answer);
+    }) satisfies EffectRunner,
+  };
+}
+
+export interface Rulebook {
+  cards: Readonly<Record<string, CardRule>>;
+  characters: Readonly<Record<string, CharacterRule>>;
+  skills: Readonly<Record<string, SkillRule>>;
+  statuses: Readonly<Record<string, StatusRule>>;
+  effects: Readonly<Record<string, { run: EffectRunner }>>;
+  reaction: (previous: string, incoming: string) => ReactionRule | undefined;
+  makeDeck: () => Card[];
+  onEndPhase?: (game: Resolution, seat: Seat) => void;
+  mode: Mode;
+}

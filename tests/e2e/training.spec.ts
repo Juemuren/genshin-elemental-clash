@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+test("在浏览器中选择角色、使用技能、出牌并完成对局", async ({ page }) => {
+  await page.addInitScript(() => {
+    crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
+      apply(target, receiver, [array]) {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = 417;
+          return array;
+        }
+        return Reflect.apply(target, receiver, [array]);
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page).toHaveTitle("原神杀");
+  await page.getByRole("button", { name: /莫娜/ }).click();
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await expect(
+    page.getByRole("heading", { name: "观星 · 查看牌堆顶" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "查看牌堆顶" }).click();
+  await page
+    .getByRole("button", { name: "牌顶 2 张 · 牌底 0 张", exact: true })
+    .click();
+  const preview = page
+    .getByRole("region", { name: "展示牌" })
+    .getByRole("button");
+  await preview.nth(0).click();
+  await preview.nth(1).click();
+  await page
+    .getByRole("button", { name: "确认 · 牌顶 2 张 · 牌底 0 张", exact: true })
+    .click();
+  await expect(page.getByRole("log")).toContainText("莫娜发动观星");
+  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  const attack = page
+    .getByRole("region", { name: "我的手牌" })
+    .getByRole("button", { name: /普通攻击|元素攻击/ })
+    .first();
+  const dummyHp = page.getByRole("progressbar", { name: "木桩 HP" });
+  const useCard = page.getByRole("button", { name: "使用", exact: true });
+  await attack.click();
+  await expect(attack).toHaveAttribute("aria-pressed", "true");
+  await expect(useCard).toBeDisabled();
+  await expect(dummyHp).toHaveAttribute("value", "100");
+  await expect(
+    page.getByRole("button", { name: "选择莫娜为目标" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "选择木桩为目标" }).click();
+  await expect(useCard).toBeEnabled();
+  await expect(dummyHp).toHaveAttribute("value", "100");
+  await page.getByRole("button", { name: "取消选择" }).click();
+  await expect(attack).toBeEnabled();
+  await expect(dummyHp).toHaveAttribute("value", "100");
+  await attack.click();
+  await expect(useCard).toBeDisabled();
+  await page.getByRole("button", { name: "选择木桩为目标" }).click();
+  await useCard.click();
+  await expect(dummyHp).toHaveAttribute("value", "99");
+  await expect(page.getByRole("log")).toContainText("莫娜对木桩使用");
+  await page.getByRole("button", { name: "结束出牌" }).click();
+  await page.getByRole("button", { name: "跳过", exact: true }).click();
+  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  await page.getByRole("button", { name: "结束出牌" }).click();
+  await page.getByRole("button", { name: "投降", exact: true }).click();
+  await page.getByRole("button", { name: "确认投降" }).click();
+  await expect(page.getByRole("status")).toContainText("失败");
+  await expect(page.getByRole("status")).toContainText("莫娜投降");
+  await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
+  await page.getByRole("button", { name: "返回角色选择" }).click();
+  await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
+});

@@ -1,0 +1,105 @@
+import { other, type Resolution } from "../engine/core";
+import type { ReactionRule } from "../engine/rules";
+import type { Seat } from "../engine/types";
+
+export const elements = [
+  "pyro",
+  "hydro",
+  "ameno",
+  "electro",
+  "dendro",
+  "cryo",
+  "geo",
+] as const;
+export type Element = (typeof elements)[number];
+
+export function elementalDamage(
+  game: Resolution,
+  target: Seat,
+  amount: number,
+  element: string,
+) {
+  game.state.stack.push({
+    kind: "hit",
+    hit: { target, amount, element, noAura: true },
+  });
+}
+
+const status = (id: string): ReactionRule => ({
+  id,
+  resolve: (game, target) => game.status(target, id),
+});
+const bonus = (id: string, amounts: Record<string, number>): ReactionRule => ({
+  id,
+  bonus: amounts,
+  resolve: (game, target, _previous, incoming) =>
+    elementalDamage(game, target, 1, incoming),
+});
+const spread: ReactionRule = {
+  id: "swirl",
+  resolve(game, target, previous, incoming) {
+    const element = incoming === "ameno" ? previous : incoming;
+    game.state.stack.push({ kind: "attach", target: other(target), element });
+  },
+};
+const petrify: ReactionRule = {
+  id: "petrify",
+  resolve(game, target, previous, incoming) {
+    game.state.fighters[target].aura = incoming === "geo" ? previous : incoming;
+    game.status(target, "petrify");
+  },
+};
+
+const reactions: Partial<Record<string, ReactionRule>> = {
+  "hydro+pyro": bonus("vaporize", { hydro: 2, pyro: 1 }),
+  "cryo+pyro": bonus("melt", { cryo: 1, pyro: 2 }),
+  "electro+hydro": {
+    id: "electroCharged",
+    resolve: (game, target) =>
+      elementalDamage(game, other(target), 1, "electro"),
+  },
+  "electro+pyro": {
+    id: "overload",
+    resolve: (game, target) => elementalDamage(game, target, 2, "pyro"),
+  },
+  "cryo+electro": {
+    id: "superconduct",
+    resolve: (game, target) => {
+      game.state.fighters[target].sp = 0;
+    },
+  },
+  "cryo+hydro": status("freeze"),
+  "dendro+hydro": {
+    id: "bloom",
+    resolve(game, target) {
+      const fighter = game.state.fighters[target];
+      fighter.ap = 0;
+      game.remove(
+        target,
+        fighter.hand.map((card) => card.id),
+      );
+    },
+  },
+  "cryo+dendro": status("dormant"),
+  "dendro+electro": status("quicken"),
+  "dendro+pyro": status("burning"),
+  "ameno+geo": {
+    id: "erosion",
+    resolve(game, target) {
+      const { counters } = game.state.fighters[target];
+      counters.erosion = (counters.erosion ?? 0) + 3;
+    },
+  },
+};
+
+for (const element of ["cryo", "dendro", "electro", "hydro", "pyro"]) {
+  reactions[`ameno+${element}`] = spread;
+  reactions[["geo", element].sort().join("+")] = petrify;
+}
+
+export function reactionRule(previous: string, incoming: string) {
+  return reactions[[previous, incoming].sort().join("+")];
+}
+
+export const reactionFor = (previous: Element, incoming: Element) =>
+  reactionRule(previous, incoming)?.id;

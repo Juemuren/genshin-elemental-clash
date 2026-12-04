@@ -1,0 +1,45 @@
+import { expect, test } from "vitest";
+import { dispatch, legalActions } from "../../../src/content/training";
+import { card, playing } from "../../fixtures/training";
+
+test("合法出牌包含目标，省略目标或选择非法角色不会结算", () => {
+  const state = playing();
+  state.fighters[0].hand = [card("attack"), card("sweet", 1001)];
+
+  const plays = legalActions(state).flatMap(({ action }) =>
+    action.kind === "play" ? [action] : [],
+  );
+  expect(plays).toEqual([
+    { kind: "play", card: 1000, target: 1 },
+    { kind: "play", card: 1001, target: 0 },
+  ]);
+
+  const snapshot = structuredClone(state);
+  const invalid = [
+    { kind: "play", card: 1000 },
+    { kind: "play", card: 1000, target: 0 },
+    { kind: "play", card: 1001, target: 1 },
+  ];
+  for (const action of invalid) {
+    expect(dispatch(state, action)).toMatchObject({ ok: false, events: [] });
+    expect(state).toEqual(snapshot);
+  }
+});
+
+test("确认对自身使用恢复牌后才支付 AP、弃置卡牌并回复 HP", () => {
+  const state = playing();
+  const recovery = card("sweet");
+  state.fighters[0].hp = 4;
+  state.fighters[0].hand = [recovery];
+  state.fighters[1].hp = 90;
+
+  const result = dispatch(state, {
+    kind: "play",
+    card: recovery.id,
+    target: 0,
+  });
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters[0]).toMatchObject({ hp: 5, ap: 5, hand: [] });
+  expect(result.state.fighters[1].hp).toBe(90);
+  expect(result.state.discard).toContainEqual(recovery);
+});
