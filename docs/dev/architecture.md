@@ -64,12 +64,11 @@ src/            源代码
     remote/         远程玩家
   application/    对局管理
   ui/             用户界面
-    store/          状态订阅
-    components/     组件
-    pages/          页面
-  shared/         公共类型和函数
+  shared/         跨模块复用
 tests/            测试
   unit/             单元测试
   integration       集成测试
   e2e/              端到端测试
 ```
+
+用户界面的详细目录结构见 [ui.md](ui.md)。

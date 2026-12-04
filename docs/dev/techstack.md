@@ -6,12 +6,17 @@
 - 函数式库 Effect
 - 状态管理 Zustand
 - 数据与存档校验 Zod
+- 国际化 i18next
+
+相关编程要求见 [guides.md](guides.md)。
 
 ## 用户界面
 
 - 组件 React
 - 样式 Emotion
 - 动画 Motion
+
+用户界面的设计要求见 [ui.md](ui.md)。
 
 ## 代码质量
 
