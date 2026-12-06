@@ -29,7 +29,9 @@ pnpm test:unit
 单元测试内容包含：
 
 - `engine/`：规则扩展与结算恢复
-- `content/`：基础牌组与元素反应
+- `content/`：原子效果与元素反应
+
+游戏内容的 DSL 不需要逐个测试，只需要测试提供给 DSL 的接口是否正确。
 
 ## 集成测试
 
@@ -42,8 +44,7 @@ pnpm test:integration
 集成测试内容包含：
 
 - `engine/`：回合推进与通用结算
-- `content/skills/`：技能触发与结算
-- `modes/`：训练模式规则与对局流程
+- `modes/`：模式规则与对局流程
 
 ## 端到端测试
 
