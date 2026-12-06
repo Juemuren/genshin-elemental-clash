@@ -20,13 +20,14 @@ export default function 占卜(effect: DefineSkillEffect): SkillDefinition {
 
   return {
     id: "oracle",
-    description: "任意判定生效前，可以打出一张牌替代判定牌。",
+    description: "任意角色的判定牌成为判定结果前，你可以打出一张牌替代之。",
     beforeJudgment(game, seat, judgment, card) {
       const hand = game.fighter(seat).hand;
       if (!game.canUseCards(seat) || !hand.length) return;
       game.ask(
         {
           seat,
+          activationSkill: "oracle",
           title: { kind: "replaceJudgmentPrompt", skill: "oracle" },
           heldJudgment: card,
           options: [

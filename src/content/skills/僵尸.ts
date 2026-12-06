@@ -4,7 +4,7 @@ export default function 僵尸(): SkillDefinition {
   return {
     id: "zombie",
     description:
-      "濒死时将牌顶一张牌置为「尸」并回复至 1 HP。若两张「尸」点数相同，立即阵亡。",
+      "锁定技，当你进入【濒死状态】后，立即将牌堆顶的 1 张牌正面朝上置于你的角色牌上，称为【尸】，然后你的 HP 回复至 1 点；若你有 2 个点数相同的【尸】，则你立即阵亡。",
     onDying(game, seat) {
       const [corpse] = game.take(1);
       if (!corpse) return true;

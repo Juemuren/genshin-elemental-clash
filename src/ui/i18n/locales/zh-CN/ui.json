@@ -40,6 +40,8 @@
   "hand": "我的手牌",
   "emptyHand": "暂无手牌",
   "log": "对局记录",
+  "useSkill": "使用{{skill}}",
+  "selectSkill": "点击「{{skill}}」发动技能，或选择跳过。",
   "skills": "角色技能",
   "leaveWarning": "离开后，本局进度将丢失。",
   "confirmSurrender": "确认投降",

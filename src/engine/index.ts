@@ -278,7 +278,8 @@ function play(game: Resolution, seat: Seat, id: number, target: Seat) {
     face: card,
   });
   game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
-  for (const skill of game.skills(seat)) skill.afterPlay?.(game, seat, card);
+  if (game.canUseSkills(seat))
+    for (const skill of game.skills(seat)) skill.afterPlay?.(game, seat, card);
   game.state.previous = card;
 }
 

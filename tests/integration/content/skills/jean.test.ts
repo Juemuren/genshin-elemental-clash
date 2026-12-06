@@ -8,7 +8,16 @@ describe("jean", () => {
     state.fighters[0].hand = [card("普通攻击"), card("普通攻击", 1001)];
     const first = send(state, { kind: "play", card: 1000, target: 1 });
     const second = send(first, { kind: "play", card: 1001, target: 1 });
-    expect(second.fighters[0].hand).toHaveLength(1);
+    expect(second.decision?.activationSkill).toBe("windflower");
+    expect(second.fighters[0].hand).toHaveLength(0);
+    for (const option of ["pass", "activate"]) {
+      const result = send(second, { kind: "answer", option, cards: [] });
+      expect(result.fighters[0].hand).toHaveLength(
+        option === "activate" ? 1 : 0,
+      );
+      expect(result.fighters[1].hp).toBe(98);
+      expect(result.decision).toBeUndefined();
+    }
   });
 
   test("公英消耗限定积分并在受伤时治疗", () => {

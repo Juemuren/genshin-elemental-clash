@@ -69,6 +69,7 @@ export function playerView(state: State) {
     deckCount: state.deck.length,
     discardCount: state.discard.length,
     decision: decision?.title,
+    activationSkill: decision?.activationSkill,
     preview: decision?.preview ?? [],
     offers: legalActions(state),
   };

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import { cost } from "../../../../content/training";
-import type { Seat } from "../../../../engine/types";
+import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { SkillList } from "../../../components/SkillList";
 import { copy, entity, formatMessage } from "../../../i18n";
@@ -21,11 +21,34 @@ export function MatchScreen() {
   const leave = useMatch((state) => state.leave);
   const error = useMatch((state) => state.error);
   const [leaving, setLeaving] = useState(false);
+  const [selectedSkill, setSelectedSkill] = useState<string>();
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, []);
 
+  const offers = game?.offers ?? [];
+  const activation = game?.activationSkill;
+  const available = activation
+    ? [activation]
+    : offers.flatMap(({ action }) =>
+        action.kind === "skill" ? [action.skill] : [],
+      );
+  const continuingSkill =
+    !activation && game?.decision && "skill" in game.decision
+      ? game.decision.skill
+      : undefined;
+  const visible = offers.filter(({ action }) => {
+    if (action.kind === "surrender") return true;
+    if (action.kind === "skill") return action.skill === selectedSkill;
+    if (activation && action.kind === "answer")
+      return action.option === "pass" || activation === selectedSkill;
+    return !selectedSkill;
+  });
+  function submitAction(action: Action) {
+    setSelectedSkill(undefined);
+    submit(action);
+  }
   const {
     actions,
     surrender,
@@ -35,8 +58,13 @@ export function MatchScreen() {
     choose,
     clear,
     toggle,
-  } = useOfferSelection(game?.offers ?? [], submit);
-  const cardPlay = useCardPlay(actions, submit);
+  } = useOfferSelection(visible, submitAction);
+  const cardPlay = useCardPlay(actions, submitAction);
+  function selectSkill(skill?: string) {
+    cardPlay.cancel();
+    clear();
+    setSelectedSkill(skill === selectedSkill ? undefined : skill);
+  }
   if (!game) return null;
   const hasPreview = game.preview.length > 0;
   const hand = hasPreview ? game.preview : game.player.hand;
@@ -130,11 +158,27 @@ export function MatchScreen() {
         ) : (
           <S.Controls>
             <h2 aria-live="polite">
-              {game.decision
-                ? formatMessage(t, game.decision)
-                : copy(t, phase.heading)}
+              {selectedSkill
+                ? copy(t, "useSkill", {
+                    skill: entity(t, "skills", selectedSkill, "name"),
+                  })
+                : game.decision
+                  ? formatMessage(t, game.decision)
+                  : copy(t, phase.heading)}
             </h2>
-            {phase.help && !game.decision && <p>{copy(t, phase.help)}</p>}
+            {selectedSkill && game.decision && (
+              <p>{formatMessage(t, game.decision)}</p>
+            )}
+            {activation && !selectedSkill && (
+              <p>
+                {copy(t, "selectSkill", {
+                  skill: entity(t, "skills", activation, "name"),
+                })}
+              </p>
+            )}
+            {phase.help && !game.decision && !selectedSkill && (
+              <p>{copy(t, phase.help)}</p>
+            )}
             {selectable?.selection && (
               <p>
                 {copy(t, hasPreview ? "orderedSelection" : "selected", {
@@ -162,12 +206,21 @@ export function MatchScreen() {
                         ? copy(t, "confirm", {
                             action: formatMessage(t, offer.label),
                           })
-                        : formatMessage(t, offer.label)}
+                        : offer.label.kind === "skill"
+                          ? copy(t, "useSkill", {
+                              skill: entity(
+                                t,
+                                "skills",
+                                offer.label.skill,
+                                "name",
+                              ),
+                            })
+                          : formatMessage(t, offer.label)}
                     </Button>
                   );
                 })}
-              {selectable && !mandatory && (
-                <button type="button" onClick={clear}>
+              {(selectedSkill || (selectable && !mandatory)) && (
+                <button type="button" onClick={() => selectSkill()}>
                   {copy(t, "cancel")}
                 </button>
               )}
@@ -227,7 +280,14 @@ export function MatchScreen() {
         </S.SidebarPanel>
         <S.SidebarPanel>
           <h2>{copy(t, "skills")}</h2>
-          <SkillList character={game.player.character} />
+          <SkillList
+            character={game.player.character}
+            controls={{
+              available,
+              selected: selectedSkill ?? continuingSkill,
+              select: selectSkill,
+            }}
+          />
         </S.SidebarPanel>
         {!game.result &&
           (leaving ? (

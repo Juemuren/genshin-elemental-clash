@@ -19,6 +19,9 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(
     page.getByRole("heading", { name: "观星 · 查看牌堆顶" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "查看牌堆顶" })).toHaveCount(0);
+  await page.getByRole("button", { name: "观星", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "使用观星" })).toBeVisible();
   await page.getByRole("button", { name: "查看牌堆顶" }).click();
   await page
     .getByRole("button", { name: "牌顶 2 张 · 牌底 0 张", exact: true })
@@ -69,4 +72,28 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
   await page.getByRole("button", { name: "返回角色选择" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
+});
+
+test("选择黎明后才显示 AP 选项，取消不消耗 AP", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /迪卢克/ }).click();
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const dawn = page.getByRole("button", { name: "黎明", exact: true });
+  const option = page.getByRole("button", { name: "黎明 · 2 AP", exact: true });
+  await expect(option).toHaveCount(0);
+  await dawn.click();
+  await expect(dawn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "使用黎明" })).toBeVisible();
+  await expect(option).toBeVisible();
+  await page.getByRole("button", { name: "取消选择" }).click();
+  await expect(option).toHaveCount(0);
+  await expect(
+    page.getByText("AP 6 / 6", { exact: true }).first(),
+  ).toBeVisible();
+  await dawn.click();
+  await option.click();
+  await expect(dawn).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("region", { name: "展示牌" }).getByRole("button"),
+  ).toHaveCount(4);
 });

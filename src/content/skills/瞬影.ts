@@ -4,7 +4,8 @@ import { other, selectCards } from "../../engine/skills";
 export default function 瞬影(): SkillDefinition {
   return {
     id: "shift",
-    description: "出牌阶段限一次，弃置一张牌，使本回合与木桩距离为 1。",
+    description:
+      "出牌阶段限 1 次，你可以弃置 1 张牌使你本回合与 1 名其它角色距离为 1。",
     distanceModifier: (game, seat) =>
       game.activeSeat === seat && game.usedSkill("shift") ? -1 : 0,
     offers(game, seat) {

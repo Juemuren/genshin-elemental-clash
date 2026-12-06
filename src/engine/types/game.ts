@@ -82,6 +82,7 @@ export interface Selection {
   count: number;
 }
 export interface Decision {
+  activationSkill?: string;
   seat: Seat;
   title: GameMessage;
   options: {

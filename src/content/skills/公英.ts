@@ -4,7 +4,7 @@ export default function 公英(): SkillDefinition {
   return {
     id: "dandelion",
     description:
-      "限定技。交换双方装备区，装备数量差小于已损失 HP 时回复 1 点 HP。",
+      "限定技，出牌阶段，你可以将任意两名角色的装备区进行交换，若双方装备区的牌数差值小于 x，则你回复 1 点 HP。（x 为你已损失的 HP）",
     limited: true,
     offers(game, seat) {
       if (game.currentPhase !== "play" || !game.fighter(seat).limited)

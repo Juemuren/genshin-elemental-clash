@@ -21,7 +21,7 @@ export default function 水镜(effect: DefineSkillEffect): SkillDefinition {
   return {
     id: "mirror",
     description:
-      "受到伤害时，消耗 1 点 AP，弃置伤害值加 1 张同花色手牌，抵消伤害。",
+      "当你受到伤害后，你可以消耗 1 点 AP 并弃置 x+1 张同花色的手牌以抵消本次伤害。（x 为伤害值）",
     beforeDefense(game, seat, hit) {
       const fighter = game.fighter(seat);
       if (fighter.ap < 1) return;
@@ -48,6 +48,7 @@ export default function 水镜(effect: DefineSkillEffect): SkillDefinition {
         game.ask(
           {
             seat,
+            activationSkill: "mirror",
             title: {
               kind: "matchingSuitDefensePrompt",
               skill: "mirror",

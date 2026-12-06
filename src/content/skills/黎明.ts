@@ -23,7 +23,7 @@ export default function 黎明(effect: DefineSkillEffect): SkillDefinition {
   return {
     id: "dawn",
     description:
-      "摸牌阶段可花费 X 点 AP，查看牌顶 2X 张牌，获得其中 X 张，其余按指定顺序放到牌底。",
+      "摸牌阶段，你可以选择放弃摸牌，并花费若干点 AP，观看牌堆顶 2x 张牌并获取其中的 x 张牌，其余的 x 张牌以任意顺序置于牌堆底。（x 为花费的 AP 点数）",
     offers(game, seat) {
       if (game.currentPhase !== "draw") return [];
       const available = game.availableCards;

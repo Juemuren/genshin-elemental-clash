@@ -54,7 +54,7 @@ export default function 冰印(effect: DefineSkillEffect): SkillDefinition {
   return {
     id: "ice",
     description:
-      "出牌阶段限一次，弃一张牌并支付 1 AP。判定为黑色可对木桩造成 1 点冰伤，红色可令任一角色回复 1 HP。",
+      "出牌阶段限 1 次，你可以弃置 1 张牌并消耗 1 点 AP 进行 1 次判定：若判定结果为黑色，则你可对自己距离为 1 的 1 名其它角色造成 1 点冰元素伤害；若判定结果为红色，则你可令自己距离为 1 的 1 名角色回复 1 点 HP。",
     offers(game, seat) {
       const { hand, ap } = game.fighter(seat);
       if (

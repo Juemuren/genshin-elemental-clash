@@ -9,6 +9,7 @@ export type SkillContext = Pick<
   Resolution,
   | "activeSeat"
   | "ask"
+  | "askToActivate"
   | "availableCards"
   | "canUseCards"
   | "character"

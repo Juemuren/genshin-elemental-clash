@@ -60,11 +60,12 @@ export default function 观星(effect: DefineSkillEffect): SkillDefinition {
   return {
     id: "stargaze",
     description:
-      "开始阶段可查看牌堆顶与存活人数等量的牌，自定顺序放到牌顶或牌底。",
+      "回合开始阶段，你可以观看牌堆顶的 x 张牌，以任意方式将牌置于牌堆顶或牌堆底。（x 为当前场上存活角色数）",
     onStart(game, seat) {
       game.ask(
         {
           seat,
+          activationSkill: "stargaze",
           title: { kind: "revealDeckPrompt", skill: "stargaze" },
           options: [{ id: "reveal", label: { kind: "reveal" } }, pass],
         },

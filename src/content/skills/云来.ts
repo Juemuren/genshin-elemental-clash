@@ -28,7 +28,7 @@ export default function 云来(effect: DefineSkillEffect): SkillDefinition {
   return {
     id: "cloud",
     description:
-      "限定技。消耗全部 X 点 AP 并弃置 X 张手牌，令距离为 1 的木桩判定 X 次。黑色受 1 点雷伤，红色弃 1 张牌。",
+      "限定技，出牌阶段，你可以消耗所有 AP 并弃置 x 张手牌令自己距离为 1 的至多 2 名其它角色各依次进行 x 次判定：若判定结果为黑色，则该角色受到你对其造成的 1 点雷元素伤害；若判定结果为红色，则该角色弃置 1 张牌。（x 为消耗的 AP 点数）",
     limited: true,
     offers(game, seat) {
       const { ap, hand, limited } = game.fighter(seat);

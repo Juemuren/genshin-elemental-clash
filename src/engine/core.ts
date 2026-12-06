@@ -204,6 +204,19 @@ export class Resolution {
     this.state.decision = { ...decision, handler: continuation };
   }
 
+  askToActivate(seat: Seat, skill: string, continuation: EffectFrame) {
+    const label = { kind: "skill", skill } as const;
+    this.ask(
+      {
+        seat,
+        activationSkill: skill,
+        title: label,
+        options: [{ id: "activate", label }, pass],
+      },
+      continuation,
+    );
+  }
+
   attack(hit: Hit) {
     this.state.stack.push({ kind: "attack", hit });
   }
