@@ -1,6 +1,8 @@
 import type { CardTemplate, CharacterTemplate, SkillTemplate } from "./dsl";
 
-function indexTemplates<T extends { 名称: string }>(files: Record<string, T>) {
+export function indexTemplates<T extends { 名称: string }>(
+  files: Record<string, T>,
+) {
   const templates = new Map<string, T>();
   const paths = Object.keys(files).sort((left, right) => {
     const a = files[left].名称;

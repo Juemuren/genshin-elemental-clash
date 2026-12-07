@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dispatch } from "../../../src/content/training";
+import { dispatch } from "../../../src/application/training";
 import { playing, send } from "../../fixtures/training";
 
 describe("回合结算", () => {

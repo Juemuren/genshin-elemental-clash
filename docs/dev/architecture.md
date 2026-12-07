@@ -47,12 +47,13 @@ public/         静态资源
 docs/           文档
   dev/            开发者文档
   user/           用户文档
+data/           游戏数据
+  modes/          游戏模式定义
 src/            源代码
   engine/         游戏引擎
     core/           核心规则
     systems/        子系统
     effects/        原子效果
-    modes/          游戏模式
   content/        游戏内容定义
     cards/          卡牌定义
     characters/     角色定义

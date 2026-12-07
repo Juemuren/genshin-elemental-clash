@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
-import { cost } from "../../../../content/training";
+import { cost } from "../../../../application/training";
 import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { SkillList } from "../../../components/SkillList";

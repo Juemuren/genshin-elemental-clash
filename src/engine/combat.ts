@@ -1,4 +1,4 @@
-import { other, pass, type Resolution } from "./core";
+import { pass, type Resolution } from "./core";
 import {
   cardAction,
   cardId,
@@ -166,31 +166,49 @@ export function applyHit(game: Resolution, hit: Hit) {
     amount: hit.amount,
     damageType: hit.element ?? "physical",
   });
-  dying(game, seat);
+  dying(game, seat, hit.source);
 }
 
-export function dying(game: Resolution, seat: Seat) {
+export function dying(game: Resolution, seat: Seat, source?: Seat) {
   if (game.state.fighters[seat].hp > 0) return;
   for (const { id, rule } of game.statuses(seat)) {
     if (rule?.clearOnDying) game.clearStatus(seat, id);
   }
   game.log({ kind: "dying", character: game.characterId(seat) });
   if (game.skills(seat).some((skill) => skill.onDying?.(game, seat))) return;
-  game.state.stack.push({ kind: "rescue", target: seat, responder: seat });
-  queueSkillTriggers(game, rescueEvent(game, seat), [seat, other(seat)]);
+  game.state.stack.push({
+    kind: "rescue",
+    target: seat,
+    responder: seat,
+    source,
+  });
+  queueSkillTriggers(game, rescueEvent(game, seat), game.seatsFrom(seat));
 }
 
-function nextRescuer(game: Resolution, target: Seat, responder: Seat) {
-  if (target !== responder) game.die(target);
+function nextRescuer(
+  game: Resolution,
+  target: Seat,
+  responder: Seat,
+  source?: Seat,
+) {
+  const order = game.seatsFrom(target);
+  const next = order[order.indexOf(responder) + 1];
+  if (next === undefined) game.die(target, source);
   else
     game.state.stack.push({
       kind: "rescue",
       target,
-      responder: other(responder),
+      responder: next,
+      source,
     });
 }
 
-export function rescue(game: Resolution, target: Seat, responder: Seat) {
+export function rescue(
+  game: Resolution,
+  target: Seat,
+  responder: Seat,
+  source?: Seat,
+) {
   if (game.state.fighters[target].hp > 0) return;
   const cards = game.canUseCards(responder)
     ? game.state.fighters[responder].hand.filter((card) => {
@@ -217,9 +235,10 @@ export function rescue(game: Resolution, target: Seat, responder: Seat) {
         kind: "rescue",
         target,
         responder,
+        source,
       },
     );
-  } else nextRescuer(game, target, responder);
+  } else nextRescuer(game, target, responder, source);
 }
 
 export function reply(game: Resolution, action: Answer) {
@@ -316,7 +335,8 @@ export function reply(game: Resolution, action: Answer) {
       }
       break;
     case "rescue":
-      if (skipped) nextRescuer(game, handler.target, handler.responder);
+      if (skipped)
+        nextRescuer(game, handler.target, handler.responder, handler.source);
       else {
         const [card] = game.remove(seat, [Number(action.option)]);
         const rule = game.rules.cards[card.kind];

@@ -11,11 +11,10 @@ import {
   点数,
 } from "../../data/dsl";
 import { elementCodes, elementName, suitCodes } from "../../data/encoding";
-import { other, type Resolution } from "./core";
+import type { Resolution } from "./core";
 import { interactiveOperations } from "./dsl-operations";
 import { isAttack } from "./rules";
 import type { Card, DslRun, Hit, Phase, Seat } from "./types";
-import { seats } from "./types";
 
 export const phases: Record<Phase, PhaseName> = {
   prepare: "准备阶段",
@@ -32,7 +31,7 @@ export const characterId = (game: Resolution, seat: Seat) =>
   game.state.fighters[seat].instanceId ?? String(seat);
 
 export function seatOf(game: Resolution, id: string) {
-  const seat = seats.find((seat) => characterId(game, seat) === id);
+  const seat = game.seatsFrom().find((seat) => characterId(game, seat) === id);
   if (seat === undefined) throw new Error(`未知角色实例：${id}`);
   return seat;
 }
@@ -56,12 +55,14 @@ export function locations(game: Resolution) {
   return [
     { name: "牌堆", cards: game.state.deck },
     { name: "弃牌堆", cards: game.state.discard },
-    ...seats.flatMap((seat) => [
-      { seat, name: "手牌区", cards: game.state.fighters[seat].hand },
-      ...Object.entries(game.state.fighters[seat].piles).map(
-        ([name, cards]) => ({ seat, name, cards }),
-      ),
-    ]),
+    ...game
+      .seatsFrom()
+      .flatMap((seat) => [
+        { seat, name: "手牌区", cards: game.state.fighters[seat].hand },
+        ...Object.entries(game.state.fighters[seat].piles).map(
+          ([name, cards]) => ({ seat, name, cards }),
+        ),
+      ]),
   ];
 }
 
@@ -116,7 +117,8 @@ export function readContext(
             .reduce((数量, { cards }) => 数量 + cards.length, 0),
     查询手牌: (id) => game.state.fighters[seatOf(game, id)].hand.map(cardId),
     检查打出权限: (id) => game.canUseCards(seatOf(game, id)),
-    存活角色: seats
+    存活角色: game
+      .seatsFrom()
       .filter((target) => !state.fighters[target].dead)
       .map((target) => characterId(game, target)),
     检查存活状态: (id) => !state.fighters[seatOf(game, id)].dead,
@@ -177,11 +179,13 @@ export function targetsFor(game: Resolution, condition: Target) {
     condition.至多 < condition.至少
   )
     throw new Error("无效的目标数量");
-  return seats.filter(
-    (seat) =>
-      !game.state.fighters[seat].dead &&
-      condition.候选.includes(characterId(game, seat)),
-  );
+  return game
+    .seatsFrom()
+    .filter(
+      (seat) =>
+        !game.state.fighters[seat].dead &&
+        condition.候选.includes(characterId(game, seat)),
+    );
 }
 
 export function targetSets(candidates: readonly Seat[], maximum: number) {
@@ -480,7 +484,7 @@ export function effectContext(
           targets = sets[Number(选项)] ?? [];
         }
       }
-      const ordered = [seat, other(seat)];
+      const ordered = game.seatsFrom(seat);
       for (const target of ordered) {
         if (
           targets.includes(target) &&

@@ -1,13 +1,13 @@
 import { Effect } from "effect";
 import { create } from "zustand";
-import type { PlayerCharacter } from "../content/characters";
+import type { GameEvent, GameMessage } from "../engine/types";
 import {
   type Action,
   dispatchAsync,
+  type PlayerCharacter,
   playerView,
   startTrainingAsync,
-} from "../content/training";
-import type { GameEvent, GameMessage } from "../engine/types";
+} from "./training";
 
 interface Match {
   game?: ReturnType<typeof playerView>;

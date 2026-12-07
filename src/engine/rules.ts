@@ -99,9 +99,13 @@ export interface ReactionRule {
 }
 
 export interface Mode {
-  automatic: readonly [boolean, boolean];
-  initialHand: readonly [number, number];
-  defeat: readonly [Result, Result];
+  automatic: readonly boolean[];
+  initialHand: readonly number[];
+  defeat?: readonly Result[];
+  outcome?: (game: Resolution, seat: Seat) => Result | undefined;
+  onDeath?: (game: Resolution, seat: Seat, source?: Seat) => void;
+  nextTurn?: (game: Resolution) => { turn: Seat; round: number } | undefined;
+  canSurrender?: (game: Resolution, seat: Seat) => boolean;
   surrenderRound: number;
 }
 

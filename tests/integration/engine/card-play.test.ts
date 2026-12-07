@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dispatch, legalActions } from "../../../src/content/training";
+import { dispatch, legalActions } from "../../../src/application/training";
 import { card, playing } from "../../fixtures/training";
 
 test("合法出牌包含目标，省略目标或选择非法角色不会结算", () => {

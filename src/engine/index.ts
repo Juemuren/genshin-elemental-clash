@@ -12,7 +12,6 @@ import {
 import {
   cardCost,
   isLegal,
-  other,
   pass,
   Resolution,
   selectCards,
@@ -45,7 +44,6 @@ import {
   type Offer,
   type Seat,
   type State,
-  seats,
 } from "./types";
 
 export type { Action, Offer, State } from "./types";
@@ -58,7 +56,9 @@ function excessHand(state: State) {
 function playOffers(game: Resolution, seat: Seat): Offer[] {
   if (!game.canUseCards(seat)) return [];
   const player = game.state.fighters[seat];
-  const living = seats.filter((target) => !game.state.fighters[target].dead);
+  const living = game
+    .seatsFrom()
+    .filter((target) => !game.state.fighters[target].dead);
   return player.hand.flatMap((card) => {
     const template = game.rules.cards[card.kind].template;
     if (template?.类型 === "装备牌") {
@@ -146,9 +146,18 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
 
 function offersFor(game: Resolution, seat: Seat): Offer[] {
   const { state, rules } = game;
-  if (state.result || rules.mode.automatic[seat]) return [];
+  if (
+    state.result ||
+    !state.fighters[seat] ||
+    state.fighters[seat].dead ||
+    rules.mode.automatic[seat]
+  )
+    return [];
   const offers: Offer[] = [];
-  if (state.round >= rules.mode.surrenderRound) {
+  if (
+    state.round >= rules.mode.surrenderRound &&
+    (rules.mode.canSurrender?.(game, seat) ?? true)
+  ) {
     offers.push({
       key: "surrender",
       label: { kind: "surrender" },
@@ -210,8 +219,18 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
 function changeTurn(game: Resolution) {
   const state = game.state;
   delete state.distances;
-  state.turn = other(state.turn);
-  if (!state.turn) state.round++;
+  const turn =
+    game
+      .seatsFrom((state.turn + 1) % state.fighters.length)
+      .find((seat) => !state.fighters[seat].dead) ?? state.turn;
+  const next = game.rules.mode.nextTurn?.(game) ?? {
+    turn,
+    round: state.round + Number(turn <= state.turn),
+  };
+  state.lastTurn = state.turn;
+  state.turnNumber = game.turnNumber + 1;
+  state.turn = next.turn;
+  state.round = next.round;
   game.phase("prepare");
   state.stack.push({ kind: "advance" });
 }
@@ -220,7 +239,7 @@ function advance(game: Resolution) {
   const { state, rules } = game;
   const seat = state.turn;
   const player = state.fighters[seat];
-  const automatic = rules.mode.automatic[seat];
+  const automatic = rules.mode.automatic[seat] || player.dead;
   switch (state.phase) {
     case "prepare":
       state.previous = undefined;
@@ -240,7 +259,7 @@ function advance(game: Resolution) {
         queueSkillTriggers(
           game,
           { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "开始阶段" },
-          [seat, other(seat)],
+          game.seatsFrom(seat),
         );
         for (const skill of game.skills(seat)) {
           skill.onStart?.(game, seat);
@@ -290,7 +309,7 @@ function advance(game: Resolution) {
       break;
     case "end":
       state.stack.push({ kind: "nextTurn" });
-      for (const target of [other(seat), seat]) {
+      for (const target of game.seatsFrom((seat + 1) % state.fighters.length)) {
         for (const { rule } of game.statuses(target))
           rule?.afterTurn?.(game, target);
       }
@@ -299,7 +318,11 @@ function advance(game: Resolution) {
 }
 
 function beginPlay(game: Resolution, seat: Seat) {
-  if (!game.phase("play") || game.rules.mode.automatic[seat])
+  if (
+    !game.phase("play") ||
+    game.rules.mode.automatic[seat] ||
+    game.state.fighters[seat].dead
+  )
     game.state.stack.push({ kind: "advance" });
 }
 
@@ -310,7 +333,7 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   game.log({ kind: "judged", skill: judgment.skill, face: card });
   if (remaining > 1)
     game.state.stack.push({ ...frame, remaining: remaining - 1 });
-  for (const seat of [judgment.seat, other(judgment.seat)]) {
+  for (const seat of game.seatsFrom(judgment.seat)) {
     if (!game.canUseSkills(seat)) continue;
     for (const skill of game.skills(seat)) {
       skill.beforeJudgment?.(game, seat, judgment, card);
@@ -325,7 +348,7 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
       角色: instanceId(game, judgment.seat),
       判定牌: cardId(card),
     },
-    [judgment.seat, other(judgment.seat)],
+    game.seatsFrom(judgment.seat),
   );
 }
 
@@ -378,7 +401,7 @@ function resolve(game: Resolution) {
         dying(game, frame.seat);
         break;
       case "rescue":
-        rescue(game, frame.target, frame.responder);
+        rescue(game, frame.target, frame.responder, frame.source);
         break;
       case "judge":
         reveal(game, frame);
@@ -439,7 +462,7 @@ function resolve(game: Resolution) {
             data: { card: frame.card, target: judgment.target },
           });
         }
-        queueSkillTriggers(game, event, [judgment.seat, other(judgment.seat)]);
+        queueSkillTriggers(game, event, game.seatsFrom(judgment.seat));
         break;
       }
       case "effect":
@@ -513,7 +536,7 @@ function afterPlay(game: Resolution, seat: Seat, card: Card) {
       卡牌: cardId(card),
       上一张牌: game.state.previous && cardId(game.state.previous),
     } as const;
-    queueSkillTriggers(game, event, [seat, other(seat)]);
+    queueSkillTriggers(game, event, game.seatsFrom(seat));
     for (const skill of game.skills(seat)) {
       skill.afterPlay?.(game, seat, card);
       if (game.state.decision) break;
@@ -547,12 +570,23 @@ export function createEngine(
     };
   }
 
-  function begin(characters: readonly [string, string], seed: number) {
+  function begin(characters: readonly string[], seed: number) {
+    if (
+      characters.length < 2 ||
+      characters.length !== rules.mode.initialHand.length ||
+      characters.length !== rules.mode.automatic.length ||
+      rules.mode.automatic.every(Boolean)
+    )
+      throw new Error("Invalid match seats");
+    const instances = new Map<string, number>();
+    const fighters = characters.map((character) => {
+      const name = rules.characters[character]?.template?.名称 ?? character;
+      const index = (instances.get(name) ?? 0) + 1;
+      instances.set(name, index);
+      return fighter(character, index);
+    });
     const state: State = {
-      fighters: [
-        fighter(characters[0], 1),
-        fighter(characters[1], characters[0] === characters[1] ? 2 : 1),
-      ],
+      fighters,
       seed: seed >>> 0,
       turn: 0,
       round: 1,
@@ -570,22 +604,19 @@ export function createEngine(
       character: game.characterId(0),
       opponent: game.characterId(1),
     });
-    for (const seat of seats) {
+    for (const seat of game.seatsFrom()) {
       if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
     }
     return game;
   }
 
-  function start(characters: readonly [string, string], seed: number) {
+  function start(characters: readonly string[], seed: number) {
     const game = begin(characters, seed);
     resolveSync(game);
     return { state: game.state, events: game.events };
   }
 
-  async function startAsync(
-    characters: readonly [string, string],
-    seed: number,
-  ) {
+  async function startAsync(characters: readonly string[], seed: number) {
     const game = begin(characters, seed);
     await resolveAsync(game);
     return { state: game.state, events: game.events };
@@ -610,10 +641,15 @@ export function createEngine(
     const game = new Resolution(next, rules);
     switch (action.kind) {
       case "surrender":
-        game.finish(rules.mode.defeat[seat], {
-          kind: "surrendered",
-          character: game.characterId(seat),
-        });
+        game.finish(
+          rules.mode.outcome?.(game, seat) ??
+            rules.mode.defeat?.[seat] ??
+            "defeat",
+          {
+            kind: "surrendered",
+            character: game.characterId(seat),
+          },
+        );
         break;
       case "answer":
         reply(game, action);

@@ -18,7 +18,6 @@ import type {
   State,
 } from "./types";
 
-export const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
 export function selectCards(cards: readonly Card[], count: number): Selection {
   return { cards: cards.map((card) => card.id), count };
@@ -172,10 +171,19 @@ export class Resolution {
     return cardCost(this.rules, this.state.fighters[seat], card);
   }
 
+  seatsFrom(first: Seat = 0): Seat[] {
+    const count = this.state.fighters.length;
+    return this.state.fighters.map((_, offset) => (first + offset) % count);
+  }
+
   distance(seat: Seat, target: Seat) {
     const override = this.state.distances?.[`${seat}:${target}`];
     if (override !== undefined) return override;
-    const base = seat === target ? 1 : this.state.fighters.length - 1;
+    const living = this.seatsFrom(seat).filter(
+      (position) => !this.state.fighters[position].dead,
+    );
+    const offset = living.indexOf(target);
+    const base = offset < 0 ? 1 : Math.min(offset, living.length - offset);
     return Math.max(
       1,
       this.skills(seat).reduce(
@@ -230,6 +238,7 @@ export class Resolution {
 
   get turnNumber() {
     return (
+      this.state.turnNumber ??
       (this.state.round - 1) * this.state.fighters.length + this.state.turn + 1
     );
   }
@@ -472,8 +481,18 @@ export class Resolution {
     });
   }
 
-  die(seat: Seat) {
+  discardHandAndEquipment(seat: Seat) {
+    this.remove(
+      seat,
+      this.state.fighters[seat].hand.map((card) => card.id),
+    );
+    const equipment = this.state.fighters[seat].piles.装备区;
+    if (equipment) this.state.discard.push(...equipment.splice(0));
+  }
+
+  die(seat: Seat, source?: Seat) {
     const fighter = this.state.fighters[seat];
+    if (fighter.dead) return;
     fighter.dead = true;
     this.remove(
       seat,
@@ -482,9 +501,12 @@ export class Resolution {
     for (const cards of Object.values(fighter.piles))
       this.state.discard.push(...cards.splice(0));
     this.log({ kind: "died", character: this.characterId(seat) });
-    this.finish(this.rules.mode.defeat[seat], {
-      kind: "died",
-      character: this.characterId(seat),
-    });
+    const mode = this.rules.mode;
+    const result = mode.outcome?.(this, seat) ?? mode.defeat?.[seat];
+    if (result) {
+      this.finish(result, { kind: "died", character: this.characterId(seat) });
+    } else {
+      mode.onDeath?.(this, seat, source);
+    }
   }
 }

@@ -2,8 +2,7 @@ import * as z from "zod";
 import type { Event, PhaseName } from "../dsl";
 import type { GameMessage } from "./game-message";
 
-export const seats = [0, 1] as const;
-export const seatSchema = z.literal(seats);
+export const seatSchema = z.int().nonnegative();
 export type Seat = z.infer<typeof seatSchema>;
 export type Phase =
   | "prepare"
@@ -85,7 +84,7 @@ export type Frame =
   | { kind: "applyHit"; hit: Hit }
   | { kind: "reaction"; target: Seat; previous: string; incoming: string }
   | { kind: "attach"; target: Seat; element: string }
-  | { kind: "rescue"; target: Seat; responder: Seat }
+  | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "judge"; judgment: Judgment; remaining: number }
   | { kind: "judgeResult"; judgment: Judgment; card: Card }
   | { kind: "skillTrigger"; seat: Seat; skill: string; event: Event }
@@ -100,7 +99,7 @@ export type AnswerHandler =
   | { kind: "dslSkill"; skill: string; event: Event; targets: Seat[] }
   | { kind: "guard"; hit: Hit }
   | { kind: "dodge"; hit: Hit }
-  | { kind: "rescue"; target: Seat; responder: Seat }
+  | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | EffectFrame;
 
 export interface Selection {
@@ -160,9 +159,11 @@ export interface GameEvent {
   message: GameMessage;
 }
 export interface State {
-  fighters: [Fighter, Fighter];
+  fighters: Fighter[];
   seed: number;
   turn: Seat;
+  lastTurn?: Seat;
+  turnNumber?: number;
   round: number;
   phase: Phase;
   deck: Card[];

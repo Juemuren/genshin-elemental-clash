@@ -1,4 +1,4 @@
-import { other, type Resolution } from "../engine/core";
+import type { Resolution } from "../engine/core";
 import type { ReactionRule } from "../engine/rules";
 import type { Seat } from "../engine/types";
 
@@ -35,11 +35,22 @@ const bonus = (id: string, amounts: Record<string, number>): ReactionRule => ({
   resolve: (game, target, _previous, incoming) =>
     elementalDamage(game, target, 1, incoming),
 });
+const neighbors = (game: Resolution, seat: Seat) =>
+  game
+    .seatsFrom(seat)
+    .filter(
+      (target) =>
+        target !== seat &&
+        !game.state.fighters[target].dead &&
+        game.distance(seat, target) === 1,
+    );
+
 const spread: ReactionRule = {
   id: "swirl",
   resolve(game, target, previous, incoming) {
     const element = incoming === "ameno" ? previous : incoming;
-    game.state.stack.push({ kind: "attach", target: other(target), element });
+    for (const neighbor of neighbors(game, target).reverse())
+      game.state.stack.push({ kind: "attach", target: neighbor, element });
   },
 };
 const petrify: ReactionRule = {
@@ -55,8 +66,10 @@ const reactions: Partial<Record<string, ReactionRule>> = {
   "cryo+pyro": bonus("melt", { cryo: 1, pyro: 2 }),
   "electro+hydro": {
     id: "electroCharged",
-    resolve: (game, target) =>
-      elementalDamage(game, other(target), 1, "electro"),
+    resolve(game, target) {
+      for (const neighbor of neighbors(game, target).reverse())
+        elementalDamage(game, neighbor, 1, "electro");
+    },
   },
   "electro+pyro": {
     id: "overload",

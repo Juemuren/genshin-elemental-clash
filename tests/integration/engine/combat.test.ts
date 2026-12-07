@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { dispatch, startTraining } from "../../../src/content/training";
+import { dispatch, startTraining } from "../../../src/application/training";
 import { card, playing, send } from "../../fixtures/training";
 
 describe("防御与救援", () => {
@@ -22,7 +22,7 @@ describe("防御与救援", () => {
   ] as const;
 
   test.each(defenses)("$name", ({ responses, fighter, discarded }) => {
-    const state = startTraining("diluc", 73).state;
+    const state = startTraining("迪卢克", 73).state;
     state.fighters[0].hand = [card("闪避"), card("格挡", 1001)];
     state.fighters[0].sp = 1;
     state.stack.push({
@@ -42,7 +42,7 @@ describe("防御与救援", () => {
   });
 
   test("可打出救援牌，结算中可拒绝非法响应", () => {
-    const state = playing("mona");
+    const state = playing("莫娜");
     state.fighters[0].hp = 1;
     state.fighters[0].hand = [card("元素攻击"), card("北地烟熏鸡", 1001)];
     state.fighters[1].aura = "electro";
@@ -62,7 +62,7 @@ describe("防御与救援", () => {
   ])(
     "闪避的打出与使用各按自己的条件结算（AP $ap，响应 $option）",
     ({ ap, option, expectedHp }) => {
-      const state = startTraining("diluc", 73).state;
+      const state = startTraining("迪卢克", 73).state;
       state.fighters[0].ap = ap;
       state.fighters[0].hand = [card("闪避")];
       state.stack.push({

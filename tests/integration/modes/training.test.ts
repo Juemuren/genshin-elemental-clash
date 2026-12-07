@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { playable } from "../../../src/content/characters";
 import {
   type Action,
   dispatch,
   legalActions,
+  playable,
   playerView,
   type State,
   startTraining,
-} from "../../../src/content/training";
+} from "../../../src/application/training";
 import { playing, send } from "../../fixtures/training";
 
 const playableCards = new Set(["普通攻击", "元素攻击", "北地烟熏鸡"]);
@@ -77,8 +77,8 @@ describe("训练模式", () => {
   });
 
   test("同一随机种子复现牌堆和事件，视图隐藏牌堆与对手手牌", () => {
-    const start = startTraining("mona", 100);
-    expect(start).toEqual(startTraining("mona", 100));
+    const start = startTraining("莫娜", 100);
+    expect(start).toEqual(startTraining("莫娜", 100));
     const view = playerView(start.state);
     expect(view).not.toHaveProperty("deck");
     expect(view.dummy.hand).toBeUndefined();

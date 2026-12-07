@@ -1,11 +1,11 @@
-import type { Card } from "../../src/content/cards";
-import type { PlayerCharacter } from "../../src/content/characters";
 import {
   type Action,
   dispatch,
+  type PlayerCharacter,
   type State,
   startTraining,
-} from "../../src/content/training";
+} from "../../src/application/training";
+import type { Card } from "../../src/content/cards";
 
 export function send(state: State, action: Action) {
   const result = dispatch(state, action);
@@ -14,7 +14,7 @@ export function send(state: State, action: Action) {
   return result.state;
 }
 
-export function playing(character: PlayerCharacter = "diluc") {
+export function playing(character: PlayerCharacter = "迪卢克") {
   let state = startTraining(character, 73).state;
   if (state.decision)
     state = send(state, { kind: "answer", option: "pass", cards: [] });

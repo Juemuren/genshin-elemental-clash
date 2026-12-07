@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import {
-  characters,
   type PlayerCharacter,
   playable,
-} from "../../../../content/characters";
+  trainingOpponent,
+} from "../../../../application/training";
+import { characters } from "../../../../content/characters";
 import { Button } from "../../../components/Button";
 import { CharacterIdentity } from "../../../components/CharacterIdentity";
 import { ElementIcon } from "../../../components/ElementIcon";
@@ -17,14 +18,16 @@ import * as S from "./styles";
 
 export function Lobby() {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState<PlayerCharacter>("diluc");
+  const [selected, setSelected] = useState<PlayerCharacter>("迪卢克");
   const start = useMatch((state) => state.start);
   const character = characters[selected];
   return (
     <S.Lobby key="lobby" {...enterScene}>
       <S.LobbyMain>
         <h1>{copy(t, "training")}</h1>
-        <p>{copy(t, "trainingIntro", { hp: characters.dummy.hp })}</p>
+        <p>
+          {copy(t, "trainingIntro", { hp: characters[trainingOpponent].hp })}
+        </p>
         <S.CharacterGrid aria-label={copy(t, "chooseCharacter")}>
           {playable.map((id) => (
             <S.Character
