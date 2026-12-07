@@ -1,4 +1,6 @@
-import type { Rulebook } from "./rules";
+import type { EffectContext } from "../../data/dsl";
+import { characterId as instanceId, phases, readContext } from "./dsl";
+import { isAttack, type Rulebook } from "./rules";
 import type {
   Action,
   Answer,
@@ -48,20 +50,50 @@ export function shuffle<T>(state: State, items: T[]) {
 
 export function cardCost(rules: Rulebook, fighter: Fighter, card: Card) {
   const definition = rules.cards[card.kind];
+  const template = definition.template;
+  const base = template
+    ? "费用" in template && typeof template.费用 === "number"
+      ? template.费用
+      : 0
+    : (definition.cost ?? 0);
   return Math.max(
     0,
-    rules.characters[fighter.character].skills.reduce(
+    ownedSkills(rules, fighter).reduce(
       (cost, id) =>
-        cost + (rules.skills[id].costModifier?.(fighter, definition) ?? 0),
-      definition.cost,
+        cost +
+        (rules.skills[id].template?.费用修正?.(
+          fighter.hp,
+          isAttack(definition),
+        ) ??
+          rules.skills[id].costModifier?.(fighter, definition) ??
+          0),
+      base,
     ),
   );
+}
+
+const equipmentZone = "装备区";
+
+function ownedSkills(rules: Rulebook, fighter: Fighter) {
+  const equipmentSkills = (fighter.piles[equipmentZone] ?? []).flatMap(
+    (card) => {
+      const template = rules.cards[card.kind].template;
+      return template?.类型 === "装备牌" ? template.技能 : [];
+    },
+  );
+  return [
+    ...new Set([
+      ...rules.characters[fighter.character].skills,
+      ...equipmentSkills,
+    ]),
+  ];
 }
 
 export class Resolution {
   readonly events: GameEvent[] = [];
   readonly state: State;
   readonly rules: Rulebook;
+  pending?: Promise<void>;
 
   constructor(state: State, rules: Rulebook) {
     this.state = state;
@@ -76,8 +108,34 @@ export class Resolution {
     return this.state.fighters[seat].character;
   }
 
+  skillIds(seat: Seat) {
+    return ownedSkills(this.rules, this.state.fighters[seat]);
+  }
+
   skills(seat: Seat) {
-    return this.character(seat).skills.map((id) => this.rules.skills[id]);
+    return this.skillIds(seat).map((id) => this.rules.skills[id]);
+  }
+
+  canEquip(seat: Seat) {
+    return !this.skills(seat).some((skill) => skill.template?.禁止装备);
+  }
+
+  equip(seat: Seat, card: Card) {
+    const template = this.rules.cards[card.kind].template;
+    if (template?.类型 !== "装备牌" || !this.canEquip(seat)) return;
+    const fighter = this.state.fighters[seat];
+    fighter.piles[equipmentZone] ??= [];
+    const equipment = fighter.piles[equipmentZone];
+    const matching = equipment.filter(
+      (entry) =>
+        this.rules.cards[entry.kind].template?.子类型 === template.子类型,
+    );
+    if (matching.length >= (template.子类型 === "翅膀牌" ? 2 : 1)) {
+      this.state.discard.push(
+        ...equipment.splice(equipment.indexOf(matching[0]), 1),
+      );
+    }
+    equipment.push(card);
   }
 
   statuses(seat: Seat) {
@@ -92,14 +150,16 @@ export class Resolution {
     capability: NonNullable<Rulebook["statuses"][string]["block"]>[number],
   ) {
     return this.statuses(seat).some(({ rule }) =>
-      rule.block?.includes(capability),
+      rule?.block?.includes(capability),
     );
   }
 
   canUseCards(seat: Seat) {
     return (
       !this.state.fighters[seat].dead &&
-      !this.skills(seat).some((skill) => skill.forbidCards) &&
+      !this.skills(seat).some(
+        (skill) => skill.template?.禁止用牌 || skill.forbidCards,
+      ) &&
       !this.blocked(seat, "cards")
     );
   }
@@ -113,30 +173,69 @@ export class Resolution {
   }
 
   distance(seat: Seat, target: Seat) {
+    const override = this.state.distances?.[`${seat}:${target}`];
+    if (override !== undefined) return override;
     const base = seat === target ? 1 : this.state.fighters.length - 1;
     return Math.max(
       1,
       this.skills(seat).reduce(
         (distance, skill) =>
-          distance + (skill.distanceModifier?.(this, seat, target) ?? 0),
+          distance +
+          (skill.template?.距离修正?.(
+            readContext(this, seat),
+            instanceId(this, target),
+          ) ??
+            skill.distanceModifier?.(this, seat, target) ??
+            0),
         base,
       ),
     );
   }
 
   range(seat: Seat) {
+    const fighter = this.state.fighters[seat];
+    const weapon = this.pile(seat, equipmentZone).find(
+      (card) => this.rules.cards[card.kind].template?.子类型 === "武器牌",
+    );
+    const template = weapon && this.rules.cards[weapon.kind].template;
+    const range = template?.子类型 === "武器牌" ? template.攻击范围 : 1;
     return Math.max(
       1,
       this.skills(seat).reduce(
-        (range, skill) =>
-          range + (skill.rangeModifier?.(this.state.fighters[seat]) ?? 0),
-        1,
+        (value, skill) =>
+          value +
+          (skill.template?.攻击范围修正?.(fighter.hp) ??
+            skill.rangeModifier?.(fighter) ??
+            0),
+        range,
       ),
     );
   }
 
+  runDsl(
+    effect: (context: EffectContext) => void | Promise<void>,
+    context: EffectContext,
+  ) {
+    const pending = effect(context);
+    if (pending) {
+      this.pending = this.pending
+        ? Promise.all([this.pending, pending]).then(() => {})
+        : pending;
+    }
+  }
+
   runEffect(frame: EffectFrame, answer?: Answer) {
     this.rules.effects[frame.id].run(this, frame, answer);
+  }
+
+  get turnNumber() {
+    return (
+      (this.state.round - 1) * this.state.fighters.length + this.state.turn + 1
+    );
+  }
+
+  get phaseId() {
+    return `${this.turnNumber}:${this.state.phase}`;
   }
 
   get currentPhase() {
@@ -181,6 +280,20 @@ export class Resolution {
 
   markSkillUsed(id: string) {
     this.state.used.push(id);
+    this.recordActivation(this.activeSeat, id);
+  }
+
+  recordActivation(
+    seat: Seat,
+    skill: string,
+    period = {
+      phase: this.phaseId,
+      turn: this.turnNumber,
+      round: this.state.round,
+    },
+  ) {
+    this.state.activations ??= [];
+    this.state.activations.push({ seat, skill, ...period });
   }
 
   spendAP(seat: Seat, amount: number) {
@@ -247,11 +360,18 @@ export class Resolution {
 
   phase(value: State["phase"]) {
     this.state.phase = value;
+    const skips = this.state.skippedPhases?.[this.activeSeat];
+    const index = skips?.indexOf(phases[value]) ?? -1;
+    if (index >= 0 && skips) {
+      skips.splice(index, 1);
+      return false;
+    }
     this.log({
       kind: "phase",
       character: this.characterId(this.state.turn),
       phase: value,
     });
+    return true;
   }
 
   log(message: GameMessage) {
@@ -260,8 +380,15 @@ export class Resolution {
 
   finish(result: NonNullable<State["result"]>, reason: GameMessage) {
     const pending = this.state.decision;
-    if (pending?.preview) this.state.deck.unshift(...pending.preview);
+    if (pending?.preview && !pending.previewInDeck)
+      this.state.deck.unshift(...pending.preview);
     if (pending?.heldJudgment) this.state.discard.push(pending.heldJudgment);
+    for (const frame of this.state.stack) {
+      if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
+    }
+    for (const frame of this.state.stack) {
+      if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
+    }
     this.state.result = result;
     this.state.stack = [];
     delete this.state.decision;
@@ -352,6 +479,8 @@ export class Resolution {
       seat,
       fighter.hand.map((card) => card.id),
     );
+    for (const cards of Object.values(fighter.piles))
+      this.state.discard.push(...cards.splice(0));
     this.log({ kind: "died", character: this.characterId(seat) });
     this.finish(this.rules.mode.defeat[seat], {
       kind: "died",

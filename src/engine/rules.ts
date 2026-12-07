@@ -1,4 +1,9 @@
 import type * as z from "zod";
+import type {
+  CardTemplate,
+  CharacterTemplate,
+  SkillTemplate,
+} from "../../data/dsl";
 import type { Resolution } from "./core";
 import type {
   Answer,
@@ -22,7 +27,8 @@ export const cardTargets = {
 } satisfies Record<string, CardTarget>;
 
 export interface CardRule {
-  cost: number;
+  template?: CardTemplate;
+  cost?: number;
   attack?: boolean;
   use?: {
     play?: {
@@ -37,7 +43,12 @@ export interface CardRule {
   };
 }
 
+export function isAttack(rule: CardRule) {
+  return rule.template ? rule.template.子类型 === "攻击牌" : !!rule.attack;
+}
+
 export interface CharacterRule {
+  template?: CharacterTemplate;
   hp: number;
   ap: number;
   element: string;
@@ -45,6 +56,7 @@ export interface CharacterRule {
 }
 
 export interface SkillRule {
+  template?: SkillTemplate;
   limited?: boolean;
   forbidCards?: boolean;
   costModifier?: (fighter: Fighter, card: CardRule) => number;

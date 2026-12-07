@@ -117,6 +117,8 @@ graph
 
 每个技能用一个 TypeScript 文件声明，存放在 `data/templates/skills/**/*.ts` 中，默认导出 `定义技能(...)` 的结果。
 
+请直接以图鉴中的技能名称命名文件，并按名称拼音的首字母存放于子目录中。例如【黎明】存放于 `data/templates/skills/l/黎明.ts` 中。加载器递归发现技能模板，并以模板声明的名称建立索引。
+
 技能 TypeScript 的具体内容见 [DSL.md](DSL.md#技能)。
 
 ## 模式

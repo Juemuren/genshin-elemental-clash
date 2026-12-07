@@ -1,9 +1,0 @@
-{
-  "id": "dummy",
-  "order": 5,
-  "hp": 100,
-  "ap": 0,
-  "element": "dendro",
-  "skills": ["束手", "缴械"],
-  "playable": false
-}

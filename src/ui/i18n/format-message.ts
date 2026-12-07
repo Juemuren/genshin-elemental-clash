@@ -53,6 +53,10 @@ function messageValues(
   if ("reason" in message) values.reason = formatMessage(t, message.reason);
   if ("black" in message)
     values.black = copy(t, message.black ? "black" : "red");
+  if ("characters" in message)
+    values.characters = message.characters
+      .map((character) => entity(t, "characters", character, "name"))
+      .join("、");
   if ("damageType" in message)
     values.damageType = damageType(t, message.damageType);
   return values;

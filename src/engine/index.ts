@@ -1,16 +1,45 @@
+import type { SkillTemplate } from "../../data/dsl";
 import {
   applyHit,
   attach,
   attack,
   beginHit,
   defend,
+  dying,
   reply,
   rescue,
 } from "./combat";
-import { isLegal, other, pass, Resolution, selectCards, shuffle } from "./core";
-import type { Rulebook } from "./rules";
 import {
+  cardCost,
+  isLegal,
+  other,
+  pass,
+  Resolution,
+  selectCards,
+  shuffle,
+} from "./core";
+import {
+  cardAction,
+  cardId,
+  effectContext,
+  characterId as instanceId,
+  readContext,
+  targetSets,
+  targetsFor,
+} from "./dsl";
+import {
+  activateSkill,
+  queueSkillTriggers,
+  runDslSkill,
+  skillOffers,
+  triggerSkill,
+} from "./dsl-skills";
+import type { Rulebook } from "./rules";
+import { registerSkills } from "./skills";
+import {
+  type Action,
   actionSchema,
+  type Card,
   type Fighter,
   type Frame,
   type Offer,
@@ -31,17 +60,87 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
   const player = game.state.fighters[seat];
   const living = seats.filter((target) => !game.state.fighters[target].dead);
   return player.hand.flatMap((card) => {
-    const play = game.rules.cards[card.kind].use?.play;
-    if (!play || player.ap < game.cost(seat, card)) return [];
-    return living
-      .filter((target) => play.canTarget(game, seat, target))
-      .map(
-        (target): Offer => ({
-          key: `card-${card.id}-${target}`,
+    const template = game.rules.cards[card.kind].template;
+    if (template?.类型 === "装备牌") {
+      return game.canEquip(seat)
+        ? [
+            {
+              key: `card-${card.id}-${seat}`,
+              label: { kind: "playCard", face: card },
+              action: { kind: "play", card: card.id, target: seat },
+            },
+          ]
+        : [];
+    }
+    if (player.ap < game.cost(seat, card)) return [];
+    const context = readContext(game, seat, undefined, card);
+    const action = cardAction(game, seat, card, "使用");
+    const legacy = game.rules.cards[card.kind].use?.play;
+    const condition = action?.目标(context);
+    const delayed = template?.子类型 === "延时锦囊牌";
+    const candidates = condition
+      ? targetsFor(game, condition).filter((target) => {
+          if (
+            game
+              .skills(target)
+              .some((skill) => skill.template?.禁止成为目标?.(card.kind))
+          )
+            return false;
+          if (!delayed) return true;
+          const cards = game.pile(target, "判定区");
+          return (
+            cards.length < 3 && cards.every((entry) => entry.kind !== card.kind)
+          );
+        })
+      : legacy
+        ? living.filter((target) => legacy.canTarget(game, seat, target))
+        : [];
+    const extraDistance =
+      template && condition?.至少 === 1 && condition.至多 === 1
+        ? Math.max(
+            -1,
+            ...game
+              .skills(seat)
+              .map(
+                (skill) =>
+                  skill.template?.附加目标距离?.(template.子类型) ?? -1,
+              ),
+          )
+        : -1;
+    const min = condition?.至少 ?? 1;
+    const max = delayed
+      ? Math.min(condition?.至多 ?? 1, 1)
+      : (condition?.至多 ?? 1);
+    const sets = targetSets(candidates, max + 1).filter(
+      (targets) =>
+        targets.length >= min &&
+        (targets.length <= max ||
+          (targets.length === max + 1 &&
+            extraDistance >= 0 &&
+            targets.some(
+              (target) => game.distance(seat, target) === extraDistance,
+            ))),
+    );
+    const costs =
+      template && "费用" in template && template.费用 === "x"
+        ? Array.from({ length: player.ap + 1 }, (_, cost) => cost)
+        : [undefined];
+    return sets.flatMap((targets) =>
+      costs.map((cost): Offer => {
+        const target = targets[0] ?? seat;
+        return {
+          key: `card-${card.id}-${targets.join("-")}${cost === undefined ? "" : `-${cost}`}`,
           label: { kind: "playCard", face: card },
-          action: { kind: "play", card: card.id, target },
-        }),
-      );
+          action: {
+            kind: "play",
+            card: card.id,
+            target,
+            ...(targets.length === 1 ? {} : { targets }),
+            ...(cost === undefined ? {} : { cost }),
+          },
+        };
+      }),
+    );
   });
 }
 
@@ -98,14 +197,19 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
     });
   }
   if (game.canUseSkills(seat)) {
-    for (const skill of game.skills(seat))
-      offers.push(...(skill.offers?.(game, seat) ?? []));
+    for (const id of game.skillIds(seat)) {
+      const skill = rules.skills[id];
+      offers.push(
+        ...(skill.offers?.(game, seat) ?? skillOffers(game, seat, id)),
+      );
+    }
   }
   return offers;
 }
 
 function changeTurn(game: Resolution) {
   const state = game.state;
+  delete state.distances;
   state.turn = other(state.turn);
   if (!state.turn) state.round++;
   game.phase("prepare");
@@ -122,7 +226,7 @@ function advance(game: Resolution) {
       state.previous = undefined;
       state.used = [];
       for (const { rule } of game.statuses(seat)) {
-        const result = rule.beforeTurn?.(game, seat);
+        const result = rule?.beforeTurn?.(game, seat);
         if (result === "resume") return;
         if (result === "skip") {
           game.log({ kind: "skippedTurn", character: game.characterId(seat) });
@@ -130,10 +234,14 @@ function advance(game: Resolution) {
           return;
         }
       }
-      game.phase("start");
       player.ap = game.character(seat).ap;
       state.stack.push({ kind: "advance" });
-      if (game.canUseSkills(seat)) {
+      if (game.phase("start") && game.canUseSkills(seat)) {
+        queueSkillTriggers(
+          game,
+          { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "开始阶段" },
+          [seat, other(seat)],
+        );
         for (const skill of game.skills(seat)) {
           skill.onStart?.(game, seat);
           if (state.decision) break;
@@ -141,18 +249,25 @@ function advance(game: Resolution) {
       }
       break;
     case "start":
-      game.phase("judgment");
       state.stack.push({ kind: "advance" });
-      break;
-    case "judgment":
-      game.phase("draw");
-      if (automatic) {
-        game.phase("play");
-        state.stack.push({ kind: "advance" });
+      if (game.phase("judgment")) {
+        for (const card of [...game.pile(seat, "判定区")].reverse()) {
+          state.stack.push({ kind: "delayed", seat, card });
+        }
       }
       break;
+    case "judgment": {
+      if (!game.phase("draw") || automatic) beginPlay(game, seat);
+      break;
+    }
+    case "draw":
+      beginPlay(game, seat);
+      break;
     case "play": {
-      game.phase("discard");
+      if (!game.phase("discard")) {
+        state.stack.push({ kind: "advance" });
+        break;
+      }
       const excess = excessHand(state);
       if (automatic && excess) {
         game.remove(
@@ -169,19 +284,23 @@ function advance(game: Resolution) {
       break;
     }
     case "discard":
-      game.phase("end");
       player.ap = game.character(seat).ap;
       state.stack.push({ kind: "advance" });
-      rules.onEndPhase?.(game, seat);
+      if (game.phase("end")) rules.onEndPhase?.(game, seat);
       break;
     case "end":
       state.stack.push({ kind: "nextTurn" });
       for (const target of [other(seat), seat]) {
         for (const { rule } of game.statuses(target))
-          rule.afterTurn?.(game, target);
+          rule?.afterTurn?.(game, target);
       }
       break;
   }
+}
+
+function beginPlay(game: Resolution, seat: Seat) {
+  if (!game.phase("play") || game.rules.mode.automatic[seat])
+    game.state.stack.push({ kind: "advance" });
 }
 
 function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
@@ -199,11 +318,20 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
     }
   }
   game.state.stack.push({ kind: "judgeResult", judgment, card });
+  queueSkillTriggers(
+    game,
+    {
+      种类: "判定结果生效前",
+      角色: instanceId(game, judgment.seat),
+      判定牌: cardId(card),
+    },
+    [judgment.seat, other(judgment.seat)],
+  );
 }
 
 function resolve(game: Resolution) {
   const { state, rules } = game;
-  while (!state.result) {
+  while (!state.result && !game.pending) {
     const decision = state.decision;
     if (decision) {
       if (!rules.mode.automatic[decision.seat]) return;
@@ -246,21 +374,74 @@ function resolve(game: Resolution) {
       case "attach":
         attach(game, { target: frame.target, amount: 0 }, frame.element, true);
         break;
+      case "dying":
+        dying(game, frame.seat);
+        break;
       case "rescue":
         rescue(game, frame.target, frame.responder);
         break;
       case "judge":
         reveal(game, frame);
         break;
-      case "judgeResult":
-        state.discard.push(frame.card);
-        game.runEffect({
-          kind: "effect",
-          id: frame.judgment.result,
-          seat: frame.judgment.seat,
-          data: { card: frame.card, target: frame.judgment.target },
-        });
+      case "dslRun":
+        runDslSkill(game, frame);
         break;
+      case "skillTrigger":
+        triggerSkill(game, frame.seat, frame.skill, frame.event);
+        break;
+      case "delayed": {
+        const cards = state.fighters[frame.seat].piles.判定区;
+        const index =
+          cards?.findIndex((card) => card.id === frame.card.id) ?? -1;
+        if (index >= 0)
+          game.judge(1, {
+            seat: frame.seat,
+            target: frame.seat,
+            skill: frame.card.kind,
+            delayed: frame.card,
+          });
+        break;
+      }
+      case "judgeResult": {
+        state.discard.push(frame.card);
+        const { judgment } = frame;
+        const event = {
+          种类: "判定结果生效后",
+          角色: instanceId(game, judgment.seat),
+          判定牌: cardId(frame.card),
+        } as const;
+        if (judgment.dslRun) {
+          judgment.dslRun.results.push(cardId(frame.card));
+          state.stack.push(judgment.dslRun);
+        } else if (judgment.delayed) {
+          const card = judgment.delayed;
+          const pile = state.fighters[judgment.seat].piles.判定区;
+          const index = pile?.findIndex((entry) => entry.id === card.id) ?? -1;
+          if (index < 0) break;
+          pile.splice(index, 1);
+          state.discard.push(card);
+          const template = rules.cards[card.kind].template;
+          if (template?.子类型 === "延时锦囊牌" && template.使用) {
+            game.runDsl(
+              template.使用.效果,
+              effectContext(game, judgment.seat, {
+                card,
+                event,
+                targets: [judgment.seat],
+              }),
+            );
+          }
+        } else if (judgment.result) {
+          game.runEffect({
+            kind: "effect",
+            id: judgment.result,
+            seat: judgment.seat,
+            data: { card: frame.card, target: judgment.target },
+          });
+        }
+        queueSkillTriggers(game, event, [judgment.seat, other(judgment.seat)]);
+        break;
+      }
       case "effect":
         game.runEffect(frame);
         break;
@@ -268,28 +449,92 @@ function resolve(game: Resolution) {
   }
 }
 
-function play(game: Resolution, seat: Seat, id: number, target: Seat) {
-  const [card] = game.remove(seat, [id]);
-  game.state.fighters[seat].ap -= game.cost(seat, card);
+function resolveSync(game: Resolution) {
+  resolve(game);
+  if (game.pending) {
+    void game.pending.catch(() => {});
+    throw new Error("异步 DSL 效果需要使用异步对局入口");
+  }
+}
+
+async function resolveAsync(game: Resolution) {
+  resolve(game);
+  while (game.pending) {
+    const pending = game.pending;
+    game.pending = undefined;
+    await pending;
+    resolve(game);
+  }
+}
+
+function play(
+  game: Resolution,
+  seat: Seat,
+  action: Extract<Action, { kind: "play" }>,
+) {
+  const { target, targets = [target], cost } = action;
+  const card = game.state.fighters[seat].hand.find(
+    (card) => card.id === action.card,
+  );
+  if (!card) return;
+  const use = cardAction(game, seat, card, "使用");
+  game.remove(seat, [action.card]);
+  const template = game.rules.cards[card.kind].template;
+  if (template?.类型 !== "装备牌")
+    game.state.fighters[seat].ap -= cost ?? game.cost(seat, card);
   game.log({
     kind: "played",
     character: game.characterId(seat),
     target: game.characterId(target),
     face: card,
   });
-  game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
-  if (game.canUseSkills(seat))
-    for (const skill of game.skills(seat)) skill.afterPlay?.(game, seat, card);
+  if (template?.类型 === "装备牌") {
+    game.state.discard.pop();
+    game.equip(seat, card);
+  } else if (template?.子类型 === "延时锦囊牌") {
+    game.state.discard.pop();
+    game.placeInPile(target, "判定区", card);
+  } else if (use) {
+    game.runDsl(use.效果, effectContext(game, seat, { card, targets }));
+  } else game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
+  if (game.pending)
+    game.pending = game.pending.then(() => {
+      afterPlay(game, seat, card);
+    });
+  else afterPlay(game, seat, card);
+}
+
+function afterPlay(game: Resolution, seat: Seat, card: Card) {
+  if (game.state.result) return;
+  if (game.canUseSkills(seat)) {
+    const event = {
+      种类: "使用手牌后",
+      角色: instanceId(game, seat),
+      卡牌: cardId(card),
+      上一张牌: game.state.previous && cardId(game.state.previous),
+    } as const;
+    queueSkillTriggers(game, event, [seat, other(seat)]);
+    for (const skill of game.skills(seat)) {
+      skill.afterPlay?.(game, seat, card);
+      if (game.state.decision) break;
+    }
+  }
   game.state.previous = card;
 }
 
-export function createEngine(rules: Rulebook) {
-  function fighter(character: string): Fighter {
+export function createEngine(
+  rulebook: Rulebook,
+  templates: Iterable<SkillTemplate> = [],
+) {
+  const rules = registerSkills(rulebook, templates);
+  function fighter(character: string, index: number): Fighter {
     if (!Object.hasOwn(rules.characters, character))
       throw new Error(`Unknown character: ${character}`);
-    const { hp, ap, skills } = rules.characters[character];
+    const { hp, ap, skills, template, element } = rules.characters[character];
     return {
       character,
+      instanceId: `${template?.名称 ?? character}-${index}`,
+      element,
       hp,
       ap,
       sp: 0,
@@ -302,9 +547,12 @@ export function createEngine(rules: Rulebook) {
     };
   }
 
-  function start(characters: readonly [string, string], seed: number) {
+  function begin(characters: readonly [string, string], seed: number) {
     const state: State = {
-      fighters: [fighter(characters[0]), fighter(characters[1])],
+      fighters: [
+        fighter(characters[0], 1),
+        fighter(characters[1], characters[0] === characters[1] ? 2 : 1),
+      ],
       seed: seed >>> 0,
       turn: 0,
       round: 1,
@@ -325,15 +573,29 @@ export function createEngine(rules: Rulebook) {
     for (const seat of seats) {
       if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
     }
-    resolve(game);
-    return { state, events: game.events };
+    return game;
+  }
+
+  function start(characters: readonly [string, string], seed: number) {
+    const game = begin(characters, seed);
+    resolveSync(game);
+    return { state: game.state, events: game.events };
+  }
+
+  async function startAsync(
+    characters: readonly [string, string],
+    seed: number,
+  ) {
+    const game = begin(characters, seed);
+    await resolveAsync(game);
+    return { state: game.state, events: game.events };
   }
 
   function legalActions(state: State, seat: Seat = 0) {
     return offersFor(new Resolution(state, rules), seat);
   }
 
-  function dispatch(state: State, input: unknown, seat: Seat = 0) {
+  function applyAction(state: State, input: unknown, seat: Seat) {
     const parsed = actionSchema.safeParse(input);
     if (!parsed.success || !isLegal(legalActions(state, seat), parsed.data)) {
       return {
@@ -359,13 +621,24 @@ export function createEngine(rules: Rulebook) {
       case "draw":
         next.fighters[seat].ap -= action.count;
         game.draw(seat, action.count);
-        if (!next.result) game.phase("play");
+        if (!next.result) beginPlay(game, seat);
         break;
       case "play":
-        play(game, seat, action.card, action.target);
+        play(game, seat, action);
         break;
       case "skill":
-        rules.skills[action.skill].activate?.(game, seat, action);
+        if (rules.skills[action.skill].activate)
+          rules.skills[action.skill].activate?.(game, seat, action);
+        else
+          activateSkill(
+            game,
+            seat,
+            action.skill,
+            action.cards,
+            undefined,
+            undefined,
+            action.count,
+          );
         break;
       case "discard":
         game.remove(seat, action.cards);
@@ -376,9 +649,29 @@ export function createEngine(rules: Rulebook) {
         next.stack.push({ kind: "advance" });
         break;
     }
-    resolve(game);
-    return { ok: true as const, state: next, events: game.events };
+    return game;
   }
 
-  return { start, legalActions, dispatch };
+  function dispatch(state: State, input: unknown, seat: Seat = 0) {
+    const game = applyAction(state, input, seat);
+    if (!(game instanceof Resolution)) return game;
+    resolveSync(game);
+    return { ok: true as const, state: game.state, events: game.events };
+  }
+
+  async function dispatchAsync(state: State, input: unknown, seat: Seat = 0) {
+    const game = applyAction(state, input, seat);
+    if (!(game instanceof Resolution)) return game;
+    await resolveAsync(game);
+    return { ok: true as const, state: game.state, events: game.events };
+  }
+
+  return {
+    start,
+    startAsync,
+    legalActions,
+    dispatch,
+    dispatchAsync,
+    cost: (fighter: Fighter, card: Card) => cardCost(rules, fighter, card),
+  };
 }

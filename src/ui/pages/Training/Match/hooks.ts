@@ -6,19 +6,51 @@ export function useCardPlay(
   offers: readonly Offer[],
   submit: (action: Action) => void,
 ) {
-  const [draft, setDraft] = useState<{ card: number; target?: Seat }>();
+  const [draft, setDraft] = useState<{
+    card: number;
+    targets: Seat[];
+    cost?: number;
+  }>();
   const options = offers.flatMap(({ action }) =>
     action.kind === "play" && action.card === draft?.card ? [action] : [],
   );
-  const selected = options.find(({ target }) => target === draft?.target);
+  const targetsFor = (option: Extract<Action, { kind: "play" }>) =>
+    option.targets ?? [option.target];
+  const costs = [
+    ...new Set(
+      options.flatMap(({ cost }) => (cost === undefined ? [] : [cost])),
+    ),
+  ];
+  const cost = draft?.cost ?? costs[0];
+  const selected = options.find((option) => {
+    const targets = targetsFor(option);
+    return (
+      option.cost === cost &&
+      targets.length === draft?.targets.length &&
+      targets.every((target) => draft.targets.includes(target))
+    );
+  });
 
   function selectCard(card: number) {
-    setDraft((previous) => (previous?.card === card ? undefined : { card }));
+    setDraft((previous) =>
+      previous?.card === card ? undefined : { card, targets: [] },
+    );
   }
 
   function selectTarget(target: Seat) {
-    const action = options.find((option) => option.target === target);
-    if (action) setDraft({ card: action.card, target });
+    if (!draft) return;
+    if (draft.targets.includes(target)) {
+      setDraft({
+        ...draft,
+        targets: draft.targets.filter((seat) => seat !== target),
+      });
+      return;
+    }
+    const next = [...draft.targets, target];
+    const canExtend = options.some((option) =>
+      next.every((seat) => targetsFor(option).includes(seat)),
+    );
+    setDraft({ ...draft, targets: canExtend ? next : [target] });
   }
 
   function cancel() {
@@ -33,8 +65,13 @@ export function useCardPlay(
 
   return {
     card: options[0]?.card,
-    targets: options.map(({ target }) => target),
-    target: selected?.target,
+    targets: [...new Set(options.flatMap(targetsFor))],
+    selectedTargets: draft?.targets ?? [],
+    ready: !!selected,
+    costs,
+    cost,
+    selectCost: (cost: number) =>
+      setDraft((previous) => previous && { ...previous, cost }),
     selectCard,
     selectTarget,
     cancel,

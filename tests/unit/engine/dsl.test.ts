@@ -1,0 +1,227 @@
+import { expect, test } from "vitest";
+import {
+  可主动出牌,
+  定义手牌,
+  定义技能,
+  无目标,
+  花色点数对,
+} from "../../../data/dsl";
+import dawn from "../../../data/templates/skills/l/黎明";
+import oracle from "../../../data/templates/skills/z/占卜";
+import { createEngine } from "../../../src/engine";
+import { Resolution } from "../../../src/engine/core";
+import { effectContext } from "../../../src/engine/dsl";
+import type { Rulebook } from "../../../src/engine/rules";
+
+const delayed = 定义手牌({
+  名称: "测试延时牌",
+  类型: "锦囊牌",
+  子类型: "延时锦囊牌",
+  变体: 花色点数对(["红桃", "红桃"], ["A"]),
+  费用: 1,
+  使用: {
+    描述: "判定后减少 AP 并跳过摸牌阶段",
+    触发: 可主动出牌,
+    目标: ({ 自己, 存活角色 }) => ({
+      候选: 存活角色.filter((id) => id !== 自己),
+      至少: 1,
+      至多: 1,
+    }),
+    效果: async ({ 事件, 获取卡牌信息, 减少行动点数, 跳过阶段 }) => {
+      if (
+        事件.种类 !== "判定结果生效后" ||
+        获取卡牌信息(事件.判定牌).颜色 !== "红色"
+      )
+        return;
+      await 减少行动点数(事件.角色, 2);
+      await 跳过阶段(事件.角色, "摸牌阶段");
+    },
+  },
+});
+
+const rules = {
+  cards: { [delayed.名称]: { cost: 1, template: delayed } },
+  characters: { a: { hp: 4, ap: 3, element: "pyro", skills: [] } },
+  skills: {},
+  statuses: {},
+  effects: {},
+  reaction: () => undefined,
+  makeDeck: () =>
+    delayed.变体.map((_, index) => ({
+      id: index + 1,
+      instanceId: `${delayed.名称}-${index + 1}`,
+      kind: delayed.名称,
+      suit: "heart",
+      rank: 1,
+    })),
+  mode: {
+    automatic: [false, false],
+    initialHand: [1, 0],
+    defeat: ["defeat", "victory"],
+    surrenderRound: 3,
+  },
+} satisfies Rulebook;
+
+test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async () => {
+  const engine = createEngine(rules);
+  const { state } = engine.start(["a", "a"], 12);
+  expect(state.fighters.map(({ instanceId }) => instanceId)).toEqual([
+    "a-1",
+    "a-2",
+  ]);
+  const ready = engine.dispatch(state, { kind: "draw", count: 0 });
+  const [{ id }] = ready.state.fighters[0].hand;
+  const used = engine.dispatch(ready.state, {
+    kind: "play",
+    card: id,
+    target: 1,
+  });
+  expect(used.ok).toBe(true);
+  expect(used.state.fighters[1].piles.判定区).toHaveLength(1);
+  expect(used.state.discard).toHaveLength(0);
+  const resumed = await engine.dispatchAsync(
+    JSON.parse(JSON.stringify(used.state)),
+    { kind: "end" },
+  );
+  expect(resumed.ok).toBe(true);
+  expect(resumed.state.turn).toBe(1);
+  expect(resumed.state.phase).toBe("play");
+  expect(resumed.state.fighters[1].ap).toBe(1);
+  expect(resumed.state.fighters[1].piles.判定区).toHaveLength(0);
+  expect(resumed.state.discard).toHaveLength(2);
+});
+
+test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", async () => {
+  const { state } = createEngine(rules).start(["a", "a"], 12);
+  const game = new Resolution(state, rules);
+  const { 自己, 支付代价 } = effectContext(game, 0);
+  const [{ instanceId }] = state.fighters[0].hand;
+  if (!instanceId) throw new Error("测试手牌缺少实例标识");
+  await expect(
+    支付代价(
+      { 种类: "弃置牌", 牌: [instanceId] },
+      { 种类: "减少行动点数", 角色: 自己, 点数: 2 },
+      { 种类: "减少行动点数", 角色: 自己, 点数: 2 },
+    ),
+  ).rejects.toThrow("无法支付效果代价");
+  expect(state.fighters[0].ap).toBe(3);
+  expect(state.fighters[0].hand).toHaveLength(1);
+  expect(state.discard).toHaveLength(0);
+  await 支付代价(
+    { 种类: "弃置牌", 牌: [instanceId] },
+    { 种类: "减少行动点数", 角色: 自己, 点数: 3 },
+  );
+  expect(state.fighters[0].ap).toBe(0);
+  expect(state.fighters[0].hand).toHaveLength(0);
+  expect(state.discard).toHaveLength(1);
+});
+
+test("效果在判定替换期间存档后恢复，代价只支付一次", async () => {
+  const skill = 定义技能({
+    名称: "测试判定",
+    类型: "普通技",
+    描述: "支付一点 AP 后判定，红色回复一点生命。",
+    触发: 可主动出牌,
+    目标: 无目标,
+    发动: () => ({ 行动点数: 1 }),
+    效果: async ({ 自己, 进行判定, 获取卡牌信息, 增加生命点数 }) => {
+      if (获取卡牌信息(await 进行判定(自己)).颜色 === "红色")
+        await 增加生命点数(自己, 1);
+    },
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: { ...rules.characters.a, skills: [skill.名称] },
+        b: { ...rules.characters.a, skills: [oracle.名称] },
+      },
+      mode: { ...rules.mode, initialHand: [0, 1] },
+    },
+    [skill, oracle],
+  );
+  const { state } = engine.start(["a", "b"], 12);
+  state.fighters[0].hp = 2;
+  state.fighters[1].hand[0].suit = "heart";
+  state.deck[0].suit = "club";
+  const ready = engine.dispatch(state, { kind: "draw", count: 0 });
+  const activation = await engine.dispatchAsync(ready.state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  expect(activation.state.fighters[0].ap).toBe(2);
+  expect(activation.state.decision?.activationSkill).toBe("占卜");
+  const restored = JSON.parse(JSON.stringify(activation.state));
+  const offer = engine
+    .legalActions(restored, 1)
+    .find(({ responseCard }) => responseCard !== undefined);
+  if (!offer) throw new Error("判定替换没有可选手牌");
+  const settled = await engine.dispatchAsync(restored, offer.action, 1);
+  expect(settled.ok).toBe(true);
+  expect(settled.state.decision).toBeUndefined();
+  expect(settled.state.fighters[0]).toMatchObject({ ap: 2, hp: 3 });
+  expect(settled.state.fighters[1].hand).toHaveLength(0);
+  expect(settled.state.discard).toHaveLength(2);
+  expect(
+    settled.state.activations?.filter((entry) => entry.skill === skill.名称),
+  ).toHaveLength(1);
+});
+
+test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [dawn.名称] } },
+      mode: { ...rules.mode, initialHand: [0, 0] },
+      makeDeck: () =>
+        Array.from({ length: 6 }, (_, index) => ({
+          id: index + 1,
+          instanceId: `牌-${index + 1}`,
+          kind: delayed.名称,
+          suit: "heart",
+          rank: 1,
+        })),
+    },
+    [dawn],
+  );
+  const { state } = engine.start(["a", "a"], 12);
+  const [first, second, third, fourth, ...rest] = state.deck.map(
+    ({ id }) => id,
+  );
+  const preview = await engine.dispatchAsync(state, {
+    kind: "skill",
+    skill: dawn.名称,
+    cards: [],
+    count: 2,
+  });
+  expect(preview.ok).toBe(true);
+  expect(preview.state.fighters[0].ap).toBe(1);
+  expect(preview.state.deck.map(({ id }) => id)).toEqual([
+    first,
+    second,
+    third,
+    fourth,
+    ...rest,
+  ]);
+  const settled = await engine.dispatchAsync(
+    JSON.parse(JSON.stringify(preview.state)),
+    {
+      kind: "answer",
+      option: "confirm",
+      cards: [third, first, fourth, second],
+    },
+  );
+  expect(settled.ok).toBe(true);
+  expect(settled.state.phase).toBe("play");
+  expect(settled.state.fighters[0].ap).toBe(1);
+  expect(settled.state.fighters[0].hand.map(({ id }) => id)).toEqual([
+    third,
+    first,
+  ]);
+  expect(settled.state.deck.map(({ id }) => id)).toEqual([
+    ...rest,
+    fourth,
+    second,
+  ]);
+});

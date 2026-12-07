@@ -1,48 +1,44 @@
-import * as z from "zod";
-import { elements } from "./elements";
-import { loadContent } from "./load-content";
-import { skillIdByName } from "./skills";
+import { elementCodes } from "../../data/encoding";
+import { characterTemplates } from "../../data/templates";
+import { loadCharacters } from "../../data/types/characters";
 
-const characterDefinition = z.object({
-  id: z.string().min(1),
-  order: z.number().int().optional(),
-  hp: z.number().int().positive(),
-  ap: z.number().int().nonnegative(),
-  element: z.enum(elements),
-  skills: z.array(z.string()),
-  playable: z.boolean().default(true),
-});
-
-const definitions = loadContent(
-  import.meta.glob("./characters/*.json", { eager: true, import: "default" }),
-  characterDefinition,
+const trainingRoster = {
+  diluc: "迪卢克",
+  jean: "琴",
+  mona: "莫娜",
+  keqing: "刻晴",
+  qiqi: "七七",
+  dummy: "木桩",
+};
+const ids = new Map(
+  Object.entries(trainingRoster).map(([id, name]) => [name, id]),
 );
+const definitions = loadCharacters(characterTemplates.values());
 
 export const characterText = Object.fromEntries(
-  definitions.map(({ id, name }) => [id, { name }]),
+  definitions.map(({ template }) => [
+    ids.get(template.名称) ?? template.名称,
+    { name: template.名称 },
+  ]),
 );
-
 export const characters = Object.fromEntries(
-  definitions.map(({ id, name, hp, ap, element, skills }) => [
-    id,
+  definitions.map(({ template, hp, ap, element }) => [
+    ids.get(template.名称) ?? template.名称,
     {
+      template,
       hp,
       ap,
-      element,
-      skills: skills.map((skill) => {
-        const skillId = skillIdByName.get(skill);
-        if (skillId === undefined)
-          throw new Error(`${name}引用了未知技能：${skill}`);
-        return skillId;
-      }),
+      element: elementCodes[element],
+      skills: template.技能,
     },
   ]),
 );
-
 export const characterInfo = (id: string) => characters[id];
 export const characterSkills = (id: string) => characterInfo(id).skills;
-
-export const playable = definitions
-  .filter((character) => character.playable)
-  .map((character) => character.id);
+export const playable = [
+  ...Object.keys(trainingRoster).filter((id) => id !== "dummy"),
+  ...definitions
+    .filter(({ template }) => !ids.has(template.名称))
+    .map(({ template }) => template.名称),
+];
 export type PlayerCharacter = (typeof playable)[number];

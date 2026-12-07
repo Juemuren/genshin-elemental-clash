@@ -1,28 +1,23 @@
 import * as z from "zod";
+import { skillTemplates } from "../../data/templates";
 import { createEngine } from "../engine";
-import { cardCost } from "../engine/core";
 import type { Rulebook } from "../engine/rules";
-import type { Card, Fighter, Seat, State } from "../engine/types";
+import type { State } from "../engine/types";
 import { cards, createDeck } from "./cards";
 import { characters, playable } from "./characters";
 import { reactionRule } from "./elements";
-import { skillCatalog, skillEffects } from "./skills";
 import { resolveEndPhaseCounters, statuses } from "./statuses";
 
 const characterSchema = z.enum(playable);
-const dawnCommand = z.object({
-  kind: z.literal("dawn"),
-  count: z.number().int().positive(),
-});
-export type Action = import("../engine").Action | z.infer<typeof dawnCommand>;
-export type { State } from "../engine";
+
+export type { Action, State } from "../engine";
 
 const rules = {
   cards,
   characters,
   statuses,
-  skills: skillCatalog,
-  effects: skillEffects,
+  skills: {},
+  effects: {},
   reaction: reactionRule,
   makeDeck: createDeck,
   onEndPhase: resolveEndPhaseCounters,
@@ -34,24 +29,15 @@ const rules = {
   },
 } satisfies Rulebook;
 
-const engine = createEngine(rules);
-export const legalActions = engine.legalActions;
-export const cost = (fighter: Fighter, card: Card) =>
-  cardCost(rules, fighter, card);
+const engine = createEngine(rules, skillTemplates.values());
+export const { dispatch, dispatchAsync, legalActions, cost } = engine;
 
 export function startTraining(character: unknown, seed: number) {
   return engine.start([characterSchema.parse(character), "dummy"], seed);
 }
 
-export function dispatch(state: State, input: unknown, seat: Seat = 0) {
-  const dawn = dawnCommand.safeParse(input);
-  return engine.dispatch(
-    state,
-    dawn.success
-      ? { kind: "skill", skill: "dawn", cards: [], count: dawn.data.count }
-      : input,
-    seat,
-  );
+export function startTrainingAsync(character: unknown, seed: number) {
+  return engine.startAsync([characterSchema.parse(character), "dummy"], seed);
 }
 
 export function playerView(state: State) {

@@ -75,7 +75,7 @@ export function MatchScreen() {
   function targetControl(seat: Seat) {
     if (!cardPlay.targets.includes(seat)) return undefined;
     return {
-      selected: cardPlay.target === seat,
+      selected: cardPlay.selectedTargets.includes(seat),
       select: () => cardPlay.selectTarget(seat),
     };
   }
@@ -133,18 +133,30 @@ export function MatchScreen() {
         ) : choosingTarget ? (
           <S.Controls>
             <h2 aria-live="polite">
-              {copy(
-                t,
-                cardPlay.target === undefined
-                  ? "chooseCardTarget"
-                  : "confirmCardUse",
-              )}
+              {copy(t, !cardPlay.ready ? "chooseCardTarget" : "confirmCardUse")}
             </h2>
             <S.Actions>
+              {cardPlay.costs.length > 0 && (
+                <label>
+                  AP
+                  <select
+                    value={cardPlay.cost}
+                    onChange={(event) =>
+                      cardPlay.selectCost(Number(event.target.value))
+                    }
+                  >
+                    {cardPlay.costs.map((cost) => (
+                      <option key={cost} value={cost}>
+                        {cost}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <Button
                 type="button"
                 variant="primary"
-                disabled={cardPlay.target === undefined}
+                disabled={!cardPlay.ready}
                 onClick={cardPlay.confirm}
               >
                 {copy(t, "useSelectedCard")}

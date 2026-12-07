@@ -1,7 +1,7 @@
+import { skillTemplates } from "../../../../../data/templates";
 import { cardText, type Suit } from "../../../../content/cards";
 import { characterText } from "../../../../content/characters";
 import type { Element } from "../../../../content/elements";
-import { skillText } from "../../../../content/skills";
 import type { statuses } from "../../../../content/statuses";
 import type { Phase, Result } from "../../../../engine/types";
 import messages from "./messages.json";
@@ -26,7 +26,12 @@ export const zhCN = {
   ...rules,
   cards: cardText,
   characters: characterText,
-  skills: skillText,
+  skills: Object.fromEntries(
+    Array.from(skillTemplates, ([name, template]) => [
+      name,
+      { name, description: template.描述 },
+    ]),
+  ),
   messages,
   ui,
 } satisfies GameLocale;

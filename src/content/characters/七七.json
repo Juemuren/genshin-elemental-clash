@@ -1,8 +1,0 @@
-{
-  "id": "qiqi",
-  "order": 4,
-  "hp": 5,
-  "ap": 5,
-  "element": "hydro",
-  "skills": ["僵尸", "冰印"]
-}
