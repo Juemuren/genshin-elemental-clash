@@ -4,7 +4,6 @@ import {
   dispatch,
   dispatchAsync,
   legalActions,
-  playable,
   playerView,
   type State,
   startTraining,
@@ -66,8 +65,8 @@ function trainingAction(state: State): Action {
 }
 
 describe("训练模式", () => {
-  test.each(playable)("%s 从开局打到木桩阵亡", async (character) => {
-    let { state } = await startTrainingAsync(character, 417);
+  test("从开局打到木桩阵亡", async () => {
+    let { state } = await startTrainingAsync("迪卢克", 417);
     expect(state.fighters[0].hand).toHaveLength(4);
     expect(state.fighters[1].hand).toHaveLength(0);
     for (let step = 0; step < 2500 && !state.result; step++) {

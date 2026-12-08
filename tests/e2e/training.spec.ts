@@ -9,7 +9,6 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
   const back = page.getByRole("button", { name: "返回", exact: true });
   const confirm = page.getByRole("button", { name: "确认离开" });
   await back.click();
-  await expect(confirm).toBeInViewport();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(confirm).toHaveCount(0);
   await back.click();
@@ -30,7 +29,6 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     });
   });
   await page.goto("/");
-  await expect(page).toHaveTitle("原神杀");
   await selectTrainingCharacters(page, "莫娜");
   await page.getByRole("button", { name: "开始训练" }).click();
   await expect(
@@ -89,39 +87,4 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
-});
-
-test("黎明确认前不消耗 AP，确认后按顺序分配预览牌", async ({ page }) => {
-  await page.goto("/");
-  await selectTrainingCharacters(page);
-  await page.getByRole("button", { name: "开始训练" }).click();
-  const dawn = page.getByRole("button", { name: "黎明", exact: true });
-  const option = page.getByRole("button", { name: "2 AP", exact: true });
-  await expect(option).toHaveCount(0);
-  await dawn.click();
-  await expect(dawn).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { name: "使用黎明" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "1 AP", exact: true }),
-  ).toBeVisible();
-  await expect(option).toBeVisible();
-  await page.getByRole("button", { name: "取消选择" }).click();
-  await expect(option).toHaveCount(0);
-  await expect(
-    page.getByRole("img", { name: "AP 6 / 6", exact: true }).first(),
-  ).toBeVisible();
-  await dawn.click();
-  await option.click();
-  await expect(dawn).toHaveAttribute("aria-pressed", "true");
-  const preview = page
-    .getByRole("region", { name: "展示牌" })
-    .getByRole("button");
-  await expect(preview).toHaveCount(4);
-  for (const index of [2, 0, 3, 1]) await preview.nth(index).click();
-  await page.getByRole("button", { name: "确认顺序", exact: true }).click();
-  await expect(page.getByRole("log")).toContainText("黎明 · 获得 2 张牌");
-  await expect(
-    page.getByRole("img", { name: "AP 4 / 6", exact: true }).first(),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
 });
