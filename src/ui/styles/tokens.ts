@@ -1,0 +1,54 @@
+export const typography = {
+  numeric: "tabular-nums",
+  family: '"Segoe UI", "Microsoft YaHei", sans-serif',
+  size: {
+    micro: 10,
+    tiny: 11,
+    caption: 12,
+    small: 13,
+    compact: 14,
+    body: 16,
+    label: "0.75rem",
+    detail: "0.85rem",
+    heading: "1.125rem",
+    title: "clamp(2rem, 5vw, 3.15rem)",
+  },
+  weight: {
+    medium: 600,
+    semibold: 650,
+    bold: 700,
+  },
+  lineHeight: {
+    single: 1,
+    tight: 1.1,
+    compact: 1.15,
+    reading: 1.5,
+    relaxed: 1.6,
+  },
+} as const;
+
+export const radius = {
+  xs: 4,
+  sm: 5,
+  md: 6,
+  lg: 8,
+  xl: 9,
+  "2xl": 10,
+  "3xl": 12,
+  round: "50%",
+} as const;
+
+export const shadow = {
+  floating: "0 8px 22px var(--shadow-strong)",
+  inset: "inset 0 1px 3px var(--shadow-strong)",
+  text: "0 1px 4px var(--shadow)",
+} as const;
+
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  compact: "0.5rem",
+  regular: "0.75rem",
+  section: "1.25rem",
+} as const;

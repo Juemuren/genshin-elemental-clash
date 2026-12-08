@@ -1,5 +1,6 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import { radius, shadow, spacing, typography } from "../../styles/tokens";
 
 export const Board = styled.section({
   display: "grid",
@@ -7,11 +8,11 @@ export const Board = styled.section({
   gridTemplateRows: "minmax(0, 1fr) 174px",
   position: "relative",
   background:
-    "radial-gradient(ellipse at 42% 38%, #233f53 0%, #142a3c 45%, #0c1828 85%)",
-  gap: 8,
+    "radial-gradient(ellipse at 42% 38%, var(--arena-glow) 0%, var(--panel) 45%, var(--header) 85%)",
+  gap: spacing.sm,
   padding: "0 10px 10px",
   minHeight: 0,
-  fontSize: 14,
+  fontSize: typography.size.compact,
   button: { padding: "5px 9px" },
 });
 export const Arena = styled.section({
@@ -27,10 +28,10 @@ export const Arena = styled.section({
     width: 218,
     aspectRatio: "1",
     transform: "translate(-50%, -50%) rotate(45deg)",
-    border: "1px solid #a7ced32a",
+    border: "1px solid var(--arena-decoration)",
     borderRadius: 28,
   },
-  "&::after": { width: 250, borderColor: "#a7ced314" },
+  "&::after": { width: 250, borderColor: "var(--arena-decoration-faint)" },
 });
 export const SeatSlot = styled.div({
   position: "absolute",
@@ -51,11 +52,11 @@ export const Fighter = styled.section({
   '[data-focused="true"] > &': { gridArea: "card" },
   aspectRatio: "7 / 9",
   padding: "7px 5px",
-  borderRadius: 8,
+  borderRadius: radius.lg,
   isolation: "isolate",
   background:
-    "linear-gradient(155deg, color-mix(in srgb, var(--element, #325f81) 62%, #192943), #111d2d 88%)",
-  boxShadow: "0 4px 12px #080f1a80",
+    "linear-gradient(155deg, color-mix(in srgb, var(--element, var(--character-neutral)) 22%, var(--panel)), var(--character-shade) 88%)",
+  boxShadow: "0 4px 12px var(--shadow-soft)",
   '&[data-hidden="true"]::before': {
     content: '"◇"',
     position: "absolute",
@@ -64,17 +65,17 @@ export const Fighter = styled.section({
     right: 0,
     textAlign: "center",
     fontSize: 43,
-    color: "#a6c5e02a",
+    color: "var(--character-mark)",
     pointerEvents: "none",
     zIndex: -1,
   },
   '&[data-dimmed="true"]': { opacity: 0.4 },
   '&[data-dead="true"]': { filter: "grayscale(1)", opacity: 0.65 },
   '&[data-active="true"]': {
-    boxShadow: "0 0 0 1px #79d2da, 0 0 16px #6cd4db40",
+    boxShadow: "0 0 0 1px var(--accent-secondary), 0 0 16px var(--target-glow)",
   },
   '&[data-selected="true"]': {
-    boxShadow: "0 0 0 2px var(--gold), 0 0 16px #e3ba5066",
+    boxShadow: "0 0 0 2px var(--accent), 0 0 16px var(--selection-glow)",
   },
 });
 export const FighterMark = styled.div({
@@ -91,8 +92,11 @@ export const FighterName = styled.div({
   alignContent: "start",
   justifyItems: "center",
   textAlign: "center",
-  h2: { fontSize: 14, lineHeight: 1.15 },
-  span: { fontSize: 11, color: "var(--muted)" },
+  h2: {
+    fontSize: typography.size.compact,
+    lineHeight: typography.lineHeight.compact,
+  },
+  span: { fontSize: typography.size.tiny, color: "var(--text-muted)" },
 });
 export const Target = styled.button({
   position: "absolute",
@@ -100,7 +104,7 @@ export const Target = styled.button({
   border: 0,
   background: "transparent",
   zIndex: 1,
-  "&:hover": { boxShadow: "inset 0 0 0 2px var(--gold)" },
+  "&:hover": { boxShadow: "inset 0 0 0 2px var(--accent)" },
 });
 export const FighterExtras = styled.div({
   display: "flex",
@@ -120,41 +124,41 @@ export const FighterExtras = styled.div({
   },
 });
 export const SeatLabel = styled.div({
-  color: "var(--muted)",
+  color: "var(--text-muted)",
   display: "flex",
   alignItems: "center",
-  gap: 4,
-  fontSize: 11,
-  b: { color: "#cbe0e8", fontVariantNumeric: "tabular-nums" },
+  gap: spacing.xs,
+  fontSize: typography.size.tiny,
+  b: { fontVariantNumeric: typography.numeric },
 });
 export const Phase = styled.span({
-  color: "#92dae0",
+  color: "var(--info)",
   lineHeight: 1.2,
-  fontSize: 11,
+  fontSize: typography.size.tiny,
   position: "absolute",
   left: "calc(100% + 6px)",
   top: 4,
   '[data-right-edge="true"] &': { left: "auto", right: "calc(100% + 6px)" },
   '[data-focused="true"] &': { position: "static" },
 });
-export const PointRows = styled.div({ display: "grid", gap: 4 });
+export const PointRows = styled.div({ display: "grid", gap: spacing.xs });
 export const Points = styled.div({
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
   gap: 2,
-  fontSize: 10,
-  color: "#f5f8ff",
+  fontSize: typography.size.micro,
+  color: "var(--text)",
   img: { width: 8, height: 12 },
   'img[data-filled="false"]': { opacity: 0.23 },
   '&[data-point="HP"] img[data-filled="true"]': {
-    filter: "drop-shadow(0 0 2px #6df3a8)",
+    filter: "drop-shadow(0 0 2px var(--health))",
   },
   '&[data-point="AP"] img[data-filled="true"]': {
-    filter: "drop-shadow(0 0 2px #7acaff)",
+    filter: "drop-shadow(0 0 2px var(--action-points))",
   },
   '&[data-point="SP"] img[data-filled="true"]': {
-    filter: "drop-shadow(0 0 2px #e3acff)",
+    filter: "drop-shadow(0 0 2px var(--skill-points))",
   },
 });
 export const Badges = styled.button({
@@ -162,23 +166,23 @@ export const Badges = styled.button({
   alignItems: "center",
   whiteSpace: "nowrap",
   gap: 5,
-  color: "var(--muted)",
-  fontSize: 10,
+  color: "var(--text-muted)",
+  fontSize: typography.size.micro,
   "&&": { border: 0, background: "transparent", padding: "0 2px" },
   img: { width: 13, height: 13 },
 });
 export const Zone = styled.div({
   display: "flex",
   flexWrap: "wrap",
-  gap: 4,
+  gap: spacing.xs,
   alignItems: "center",
-  color: "var(--muted)",
-  fontSize: 12,
+  color: "var(--text-muted)",
+  fontSize: typography.size.caption,
 });
 export const ZoneCard = styled.button({
   position: "relative",
   zIndex: 2,
-  "&&": { padding: "1px 5px", borderRadius: 5 },
+  "&&": { padding: "1px 5px", borderRadius: radius.sm },
 });
 export const Controls = styled.section({
   position: "absolute",
@@ -189,9 +193,9 @@ export const Controls = styled.section({
   textAlign: "center",
   gap: 5,
   padding: 6,
-  textShadow: "0 1px 4px #070f1c",
-  h2: { fontSize: 16, color: "var(--gold)" },
-  p: { fontSize: 12 },
+  textShadow: shadow.text,
+  h2: { fontSize: typography.size.body, color: "var(--accent)" },
+  p: { fontSize: typography.size.caption },
 });
 export const Actions = styled.div({
   display: "flex",
@@ -220,20 +224,20 @@ export const Surrender = styled.div({
   whiteSpace: "nowrap",
   gap: 3,
   button: {
-    color: "#dbbdb0",
+    color: "var(--danger)",
     border: 0,
     background: "transparent",
-    fontSize: 12,
+    fontSize: typography.size.caption,
   },
 });
 export const EquipmentSlots = styled.div({ display: "grid", gap: 3 });
 export const EmptySlot = styled.div({
   height: 25,
   padding: "3px 8px",
-  borderRadius: 4,
-  color: "#7995a7",
-  background: "#080f1988",
-  boxShadow: "inset 0 1px 3px #000a",
+  borderRadius: radius.xs,
+  color: "var(--text-disabled)",
+  background: "var(--inset-translucent)",
+  boxShadow: shadow.inset,
 });
 export const FilledSlot = styled.button({
   display: "grid",
@@ -242,10 +246,11 @@ export const FilledSlot = styled.button({
   alignItems: "center",
   gap: 5,
   textAlign: "left",
-  color: "#152131",
-  background: "linear-gradient(100deg, #cbdedb, #e4e4d6)",
-  fontSize: 12,
-  "&&": { border: 0, borderRadius: 4, padding: "2px 7px" },
+  color: "var(--text-inverse)",
+  background:
+    "linear-gradient(100deg, var(--card-surface), var(--card-highlight))",
+  fontSize: typography.size.caption,
+  "&&": { border: 0, borderRadius: radius.xs, padding: "2px 7px" },
   strong: {
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -258,8 +263,8 @@ export const Judgments = styled.div({
   alignItems: "center",
   gap: 7,
   minHeight: 19,
-  color: "var(--muted)",
-  fontSize: 12,
+  color: "var(--text-muted)",
+  fontSize: typography.size.caption,
 });
 export const LocalFighter = styled.div({
   display: "grid",
@@ -283,8 +288,9 @@ export const HandSlot = styled.div({
   '&[data-drop-slot="true"]': { zIndex: 3, pointerEvents: "none" },
 });
 export const PlayCard = styled.button({
-  background: "linear-gradient(150deg, #f6f3e8, #d8e3e7)",
-  color: "#142234",
+  background:
+    "linear-gradient(150deg, var(--card-highlight), var(--card-surface))",
+  color: "var(--text-inverse)",
   width: "100%",
   height: "100%",
   position: "relative",
@@ -292,22 +298,25 @@ export const PlayCard = styled.button({
   textAlign: "left",
   alignContent: "space-between",
   padding: "6px !important",
-  border: "2px solid #8a9bab",
-  borderRadius: 9,
-  "&:hover, &:focus-visible": { borderColor: "#dba852" },
+  border: "2px solid var(--card-border)",
+  borderRadius: radius.xl,
+  "&:hover, &:focus-visible": { borderColor: "var(--accent-hover)" },
   '&[aria-pressed="true"]': {
-    background: "#fff0c6",
+    background: "var(--card-selected)",
     transform: "translateY(-5px)",
-    borderColor: "#dba852",
+    borderColor: "var(--accent-hover)",
   },
-  '&[aria-disabled="true"]': { color: "#435366" },
-  strong: { lineHeight: 1.15, fontSize: 14 },
+  '&[aria-disabled="true"]': { color: "var(--card-text-disabled)" },
+  strong: {
+    lineHeight: typography.lineHeight.compact,
+    fontSize: typography.size.compact,
+  },
 });
 export const DropSlot = styled.div({
   height: "100%",
-  borderRadius: 9,
-  border: "2px dashed #f3d786",
-  background: "#eac56a26",
+  borderRadius: radius.xl,
+  border: "2px dashed var(--accent)",
+  background: "var(--drop-surface)",
   "&::before": {
     content: '""',
     position: "absolute",
@@ -316,8 +325,8 @@ export const DropSlot = styled.div({
     left: -4,
     width: 3,
     borderRadius: 2,
-    background: "#ffe09b",
-    boxShadow: "0 0 8px #f6dfa0",
+    background: "var(--accent)",
+    boxShadow: "0 0 8px var(--accent)",
   },
 });
 export const DragGhost = styled(PlayCard.withComponent("div"))({
@@ -328,40 +337,40 @@ export const DragGhost = styled(PlayCard.withComponent("div"))({
   pointerEvents: "none",
   opacity: 0.78,
   transform: "translateY(-12px) rotate(-3deg)",
-  boxShadow: "0 8px 20px #050a1499",
+  boxShadow: shadow.floating,
 });
 export const CardTop = styled.span({
   display: "flex",
   justifyContent: "space-between",
-  fontSize: 11,
-  fontWeight: 650,
+  fontSize: typography.size.tiny,
+  fontWeight: typography.weight.semibold,
 });
 export const FaceValue = styled.span({ color: "var(--suit-color, inherit)" });
 export const CardSymbol = styled.span({
   fontSize: 30,
-  lineHeight: 1,
+  lineHeight: typography.lineHeight.single,
   textAlign: "center",
   color: "var(--suit-color, inherit)",
 });
 export const PickIndex = styled.span({
   position: "absolute",
   inset: "auto 4px 4px auto",
-  borderRadius: "50%",
+  borderRadius: radius.round,
   width: 20,
   height: 20,
   display: "grid",
   placeItems: "center",
   background: "var(--selection)",
-  color: "var(--white)",
+  color: "var(--text)",
 });
 export const Sidebar = styled.aside({
-  background: "#09142180",
+  background: "var(--inset-translucent)",
   display: "flex",
   flexDirection: "column",
   minHeight: 0,
   padding: "12px 8px 6px 12px",
   gap: 9,
-  p: { fontSize: 13 },
+  p: { fontSize: typography.size.small },
   h2: { fontSize: 17, marginBottom: 7 },
 });
 export const MatchCounters = styled.div({
@@ -372,24 +381,24 @@ export const MatchCounters = styled.div({
   display: "grid",
   alignItems: "center",
   gap: 3,
-  "& > :first-child": { color: "var(--gold)" },
+  "& > :first-child": { color: "var(--accent)" },
   padding: "5px 7px",
-  border: "1px solid #7895ac55",
-  borderRadius: 6,
-  background: "#12283bab",
-  color: "var(--muted)",
-  fontSize: 11,
+  border: "1px solid var(--hud-border)",
+  borderRadius: radius.md,
+  background: "var(--hud-surface)",
+  color: "var(--text-muted)",
+  fontSize: typography.size.tiny,
   whiteSpace: "nowrap",
-  strong: { color: "var(--gold)", fontVariantNumeric: "tabular-nums" },
+  strong: { color: "var(--accent)", fontVariantNumeric: typography.numeric },
 });
 export const Tabs = styled.div({
   display: "flex",
   flexWrap: "wrap",
-  gap: 4,
+  gap: spacing.xs,
   button: { background: "transparent", border: 0, borderRadius: 0 },
   'button[aria-pressed="true"]': {
-    color: "var(--gold)",
-    boxShadow: "inset 0 -1px var(--gold)",
+    color: "var(--accent)",
+    boxShadow: "inset 0 -1px var(--accent)",
   },
 });
 export const ChatForm = styled.form({
@@ -400,9 +409,9 @@ export const ChatForm = styled.form({
     flex: 1,
     color: "var(--text)",
     font: "inherit",
-    border: "1px solid var(--line)",
-    borderRadius: 5,
-    background: "#0b1628",
+    border: "1px solid var(--border)",
+    borderRadius: radius.sm,
+    background: "var(--inset)",
     padding: "5px 7px",
   },
   button: { whiteSpace: "nowrap" },
@@ -413,13 +422,13 @@ export const Log = styled.div({
   overflow: "auto",
   overscrollBehavior: "contain",
   scrollbarWidth: "thin",
-  scrollbarColor: "#52718a #0c1a29",
+  scrollbarColor: "var(--scroll-thumb) var(--inset)",
   paddingRight: 5,
-  color: "var(--muted)",
-  fontSize: 12,
+  color: "var(--text-muted)",
+  fontSize: typography.size.caption,
   lineHeight: 1.4,
   "& > div": { padding: "4px 0" },
-  small: { display: "block", color: "#92c8d7" },
+  small: { display: "block", color: "var(--info)" },
 });
 const arrive = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 export const Center = styled.div({
@@ -430,13 +439,13 @@ export const Center = styled.div({
   alignContent: "center",
   justifyItems: "center",
   textAlign: "center",
-  gap: 8,
+  gap: spacing.sm,
   pointerEvents: "none",
 });
 export const Broadcast = styled.div({
   padding: "6px 14px",
-  color: "#fff1cd",
-  textShadow: "0 1px 4px #000",
+  color: "var(--accent)",
+  textShadow: shadow.text,
   "@media (prefers-reduced-motion: no-preference)": {
     animation: `${arrive} 200ms ease-out`,
   },
@@ -455,18 +464,18 @@ export const Inspector = styled.section({
   overflow: "auto",
   overscrollBehavior: "contain",
   pointerEvents: "none",
-  background: "#182946",
-  borderRadius: 6,
-  padding: 8,
-  fontSize: 13,
-  boxShadow: "0 6px 20px #0008",
+  background: "var(--panel-raised)",
+  borderRadius: radius.md,
+  padding: spacing.sm,
+  fontSize: typography.size.small,
+  boxShadow: shadow.floating,
   p: { color: "var(--text)", whiteSpace: "pre-line" },
 });
 export const Result = styled.section({
   zIndex: 3,
   padding: "12px 24px",
-  textShadow: "0 1px 8px #09101e",
-  h2: { color: "var(--gold)", fontSize: 32 },
+  textShadow: "0 1px 8px var(--shadow)",
+  h2: { color: "var(--accent)", fontSize: 32 },
   p: { marginBottom: 6 },
 });
 export const SkillShelf = styled.div({
@@ -485,8 +494,8 @@ export const SkillCue = styled.span({
   left: "50%",
   width: 7,
   height: 7,
-  borderTop: "1px solid #92b9c9",
-  borderLeft: "1px solid #92b9c9",
+  borderTop: "1px solid var(--border)",
+  borderLeft: "1px solid var(--border)",
   pointerEvents: "none",
   '&[data-direction="up"]': {
     top: -7,
@@ -501,29 +510,29 @@ export const Skills = styled.div({
   display: "grid",
   gridAutoRows: "minmax(30px, auto)",
   alignContent: "start",
-  gap: 4,
+  gap: spacing.xs,
   padding: "2px 4px 2px 2px",
   button: {
-    background: "#21374b",
-    border: "1px solid #a3d8e480",
-    borderRadius: 5,
-    color: "#e5f7ff",
-    fontSize: 12,
-    lineHeight: 1.1,
+    background: "var(--control)",
+    border: "1px solid var(--hud-border)",
+    borderRadius: radius.sm,
+    color: "var(--text)",
+    fontSize: typography.size.caption,
+    lineHeight: typography.lineHeight.tight,
     overflowWrap: "anywhere",
-    boxShadow: "inset 0 1px #e6f7ff28",
+    boxShadow: "inset 0 1px var(--control-highlight)",
   },
   'button[aria-disabled="true"]': {
-    background: "#0e1c2bab",
-    borderColor: "#435267",
-    color: "#94a4b4",
+    background: "var(--hud-surface)",
+    borderColor: "var(--border)",
+    color: "var(--text-disabled)",
     boxShadow: "none",
     cursor: "default",
   },
   'button[aria-pressed="true"]': {
-    background: "#544337",
-    borderColor: "var(--gold)",
-    color: "var(--gold)",
+    background: "var(--selection)",
+    borderColor: "var(--accent)",
+    color: "var(--accent)",
   },
 });
 export const HelpLayer = styled.div({
@@ -535,31 +544,35 @@ export const HelpLayer = styled.div({
 });
 export const Spotlight = styled.div({
   position: "absolute",
-  outline: "1px solid #e8c987",
-  boxShadow: "0 0 0 200vmax #070d18c9",
-  borderRadius: 4,
+  outline: "1px solid var(--accent)",
+  boxShadow: "0 0 0 200vmax var(--scrim)",
+  borderRadius: radius.xs,
   pointerEvents: "none",
 });
 export const HelpShade = styled.div({
   position: "absolute",
   inset: 0,
-  background: "#070d18c9",
+  background: "var(--scrim)",
 });
 export const HelpNote = styled.section({
   position: "absolute",
   top: 60,
   width: 280,
   padding: 13,
-  background: "#132237",
-  border: "1px solid #4c667d",
-  borderRadius: 8,
-  boxShadow: "0 8px 22px #05091099",
+  background: "var(--control)",
+  border: "1px solid var(--control-border)",
+  borderRadius: radius.lg,
+  boxShadow: shadow.floating,
   left: 16,
-  h2: { color: "var(--gold)", fontSize: 16, marginBottom: 6 },
+  h2: {
+    color: "var(--accent)",
+    fontSize: typography.size.body,
+    marginBottom: 6,
+  },
   p: {
-    color: "#dce7f4",
-    fontSize: 13,
-    lineHeight: 1.5,
+    color: "var(--text)",
+    fontSize: typography.size.small,
+    lineHeight: typography.lineHeight.reading,
     whiteSpace: "pre-line",
     marginBottom: 8,
   },
@@ -569,18 +582,18 @@ export const CloseHelp = styled.button({
   right: 6,
   top: 4,
   fontSize: 22,
-  lineHeight: 1,
+  lineHeight: typography.lineHeight.single,
   background: "transparent",
   border: 0,
-  color: "#c5d8e9",
+  color: "var(--text-muted)",
 });
 
 export const DisplayCard = styled.div({
-  padding: 4,
+  padding: spacing.xs,
   display: "grid",
   alignContent: "space-between",
-  borderRadius: 6,
-  background: "#e7e8dd",
-  color: "#142234",
-  fontSize: 11,
+  borderRadius: radius.md,
+  background: "var(--card-surface)",
+  color: "var(--text-inverse)",
+  fontSize: typography.size.tiny,
 });

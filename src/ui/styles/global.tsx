@@ -1,17 +1,13 @@
 import { css, Global } from "@emotion/react";
-import { theme } from "./theme";
+import { colorVariables } from "./theme";
+import { radius, typography } from "./tokens";
 
 const baseStyles = css({
   "@layer base": {
     ":root": {
-      ...Object.fromEntries(
-        Object.entries(theme.palette).map(([key, value]) => [
-          `--${key}`,
-          value,
-        ]),
-      ),
+      ...colorVariables,
       colorScheme: "dark",
-      fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif',
+      fontFamily: typography.family,
       color: "var(--text)",
       background: "var(--canvas)",
       fontSynthesis: "none",
@@ -31,9 +27,9 @@ const baseStyles = css({
       font: "inherit",
       color: "inherit",
       cursor: "pointer",
-      border: "1px solid var(--button-border)",
-      borderRadius: "8px",
-      background: "var(--button)",
+      border: "1px solid var(--control-border)",
+      borderRadius: radius.lg,
+      background: "var(--control)",
       padding: "0.6rem 0.9rem",
     },
     "button:disabled": {
@@ -41,25 +37,25 @@ const baseStyles = css({
       opacity: "0.62",
     },
     "button:hover:not(:disabled)": {
-      borderColor: "var(--gold)",
+      borderColor: "var(--accent)",
     },
     ":focus-visible": {
-      outline: "2px solid var(--gold)",
+      outline: "2px solid var(--accent)",
       outlineOffset: "3px",
     },
     "h1, h2, p": {
       margin: "0",
     },
     h1: {
-      fontSize: "clamp(2rem, 5vw, 3.15rem)",
-      lineHeight: "1.1",
+      fontSize: typography.size.title,
+      lineHeight: typography.lineHeight.tight,
     },
     h2: {
-      fontSize: "1.125rem",
+      fontSize: typography.size.heading,
     },
     p: {
-      color: "var(--muted)",
-      lineHeight: "1.6",
+      color: "var(--text-muted)",
+      lineHeight: typography.lineHeight.relaxed,
     },
   },
 });

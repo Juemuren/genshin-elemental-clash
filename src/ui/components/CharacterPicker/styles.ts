@@ -1,19 +1,20 @@
 import styled from "@emotion/styled";
 import { panel, panelScrollbar } from "../../styles/mixins";
+import { spacing, typography } from "../../styles/tokens";
 
 export const Picker = styled.div({
   minHeight: 0,
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) minmax(125px, 30%)",
   gridTemplateRows: "minmax(0, 1fr)",
-  gap: "0.75rem",
+  gap: spacing.regular,
 });
 
 export const Choices = styled.div({
   minHeight: 0,
   display: "flex",
   flexDirection: "column",
-  gap: "0.75rem",
+  gap: spacing.regular,
 });
 
 export const Cards = styled.section(panelScrollbar, {
@@ -23,7 +24,7 @@ export const Cards = styled.section(panelScrollbar, {
   gap: "0.65rem",
   overflowY: "auto",
   overscrollBehavior: "contain",
-  padding: 4,
+  padding: spacing.xs,
 });
 
 export const Card = styled.button({
@@ -33,17 +34,17 @@ export const Card = styled.button({
   alignContent: "start",
   justifyItems: "start",
   textAlign: "left",
-  gap: 4,
+  gap: spacing.xs,
   background:
-    "linear-gradient(155deg, var(--element), var(--character-shade) 76%)",
+    "linear-gradient(155deg, color-mix(in srgb, var(--element) 19%, var(--character-shade)), var(--character-shade) 76%)",
   img: { width: 20, height: 20, pointerEvents: "none" },
-  span: { fontSize: "0.73rem", color: "var(--muted)" },
+  span: { fontSize: typography.size.label, color: "var(--text-muted)" },
   "&[draggable=true]": { cursor: "grab" },
   "&[draggable=true]:active": { cursor: "grabbing" },
   "&[data-assigned=true]": { opacity: 0.65 },
   "&[aria-pressed=true]": {
-    borderColor: "var(--gold)",
-    boxShadow: "inset 0 0 0 1px var(--gold)",
+    borderColor: "var(--accent)",
+    boxShadow: "inset 0 0 0 1px var(--accent)",
   },
 });
 
@@ -53,8 +54,8 @@ export const Detail = styled.aside(panel, {
   maxHeight: "100%",
   display: "flex",
   flexDirection: "column",
-  gap: "0.75rem",
-  borderTopColor: "var(--gold)",
+  gap: spacing.regular,
+  borderTopColor: "var(--accent)",
   "> button": { flexShrink: 0 },
   "@media (max-width: 520px)": { padding: "0.55rem" },
 });
@@ -63,10 +64,10 @@ export const DetailTitle = styled.div({
   display: "grid",
   flexShrink: 0,
   justifyItems: "start",
-  gap: 4,
+  gap: spacing.xs,
   img: { width: 24, height: 24 },
-  strong: { fontSize: "1.15rem" },
-  span: { color: "var(--muted)", fontSize: "0.85rem" },
+  strong: { fontSize: typography.size.heading },
+  span: { color: "var(--text-muted)", fontSize: typography.size.detail },
 });
 
 export const Skills = styled.div(panelScrollbar, {
@@ -78,11 +79,11 @@ export const Skills = styled.div(panelScrollbar, {
 export const Assignment = styled.div({
   flexShrink: 0,
   display: "grid",
-  gap: "0.5rem",
+  gap: spacing.compact,
   justifyItems: "center",
   paddingBlock: "0.7rem",
-  borderTop: "1px solid var(--line)",
-  p: { fontSize: "0.85rem", textAlign: "center" },
+  borderTop: "1px solid var(--border)",
+  p: { fontSize: typography.size.detail, textAlign: "center" },
 });
 
 export const Slots = styled.div({
@@ -100,18 +101,18 @@ export const DropTarget = styled.button({
   placeContent: "center",
   justifyItems: "center",
   gap: "0.25rem",
-  padding: "0.5rem",
-  border: "1px dashed var(--button-border)",
-  background: "var(--meter-track)",
-  color: "var(--muted)",
+  padding: spacing.compact,
+  border: "1px dashed var(--control-border)",
+  background: "var(--inset)",
+  color: "var(--text-muted)",
   img: { width: 18, height: 18, pointerEvents: "none" },
-  span: { fontSize: "0.75rem" },
+  span: { fontSize: typography.size.label },
   "&[data-filled=true]": {
     color: "var(--text)",
-    border: "1px solid var(--gold)",
+    border: "1px solid var(--accent)",
     background: "var(--selection)",
     cursor: "grab",
-    "> strong:first-of-type": { color: "var(--gold)" },
+    "> strong:first-of-type": { color: "var(--accent)" },
   },
 });
 

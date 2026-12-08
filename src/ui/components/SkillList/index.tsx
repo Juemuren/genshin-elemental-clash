@@ -3,20 +3,21 @@ import { css, keyframes } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 import { characterSkills } from "../../../content/characters";
 import { entity } from "../../i18n";
+import { typography } from "../../styles/tokens";
 
 const skillListStyle = css({
   display: "grid",
   gap: "0.7rem",
   margin: "0",
   dt: {
-    color: "var(--gold)",
-    fontWeight: "600",
+    color: "var(--accent)",
+    fontWeight: typography.weight.medium,
     fontSize: "0.95rem",
   },
   dd: {
     margin: "0.22rem 0 0",
-    color: "var(--muted)",
-    lineHeight: "1.5",
+    color: "var(--text-muted)",
+    lineHeight: typography.lineHeight.reading,
     fontSize: "0.9rem",
   },
 });
@@ -28,12 +29,12 @@ const shimmer = keyframes({
 
 const skillButton = css({
   '&[aria-pressed="true"]': {
-    color: "var(--gold)",
+    color: "var(--accent)",
     border: "2px solid transparent",
     background:
-      "linear-gradient(var(--button), var(--button)) padding-box, linear-gradient(110deg, #af803a, #fff1af, #af803a) border-box",
+      "linear-gradient(var(--control), var(--control)) padding-box, linear-gradient(110deg, var(--accent-hover), var(--accent), var(--accent-hover)) border-box",
     backgroundSize: "100% 100%, 200% 100%",
-    boxShadow: "0 0 0.65rem #e9b44a55",
+    boxShadow: "0 0 0.65rem var(--selection-glow)",
     "@media (prefers-reduced-motion: no-preference)": {
       animation: `${shimmer} 2s linear infinite`,
     },

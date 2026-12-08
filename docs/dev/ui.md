@@ -39,9 +39,10 @@ ui/
 
 公共样式：
 
-- 主题颜色 `styles/theme.ts`
-- 全局样式 `styles/global.tsx`
-- 响应式断点 `styles/breakpoints.ts`
+- 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
+- 主题颜色 `styles/theme.ts`，基于调色板派生的语义颜色
+- 响应式断点 `styles/breakpoints.ts`，避免不同场景出现不一致的响应式规则
+- 全局样式 `styles/global.tsx`，应尽量保持精简
 - 可复用样式片段 `styles/mixins.ts`
 
 组件样式：

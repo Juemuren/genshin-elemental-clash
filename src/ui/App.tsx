@@ -10,12 +10,14 @@ import { Lobby } from "./pages/Lobby";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
 import { GlobalStyles } from "./styles/global";
+import { radius, shadow, spacing } from "./styles/tokens";
 
 const viewport = css({
   position: "fixed",
   inset: 0,
   overflow: "clip",
-  background: "radial-gradient(ellipse at center, #16273a, #070c15 75%)",
+  background:
+    "radial-gradient(ellipse at center, var(--canvas-glow), var(--canvas-edge) 75%)",
 });
 const stage = css({
   position: "absolute",
@@ -31,12 +33,12 @@ const header = css({
   position: "relative",
   display: "flex",
   alignItems: "center",
-  gap: 12,
+  gap: spacing.md,
   padding: "0 18px",
-  background: "#0c1828",
+  background: "var(--header)",
   zIndex: 6,
-  strong: { color: "var(--gold)" },
-  small: { color: "var(--muted)", letterSpacing: "0.16em" },
+  strong: { color: "var(--accent)" },
+  small: { color: "var(--text-muted)", letterSpacing: "0.16em" },
 });
 const settings = css({
   position: "relative",
@@ -47,39 +49,39 @@ const settings = css({
     top: "100%",
     width: 230,
     background: "var(--panel)",
-    border: "1px solid var(--line)",
-    borderRadius: 10,
+    border: "1px solid var(--border)",
+    borderRadius: radius["2xl"],
     padding: 14,
     display: "grid",
-    gap: 12,
+    gap: spacing.md,
   },
   label: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   select: {
     appearance: "none",
-    border: "1px solid #4b677d",
-    borderRadius: 5,
+    border: "1px solid var(--control-border)",
+    borderRadius: radius.sm,
     padding: "5px 24px 5px 8px",
     font: "inherit",
     color: "var(--text)",
     background:
-      "linear-gradient(45deg, transparent 50%, #97c5d4 50%) right 12px center / 5px 5px no-repeat, linear-gradient(135deg, #97c5d4 50%, transparent 50%) right 7px center / 5px 5px no-repeat, #132337",
+      "linear-gradient(45deg, transparent 50%, var(--text-muted) 50%) right 12px center / 5px 5px no-repeat, linear-gradient(135deg, var(--text-muted) 50%, transparent 50%) right 7px center / 5px 5px no-repeat, var(--control)",
     cursor: "pointer",
   },
-  option: { background: "#132337", color: "var(--text)" },
+  option: { background: "var(--control)", color: "var(--text)" },
   "input[type=checkbox]": {
     appearance: "none",
     width: 30,
     height: 16,
     margin: 0,
     flex: "0 0 auto",
-    border: "1px solid #567189",
-    background: "#0e1b2c",
-    borderRadius: 9,
+    border: "1px solid var(--control-border)",
+    background: "var(--inset)",
+    borderRadius: radius.xl,
     cursor: "pointer",
     "&::before": {
       content: '""',
@@ -87,13 +89,16 @@ const settings = css({
       width: 10,
       height: 10,
       margin: 2,
-      borderRadius: "50%",
-      background: "#90a9bc",
+      borderRadius: radius.round,
+      background: "var(--control-indicator)",
     },
-    "&:checked": { background: "#2a5d70", borderColor: "#77bcc8" },
+    "&:checked": {
+      background: "var(--control-checked)",
+      borderColor: "var(--control-checked-border)",
+    },
     "&:checked::before": {
       transform: "translateX(14px)",
-      background: "#e6f5ed",
+      background: "var(--control-checked-indicator)",
     },
   },
 });
@@ -101,13 +106,16 @@ const topActions = css({
   marginLeft: "auto",
   display: "flex",
   alignItems: "center",
-  gap: 12,
+  gap: spacing.md,
   button: { background: "transparent", border: 0, padding: "5px 7px" },
   "button[data-return]": {
-    color: "#ffccc8",
-    background: "#53242c",
-    border: "1px solid #b55c66",
-    "&:hover": { background: "#70313a", borderColor: "#f0959c" },
+    color: "var(--danger)",
+    background: "var(--danger-surface)",
+    border: "1px solid var(--danger-border)",
+    "&:hover": {
+      background: "var(--danger-hover)",
+      borderColor: "var(--danger-border)",
+    },
   },
 });
 const backPrompt = css({
@@ -116,11 +124,11 @@ const backPrompt = css({
   right: 12,
   maxWidth: 280,
   display: "grid",
-  gap: 8,
+  gap: spacing.sm,
   padding: 14,
-  borderRadius: 8,
+  borderRadius: radius.lg,
   background: "var(--panel)",
-  boxShadow: "0 8px 24px #0008",
+  boxShadow: shadow.floating,
 });
 const lobby = css({
   minHeight: 0,

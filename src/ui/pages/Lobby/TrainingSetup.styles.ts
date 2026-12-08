@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { spacing } from "../../styles/tokens";
 import { RulesDialog } from "./styles";
 
 export const Picker = styled(RulesDialog)({
@@ -11,5 +12,5 @@ export const PickerBody = styled.div({
   flex: 1,
   display: "grid",
   gridTemplateRows: "minmax(0, 1fr)",
-  padding: "0.75rem",
+  padding: spacing.regular,
 });

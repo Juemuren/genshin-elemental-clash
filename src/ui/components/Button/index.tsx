@@ -1,11 +1,12 @@
 import { css } from "@emotion/react";
 import styled from "@emotion/styled";
+import { typography } from "../../styles/tokens";
 
 const primary = css({
-  background: "var(--gold)",
-  color: "var(--primary-text)",
-  borderColor: "var(--gold)",
-  fontWeight: "650",
+  background: "var(--accent)",
+  color: "var(--text-inverse)",
+  borderColor: "var(--accent)",
+  fontWeight: typography.weight.semibold,
 });
 
 export const Button = styled.button<{ variant?: "primary" }>(
