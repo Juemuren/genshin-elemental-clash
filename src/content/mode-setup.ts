@@ -8,6 +8,26 @@ const visionRoster = Object.keys(characters).filter(
 const godRoster = Object.keys(characters).filter((name) =>
   ["神明", "愚人"].includes(characters[name].template.子势力),
 );
+const devices = Object.keys(characters).filter(
+  (name) => characters[name].template.子势力 === "机关",
+);
+
+export function characterPool(
+  pool: Extract<模式定义["开始"]["选角"][number], { 牌池: string }>["牌池"],
+): readonly string[] {
+  switch (pool) {
+    case "原神":
+      return visionRoster;
+    case "神明或愚人":
+      return godRoster;
+    case "机关":
+      return devices;
+    case "非机关角色":
+      return Object.keys(characters).filter((name) => !devices.includes(name));
+    case "所有角色":
+      return Object.keys(characters);
+  }
+}
 
 export function deputiesFor(character: string, pool: readonly string[]) {
   return pool.filter(
@@ -56,8 +76,7 @@ export function draftLocalMatch(
         (rule) => !("固定角色" in rule) && rule.适用 === "其余玩家",
       );
     if (!selection || "固定角色" in selection) throw new Error("缺少选角规则");
-    const pool =
-      selection.牌池 === "神明或愚人" ? [...godRoster] : [...visionRoster];
+    const pool = [...characterPool(selection.牌池)];
     shuffle(rng, pool);
     return {
       role,

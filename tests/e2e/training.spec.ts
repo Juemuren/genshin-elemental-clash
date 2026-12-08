@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { selectTrainingCharacters } from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
   await page.goto("/");
+  await selectTrainingCharacters(page);
   const start = page.getByRole("button", { name: "开始训练" });
   await start.click();
   const back = page.getByRole("button", { name: "返回", exact: true });
@@ -29,7 +31,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   });
   await page.goto("/");
   await expect(page).toHaveTitle("原神杀");
-  await page.getByRole("button", { name: /莫娜/ }).click();
+  await selectTrainingCharacters(page, "莫娜");
   await page.getByRole("button", { name: "开始训练" }).click();
   await expect(
     page.getByRole("heading", { name: "观星", exact: true }),
@@ -91,7 +93,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
 
 test("黎明确认前不消耗 AP，确认后按顺序分配预览牌", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /迪卢克/ }).click();
+  await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   const dawn = page.getByRole("button", { name: "黎明", exact: true });
   const option = page.getByRole("button", { name: "2 AP", exact: true });

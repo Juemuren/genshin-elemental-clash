@@ -6,6 +6,7 @@ import type { State } from "../engine/types";
 import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
 import { pairedSeats } from "./mode-generals";
+import { characterPool } from "./mode-setup";
 
 type SeatSetup = 模式开局["座位"][number];
 
@@ -52,6 +53,19 @@ export function createMatch(名称: string, setup: 模式开局) {
   const roles =
     阵营.座位身份 ??
     ("座次" in division ? division.座次 : seats.map(({ role }) => role ?? ""));
+  for (const [index, seat] of seats.entries()) {
+    const selection = 开始.选角.find(
+      (rule) => "牌池" in rule && rule.适用 === roles[index],
+    );
+    if (
+      selection &&
+      "牌池" in selection &&
+      (selection.牌池 === "机关" || selection.牌池 === "非机关角色") &&
+      !characterPool(selection.牌池).includes(seat.character)
+    ) {
+      throw new Error(`座位角色不符合模式规则：${seat.character}`);
+    }
+  }
   let teams: string[];
   let assigned = seats;
   let roster: Record<string, CharacterRule> = { ...characters };

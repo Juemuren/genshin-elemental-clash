@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { characters } from "../../../content/characters";
+import { deputiesFor } from "../../../content/mode-setup";
+import { copy, entity } from "../../i18n";
+import { elementAppearance } from "../../presentation/element-appearance";
+import { Button } from "../Button";
+import { ElementIcon } from "../ElementIcon";
+import { SkillList } from "../SkillList";
+import * as S from "./styles";
+
+type Slot = "character" | "deputy";
+type Choice = { character: string; deputy?: string };
+const slots = { character: "mainGeneral", deputy: "deputyGeneral" } as const;
+const dragType = "application/x-elemental-clash-general";
+
+export function CharacterPicker({
+  candidates,
+  initial,
+  paired = false,
+  busy = false,
+  confirm,
+}: {
+  candidates: readonly string[];
+  initial?: string;
+  paired?: boolean;
+  busy?: boolean;
+  confirm: (choice: Choice) => void;
+}) {
+  const { t } = useTranslation();
+  const [selected, select] = useState(initial);
+  const [assigned, assign] = useState<Partial<Choice>>({});
+  const [invalid, setInvalid] = useState(false);
+  const main = paired ? assigned.character : selected;
+  const deputy = assigned.deputy;
+  function place(slot: Slot, name: string) {
+    if (!candidates.includes(name)) return;
+    const other = slot === "character" ? "deputy" : "character";
+    const partner = assigned[other];
+    if (partner && partner !== name && !deputiesFor(name, [partner]).length) {
+      setInvalid(true);
+      return;
+    }
+    assign({
+      ...assigned,
+      [slot]: name,
+      [other]: partner === name ? assigned[slot] : partner,
+    });
+    select(name);
+    setInvalid(false);
+  }
+
+  return (
+    <S.Picker>
+      <S.Choices>
+        <S.Cards aria-label={copy(t, "chooseCharacter")}>
+          {candidates.map((name) => (
+            <S.Card
+              key={name}
+              type="button"
+              style={elementAppearance(characters[name].element).style}
+              aria-pressed={selected === name}
+              data-assigned={
+                (main === name && paired) || deputy === name || undefined
+              }
+              draggable={paired}
+              onDragStart={(event) => {
+                event.dataTransfer.setData(dragType, name);
+                event.dataTransfer.effectAllowed = "move";
+                select(name);
+                setInvalid(false);
+              }}
+              onClick={() => {
+                select(name);
+                setInvalid(false);
+              }}
+            >
+              <CharacterFace name={name} faction={paired} />
+            </S.Card>
+          ))}
+        </S.Cards>
+        {paired && (
+          <S.Assignment>
+            <S.Slots>
+              {(Object.keys(slots) as Slot[]).map((slot) => {
+                const name = assigned[slot];
+                const label = copy(t, slots[slot]);
+                return (
+                  <S.Slot key={slot}>
+                    <S.DropTarget
+                      type="button"
+                      aria-label={label}
+                      data-filled={Boolean(name)}
+                      draggable={Boolean(name)}
+                      onDragStart={(event) => {
+                        if (!name) return;
+                        event.dataTransfer.setData(dragType, name);
+                        event.dataTransfer.effectAllowed = "move";
+                        select(name);
+                      }}
+                      onDragOver={(event) => {
+                        if (!event.dataTransfer.types.includes(dragType))
+                          return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        place(slot, event.dataTransfer.getData(dragType));
+                      }}
+                      onClick={() => {
+                        if (selected) place(slot, selected);
+                      }}
+                    >
+                      <strong>{label}</strong>
+                      {name && <CharacterFace name={name} faction />}
+                    </S.DropTarget>
+                    {name && (
+                      <S.Remove
+                        type="button"
+                        aria-label={copy(t, "removeGeneral", { slot: label })}
+                        onClick={() => {
+                          assign({ ...assigned, [slot]: undefined });
+                          setInvalid(false);
+                        }}
+                      >
+                        ×
+                      </S.Remove>
+                    )}
+                  </S.Slot>
+                );
+              })}
+            </S.Slots>
+            <p aria-live="polite">
+              {copy(t, invalid ? "generalFactionMismatch" : "assignGeneral")}
+            </p>
+          </S.Assignment>
+        )}
+      </S.Choices>
+      <S.Detail>
+        {selected && (
+          <>
+            <S.DetailTitle>
+              <CharacterFace name={selected} faction={paired} />
+            </S.DetailTitle>
+            <S.Skills>
+              <SkillList character={selected} />
+            </S.Skills>
+          </>
+        )}
+        <Button
+          type="button"
+          variant="primary"
+          disabled={busy || !main || (paired && !deputy)}
+          onClick={() => {
+            if (main && (!paired || deputy))
+              confirm({ character: main, deputy });
+          }}
+        >
+          {copy(t, "confirmCharacter")}
+        </Button>
+      </S.Detail>
+    </S.Picker>
+  );
+}
+
+function CharacterFace({ name, faction }: { name: string; faction: boolean }) {
+  const { t } = useTranslation();
+  const character = characters[name];
+  return (
+    <>
+      <ElementIcon element={character.element} />
+      <strong>{entity(t, "characters", name, "name")}</strong>
+      {faction && <span>{character.template.子势力}</span>}
+      <span>
+        {copy(t, "characterLimits", { hp: character.hp, ap: character.ap })}
+      </span>
+    </>
+  );
+}

@@ -1,15 +1,14 @@
 import * as z from "zod";
 import training from "../../data/modes/训练模式";
-import { characters } from "../content/characters";
 import { createModeEngine } from "../content/mode-engine";
+import { characterPool } from "../content/mode-setup";
 import type { State } from "../engine/types";
 
 export type { Action, State } from "../engine";
 
-export const trainingOpponent = training.开始.选角[1].固定角色;
-export const playable = Object.keys(characters).filter(
-  (name) => name !== trainingOpponent,
-);
+export const trainingOpponents = characterPool(training.开始.选角[1].牌池);
+export const trainingOpponent = trainingOpponents[0];
+export const playable = characterPool(training.开始.选角[0].牌池);
 const characterSchema = z.enum(playable);
 export type PlayerCharacter = z.infer<typeof characterSchema>;
 

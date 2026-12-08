@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { assignGenerals } from "./general-selection";
 
 test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
   await page.goto("/");
@@ -26,10 +27,31 @@ test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
   }
 });
 
-test("训练只有玩家槽位，房间可添加与移除无为人机", async ({ page }) => {
+test("训练需要分别选择玩家与无为人机的角色", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("article", { name: "1 号位" })).toBeVisible();
-  await expect(page.getByRole("article", { name: "2 号位" })).toHaveCount(0);
+  const seats = page.getByRole("region", { name: "房间座位" });
+  await expect(seats.getByRole("article")).toHaveCount(2);
+  await expect(seats.getByText("无为人机", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const start = page.getByRole("button", { name: "开始训练" });
+  await expect(start).toBeDisabled();
+  await seats
+    .getByRole("article", { name: "2 号位" })
+    .getByRole("button", { name: "选择角色" })
+    .click();
+  const bot = page.getByRole("dialog", { name: "选择机关角色" });
+  const candidates = bot
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button");
+  await expect(candidates).toHaveCount(1);
+  await expect(candidates).toContainText("木桩");
+  await candidates.click();
+  await bot.getByRole("button", { name: "确认选角" }).click();
+  await expect(start).toBeDisabled();
+});
+
+test("普通房间可添加与移除无为人机", async ({ page }) => {
+  await page.goto("/");
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
   await expect(seats.getByRole("article")).toHaveCount(2);
@@ -63,6 +85,7 @@ test("大厅和开局选角固定在画布内，八人房的操作始终可见",
   await expect(scene).toHaveCSS("overflow", "clip");
   const confirm = page.getByRole("button", { name: "确认选角" });
   await expect(confirm).toBeInViewport({ ratio: 1 });
+  await assignGenerals(page);
   await confirm.click();
 });
 
@@ -70,14 +93,15 @@ for (const mode of ["单挑模式", "弑神模式", "身份模式"]) {
   test(`${mode}可以从大厅开局并操作当前座位`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: mode, exact: true }).click();
-    await expect(page.getByRole("group", { name: "选择角色" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "选择角色" })).toHaveCount(0);
     await page.getByRole("button", { name: "填满人机" }).click();
     await page.getByRole("button", { name: "开始对局", exact: true }).click();
     const candidates = page
-      .getByRole("group", { name: "选择角色" })
+      .getByRole("region", { name: "选择角色" })
       .getByRole("button");
     if (mode === "单挑模式") await expect(candidates).toHaveCount(8);
     if (mode === "弑神模式") await expect(candidates).toHaveCount(5);
+    await expect(candidates.first()).toContainText(/\d+ HP · \d+ AP/);
     const confirm = page.getByRole("button", { name: "确认选角" });
     if (mode === "弑神模式") {
       await candidates.filter({ hasText: "摩拉克斯" }).click();
@@ -95,7 +119,11 @@ for (const mode of ["单挑模式", "弑神模式", "身份模式"]) {
     await expect(page.getByRole("log")).toBeVisible();
     await expect(page.getByRole("region", { name: "卡牌区" })).toBeVisible();
     await expect(page.getByLabel("当前回合", { exact: true })).toHaveCount(1);
-    await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+    const draw = page.getByRole("button", { name: "跳过摸牌", exact: true });
+    const skipSkill = page.getByRole("button", { name: "跳过", exact: true });
+    await expect(draw.or(skipSkill).first()).toBeVisible();
+    if (await skipSkill.isVisible()) await skipSkill.click();
+    await draw.click();
     await expect(
       page.getByRole("button", { name: "结束出牌", exact: true }),
     ).toBeVisible();
@@ -108,15 +136,14 @@ test("国战在准备阶段亮将并领取首次亮将摸牌", async ({ page }) 
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await expect(
-    page.getByRole("group", { name: "主将" }).getByRole("button"),
+    page.getByRole("region", { name: "选择角色" }).getByRole("button"),
   ).toHaveCount(5);
+  await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();
   await expect(
     page.getByRole("heading", { name: "暗将", exact: true }),
   ).toHaveCount(3);
   await page.getByRole("button", { name: "亮出双将", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "跳过摸牌", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("log")).toContainText("摸了 3 张牌");
   await expect(page.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
 });

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { assignGenerals } from "./general-selection";
+import { selectTrainingCharacters } from "./training-setup";
 
 test("八人战场围绕当前座位对称布局，记录可以按座位筛选", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -7,6 +9,7 @@ test("八人战场围绕当前座位对称布局，记录可以按座位筛选",
   await page.getByLabel("玩家人数").selectOption("8");
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
+  await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();
   await expect(page.locator("[data-seat]")).toHaveCount(7);
   const seats = await page.locator("[data-seat]").evaluateAll((items) =>
@@ -53,6 +56,7 @@ test("八人战场围绕当前座位对称布局，记录可以按座位筛选",
 
 test("手牌拖动调整顺序并保留选牌状态", async ({ page }) => {
   await page.goto("/");
+  await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   const cards = page
     .getByRole("region", { name: "卡牌区" })
@@ -98,6 +102,7 @@ test.describe("触屏", () => {
     await page.getByText("设置", { exact: true }).tap();
     await expect(page.getByLabel("宽高比")).toHaveValue("4:3");
     await page.getByText("设置", { exact: true }).tap();
+    await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).tap();
     await page.getByRole("button", { name: "帮助" }).tap();
     const help = page.getByRole("dialog", { name: "帮助" });
@@ -167,6 +172,7 @@ test("装备插入指定槽位并在角色技能中显示，卡牌说明贴近�
     }) as typeof crypto.getRandomValues;
   });
   await page.goto("/");
+  await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
 

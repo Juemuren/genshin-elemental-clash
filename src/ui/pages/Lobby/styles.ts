@@ -66,6 +66,7 @@ export const RulesBody = styled.div({
 });
 
 export const RoomControls = styled.div({
+  gridRow: 1,
   display: "flex",
   flexWrap: "wrap",
   gap: "1.25rem",
@@ -117,6 +118,7 @@ export const RoomSeat = styled.article({
 });
 
 export const RoomActions = styled.div({
+  gridRow: 3,
   display: "flex",
   justifyContent: "flex-end",
   gap: "0.75rem",
