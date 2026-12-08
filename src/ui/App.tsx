@@ -26,6 +26,7 @@ const stage = css({
   overflow: "clip",
 });
 const header = css({
+  position: "relative",
   display: "flex",
   alignItems: "center",
   gap: 12,

@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
+  await page.goto("/");
+  const start = page.getByRole("button", { name: "开始训练" });
+  await start.click();
+  const back = page.getByRole("button", { name: "返回", exact: true });
+  const confirm = page.getByRole("button", { name: "确认离开" });
+  await back.click();
+  await expect(confirm).toBeInViewport();
+  await page.getByRole("button", { name: "继续对局" }).click();
+  await expect(confirm).toHaveCount(0);
+  await back.click();
+  await confirm.click();
+  await expect(start).toBeVisible();
+});
+
 test("在浏览器中选择角色、使用技能、出牌并完成对局", async ({ page }) => {
   await page.addInitScript(() => {
     crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
