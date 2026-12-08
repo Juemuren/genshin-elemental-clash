@@ -1,5 +1,5 @@
 import * as z from "zod";
-import type { Event, PhaseName } from "../dsl";
+import type { EndPhaseEffect, Event, PhaseName, RuleRestriction } from "../dsl";
 import type { GameMessage } from "./game-message";
 
 export const seatSchema = z.int().nonnegative();
@@ -19,6 +19,8 @@ export const cardSchema = z.object({
   kind: z.string(),
   suit: z.string(),
   rank: z.number().int(),
+  placedBy: seatSchema.optional(),
+  faceDown: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
 export const hitSchema = z.object({
@@ -27,10 +29,15 @@ export const hitSchema = z.object({
   source: seatSchema.optional(),
   element: z.string().optional(),
   noAura: z.boolean().optional(),
+  card: cardSchema.optional(),
+  blockedResponses: z.array(z.string()).optional(),
+  receipt: z.number().optional(),
 });
 export type Hit = z.infer<typeof hitSchema>;
 export interface Fighter {
   character: string;
+  hpLimit?: number;
+  apLimit?: number;
   instanceId?: string;
   element?: string;
   hp: number;
@@ -66,6 +73,8 @@ export interface DslRun {
   kind: "dslRun";
   seat: Seat;
   skill: string;
+  card?: Card;
+  打出?: boolean;
   event?: Event;
   targets: Seat[];
   selected: number[];
@@ -73,12 +82,25 @@ export interface DslRun {
   activation?: { 牌: string[]; 行动点数: number };
   period: { phase: string; turn: number; round: number };
   declined?: boolean;
+  automatic?: boolean;
+  recorded?: boolean;
   results: Serializable[];
 }
 
 export type Frame =
   | DslRun
+  | { kind: "afterPlay"; seat: Seat; card: Card }
+  | {
+      kind: "trickTargets";
+      seat: Seat;
+      card: Card;
+      targets: Seat[];
+      cursor: number;
+      event?: Event;
+    }
+  | { kind: "damageReceipt"; receipt: number; run: DslRun }
   | { kind: "attack"; hit: Hit }
+  | { kind: "attackResponse"; hit: Hit }
   | { kind: "hit"; hit: Hit }
   | { kind: "defend"; hit: Hit }
   | { kind: "afterAttachment"; hit: Hit }
@@ -98,7 +120,19 @@ export type Frame =
 
 export type AnswerHandler =
   | { kind: "dslDecision"; run: DslRun }
-  | { kind: "dslSkill"; skill: string; event: Event; targets: Seat[] }
+  | { kind: "dslCard"; event: Event }
+  | {
+      kind: "trickResponse";
+      event: Event;
+      options: { id: string; card: number; target: Seat }[];
+    }
+  | {
+      kind: "dslSkill";
+      skill: string;
+      event: Event;
+      targets: Seat[];
+      targetOptions?: Record<string, Seat[]>;
+    }
   | { kind: "guard"; hit: Hit }
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
@@ -140,6 +174,8 @@ export const actionSchema = z.discriminatedUnion("kind", [
     skill: z.string(),
     cards: cardIds,
     count: count.optional(),
+    targets: z.array(seatSchema).optional(),
+    当作: z.string().optional(),
   }),
   z.object({ kind: z.literal("answer"), option: z.string(), cards: cardIds }),
   z.object({ kind: z.literal("discard"), cards: cardIds }),
@@ -182,6 +218,14 @@ export interface State {
   result?: Result;
   nextEvent: number;
   distances?: Record<string, number>;
+  restrictions?: RuleRestriction[];
+  storedCards?: Record<number, Card[]>;
+  damageSerial?: number;
+  damageDying?: Record<number, boolean>;
+  endPhaseEffects?: EndPhaseEffect[];
+  playDamage?: Record<number, number>;
+  freeCards?: Record<number, number>;
+  extraRanges?: Record<number, number>;
   skippedPhases?: Partial<Record<Seat, PhaseName[]>>;
   activations?: {
     seat: Seat;
@@ -189,5 +233,6 @@ export interface State {
     phase: string;
     turn: number;
     round: number;
+    cards?: string[];
   }[];
 }

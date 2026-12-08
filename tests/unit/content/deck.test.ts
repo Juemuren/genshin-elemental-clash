@@ -1,18 +1,21 @@
 import { describe, expect, test } from "vitest";
+import { cardTemplates } from "../../../data/templates";
 import { createDeck } from "../../../src/content/cards";
 
 describe("基础牌组", () => {
   test("基本牌采用图鉴数量，实体编号互不重复", () => {
     const deck = createDeck();
-    expect(new Set(deck.map((card) => card.id)).size).toBe(74);
+    expect(new Set(deck.map((card) => card.id)).size).toBe(deck.length);
     expect(deck.map((card) => card.id)).toEqual(
-      Array.from({ length: 74 }, (_, index) => index + 1),
+      Array.from({ length: deck.length }, (_, index) => index + 1),
     );
     expect(
-      deck.reduce<Record<string, number>>((counts, card) => {
-        counts[card.kind] = (counts[card.kind] ?? 0) + 1;
-        return counts;
-      }, {}),
+      deck
+        .filter((card) => cardTemplates.get(card.kind)?.类型 === "基本牌")
+        .reduce<Record<string, number>>((counts, card) => {
+          counts[card.kind] = (counts[card.kind] ?? 0) + 1;
+          return counts;
+        }, {}),
     ).toEqual({
       普通攻击: 18,
       元素攻击: 10,

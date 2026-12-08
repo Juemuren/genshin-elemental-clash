@@ -47,7 +47,7 @@ export const statuses = {
 export function resolveEndPhaseCounters(game: Resolution, seat: Seat) {
   const fighter = game.state.fighters[seat];
   if (!fighter.counters.erosion) return;
-  fighter.counters.erosion--;
+  game.erosion(seat, -1);
   fighter.hp--;
   game.log({ kind: "eroded", character: game.characterId(seat) });
   dying(game, seat);

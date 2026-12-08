@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { 模式开局 } from "../../data/types/modes";
 import { createMatch } from "../content/mode-match";
+import { playableCards } from "../engine/core";
 import type {
   Action,
   Card,
@@ -23,7 +24,20 @@ function view(mode: string, match: RunningMatch, state: State) {
     const shown = generals?.shown ?? 0;
     const hidden = Boolean(generals && !info.local && shown === 0);
     return {
-      fighter: publicFighter,
+      fighter: {
+        ...publicFighter,
+        element: match.elementAt(state, index),
+        piles: Object.fromEntries(
+          Object.entries(publicFighter.piles).map(([name, cards]) => [
+            name,
+            cards.map((card) =>
+              card.faceDown && card.placedBy !== seat
+                ? { id: card.id, kind: "", rank: 0, suit: "", faceDown: true }
+                : card,
+            ),
+          ]),
+        ),
+      },
       local: info.local,
       character:
         !generals || info.local || shown & 1 ? info.character : undefined,
@@ -38,8 +52,8 @@ function view(mode: string, match: RunningMatch, state: State) {
           : undefined,
       handCount: hand.length,
       role: match.roleVisible(state, index) ? info.role : undefined,
-      hp: info.rule.hp,
-      ap: info.rule.ap,
+      hp: fighter.hpLimit ?? info.rule.hp,
+      ap: fighter.apLimit ?? info.rule.ap,
       skills: info.local ? info.rule.skills : [],
     };
   });
@@ -47,7 +61,7 @@ function view(mode: string, match: RunningMatch, state: State) {
     mode,
     seat,
     fighters,
-    player: { ...fighters[seat], hand: state.fighters[seat].hand },
+    player: { ...fighters[seat], hand: playableCards(state, seat) },
     turn: state.turn,
     round: state.round,
     phase: state.phase,

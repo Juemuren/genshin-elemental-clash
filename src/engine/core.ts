@@ -1,6 +1,6 @@
-import type { EffectContext, 规则事件 } from "../../data/dsl";
-import { characterId as instanceId, phases } from "./dsl";
-import { applyRuleEffect, queueSkillTriggers } from "./dsl-skills";
+import type { EffectContext, Event, 规则事件 } from "../../data/dsl";
+import { cardId, characterId as instanceId, phases } from "./dsl";
+import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
 import { isAttack, type Rulebook } from "./rules";
 import type {
   Action,
@@ -27,7 +27,20 @@ export function selectCards(cards: readonly Card[], count: number): Selection {
 function selectable(offer: Offer, action: Action) {
   const ids = "cards" in action ? action.cards : [];
   const base = "cards" in action ? { ...action, cards: [] } : action;
-  if (JSON.stringify(base) !== JSON.stringify(offer.action)) return false;
+  const fields = Object.entries(base).filter(
+    ([, value]) => value !== undefined,
+  );
+  const expected = new Map(
+    Object.entries(offer.action).filter(([, value]) => value !== undefined),
+  );
+  if (
+    fields.length !== expected.size ||
+    fields.some(
+      ([key, value]) =>
+        JSON.stringify(value) !== JSON.stringify(expected.get(key)),
+    )
+  )
+    return false;
   const selection = offer.selection;
   return selection
     ? ids.length === selection.count &&
@@ -48,10 +61,7 @@ export function shuffle<T>(state: Pick<State, "seed">, items: T[]) {
   }
 }
 
-type NumericEvent = Extract<
-  规则事件,
-  { 种类: "计算费用" | "计算距离" | "计算攻击范围" | "计算额外目标距离" }
->;
+type NumericEvent = Extract<Event, { 种类: `计算${string}` }>;
 type PermissionEvent = Exclude<规则事件, NumericEvent>;
 
 function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
@@ -64,6 +74,16 @@ function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
 }
 
 const equipmentZone = "装备区";
+
+export function playableCards(state: State, seat: Seat) {
+  const fighter = state.fighters[seat];
+  return [
+    ...fighter.hand,
+    ...(fighter.piles[equipmentZone] ?? []).flatMap(
+      (card) => state.storedCards?.[card.id] ?? [],
+    ),
+  ];
+}
 
 function ownedSkills(rules: Rulebook, fighter: Fighter) {
   const equipmentSkills = (fighter.piles[equipmentZone] ?? []).flatMap(
@@ -106,10 +126,10 @@ export class Resolution {
   }
 
   activeSkillIds(seat: Seat) {
-    return this.skillIds(seat).filter(
-      (id) =>
-        this.rules.skills[id].template?.类型 !== "锁定技" ||
-        (this.rules.mode.mandatorySkill?.(this, seat, id) ?? true),
+    return this.skillIds(seat).filter((id) =>
+      this.rules.skills[id].template?.类型 === "锁定技"
+        ? (this.rules.mode.mandatorySkill?.(this, seat, id) ?? true)
+        : this.canUseSkills(seat) && !this.skillRestricted(seat, id),
     );
   }
 
@@ -118,25 +138,26 @@ export class Resolution {
   }
 
   permits(seat: Seat, event: PermissionEvent) {
-    let permitted = true;
-    for (const skill of this.activeSkillIds(seat)) {
-      applyRuleEffect(this, seat, skill, event, {
-        禁止操作: () => {
-          permitted = false;
-        },
-      });
-      if (!permitted) break;
+    for (const owner of this.seatsFrom(seat)) {
+      if (this.state.fighters[owner].dead) continue;
+      for (const skill of this.activeSkillIds(owner)) {
+        const result = ruleEffect(this, owner, skill, event, owner !== seat);
+        if (result && "禁止" in result) return false;
+      }
     }
-    return permitted;
+    return true;
   }
 
-  canEquip(seat: Seat) {
-    return this.permits(seat, { 种类: "检查装备" });
+  canEquip(seat: Seat, card?: Card) {
+    return this.permits(seat, {
+      种类: "检查装备",
+      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
+    });
   }
 
   equip(seat: Seat, card: Card) {
     const template = this.rules.cards[card.kind].template;
-    if (template?.类型 !== "装备牌" || !this.canEquip(seat)) return;
+    if (template?.类型 !== "装备牌" || !this.canEquip(seat, card)) return;
     const fighter = this.state.fighters[seat];
     fighter.piles[equipmentZone] ??= [];
     const equipment = fighter.piles[equipmentZone];
@@ -144,12 +165,54 @@ export class Resolution {
       (entry) =>
         this.rules.cards[entry.kind].template?.子类型 === template.子类型,
     );
-    if (matching.length >= (template.子类型 === "翅膀牌" ? 2 : 1)) {
-      this.state.discard.push(
-        ...equipment.splice(equipment.indexOf(matching[0]), 1),
-      );
-    }
+    const replaced =
+      matching.length >= (template.子类型 === "翅膀牌" ? 2 : 1)
+        ? equipment.splice(equipment.indexOf(matching[0]), 1)[0]
+        : undefined;
+    if (replaced) this.discardCards([replaced]);
     equipment.push(card);
+    this.equipmentChanged(seat, card, "装备后");
+    if (replaced) this.equipmentChanged(seat, replaced, "失去装备");
+  }
+
+  discardCards(cards: readonly Card[]) {
+    for (const card of cards) {
+      const { faceDown: _faceDown, ...face } = card;
+      this.state.discard.push(face);
+      const attached = this.state.storedCards?.[card.id];
+      if (attached && this.state.storedCards) {
+        delete this.state.storedCards[card.id];
+        this.discardCards(attached);
+      }
+    }
+  }
+
+  equipmentChanged(seat: Seat, card: Card, 种类: "装备后" | "失去装备") {
+    const template = this.rules.cards[card.kind].template;
+    if (template?.类型 !== "装备牌") return;
+    for (const skill of [...template.技能].reverse()) {
+      this.state.stack.push({
+        kind: "skillTrigger",
+        seat,
+        skill,
+        event: { 种类, 角色: instanceId(this, seat), 卡牌: card.kind },
+      });
+    }
+  }
+
+  removeForUse(seat: Seat, id: number) {
+    const [fromHand] = this.remove(seat, [id]);
+    if (fromHand) return fromHand;
+    for (const equipment of this.pile(seat, equipmentZone)) {
+      const stored = this.state.storedCards?.[equipment.id];
+      const index = stored?.findIndex((card) => card.id === id) ?? -1;
+      if (stored && index >= 0) {
+        const [card] = stored.splice(index, 1);
+        this.state.discard.push(card);
+        return card;
+      }
+    }
+    throw new Error(`找不到使用或打出的牌：${id}`);
   }
 
   statuses(seat: Seat) {
@@ -180,7 +243,17 @@ export class Resolution {
     return !this.state.fighters[seat].dead && !this.blocked(seat, "skills");
   }
 
+  skillRestricted(seat: Seat, id: string) {
+    return this.state.restrictions?.some(
+      (entry) =>
+        entry.操作 === "发动普通技" &&
+        entry.角色 === instanceId(this, seat) &&
+        (entry.对象 === undefined || entry.对象 === id),
+    );
+  }
+
   cost(seat: Seat, card: Card) {
+    if (this.state.freeCards?.[seat]) return 0;
     const definition = this.rules.cards[card.kind];
     const template = definition.template;
     const base = template
@@ -196,6 +269,16 @@ export class Resolution {
   }
 
   canBeTargeted(seat: Seat, card: string) {
+    const cardType = this.rules.cards[card].template?.子类型;
+    if (
+      this.state.restrictions?.some(
+        (entry) =>
+          entry.操作 === "成为目标" &&
+          entry.角色 === instanceId(this, seat) &&
+          entry.子类型 === cardType,
+      )
+    )
+      return false;
     return this.permits(seat, {
       种类: "检查卡牌目标",
       卡牌: eventCard(this.rules, card),
@@ -210,13 +293,13 @@ export class Resolution {
   modifiers(seat: Seat, event: NumericEvent) {
     let adjustment = 0;
     let override: number | undefined;
-    for (const skill of this.activeSkillIds(seat)) {
-      applyRuleEffect(this, seat, skill, event, {
-        修改数值(value) {
-          if (typeof value === "number") adjustment += value;
-          else override = value.设为;
-        },
-      });
+    for (const owner of this.seatsFrom(seat)) {
+      if (this.state.fighters[owner].dead) continue;
+      for (const skill of this.activeSkillIds(owner)) {
+        const result = ruleEffect(this, owner, skill, event, owner !== seat);
+        if (result && "增减" in result) adjustment += result.增减;
+        if (result && "设为" in result) override = result.设为;
+      }
     }
     return { adjustment, override };
   }
@@ -229,6 +312,14 @@ export class Resolution {
     return override ?? -1 + adjustment;
   }
 
+  extraTargetCount(seat: Seat, card: Card) {
+    const { adjustment, override } = this.modifiers(seat, {
+      种类: "计算额外目标数",
+      卡牌: eventCard(this.rules, card.kind),
+    });
+    return Math.max(0, override ?? adjustment);
+  }
+
   distance(seat: Seat, target: Seat, card?: Card) {
     const living = this.seatsFrom(seat).filter(
       (position) => !this.state.fighters[position].dead,
@@ -237,14 +328,28 @@ export class Resolution {
     const base = offset < 0 ? 1 : Math.min(offset, living.length - offset);
     const { adjustment, override } = this.modifiers(seat, {
       种类: "计算距离",
+      从: instanceId(this, seat),
+      目标: instanceId(this, target),
+      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
+    });
+    if (seat === target) return 1;
+    const incoming = this.modifiers(target, {
+      种类: "计算距离",
+      从: instanceId(this, seat),
       目标: instanceId(this, target),
       卡牌: card ? eventCard(this.rules, card.kind) : undefined,
     });
     const fixed = this.state.distances?.[`${seat}:${target}`];
-    return Math.max(1, override ?? fixed ?? base + adjustment);
+    return Math.max(
+      1,
+      override ??
+        incoming.override ??
+        fixed ??
+        base + adjustment + incoming.adjustment,
+    );
   }
 
-  range(seat: Seat) {
+  range(seat: Seat, card?: Card) {
     const weapon = this.pile(seat, equipmentZone).find(
       (card) => this.rules.cards[card.kind].template?.子类型 === "武器牌",
     );
@@ -252,8 +357,13 @@ export class Resolution {
     const range = template?.子类型 === "武器牌" ? template.攻击范围 : 1;
     const { adjustment, override } = this.modifiers(seat, {
       种类: "计算攻击范围",
+      角色: instanceId(this, seat),
+      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
     });
-    return Math.max(1, override ?? range + adjustment);
+    return Math.max(
+      1,
+      override ?? range + adjustment + (this.state.extraRanges?.[seat] ?? 0),
+    );
   }
 
   runDsl(
@@ -336,13 +446,19 @@ export class Resolution {
       turn: this.turnNumber,
       round: this.state.round,
     },
+    cards?: string[],
   ) {
     this.state.activations ??= [];
-    this.state.activations.push({ seat, skill, ...period });
+    this.state.activations.push({ seat, skill, ...period, cards });
   }
 
   spendAP(seat: Seat, amount: number) {
     this.state.fighters[seat].ap -= amount;
+  }
+
+  payForCard(seat: Seat, card: Card, cost?: number) {
+    if (this.state.freeCards?.[seat]) this.state.freeCards[seat]--;
+    else this.spendAP(seat, cost ?? this.cost(seat, card));
   }
 
   spendLimited(seat: Seat) {
@@ -351,6 +467,17 @@ export class Resolution {
 
   giveCards(seat: Seat, cards: readonly Card[]) {
     this.state.fighters[seat].hand.push(...cards);
+    if (cards.length)
+      queueSkillTriggers(
+        this,
+        {
+          种类: "牌移动后",
+          角色: instanceId(this, seat),
+          区域: "手牌区",
+          牌: cards.map(cardId),
+        },
+        this.seatsFrom(seat),
+      );
   }
 
   returnToDeck(cards: readonly Card[], position: "top" | "bottom") {
@@ -431,9 +558,6 @@ export class Resolution {
     for (const frame of this.state.stack) {
       if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
     }
-    for (const frame of this.state.stack) {
-      if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
-    }
     this.state.result = result;
     this.state.stack = [];
     delete this.state.decision;
@@ -458,7 +582,7 @@ export class Resolution {
     if (!count) return;
     const drawn = this.take(count);
     if (drawn.length) {
-      this.state.fighters[seat].hand.push(...drawn);
+      this.giveCards(seat, drawn);
       this.log({ kind: "drew", character: this.characterId(seat), count });
     }
   }
@@ -473,7 +597,7 @@ export class Resolution {
 
   heal(seat: Seat, amount: number) {
     const fighter = this.state.fighters[seat];
-    const healed = Math.min(amount, this.character(seat).hp - fighter.hp);
+    const healed = Math.min(amount, this.limit(seat, "HP") - fighter.hp);
     if (healed <= 0) return;
     fighter.hp += healed;
     this.log({
@@ -481,11 +605,16 @@ export class Resolution {
       character: this.characterId(seat),
       amount: healed,
     });
+    queueSkillTriggers(
+      this,
+      { 种类: "回复生命点数后", 角色: instanceId(this, seat), 点数: healed },
+      [seat],
+    );
   }
 
   restoreAP(seat: Seat, amount: number) {
     const fighter = this.state.fighters[seat];
-    const restored = Math.min(amount, this.character(seat).ap - fighter.ap);
+    const restored = Math.min(amount, this.limit(seat, "AP") - fighter.ap);
     fighter.ap += restored;
     this.log({
       kind: "restored",
@@ -504,6 +633,30 @@ export class Resolution {
       status,
     });
     return true;
+  }
+
+  limit(seat: Seat, attribute: "HP" | "AP") {
+    const fighter = this.state.fighters[seat];
+    return attribute === "HP"
+      ? (fighter.hpLimit ?? this.character(seat).hp)
+      : (fighter.apLimit ?? this.character(seat).ap);
+  }
+
+  erosion(seat: Seat, amount: number) {
+    const counters = this.state.fighters[seat].counters;
+    const previous = counters.erosion ?? 0;
+    counters.erosion = Math.max(0, previous + amount);
+    if (counters.erosion < previous)
+      queueSkillTriggers(
+        this,
+        {
+          种类: "失去积分",
+          角色: instanceId(this, seat),
+          名称: "磨损",
+          数量: previous - counters.erosion,
+        },
+        [seat],
+      );
   }
 
   status(seat: Seat, status: string) {
@@ -532,7 +685,11 @@ export class Resolution {
       this.state.fighters[seat].hand.map((card) => card.id),
     );
     const equipment = this.state.fighters[seat].piles.装备区;
-    if (equipment) this.state.discard.push(...equipment.splice(0));
+    if (equipment) {
+      const removed = equipment.splice(0);
+      this.discardCards(removed);
+      for (const card of removed) this.equipmentChanged(seat, card, "失去装备");
+    }
   }
 
   die(seat: Seat, source?: Seat) {
@@ -544,7 +701,7 @@ export class Resolution {
       fighter.hand.map((card) => card.id),
     );
     for (const cards of Object.values(fighter.piles))
-      this.state.discard.push(...cards.splice(0));
+      this.discardCards(cards.splice(0));
     this.log({ kind: "died", character: this.characterId(seat) });
     const mode = this.rules.mode;
     const result = mode.outcome?.(this, seat) ?? mode.defeat?.[seat];

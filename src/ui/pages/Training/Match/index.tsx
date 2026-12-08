@@ -66,7 +66,14 @@ export function MatchScreen() {
   }
   if (!game) return null;
   const hasPreview = game.preview.length > 0;
-  const hand = hasPreview ? game.preview : game.player.hand;
+  const hand = hasPreview
+    ? game.preview
+    : [
+        ...game.player.hand,
+        ...Object.values(game.player.fighter.piles)
+          .flat()
+          .filter((card) => selectable?.selection?.cards.includes(card.id)),
+      ];
   const handTitle = copy(t, hasPreview ? "preview" : "hand");
   const phase = phasePresentation[game.phase];
   const lastMessage = events.at(-1)?.message;
@@ -259,7 +266,7 @@ export function MatchScreen() {
                 <CardButton
                   key={card.id}
                   card={card}
-                  price={game.cost(card)}
+                  price={card.kind ? game.cost(card) : undefined}
                   enabled={enabled}
                   index={picked.indexOf(card.id)}
                   selected={cardPlay.card === card.id}

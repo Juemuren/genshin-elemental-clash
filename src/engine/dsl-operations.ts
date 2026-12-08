@@ -1,7 +1,8 @@
-import type { EffectContext, Payment } from "../../data/dsl";
+import type { DamageRequest, DamageResult, Payment } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
 import { pass, type Resolution } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
+import { isAttack } from "./rules";
 import type { Card, DslRun, GameMessage, Seat } from "./types";
 
 interface DecisionRequest {
@@ -16,24 +17,20 @@ interface DecisionRequest {
   }[];
   可放弃?: boolean;
   预览?: readonly string[];
+  隐藏?: readonly string[];
 }
 
 export const suspended = Symbol("DSL evaluation suspended");
 
-type Operations = Pick<
-  EffectContext,
-  "抵消伤害" | "取消附着" | "修改判定结果"
-> & {
+type Operations = {
   决定: (request: DecisionRequest) => { 选项: string; 牌: string[] };
-  观看牌堆顶: (count: number) => string[];
-  整理牌堆: (request: {
-    置顶?: readonly string[];
-    置底?: readonly string[];
-  }) => void;
+  观看牌堆顶: (count: number, requireFull?: boolean) => string[];
   记录: (message: DecisionRequest["提示"]) => void;
   支付: (...payments: Payment[]) => void;
   进行判定: (who: string) => string;
-  结算伤害: (hit: Parameters<EffectContext["造成伤害"]>[0]) => void;
+  结算伤害: (hit: DamageRequest) => void;
+  记录伤害: (hit: DamageRequest) => DamageResult;
+  结算: (operation: () => void) => void;
 };
 
 export function interactiveOperations(
@@ -58,6 +55,17 @@ export function interactiveOperations(
     if (!run) throw new Error("交互操作需要技能结算上下文");
     return run;
   };
+  function settle(operation: () => void) {
+    const previous = cursor;
+    step(() => {
+      const first = state.stack.length;
+      operation();
+      if (run && state.stack.length > first) state.stack.splice(first, 0, run);
+      return null;
+    });
+    if (run && previous === run.results.length - 1 && state.stack.includes(run))
+      throw suspended;
+  }
   function face(id: string): Card {
     const card = locations(game)
       .flatMap(({ cards }) => cards)
@@ -67,6 +75,7 @@ export function interactiveOperations(
   }
   return {
     checkpoint: step,
+    结算: settle,
     决定: (request: DecisionRequest) =>
       step(() => {
         const current = frame();
@@ -92,44 +101,27 @@ export function interactiveOperations(
             request.选择者 === undefined ? seat : seatOf(game, request.选择者),
           title: request.提示,
           options: request.可放弃 ? [...options, pass] : options,
-          preview: request.预览?.map(face),
+          preview: request.预览?.map((id) => {
+            const card = face(id);
+            return request.隐藏?.includes(id)
+              ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
+              : card;
+          }),
           previewInDeck: true,
           handler: { kind: "dslDecision", run: current },
         };
         throw suspended;
       }),
-    观看牌堆顶: (count) =>
+    观看牌堆顶: (count, requireFull = false) =>
       step(() => {
         if (!Number.isSafeInteger(count) || count < 0)
           throw new Error("无效的牌堆预览张数");
-        const cards = game.take(Math.min(count, game.availableCards));
+        const cards = game.take(
+          requireFull ? count : Math.min(count, game.availableCards),
+        );
         game.returnToDeck(cards, "top");
         return cards.map(cardId);
       }),
-    整理牌堆: ({ 置顶 = [], 置底 = [] }) => {
-      step(() => {
-        const ids = [...置顶, ...置底];
-        if (
-          new Set(ids).size !== ids.length ||
-          ids.some((id) => !state.deck.some((card) => cardId(card) === id))
-        )
-          throw new Error("牌堆整理包含无效卡牌");
-        const picked = new Map(
-          state.deck
-            .filter((card) => ids.includes(cardId(card)))
-            .map((card) => [cardId(card), card]),
-        );
-        const take = (ids: readonly string[]) =>
-          ids.flatMap((id) => {
-            const card = picked.get(id);
-            return card ? [card] : [];
-          });
-        state.deck = state.deck.filter((card) => !picked.has(cardId(card)));
-        game.returnToDeck(take(置顶), "top");
-        game.returnToDeck(take(置底), "bottom");
-        return null;
-      });
-    },
     支付: (...payments) => {
       step(() => {
         pay(...payments);
@@ -148,69 +140,35 @@ export function interactiveOperations(
         });
         throw suspended;
       }),
-    结算伤害: ({ 来源, 目标, 元素, 点数 }) => {
-      const previous = cursor;
-      step(() => {
+    结算伤害: ({ 来源, 目标, 元素, 点数 }) =>
+      settle(() => {
         const current = frame();
-        state.stack.push(current);
-        game.damage({
+        const hit = {
           source: 来源 === undefined ? undefined : seatOf(game, 来源),
           target: seatOf(game, 目标),
           amount: 点数,
+          card: current.card,
           element: 元素 && elementCodes[元素],
+        };
+        if (current.card && isAttack(game.rules.cards[current.card.kind]))
+          game.attack(hit);
+        else game.damage(hit);
+      }),
+    记录伤害: ({ 来源, 目标, 元素, 点数 }) =>
+      step(() => {
+        const current = frame();
+        state.damageSerial = (state.damageSerial ?? 0) + 1;
+        const receipt = state.damageSerial;
+        state.stack.push({ kind: "damageReceipt", receipt, run: current });
+        game.damage({
+          source: 来源 === undefined ? undefined : seatOf(game, 来源),
+          target: seatOf(game, 目标),
+          element: 元素 && elementCodes[元素],
+          amount: 点数,
+          receipt,
         });
-        return null;
-      });
-      if (
-        run &&
-        previous === run.results.length - 1 &&
-        state.stack.includes(run)
-      )
         throw suspended;
-    },
-    抵消伤害: () => {
-      step(() => {
-        const index = state.stack
-          .map((entry) => entry.kind)
-          .lastIndexOf("defend");
-        if (run?.event?.种类 !== "伤害结算前" || index < 0)
-          throw new Error("当前没有待结算的伤害");
-        state.stack.splice(index, 1);
-        game.log({ kind: "damagePrevented", skill: run.skill });
-        return null;
-      });
-    },
-    取消附着: () => {
-      step(() => {
-        const index = state.stack
-          .map(({ kind }) => kind)
-          .lastIndexOf("applyAttachment");
-        if (run?.event?.种类 !== "附着元素前" || index < 0)
-          throw new Error("当前没有待结算的附着");
-        state.stack.splice(index, 1);
-        return null;
-      });
-    },
-    修改判定结果: (id) => {
-      step(() => {
-        const judgment = [...state.stack]
-          .reverse()
-          .find((entry) => entry.kind === "judgeResult");
-        if (judgment?.kind !== "judgeResult")
-          throw new Error("当前没有待生效的判定");
-        const [replacement] = game.remove(seat, [face(id).id]);
-        if (!replacement) throw new Error("替换判定必须使用自己的手牌");
-        state.discard.pop();
-        state.discard.push(judgment.card);
-        judgment.card = replacement;
-        game.log({
-          kind: "judgmentReplaced",
-          skill: frame().skill,
-          face: replacement,
-        });
-        return null;
-      });
-    },
+      }) as DamageResult,
     记录: (message) => {
       step(() => {
         game.log(message);

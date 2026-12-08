@@ -117,7 +117,9 @@ export function FighterPanel({
           {copy(t, "cardsAbove", {
             pile,
             faces: cards
-              .map((card) => cardFace(t, card, true))
+              .map((card) =>
+                card.kind ? cardFace(t, card, true) : copy(t, "faceDownCard"),
+              )
               .join(copy(t, "listSeparator")),
           })}
         </S.CardsAbove>

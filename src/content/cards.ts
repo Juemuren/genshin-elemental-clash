@@ -15,9 +15,9 @@ export const cardText = Object.fromEntries(
       description:
         "费用" in template
           ? [
-              template.打出 && `·打出：${template.打出.描述}`,
+              template.打出?.描述 && `·打出：${template.打出.描述}`,
               template.使用 &&
-                (template.打出
+                (template.打出?.描述
                   ? `·使用：${template.使用.描述}`
                   : template.使用.描述),
             ]

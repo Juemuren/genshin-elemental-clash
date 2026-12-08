@@ -13,13 +13,25 @@ export function CardButton({
   selected,
 }: {
   card: Card;
-  price: number;
+  price?: number;
   onClick: () => void;
   index: number;
   enabled: boolean;
   selected: boolean;
 }) {
   const { t } = useTranslation();
+  if (!card.kind)
+    return (
+      <S.PlayCard
+        type="button"
+        onClick={onClick}
+        disabled={!enabled}
+        aria-pressed={selected || index >= 0}
+      >
+        <strong>{copy(t, "faceDownCard")}</strong>
+        {index >= 0 && <S.PickIndex>{index + 1}</S.PickIndex>}
+      </S.PlayCard>
+    );
   const appearance = suitAppearance(card.suit);
   return (
     <S.PlayCard
@@ -31,7 +43,7 @@ export function CardButton({
     >
       <S.CardTop>
         <S.FaceValue>{cardFace(t, card)}</S.FaceValue>
-        <span>{copy(t, "cardPrice", { price })}</span>
+        {price !== undefined && <span>{copy(t, "cardPrice", { price })}</span>}
       </S.CardTop>
       <S.CardSymbol aria-hidden="true">{appearance.symbol}</S.CardSymbol>
       <strong>{entity(t, "cards", card.kind, "name")}</strong>

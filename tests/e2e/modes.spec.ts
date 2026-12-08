@@ -4,6 +4,8 @@ for (const mode of ["单挑模式", "弑神模式", "身份模式"]) {
   test(`${mode}可以从大厅开局并操作当前座位`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: mode, exact: true }).click();
+    if (mode === "弑神模式")
+      await page.getByLabel("选择角色").selectOption("巴巴托斯");
     await page.getByRole("button", { name: "开始对局", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: mode, exact: true }),

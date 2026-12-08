@@ -5,28 +5,43 @@ import {
   applyHit,
   attach,
   attack,
+  attackResponse,
   beginHit,
   defend,
   dying,
   reply,
   rescue,
 } from "./combat";
-import { isLegal, pass, Resolution, selectCards, shuffle } from "./core";
+import {
+  isLegal,
+  pass,
+  playableCards,
+  Resolution,
+  selectCards,
+  shuffle,
+} from "./core";
 import {
   cardAction,
   cardId,
   effectContext,
   characterId as instanceId,
+  locations,
+  pay,
   readContext,
+  seatOf,
+  targetBounds,
   targetSets,
   targetsFor,
 } from "./dsl";
 import {
   activateSkill,
+  convertedCard,
   queueSkillTriggers,
+  runCardEffect,
   runDslSkill,
   skillOffers,
   triggerSkill,
+  visionElement,
 } from "./dsl-skills";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
@@ -43,9 +58,17 @@ import {
 
 export type { Action, Offer, State } from "./types";
 
-function excessHand(state: State) {
+function excessHand(game: Resolution) {
+  const { state } = game;
   const { hand, hp, ap } = state.fighters[state.turn];
-  return Math.max(0, hand.length - Math.max(0, hp + ap));
+  const { adjustment, override } = game.modifiers(state.turn, {
+    种类: "计算持牌上限",
+    角色: instanceId(game, state.turn),
+  });
+  return Math.max(
+    0,
+    hand.length - Math.max(0, override ?? hp + ap + adjustment),
+  );
 }
 
 function playOffers(game: Resolution, seat: Seat): Offer[] {
@@ -54,10 +77,10 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
   const living = game
     .seatsFrom()
     .filter((target) => !game.state.fighters[target].dead);
-  return player.hand.flatMap((card) => {
+  return playableCards(game.state, seat).flatMap((card) => {
     const template = game.rules.cards[card.kind].template;
     if (template?.类型 === "装备牌") {
-      return game.canEquip(seat)
+      return game.canEquip(seat, card)
         ? [
             {
               key: `card-${card.id}-${seat}`,
@@ -85,14 +108,15 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
       : legacy
         ? living.filter((target) => legacy.canTarget(game, seat, target))
         : [];
+    const bounds = condition ? targetBounds(condition) : { 最少: 1, 最多: 1 };
     const extraDistance =
-      template && condition?.至少 === 1 && condition.至多 === 1
+      template && bounds.最少 === 1 && bounds.最多 === 1
         ? game.extraTargetDistance(seat, card)
         : -1;
-    const min = condition?.至少 ?? 1;
+    const min = bounds.最少;
     const max = delayed
-      ? Math.min(condition?.至多 ?? 1, 1)
-      : (condition?.至多 ?? 1);
+      ? Math.min(bounds.最多, 1)
+      : bounds.最多 + (template ? game.extraTargetCount(seat, card) : 0);
     const sets = targetSets(candidates, max + 1).filter(
       (targets) =>
         targets.length >= min &&
@@ -103,12 +127,14 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
               (target) => game.distance(seat, target) === extraDistance,
             ))),
     );
-    const costs =
-      template && "费用" in template && template.费用 === "x"
-        ? Array.from({ length: player.ap + 1 }, (_, cost) => cost)
-        : [undefined];
-    return sets.flatMap((targets) =>
-      costs.map((cost): Offer => {
+    return sets.flatMap((targets) => {
+      const costs =
+        template && "费用" in template && template.费用 === "x"
+          ? targets.length <= player.ap
+            ? [targets.length]
+            : []
+          : [undefined];
+      return costs.map((cost): Offer => {
         const target = targets[0] ?? seat;
         return {
           key: `card-${card.id}-${targets.join("-")}${cost === undefined ? "" : `-${cost}`}`,
@@ -121,8 +147,8 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
             ...(cost === undefined ? {} : { cost }),
           },
         };
-      }),
-    );
+      });
+    });
   });
 }
 
@@ -180,12 +206,12 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
     });
     offers.push(...playOffers(game, seat));
   }
-  if (state.phase === "discard" && excessHand(state)) {
+  if (state.phase === "discard" && excessHand(game)) {
     offers.push({
       key: "discard",
       label: { kind: "confirmDiscard" },
       action: { kind: "discard", cards: [] },
-      selection: selectCards(player.hand, excessHand(state)),
+      selection: selectCards(player.hand, excessHand(game)),
     });
   }
   if (game.canUseSkills(seat)) {
@@ -202,6 +228,11 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
 function changeTurn(game: Resolution) {
   const state = game.state;
   delete state.distances;
+  delete state.restrictions;
+  delete state.endPhaseEffects;
+  delete state.playDamage;
+  delete state.freeCards;
+  delete state.extraRanges;
   const turn =
     game
       .seatsFrom((state.turn + 1) % state.fighters.length)
@@ -240,9 +271,9 @@ function advance(game: Resolution) {
           return;
         }
       }
-      player.ap = game.character(seat).ap;
+      player.ap = game.limit(seat, "AP");
       state.stack.push({ kind: "advance" });
-      if (game.phase("start") && game.canUseSkills(seat)) {
+      if (game.phase("start")) {
         queueSkillTriggers(
           game,
           { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "开始阶段" },
@@ -274,7 +305,7 @@ function advance(game: Resolution) {
         state.stack.push({ kind: "advance" });
         break;
       }
-      const excess = excessHand(state);
+      const excess = excessHand(game);
       if (automatic && excess) {
         game.remove(
           seat,
@@ -290,9 +321,26 @@ function advance(game: Resolution) {
       break;
     }
     case "discard":
-      player.ap = game.character(seat).ap;
+      player.ap = game.limit(seat, "AP");
       state.stack.push({ kind: "advance" });
-      if (game.phase("end")) rules.onEndPhase?.(game, seat);
+      if (game.phase("end")) {
+        queueSkillTriggers(
+          game,
+          { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "结束阶段" },
+          game.seatsFrom(seat),
+        );
+        for (const effect of state.endPhaseEffects ?? []) {
+          const target = seatOf(game, effect.角色);
+          const fighter = state.fighters[target];
+          if (fighter.dead) continue;
+          if ("摸取牌" in effect) game.draw(target, effect.摸取牌);
+          if ("增加生命点数" in effect) game.heal(target, effect.增加生命点数);
+          if ("增加护盾点数" in effect)
+            fighter.sp = Math.min(8, fighter.sp + effect.增加护盾点数);
+        }
+        delete state.endPhaseEffects;
+        rules.onEndPhase?.(game, seat);
+      }
       break;
     case "end":
       state.stack.push({ kind: "nextTurn" });
@@ -305,12 +353,35 @@ function advance(game: Resolution) {
 }
 
 function beginPlay(game: Resolution, seat: Seat) {
-  if (
-    !game.phase("play") ||
-    game.rules.mode.automatic[seat] ||
-    game.state.fighters[seat].dead
-  )
+  if (!game.phase("play")) {
     game.state.stack.push({ kind: "advance" });
+    return;
+  }
+  if (game.rules.mode.automatic[seat] || game.state.fighters[seat].dead)
+    finishPlay(game);
+  queueSkillTriggers(
+    game,
+    {
+      种类: "进入阶段",
+      角色: instanceId(game, seat),
+      阶段: "出牌阶段",
+    },
+    game.seatsFrom(seat),
+  );
+}
+
+function finishPlay(game: Resolution) {
+  const seat = game.state.turn;
+  game.state.stack.push({ kind: "advance" });
+  queueSkillTriggers(
+    game,
+    {
+      种类: "结束阶段",
+      角色: instanceId(game, seat),
+      阶段: "出牌阶段",
+    },
+    game.seatsFrom(seat),
+  );
 }
 
 function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
@@ -367,6 +438,9 @@ function resolve(game: Resolution) {
       case "attack":
         attack(game, frame.hit);
         break;
+      case "attackResponse":
+        attackResponse(game, frame.hit);
+        break;
       case "hit":
         beginHit(game, frame.hit);
         break;
@@ -402,8 +476,30 @@ function resolve(game: Resolution) {
       case "dslRun":
         runDslSkill(game, frame);
         break;
+      case "afterPlay":
+        afterPlay(game, frame.seat, frame.card);
+        break;
+      case "trickTargets":
+        resolveTrickTargets(game, frame);
+        break;
+      case "damageReceipt":
+        frame.run.results.push({
+          濒死: state.damageDying?.[frame.receipt] ?? false,
+        });
+        if (state.damageDying) delete state.damageDying[frame.receipt];
+        state.stack.push(frame.run);
+        break;
       case "skillTrigger":
-        triggerSkill(game, frame.seat, frame.skill, frame.event);
+        if (frame.event.种类 === "判定结果生效前") {
+          const judgment = [...state.stack]
+            .reverse()
+            .find((entry) => entry.kind === "judgeResult");
+          if (judgment?.kind === "judgeResult")
+            triggerSkill(game, frame.seat, frame.skill, {
+              ...frame.event,
+              判定牌: cardId(judgment.card),
+            });
+        } else triggerSkill(game, frame.seat, frame.skill, frame.event);
         break;
       case "delayed": {
         const cards = state.fighters[frame.seat].piles.判定区;
@@ -438,13 +534,12 @@ function resolve(game: Resolution) {
           state.discard.push(card);
           const template = rules.cards[card.kind].template;
           if (template?.子类型 === "延时锦囊牌" && template.使用) {
-            game.runDsl(
-              template.使用.效果,
-              effectContext(game, judgment.seat, {
-                card,
-                event,
-                targets: [judgment.seat],
-              }),
+            runCardEffect(
+              game,
+              card.placedBy ?? judgment.seat,
+              card,
+              [judgment.seat],
+              event,
             );
           }
         } else if (judgment.result) {
@@ -487,17 +582,28 @@ function play(
   game: Resolution,
   seat: Seat,
   action: Extract<Action, { kind: "play" }>,
+  conversion?: { card: Card; materials: number[] },
 ) {
   const { target, targets = [target], cost } = action;
-  const card = game.state.fighters[seat].hand.find(
-    (card) => card.id === action.card,
-  );
+  const card =
+    conversion?.card ??
+    playableCards(game.state, seat).find((card) => card.id === action.card);
   if (!card) return;
   const use = cardAction(game, seat, card, "使用");
-  game.remove(seat, [action.card]);
+  if (conversion)
+    pay(game, seat, {
+      种类: "弃置牌",
+      牌: conversion.materials.map((id) => {
+        const material = locations(game)
+          .flatMap(({ cards }) => cards)
+          .find((face) => face.id === id);
+        if (!material) throw new Error("找不到当作所用的牌");
+        return cardId(material);
+      }),
+    });
+  else game.removeForUse(seat, action.card);
   const template = game.rules.cards[card.kind].template;
-  if (template?.类型 !== "装备牌")
-    game.state.fighters[seat].ap -= cost ?? game.cost(seat, card);
+  if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
   game.log({
     kind: "played",
     character: game.characterId(seat),
@@ -507,9 +613,15 @@ function play(
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     game.equip(seat, card);
-  } else if (template?.子类型 === "延时锦囊牌") {
-    game.state.discard.pop();
-    game.placeInPile(target, "判定区", card);
+  } else if (template?.类型 === "锦囊牌" && use) {
+    game.state.stack.push({
+      kind: "trickTargets",
+      seat,
+      card,
+      targets,
+      cursor: 0,
+    });
+    return;
   } else if (use) {
     game.runDsl(use.效果, effectContext(game, seat, { card, targets }));
   } else game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
@@ -518,6 +630,78 @@ function play(
       afterPlay(game, seat, card);
     });
   else afterPlay(game, seat, card);
+}
+
+function resolveTrickTargets(
+  game: Resolution,
+  frame: Extract<Frame, { kind: "trickTargets" }>,
+) {
+  const { state } = game;
+  const { seat, card, targets } = frame;
+  const remaining = targets.filter((target) => !state.fighters[target].dead);
+  const event = {
+    种类: "成为锦囊牌目标后",
+    来源: instanceId(game, seat),
+    卡牌: cardId(card),
+    目标: remaining.map((target) => instanceId(game, target)),
+  } as const;
+  if (remaining.length) {
+    const seats = game.seatsFrom(seat);
+    for (let index = frame.cursor; index < seats.length; index++) {
+      const responder = seats[index];
+      if (!game.canUseCards(responder)) continue;
+      const choices = playableCards(state, responder).flatMap((face) => {
+        const template = game.rules.cards[card.kind].template;
+        if (
+          !game.permits(seat, {
+            种类: "检查手牌响应",
+            响应牌: face.kind,
+            卡牌: {
+              名称: card.kind,
+              子类型: template?.子类型,
+              是攻击牌: false,
+            },
+          })
+        )
+          return [];
+        const use = cardAction(game, responder, face, "使用", event);
+        if (!use || game.cost(responder, face) > state.fighters[responder].ap)
+          return [];
+        const context = readContext(game, responder, event, face);
+        const target = use.目标(context);
+        const { 最少, 最多 } = targetBounds(target);
+        if (最少 > 1 || 最多 < 1) return [];
+        return targetsFor(game, target)
+          .filter((recipient) => game.canBeTargeted(recipient, face.kind))
+          .map((recipient) => ({
+            id: `${face.id}-${recipient}`,
+            card: face.id,
+            target: recipient,
+            label: {
+              kind: "playCardAtTarget",
+              face,
+              character: game.characterId(recipient),
+            } as const,
+          }));
+      });
+      if (!choices.length) continue;
+      state.stack.push({ ...frame, cursor: index + 1, targets: remaining });
+      state.decision = {
+        seat: responder,
+        title: { kind: "useTrickResponse" },
+        handler: { kind: "trickResponse", event, options: choices },
+        options: [...choices, pass],
+      };
+      return;
+    }
+  }
+  state.stack.push({ kind: "afterPlay", seat, card });
+  if (!remaining.length) return;
+  if (game.rules.cards[card.kind].template?.子类型 === "延时锦囊牌") {
+    const index = state.discard.findIndex((face) => face.id === card.id);
+    if (index >= 0) state.discard.splice(index, 1);
+    game.placeInPile(remaining[0], "判定区", { ...card, placedBy: seat });
+  } else runCardEffect(game, seat, card, remaining, frame.event);
 }
 
 function afterPlay(game: Resolution, seat: Seat, card: Card) {
@@ -660,7 +844,24 @@ export function createEngine(
         play(game, seat, action);
         break;
       case "skill":
-        if (rules.skills[action.skill].activate)
+        if (action.当作) {
+          const available = locations(game).flatMap(({ cards }) => cards);
+          const materials = action.cards
+            .map((id) => available.find((card) => card.id === id))
+            .filter((card): card is Card => !!card);
+          const card = convertedCard(game, materials, action.当作);
+          play(
+            game,
+            seat,
+            {
+              kind: "play",
+              card: card.id,
+              target: action.targets?.[0] ?? seat,
+              targets: action.targets,
+            },
+            { card, materials: action.cards },
+          );
+        } else if (rules.skills[action.skill].activate)
           rules.skills[action.skill].activate?.(game, seat, action);
         else
           activateSkill(
@@ -669,7 +870,7 @@ export function createEngine(
             action.skill,
             action.cards,
             undefined,
-            undefined,
+            action.targets,
             action.count,
           );
         break;
@@ -679,7 +880,7 @@ export function createEngine(
         next.stack.push({ kind: "advance" });
         break;
       case "end":
-        next.stack.push({ kind: "advance" });
+        finishPlay(game);
         break;
     }
     return game;
@@ -707,5 +908,7 @@ export function createEngine(
     dispatchAsync,
     costAt: (state: State, seat: Seat, card: Card) =>
       new Resolution(state, rules).cost(seat, card),
+    elementAt: (state: State, seat: Seat) =>
+      visionElement(new Resolution(state, rules), seat),
   };
 }

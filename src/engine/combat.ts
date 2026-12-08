@@ -1,5 +1,5 @@
 import { elementCodes } from "../../data/encoding";
-import { pass, type Resolution } from "./core";
+import { pass, playableCards, type Resolution } from "./core";
 import {
   cardAction,
   cardId,
@@ -8,11 +8,22 @@ import {
   effectContext,
   guardEvent,
   locations,
+  pay,
   readContext,
   rescueEvent,
+  targetBounds,
   targetsFor,
 } from "./dsl";
-import { activateSkill, queueSkillTriggers, runDslSkill } from "./dsl-skills";
+import {
+  activateSkill,
+  cardConversions,
+  convertedCard,
+  modifiedDamageElement,
+  queueSkillTriggers,
+  runCardEffect,
+  runDslSkill,
+} from "./dsl-skills";
+import { isAttack } from "./rules";
 import type {
   Answer,
   AnswerHandler,
@@ -22,11 +33,37 @@ import type {
   Seat,
 } from "./types";
 
+type ResponseCard = { card: Card; material?: number };
+
+function responseChoices(
+  game: Resolution,
+  seat: Seat,
+  mode: "使用" | "打出",
+  matches: (card: Card) => unknown,
+): ResponseCard[] {
+  return [
+    ...playableCards(game.state, seat)
+      .filter(matches)
+      .map((card) => ({ card })),
+    ...game.skillIds(seat).flatMap((skill) =>
+      cardConversions(game, seat, skill, mode).flatMap(
+        ({ cards, count, as }) =>
+          count === 1
+            ? cards.flatMap((material) => {
+                const card = convertedCard(game, [material], as);
+                return matches(card) ? [{ card, material: material.id }] : [];
+              })
+            : [],
+      ),
+    ),
+  ];
+}
+
 function respond(
   game: Resolution,
   seat: Seat,
   title: GameMessage,
-  cards: Card[],
+  cards: ResponseCard[],
   handler: AnswerHandler,
 ) {
   game.state.decision = {
@@ -34,9 +71,12 @@ function respond(
     title,
     handler,
     options: [
-      ...cards.map((card) => ({
-        id: String(card.id),
-        responseCard: card.id,
+      ...cards.map(({ card, material }) => ({
+        id:
+          material === undefined
+            ? String(card.id)
+            : `当作:${material}:${card.kind}`,
+        responseCard: material === undefined ? card.id : undefined,
         label: { kind: "card", face: card } as const,
       })),
       pass,
@@ -45,13 +85,35 @@ function respond(
 }
 
 export function attack(game: Resolution, hit: Hit) {
+  if (hit.card && hit.source !== undefined) {
+    game.state.stack.push({ kind: "attackResponse", hit });
+    queueSkillTriggers(
+      game,
+      {
+        种类: "指定攻击牌目标后",
+        来源: characterId(game, hit.source),
+        目标: characterId(game, hit.target),
+        卡牌: cardId(hit.card),
+      },
+      game.seatsFrom(hit.source),
+    );
+    return;
+  }
+  attackResponse(game, hit);
+}
+
+export function attackResponse(game: Resolution, hit: Hit) {
   const seat = hit.target;
   const eligible = game.canUseCards(seat) && !game.blocked(seat, "defense");
   const cards = eligible
-    ? game.state.fighters[seat].hand.filter(
+    ? responseChoices(
+        game,
+        seat,
+        "打出",
         (card) =>
-          cardAction(game, seat, card, "打出", dodgeEvent(game, hit)) ||
-          game.rules.cards[card.kind].respond?.whenAttacked?.cancelTarget,
+          !hit.blockedResponses?.includes(card.kind) &&
+          (cardAction(game, seat, card, "打出", dodgeEvent(game, hit)) ||
+            game.rules.cards[card.kind].respond?.whenAttacked?.cancelTarget),
       )
     : [];
   if (cards.length)
@@ -112,8 +174,29 @@ export function applyAttachment(
     element: incoming,
   });
   const reaction = previous && game.rules.reaction(previous, incoming);
+  const element = elementalName(incoming);
+  const notify = () => {
+    if (!element) return;
+    const event = {
+      种类: "附着元素后",
+      角色: characterId(game, seat),
+      元素: element,
+    } as const;
+    queueSkillTriggers(game, event, [seat]);
+    const cards = game.canUseCards(seat)
+      ? responseChoices(game, seat, "打出", (card) =>
+          cardAction(game, seat, card, "打出", event),
+        )
+      : [];
+    if (cards.length)
+      respond(game, seat, { kind: "playResponse" }, cards, {
+        kind: "dslCard",
+        event,
+      });
+  };
   if (!previous || !reaction) {
     fighter.aura = incoming;
+    notify();
     return;
   }
   delete fighter.aura;
@@ -133,11 +216,33 @@ export function applyAttachment(
       stack.splice(stack.length - 1, 0, reaction);
     else stack.push(reaction);
   }
+  notify();
+  queueSkillTriggers(
+    game,
+    {
+      种类: "发生元素反应后",
+      角色: characterId(game, seat),
+      反应: reaction.id === "swirl" ? "扩散" : reaction.id,
+    },
+    game.seatsFrom(seat),
+  );
 }
 
 export function beginHit(game: Resolution, hit: Hit) {
   const seat = hit.target;
   if (game.state.fighters[seat].dead || game.blocked(seat, "damage")) return;
+  if (hit.source !== undefined)
+    hit.element = modifiedDamageElement(game, hit.source, seat, hit.element);
+  if (
+    hit.source !== undefined &&
+    game.state.restrictions?.some(
+      (entry) =>
+        entry.操作 === "造成伤害" &&
+        entry.角色 === characterId(game, hit.source as Seat) &&
+        (entry.对象 === undefined || entry.对象 === characterId(game, seat)),
+    )
+  )
+    return;
   for (const { rule } of game.statuses(seat))
     hit.amount += rule?.boostDamage ?? 0;
   if (hit.element && !hit.noAura) {
@@ -148,6 +253,14 @@ export function beginHit(game: Resolution, hit: Hit) {
 
 export function afterAttachment(game: Resolution, hit: Hit) {
   const seat = hit.target;
+  if (hit.source !== undefined) {
+    const { adjustment } = game.modifiers(hit.source, {
+      种类: "计算增加伤害",
+      角色: characterId(game, seat),
+      是攻击牌: !!hit.card && isAttack(game.rules.cards[hit.card.kind]),
+    });
+    hit.amount += Math.max(0, adjustment);
+  }
   if (game.canUseSkills(seat)) {
     for (const skill of game.skills(seat)) {
       skill.beforeDefense?.(game, seat, hit);
@@ -160,10 +273,12 @@ export function afterAttachment(game: Resolution, hit: Hit) {
     {
       种类: "伤害结算前",
       角色: characterId(game, seat),
+      来源:
+        hit.source === undefined ? undefined : characterId(game, hit.source),
       点数: hit.amount,
       元素: hit.element ? elementalName(hit.element) : undefined,
     },
-    [seat],
+    game.seatsFrom(hit.source ?? seat),
   );
 }
 
@@ -177,14 +292,19 @@ export function defend(game: Resolution, hit: Hit) {
   const event = guardEvent(game, hit);
   const cards =
     eligible && event
-      ? fighter.hand.filter((card) => {
-          if (fighter.ap < game.cost(seat, card)) return false;
+      ? responseChoices(game, seat, "使用", (card) => {
+          if (
+            fighter.ap < game.cost(seat, card) ||
+            hit.blockedResponses?.includes(card.kind)
+          )
+            return false;
           const use = cardAction(game, seat, card, "使用", event);
           if (use && "目标" in use && hit.source !== undefined) {
             const conditions = use.目标(readContext(game, seat, event, card));
+            const { 最少, 最多 } = targetBounds(conditions);
             return (
-              conditions.至少 <= 1 &&
-              conditions.至多 >= 1 &&
+              最少 <= 1 &&
+              最多 >= 1 &&
               targetsFor(game, conditions).includes(hit.source)
             );
           }
@@ -200,6 +320,13 @@ export function defend(game: Resolution, hit: Hit) {
 }
 
 export function applyHit(game: Resolution, hit: Hit) {
+  const { adjustment, override } = game.modifiers(hit.target, {
+    种类: "计算伤害",
+    角色: characterId(game, hit.target),
+    来源: hit.source === undefined ? undefined : characterId(game, hit.source),
+    点数: hit.amount,
+  });
+  hit.amount = Math.max(0, override ?? hit.amount + adjustment);
   if (hit.amount <= 0 || game.blocked(hit.target, "damage")) return;
   const seat = hit.target;
   for (const { id, rule } of game.statuses(seat)) {
@@ -207,15 +334,61 @@ export function applyHit(game: Resolution, hit: Hit) {
       game.clearStatus(seat, id);
   }
   const fighter = game.state.fighters[seat];
-  const absorbed = Math.min(fighter.sp, hit.amount);
-  fighter.sp -= absorbed;
+  const shieldCost =
+    hit.source === undefined
+      ? 1
+      : Math.max(
+          1,
+          1 +
+            game.modifiers(hit.source, {
+              种类: "计算每点伤害消耗护盾",
+              角色: characterId(game, seat),
+              是攻击牌: !!hit.card && isAttack(game.rules.cards[hit.card.kind]),
+            }).adjustment,
+        );
+  const absorbed = Math.min(Math.ceil(fighter.sp / shieldCost), hit.amount);
+  fighter.sp = Math.max(0, fighter.sp - absorbed * shieldCost);
   fighter.hp -= hit.amount - absorbed;
+  if (hit.source !== undefined && game.state.phase === "play") {
+    game.state.playDamage ??= {};
+    game.state.playDamage[hit.source] =
+      (game.state.playDamage[hit.source] ?? 0) + hit.amount;
+  }
+  if (hit.receipt !== undefined) {
+    game.state.damageDying ??= {};
+    game.state.damageDying[hit.receipt] = fighter.hp <= 0;
+  }
   game.log({
     kind: "damaged",
     character: game.characterId(seat),
     amount: hit.amount,
     damageType: hit.element ?? "physical",
   });
+  if (hit.element && game.clearStatus(seat, "连环")) {
+    const next = game
+      .seatsFrom(seat)
+      .find(
+        (position) =>
+          position !== seat &&
+          !game.state.fighters[position].dead &&
+          game.state.fighters[position].statuses.includes("连环"),
+      );
+    if (next !== undefined)
+      game.damage({ ...hit, receipt: undefined, target: next });
+  }
+  queueSkillTriggers(
+    game,
+    {
+      种类: "伤害结算后",
+      角色: characterId(game, seat),
+      来源:
+        hit.source === undefined ? undefined : characterId(game, hit.source),
+      点数: hit.amount,
+      卡牌: hit.card && cardId(hit.card),
+      是攻击牌: !!hit.card && isAttack(game.rules.cards[hit.card.kind]),
+    },
+    game.seatsFrom(hit.source ?? seat),
+  );
   dying(game, seat, hit.source);
 }
 
@@ -261,7 +434,7 @@ export function rescue(
 ) {
   if (game.state.fighters[target].hp > 0) return;
   const cards = game.canUseCards(responder)
-    ? game.state.fighters[responder].hand.filter((card) => {
+    ? responseChoices(game, responder, "打出", (card) => {
         const rule = game.rules.cards[card.kind].respond?.rescue;
         return (
           cardAction(
@@ -298,6 +471,18 @@ export function reply(game: Resolution, action: Answer) {
   delete state.decision;
   const { handler, seat } = decision;
   const skipped = action.option === pass.id;
+  function takeResponseCard() {
+    if (action.option.startsWith("当作:")) {
+      const [, id, as] = action.option.split(":");
+      const material = locations(game)
+        .flatMap(({ cards }) => cards)
+        .find((card) => card.id === Number(id));
+      if (!material) throw new Error("找不到当作所用的牌");
+      pay(game, seat, { 种类: "弃置牌", 牌: [cardId(material)] });
+      return convertedCard(game, [material], as);
+    }
+    return game.removeForUse(seat, Number(action.option));
+  }
   switch (handler.kind) {
     case "modeChoice":
       game.rules.mode.choose?.(game, seat, action.option);
@@ -328,16 +513,45 @@ export function reply(game: Resolution, action: Answer) {
             ? [Number(action.option.slice(5))]
             : action.cards,
           handler.event,
-          handler.targets,
+          handler.targetOptions?.[action.option] ?? handler.targets,
           action.option.startsWith("ap-")
             ? Number(action.option.split("-")[1])
             : undefined,
         );
       break;
+    case "dslCard":
+      if (!skipped) {
+        const card = takeResponseCard();
+        if (card) runCardEffect(game, seat, card, [], handler.event, true);
+      }
+      break;
+    case "trickResponse": {
+      if (skipped) break;
+      const option = handler.options.find(({ id }) => id === action.option);
+      if (!option) break;
+      const card = game.removeForUse(seat, option.card);
+      if (!card) break;
+      game.payForCard(seat, card);
+      game.log({
+        kind: "played",
+        character: game.characterId(seat),
+        target: game.characterId(option.target),
+        face: card,
+      });
+      state.stack.push({
+        kind: "trickTargets",
+        seat,
+        card,
+        targets: [option.target],
+        cursor: 0,
+        event: handler.event,
+      });
+      break;
+    }
     case "dodge":
       if (skipped) state.stack.push({ kind: "hit", hit: handler.hit });
       else {
-        const [card] = game.remove(seat, [Number(action.option)]);
+        const card = takeResponseCard();
         const event = dodgeEvent(game, handler.hit);
         const response = cardAction(game, seat, card, "打出", event);
         if (response) {
@@ -362,11 +576,11 @@ export function reply(game: Resolution, action: Answer) {
     case "guard":
       state.stack.push({ kind: "applyHit", hit: handler.hit });
       if (!skipped) {
-        const [card] = game.remove(seat, [Number(action.option)]);
+        const card = takeResponseCard();
         const rule = game.rules.cards[card.kind];
         const event = guardEvent(game, handler.hit);
         const response = event && cardAction(game, seat, card, "使用", event);
-        state.fighters[seat].ap -= game.cost(seat, card);
+        game.payForCard(seat, card);
         if (response && handler.hit.source !== undefined)
           game.runDsl(
             response.效果,
@@ -383,6 +597,20 @@ export function reply(game: Resolution, action: Answer) {
           character: game.characterId(seat),
           card: card.kind,
         });
+        queueSkillTriggers(
+          game,
+          {
+            种类: "使用手牌后",
+            角色: characterId(game, seat),
+            卡牌: cardId(card),
+            名称: card.kind,
+            响应来源:
+              handler.hit.source === undefined
+                ? undefined
+                : characterId(game, handler.hit.source),
+          },
+          game.seatsFrom(seat),
+        );
         for (const { rule } of game.statuses(seat))
           rule?.afterUse?.(game, seat);
       }
@@ -391,7 +619,7 @@ export function reply(game: Resolution, action: Answer) {
       if (skipped)
         nextRescuer(game, handler.target, handler.responder, handler.source);
       else {
-        const [card] = game.remove(seat, [Number(action.option)]);
+        const card = takeResponseCard();
         const rule = game.rules.cards[card.kind];
         game.log({
           kind: "rescued",

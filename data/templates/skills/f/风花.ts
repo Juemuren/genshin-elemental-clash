@@ -1,4 +1,4 @@
-import { 定义技能, 无目标 } from "../../../dsl";
+import { 定义技能 } from "../../../dsl";
 
 export default 定义技能({
   名称: "风花",
@@ -16,8 +16,6 @@ export default 定义技能({
     const previous = 获取卡牌信息(事件.上一张牌);
     return current.花色 === previous.花色 || current.点数 === previous.点数;
   },
-  目标: 无目标,
-  发动: () => ({}),
   效果: ({ 自己, 摸取牌 }) => {
     void 摸取牌(自己, 1);
   },

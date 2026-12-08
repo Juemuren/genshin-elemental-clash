@@ -17,6 +17,7 @@
   "erosion": "磨损 {{count}}",
   "aura": "附着",
   "cardsAbove": "{{pile}} · {{faces}}",
+  "faceDownCard": "背面朝上的牌",
   "cardPrice": "{{price}} AP",
   "cardFace": "{{suit}} {{rank}}",
   "compactFace": "{{suit}}{{rank}}",

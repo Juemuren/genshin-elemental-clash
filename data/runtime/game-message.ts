@@ -10,6 +10,11 @@ export type GameMessage =
   | { kind: "skipDraw" }
   | { kind: "endPlay" }
   | { kind: "playCard"; face: Card }
+  | { kind: "playResponse" }
+  | { kind: "chooseEffectOption" }
+  | { kind: "effectOption"; option: string }
+  | { kind: "useTrickResponse" }
+  | { kind: "playCardAtTarget"; face: Card; character: string }
   | { kind: "confirmDiscard" }
   | { kind: "skippedTurn"; character: string }
   | { kind: "autoDiscard"; character: string; count: number }
@@ -44,6 +49,8 @@ export type GameMessage =
   | { kind: "eroded"; character: string }
   | { kind: "skillCardsGained"; skill: string; count: number }
   | { kind: "skillApOption"; skill: string; count: number }
+  | { kind: "skillCardCount"; skill: string; count: number }
+  | { kind: "skillTargetOption"; skill: string; characters: string[] }
   | { kind: "keepAndBottomPrompt"; skill: string; count: number }
   | { kind: "confirmOrder" }
   | { kind: "skillDraw"; skill: string; count: number }
@@ -55,6 +62,7 @@ export type GameMessage =
   | { kind: "healTarget"; character: string }
   | { kind: "judgmentColor"; skill: string; black: boolean }
   | { kind: "placedAbove"; skill: string; face: Card; pile: string }
+  | { kind: "placedAboveHidden"; skill: string; pile: string }
   | { kind: "skillActivated"; skill: string; character: string }
   | { kind: "deckOrderPrompt"; skill: string }
   | { kind: "selectDeckCards"; skill: string; count: number }

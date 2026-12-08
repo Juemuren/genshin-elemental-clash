@@ -5,7 +5,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
       apply(target, receiver, [array]) {
         if (array instanceof Uint32Array && array.length === 1) {
-          array[0] = 417;
+          array[0] = 422;
           return array;
         }
         return Reflect.apply(target, receiver, [array]);
