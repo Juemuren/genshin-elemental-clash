@@ -157,6 +157,9 @@ export function App() {
   const [landscape, setLandscape] = useState(
     () => localStorage.getItem("display-landscape") !== "false",
   );
+  const [autoSelectTarget, setAutoSelectTarget] = useState(
+    () => localStorage.getItem("auto-select-target") !== "false",
+  );
   const [size, setSize] = useState(() => [innerWidth, innerHeight]);
   useEffect(() => {
     const resize = () => setSize([innerWidth, innerHeight]);
@@ -240,6 +243,21 @@ export function App() {
                       }}
                     />
                   </label>
+                  <label>
+                    {copy(t, "autoSelectTarget")}
+                    <input
+                      type="checkbox"
+                      checked={autoSelectTarget}
+                      onChange={(event) => {
+                        const enabled = event.target.checked;
+                        setAutoSelectTarget(enabled);
+                        localStorage.setItem(
+                          "auto-select-target",
+                          String(enabled),
+                        );
+                      }}
+                    />
+                  </label>
                 </div>
               </details>
               {(game || draft) && (
@@ -275,7 +293,11 @@ export function App() {
             <Lobby selected={mode} select={selectMode} enter={setDraft} />
           </section>
           {game ? (
-            <MatchScreen help={help} closeHelp={() => setHelp(false)} />
+            <MatchScreen
+              help={help}
+              closeHelp={() => setHelp(false)}
+              autoSelectTarget={autoSelectTarget}
+            />
           ) : draft ? (
             <CharacterSelection draft={draft} />
           ) : null}

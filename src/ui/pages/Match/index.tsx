@@ -27,9 +27,11 @@ import { useDetails } from "./useDetails";
 export function MatchScreen({
   help,
   closeHelp,
+  autoSelectTarget,
 }: {
   help: boolean;
   closeHelp: () => void;
+  autoSelectTarget: boolean;
 }) {
   const { t } = useTranslation();
   const game = useMatch((state) => state.game);
@@ -66,7 +68,7 @@ export function MatchScreen({
         Boolean(game?.preview.length)
       : offer.responseCard === response,
   );
-  const targetOffers = useOfferTargets(actionable);
+  const targetOffers = useOfferTargets(actionable, autoSelectTarget);
   function submitAction(action: Action) {
     targetOffers.clear();
     setSelectedSkill(undefined);
@@ -87,7 +89,7 @@ export function MatchScreen({
   const truce = actions.find(
     ({ action }) => action.kind === "mode" && action.option === "offerTruce",
   );
-  const cardPlay = useCardPlay(actions, submitAction);
+  const cardPlay = useCardPlay(actions, submitAction, autoSelectTarget);
   function selectSkill(skill?: string) {
     targetOffers.clear();
     cardPlay.cancel();
@@ -240,7 +242,11 @@ export function MatchScreen({
             {phase.help && !game.decision && !selectedSkill && (
               <p>{copy(t, phase.help)}</p>
             )}
-            {targetOffers.seats.length > 0 && <p>{copy(t, "pickSeat")}</p>}
+            {(targetOffers.seats.length > 1 ||
+              (targetOffers.seats.length === 1 &&
+                targetOffers.selected.length === 0)) && (
+              <p>{copy(t, "pickSeat")}</p>
+            )}
             {selectable?.selection && (
               <p>
                 {copy(t, hasPreview ? "orderedSelection" : "selected", {

@@ -128,9 +128,9 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   const tip = page.getByRole("tooltip");
   await expect(tip).toContainText("如狼");
   await weapon.click();
-  await page
-    .getByRole("button", { name: "选择迪卢克为目标", exact: true })
-    .click();
+  await expect(
+    page.getByRole("button", { name: "选择迪卢克为目标", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "使用", exact: true }).click();
 
   const slot = equipment.getByRole("button", {

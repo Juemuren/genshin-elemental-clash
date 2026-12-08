@@ -2,50 +2,58 @@ import { useState } from "react";
 import type { Action, Offer } from "../../../engine";
 import type { Seat } from "../../../engine/types";
 
+function defaultTargets(seats: Seat[], autoSelectTarget: boolean): Seat[] {
+  return autoSelectTarget && seats.length === 1 ? seats : [];
+}
+
 export function useCardPlay(
   offers: readonly Offer[],
   submit: (action: Action) => void,
+  autoSelectTarget: boolean,
 ) {
   const [draft, setDraft] = useState<{
     card: number;
-    targets: Seat[];
+    targets?: Seat[];
   }>();
   const options = offers.flatMap(({ action }) =>
     action.kind === "play" && action.card === draft?.card ? [action] : [],
   );
   const targetsFor = (option: Extract<Action, { kind: "play" }>) =>
     option.targets ?? [option.target];
+  const seats = [...new Set(options.flatMap(targetsFor))];
+  const selectedTargets =
+    draft?.targets ?? defaultTargets(seats, autoSelectTarget);
   const hasTargetCost = options.some(({ cost }) => cost !== undefined);
   const selectableOptions =
     hasTargetCost && draft
       ? options.filter((option) =>
-          draft.targets.every((target) => targetsFor(option).includes(target)),
+          selectedTargets.every((target) =>
+            targetsFor(option).includes(target),
+          ),
         )
       : options;
   const selected = options.find((option) => {
     const targets = targetsFor(option);
     return (
-      targets.length === draft?.targets.length &&
-      targets.every((target) => draft.targets.includes(target))
+      targets.length === selectedTargets.length &&
+      targets.every((target) => selectedTargets.includes(target))
     );
   });
 
   function selectCard(card: number) {
-    setDraft((previous) =>
-      previous?.card === card ? undefined : { card, targets: [] },
-    );
+    setDraft((previous) => (previous?.card === card ? undefined : { card }));
   }
 
   function selectTarget(target: Seat) {
     if (!draft) return;
-    if (draft.targets.includes(target)) {
+    if (selectedTargets.includes(target)) {
       setDraft({
         ...draft,
-        targets: draft.targets.filter((seat) => seat !== target),
+        targets: selectedTargets.filter((seat) => seat !== target),
       });
       return;
     }
-    const next = [...draft.targets, target];
+    const next = [...selectedTargets, target];
     const canExtend = options.some((option) =>
       next.every((seat) => targetsFor(option).includes(seat)),
     );
@@ -67,7 +75,7 @@ export function useCardPlay(
   return {
     card: options[0]?.card,
     targets: [...new Set(selectableOptions.flatMap(targetsFor))],
-    selectedTargets: draft?.targets ?? [],
+    selectedTargets,
     ready: !!selected,
     cost: selected?.cost,
     selectCard,
@@ -141,16 +149,21 @@ export function offerTargets(offer: Offer) {
   );
 }
 
-export function useOfferTargets(offers: readonly Offer[]) {
-  const [selected, setSelected] = useState<Seat[]>([]);
+export function useOfferTargets(
+  offers: readonly Offer[],
+  autoSelectTarget: boolean,
+) {
+  const [picked, setPicked] = useState<Seat[]>();
   const sets = offers.flatMap((offer) => {
     const targets = offerTargets(offer);
     return targets === undefined ? [] : [targets];
   });
+  const seats = [...new Set(sets.flat())];
+  const selected = picked ?? defaultTargets(seats, autoSelectTarget);
   return {
-    seats: [...new Set(sets.flat())],
+    seats,
     selected,
-    clear: () => setSelected([]),
+    clear: () => setPicked(undefined),
     matches(offer: Offer) {
       const targets = offerTargets(offer);
       return (
@@ -160,7 +173,8 @@ export function useOfferTargets(offers: readonly Offer[]) {
       );
     },
     select(seat: Seat) {
-      setSelected((current) => {
+      setPicked((previous) => {
+        const current = previous ?? selected;
         if (current.includes(seat))
           return current.filter((target) => target !== seat);
         const next = [...current, seat];

@@ -183,6 +183,7 @@ export function skillOffers(game: Resolution, seat: Seat, id: string): Offer[] {
           ...(variant.chooseAP ? { count: variant.ap } : {}),
           ...(variant.chooseTargets ? { targets: variant.targets } : {}),
         },
+        targets: variant.targets.length === 1 ? variant.targets : undefined,
         selection: variant.quantity
           ? selectCards(variant.cards, variant.quantity)
           : undefined,
@@ -737,7 +738,10 @@ export function triggerSkill(
             ? "activate"
             : `activate-${index}`,
         label: activationLabel(game, id, variant),
-        targets: variant.chooseTargets ? variant.targets : undefined,
+        targets:
+          variant.chooseTargets || variant.targets.length === 1
+            ? variant.targets
+            : undefined,
         selection: variant.quantity
           ? selectCards(variant.cards, variant.quantity)
           : undefined,

@@ -720,7 +720,7 @@ export function effectContext(
       );
       if (!sets.length) return undefined;
       const targets =
-        options.run && sets.length > 1
+        options.run && (sets.length > 1 || sets[0].length === 1)
           ? sets[
               Number(
                 operations.决定({

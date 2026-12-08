@@ -57,22 +57,28 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     .first();
   const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });
   const useCard = page.getByRole("button", { name: "使用", exact: true });
+  const target = page.getByRole("button", { name: "选择木桩为目标" });
   await attack.click();
   await expect(attack).toHaveAttribute("aria-pressed", "true");
-  await expect(useCard).toBeDisabled();
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  await expect(useCard).toBeEnabled();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await expect(
     page.getByRole("button", { name: "选择莫娜为目标" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "选择木桩为目标" }).click();
-  await expect(useCard).toBeEnabled();
-  await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await page.getByRole("button", { name: "取消选择" }).click();
   await expect(attack).toBeEnabled();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
+  const settings = page.getByText("设置", { exact: true });
+  await settings.click();
+  const autoSelect = page.getByRole("checkbox", { name: "自动选择目标" });
+  await expect(autoSelect).toBeChecked();
+  await autoSelect.uncheck();
+  await settings.click();
   await attack.click();
+  await expect(target).toHaveAttribute("aria-pressed", "false");
   await expect(useCard).toBeDisabled();
-  await page.getByRole("button", { name: "选择木桩为目标" }).click();
+  await target.click();
   await useCard.click();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
   await expect(page.getByRole("log")).toContainText("莫娜对木桩使用");
@@ -87,4 +93,29 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
+  await page.reload();
+  await settings.click();
+  await expect(autoSelect).not.toBeChecked();
+});
+
+test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
+  await page.goto("/");
+  await selectTrainingCharacters(page, "摩拉克斯");
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "天星", exact: true }).click();
+  const target = page.getByRole("button", { name: "选择木桩为目标" });
+  const confirm = page.getByRole("button", { name: "使用", exact: true });
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  const settings = page.getByText("设置", { exact: true });
+  await settings.click();
+  await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
+  await settings.click();
+  await expect(target).toHaveAttribute("aria-pressed", "false");
+  await expect(confirm).toHaveCount(0);
+  await target.click();
+  const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
+  await confirm.click();
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
 });
