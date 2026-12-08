@@ -42,12 +42,13 @@ export const SeatSlot = styled.div({
 export const FighterPosition = styled.div({
   position: "relative",
   width: 94,
-  '&[data-focused="true"]': { width: 110 },
+  '&[data-focused="true"]': { display: "contents" },
 });
 export const Fighter = styled.section({
   position: "relative",
   display: "grid",
   gridTemplateRows: "1fr auto",
+  '[data-focused="true"] > &': { gridArea: "card" },
   aspectRatio: "7 / 9",
   padding: "7px 5px",
   borderRadius: 8,
@@ -108,10 +109,13 @@ export const FighterExtras = styled.div({
   gap: 2,
   whiteSpace: "nowrap",
   '[data-focused="true"] &': {
-    position: "absolute",
-    inset: "auto 0 0 auto",
-    transform: "translateX(calc(100% + 7px))",
+    gridArea: "meta",
+    minWidth: 0,
     alignItems: "flex-start",
+    alignSelf: "end",
+    gap: 5,
+    paddingBottom: 4,
+    "& > div": { flexWrap: "wrap" },
   },
 });
 export const SeatLabel = styled.div({
@@ -198,7 +202,7 @@ export const Actions = styled.div({
 export const Footer = styled.footer({
   gridColumn: "1 / -1",
   display: "grid",
-  gridTemplateColumns: "158px minmax(0, 1fr) 265px",
+  gridTemplateColumns: "158px minmax(0, 1fr) 295px",
   gap: 20,
   alignItems: "end",
   padding: "0 10px 6px",
@@ -258,7 +262,8 @@ export const Judgments = styled.div({
 });
 export const LocalFighter = styled.div({
   display: "grid",
-  gridTemplateColumns: "110px minmax(0, 1fr)",
+  gridTemplateAreas: '"meta skills card"',
+  gridTemplateColumns: "minmax(0, 1fr) 86px 110px",
   alignItems: "end",
   gap: 7,
 });
@@ -274,7 +279,7 @@ export const HandSlot = styled.div({
   height: "100%",
   width: 94,
   "&:hover, &:focus-within": { zIndex: 2 },
-  '&[data-dragging="true"]': { zIndex: 3, opacity: 0.84 },
+  '&[data-drop-slot="true"]': { zIndex: 3, pointerEvents: "none" },
 });
 export const PlayCard = styled.button({
   background: "linear-gradient(150deg, #f6f3e8, #d8e3e7)",
@@ -296,6 +301,33 @@ export const PlayCard = styled.button({
   },
   '&[aria-disabled="true"]': { color: "#435366" },
   strong: { lineHeight: 1.15, fontSize: 14 },
+});
+export const DropSlot = styled.div({
+  height: "100%",
+  borderRadius: 9,
+  border: "2px dashed #f3d786",
+  background: "#eac56a26",
+  "&::before": {
+    content: '""',
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: -4,
+    width: 3,
+    borderRadius: 2,
+    background: "#ffe09b",
+    boxShadow: "0 0 8px #f6dfa0",
+  },
+});
+export const DragGhost = styled(PlayCard.withComponent("div"))({
+  position: "absolute",
+  width: 94,
+  height: "100%",
+  zIndex: 5,
+  pointerEvents: "none",
+  opacity: 0.78,
+  transform: "translateY(-12px) rotate(-3deg)",
+  boxShadow: "0 8px 20px #050a1499",
 });
 export const CardTop = styled.span({
   display: "flex",
@@ -339,6 +371,21 @@ export const Tabs = styled.div({
     color: "var(--gold)",
     boxShadow: "inset 0 -1px var(--gold)",
   },
+});
+export const ChatForm = styled.form({
+  display: "flex",
+  gap: 5,
+  input: {
+    minWidth: 0,
+    flex: 1,
+    color: "var(--text)",
+    font: "inherit",
+    border: "1px solid var(--line)",
+    borderRadius: 5,
+    background: "#0b1628",
+    padding: "5px 7px",
+  },
+  button: { whiteSpace: "nowrap" },
 });
 export const Log = styled.div({
   flex: 1,
@@ -385,7 +432,6 @@ export const Inspector = styled.section({
   overflow: "auto",
   overscrollBehavior: "contain",
   pointerEvents: "none",
-  '&[data-pinned="true"]': { pointerEvents: "auto" },
   background: "#182946",
   borderRadius: 6,
   padding: 8,
@@ -401,47 +447,81 @@ export const Result = styled.section({
   p: { marginBottom: 6 },
 });
 export const Skills = styled.div({
-  alignSelf: "start",
-  display: "flex",
+  gridArea: "skills",
+  display: "grid",
+  gridAutoRows: "minmax(30px, auto)",
   alignContent: "start",
-  flexWrap: "wrap",
   gap: 4,
   overflow: "auto",
   overscrollBehavior: "contain",
   scrollbarWidth: "thin",
-  height: 91,
-  padding: "3px 0",
-  button: { background: "#0d1a2a80", border: 0, fontSize: 12 },
-  'button[aria-disabled="true"]': { color: "var(--muted)" },
+  height: 141,
+  padding: "2px 4px 2px 2px",
+  button: {
+    background: "#21374b",
+    border: "1px solid #a3d8e480",
+    borderRadius: 5,
+    color: "#e5f7ff",
+    fontSize: 12,
+    lineHeight: 1.1,
+    overflowWrap: "anywhere",
+    boxShadow: "inset 0 1px #e6f7ff28",
+  },
+  'button[aria-disabled="true"]': {
+    background: "#0e1c2bab",
+    borderColor: "#435267",
+    color: "#94a4b4",
+    boxShadow: "none",
+    cursor: "default",
+  },
   'button[aria-pressed="true"]': {
-    background: "#524538",
+    background: "#544337",
+    borderColor: "var(--gold)",
     color: "var(--gold)",
   },
 });
 export const HelpLayer = styled.div({
   position: "absolute",
-  inset: 0,
+  inset: "-46px 0 0",
   zIndex: 9,
   overflow: "hidden",
-  display: "grid",
-  placeItems: "center",
+  outline: "none",
+});
+export const HelpDismiss = styled.button({
+  position: "absolute",
+  inset: 0,
+  width: "100%",
+  height: "100%",
+  border: 0,
+  borderRadius: 0,
+  background: "transparent",
+});
+export const HelpShade = styled.div({
+  position: "absolute",
+  inset: 0,
+  background: "#070d18bb",
+  pointerEvents: "none",
 });
 export const Spotlight = styled.div({
   position: "absolute",
-  boxShadow: "0 0 0 200vmax #070d18d4, 0 0 0 2px #f0c77a",
-  borderRadius: 5,
+  outline: "1px solid #e8c987",
+  borderRadius: 4,
   pointerEvents: "none",
 });
-export const HelpSheet = styled.section({
-  position: "relative",
-  maxWidth: 410,
-  padding: 18,
-  borderRadius: 10,
-  background: "#152238",
-  boxShadow: "0 8px 30px #0009",
-  display: "grid",
-  gap: 9,
-  h2: { color: "var(--gold)" },
+export const HelpNote = styled.section({
+  position: "absolute",
+  pointerEvents: "none",
+  borderLeft: "2px solid #e8c987",
+  padding: "5px 7px",
+  background: "#0a1527ee",
+  borderRadius: 4,
+  h2: { color: "var(--gold)", fontSize: 14, marginBottom: 3 },
+  p: {
+    color: "#dce7f4",
+    fontSize: 11,
+    lineHeight: 1.4,
+    whiteSpace: "pre-line",
+  },
 });
 
 export const DisplayCard = styled.div({

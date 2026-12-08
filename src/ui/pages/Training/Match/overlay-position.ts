@@ -19,28 +19,3 @@ export function localBox(element: HTMLElement, container: HTMLElement): Box {
         height: bounds.height / scale,
       };
 }
-
-export type Detail = { text: string; anchor: HTMLElement; pinned: boolean };
-export type ShowDetails = (
-  text?: string,
-  anchor?: HTMLElement,
-  pinned?: boolean,
-) => void;
-
-export function detailEvents(text: string, show: ShowDetails) {
-  return {
-    onPointerEnter: (event: React.PointerEvent<HTMLElement>) => {
-      if (event.pointerType === "mouse") show(text, event.currentTarget);
-    },
-    onPointerLeave: () => show(),
-    onFocus: (event: React.FocusEvent<HTMLElement>) => {
-      if (event.currentTarget.matches(":focus-visible"))
-        show(text, event.currentTarget);
-    },
-    onBlur: () => show(),
-    onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
-      event.preventDefault();
-      show(text, event.currentTarget, true);
-    },
-  };
-}

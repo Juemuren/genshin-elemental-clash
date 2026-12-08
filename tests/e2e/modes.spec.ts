@@ -13,7 +13,7 @@ for (const mode of ["单挑模式", "弑神模式", "身份模式"]) {
     ).toBeVisible();
     await page.getByRole("button", { name: "对局", exact: true }).click();
     await expect(page.getByRole("log")).toBeVisible();
-    await expect(page.getByRole("region", { name: "我的手牌" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "卡牌区" })).toBeVisible();
     await expect(page.getByLabel("当前回合", { exact: true })).toHaveCount(1);
     await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
     await expect(

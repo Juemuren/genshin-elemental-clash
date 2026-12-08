@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../../engine/types";
 import { cardFace, copy, entity } from "../../../i18n";
-import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
 
 export function FighterPiles({
   piles,
@@ -11,7 +11,7 @@ export function FighterPiles({
 }: {
   piles: Fighter["piles"];
   zone: "judgment" | "above" | "other";
-  inspect: ShowDetails;
+  inspect: DetailBinding;
 }) {
   const { t } = useTranslation();
   const { 装备区: equipment = [], 判定区: judgments = [], ...above } = piles;
@@ -65,8 +65,7 @@ export function FighterPiles({
             type="button"
             key={key}
             aria-label={zone === "above" ? icon : names[0]}
-            {...detailEvents(details, inspect)}
-            onClick={(event) => inspect(details, event.currentTarget, true)}
+            {...inspect(details)}
           >
             {icon === "◇" ? `◇${names[0].slice(0, 1)}` : icon || names[0]}
           </S.ZoneCard>

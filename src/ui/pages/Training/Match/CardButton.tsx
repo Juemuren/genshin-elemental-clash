@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import type { Card } from "../../../../engine/types";
 import { cardFace, copy, entity } from "../../../i18n";
 import { suitAppearance } from "../../../presentation/suit-appearance";
-import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
 
 export function CardFace({ card, price }: { card: Card; price?: number }) {
   const { t } = useTranslation();
@@ -30,7 +30,6 @@ export function CardButton({
   index,
   enabled,
   selected,
-  inspect,
   showDetails,
 }: {
   card: Card;
@@ -39,8 +38,7 @@ export function CardButton({
   index: number;
   enabled: boolean;
   selected: boolean;
-  inspect: boolean;
-  showDetails: ShowDetails;
+  showDetails: DetailBinding;
 }) {
   const { t } = useTranslation();
   const details = card.kind
@@ -49,13 +47,10 @@ export function CardButton({
   return (
     <S.PlayCard
       type="button"
-      aria-disabled={!enabled && !inspect}
+      aria-disabled={!enabled}
       aria-pressed={selected || index >= 0}
-      {...detailEvents(details, showDetails)}
-      onClick={(event) => {
-        if (inspect) showDetails(details, event.currentTarget, true);
-        else if (enabled) onClick();
-      }}
+      {...showDetails(details)}
+      onClick={enabled ? onClick : undefined}
     >
       <CardFace card={card} price={price} />
       {index >= 0 && <S.PickIndex>{index + 1}</S.PickIndex>}

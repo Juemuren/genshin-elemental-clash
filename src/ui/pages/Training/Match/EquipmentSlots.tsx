@@ -4,8 +4,8 @@ import { wingSlotCards } from "../../../../engine/core";
 import type { Card, Fighter } from "../../../../engine/types";
 import { cardFace, copy, entity } from "../../../i18n";
 import { suitAppearance } from "../../../presentation/suit-appearance";
-import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
 
 const slots = [
   { type: "武器牌", icon: "⚔", label: "weaponSlot", index: 0 },
@@ -21,7 +21,7 @@ export function EquipmentSlots({
   wingSlots,
 }: {
   equipment: readonly Card[];
-  inspect: ShowDetails;
+  inspect: DetailBinding;
   wingSlots?: Fighter["wingSlots"];
 }) {
   const { t } = useTranslation();
@@ -58,8 +58,7 @@ export function EquipmentSlots({
             type="button"
             key={key}
             aria-label={`${slot} · ${name} ${face}`}
-            {...detailEvents(text, inspect)}
-            onClick={(event) => inspect(text, event.currentTarget, true)}
+            {...inspect(text)}
           >
             <span aria-hidden="true">{icon}</span>
             <strong>{name}</strong>

@@ -19,9 +19,9 @@ import {
 } from "./hooks";
 import { MatchInfo } from "./MatchInfo";
 import { FloatingDetails, Help } from "./Overlays";
-import { type Detail, detailEvents } from "./overlay-position";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
+import { useDetails } from "./useDetails";
 
 export function MatchScreen({
   help,
@@ -37,15 +37,8 @@ export function MatchScreen({
   const error = useMatch((state) => state.error);
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
-  const [inspecting, setInspecting] = useState(false);
-  const [hover, setHover] = useState<Detail>();
-  const [details, setDetails] = useState<Detail>();
+  const details = useDetails();
   const [response, setResponse] = useState<number>();
-  function showDetails(text?: string, anchor?: HTMLElement, pinned = false) {
-    const detail = text && anchor ? { text, anchor, pinned } : undefined;
-    if (pinned) setDetails(detail);
-    else setHover(detail);
-  }
 
   const offers = game?.offers ?? [];
   const activation = game?.activationSkill;
@@ -77,8 +70,7 @@ export function MatchScreen({
     targetOffers.clear();
     setSelectedSkill(undefined);
     setResponse(undefined);
-    setHover(undefined);
-    setDetails(undefined);
+    details.clear();
     submit(action);
   }
   const {
@@ -134,9 +126,8 @@ export function MatchScreen({
       },
     };
   }
-  const detail = details ?? hover;
   return (
-    <S.Board>
+    <S.Board {...details.handlers}>
       <S.Arena inert={help}>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
@@ -155,12 +146,12 @@ export function MatchScreen({
                 showSeat={game.mode !== "训练模式"}
                 target={targetControl(seat)}
                 dimmed={targeting && !targetSeats.includes(seat)}
-                inspect={showDetails}
+                inspect={details.bind}
               />
             </S.SeatSlot>
           ),
         )}
-        <S.Center>
+        <S.Center data-guide="center">
           {game.result ? (
             <S.Result role="status">
               <h2>{entity(t, "results", game.result)}</h2>
@@ -173,7 +164,7 @@ export function MatchScreen({
           )}
         </S.Center>
         {game.result ? null : choosingTarget ? (
-          <S.Controls>
+          <S.Controls data-guide="controls">
             <h2 aria-live="polite">
               {cardPlay.ready
                 ? copy(t, "confirmCardUse")
@@ -219,7 +210,7 @@ export function MatchScreen({
             {error && <p role="alert">{formatMessage(t, error)}</p>}
           </S.Controls>
         ) : (
-          <S.Controls>
+          <S.Controls data-guide="controls">
             <h2 aria-live="polite">
               {response !== undefined
                 ? copy(t, "confirmCardResponse", {
@@ -359,22 +350,23 @@ export function MatchScreen({
           <EquipmentSlots
             equipment={game.player.fighter.piles.装备区 ?? []}
             wingSlots={game.player.fighter.wingSlots}
-            inspect={showDetails}
+            inspect={details.bind}
           />
         </S.Equipment>
-        <S.HandArea aria-label={handTitle} data-guide="hand">
+        <S.HandArea aria-label={handTitle}>
           <S.Judgments data-guide="judge" aria-label={copy(t, "judgmentZone")}>
             {hasPreview && <strong>{handTitle}</strong>}
             <FighterPiles
               piles={game.player.fighter.piles}
               zone="judgment"
-              inspect={showDetails}
+              inspect={details.bind}
             />
           </S.Judgments>
           {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
           <Hand
             cards={hand}
-            reorder={!hasPreview && !inspecting}
+            reorder={!hasPreview}
+            onDrag={details.clear}
             render={(card) => {
               const play = actions.find(
                 (offer) =>
@@ -395,8 +387,7 @@ export function MatchScreen({
                   enabled={enabled}
                   index={picked.indexOf(card.id)}
                   selected={cardPlay.card === card.id || response === card.id}
-                  inspect={inspecting}
-                  showDetails={showDetails}
+                  showDetails={details.bind}
                   onClick={() => {
                     if (selectable) toggle(card.id);
                     else if (play?.action.kind === "play") {
@@ -414,7 +405,7 @@ export function MatchScreen({
             }}
           />
         </S.HandArea>
-        <S.LocalFighter>
+        <S.LocalFighter data-guide="fighter">
           <FighterPanel
             {...game.player}
             seat={game.seat}
@@ -425,48 +416,34 @@ export function MatchScreen({
             showSeat={game.mode !== "训练模式"}
             target={targetControl(game.seat)}
             dimmed={targeting && !targetSeats.includes(game.seat)}
-            inspect={showDetails}
-          />
-          <S.Skills aria-label={copy(t, "skills")}>
-            {game.player.skills.map((skill) => {
-              const name = entity(t, "skills", skill, "name");
-              const text = `${name}
+            inspect={details.bind}
+          >
+            <S.Skills aria-label={copy(t, "skills")}>
+              {game.player.skills.map((skill) => {
+                const name = entity(t, "skills", skill, "name");
+                const text = `${name}
 ${entity(t, "skills", skill, "description")}`;
-              return (
-                <button
-                  key={skill}
-                  type="button"
-                  aria-disabled={!inspecting && !available.includes(skill)}
-                  aria-pressed={(selectedSkill ?? continuingSkill) === skill}
-                  {...detailEvents(text, showDetails)}
-                  onClick={(event) => {
-                    if (inspecting)
-                      showDetails(text, event.currentTarget, true);
-                    else if (available.includes(skill)) selectSkill(skill);
-                  }}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </S.Skills>
+                return (
+                  <button
+                    key={skill}
+                    type="button"
+                    aria-disabled={!available.includes(skill)}
+                    aria-pressed={(selectedSkill ?? continuingSkill) === skill}
+                    {...details.bind(text)}
+                    onClick={() => {
+                      if (available.includes(skill)) selectSkill(skill);
+                    }}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </S.Skills>
+          </FighterPanel>
         </S.LocalFighter>
       </S.Footer>
-      {!help && detail && (
-        <FloatingDetails detail={detail} close={() => setDetails(undefined)} />
-      )}
-      {help && (
-        <Help
-          close={closeHelp}
-          inspecting={inspecting}
-          inspect={() => {
-            setInspecting(!inspecting);
-            setDetails(undefined);
-            setHover(undefined);
-            closeHelp();
-          }}
-        />
-      )}
+      {!help && details.detail && <FloatingDetails detail={details.detail} />}
+      {help && <Help close={closeHelp} />}
     </S.Board>
   );
 }

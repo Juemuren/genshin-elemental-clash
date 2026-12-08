@@ -23,7 +23,12 @@ export function MatchInfo({
   inert: boolean;
 }) {
   const { t } = useTranslation();
-  const [showLog, setShowLog] = useState(true);
+  const [tab, setTab] = useState<"objective" | "matchLog" | "chat">("matchLog");
+  const [messages, setMessages] = useState<
+    { id: number; seat: Seat; text: string }[]
+  >([]);
+  const [draft, setDraft] = useState("");
+  const chat = useRef<HTMLDivElement>(null);
   const [seat, setSeat] = useState<Seat>();
   const log = useRef<HTMLDivElement>(null);
   const shown = useMemo(
@@ -34,28 +39,28 @@ export function MatchInfo({
     [events, seat],
   );
   useEffect(() => {
-    if (showLog && shown.length && log.current)
+    if (tab === "matchLog" && shown.length && log.current)
       log.current.scrollTop = log.current.scrollHeight;
-  }, [showLog, shown]);
+  }, [tab, shown]);
+  useEffect(() => {
+    if (tab === "chat" && messages.length && chat.current)
+      chat.current.scrollTop = chat.current.scrollHeight;
+  }, [tab, messages]);
   return (
     <S.Sidebar data-guide="log" inert={inert}>
       <S.Tabs>
-        <button
-          type="button"
-          aria-pressed={!showLog}
-          onClick={() => setShowLog(false)}
-        >
-          {copy(t, "objective")}
-        </button>
-        <button
-          type="button"
-          aria-pressed={showLog}
-          onClick={() => setShowLog(true)}
-        >
-          {copy(t, "matchLog")}
-        </button>
+        {(["objective", "matchLog", "chat"] as const).map((item) => (
+          <button
+            type="button"
+            key={item}
+            aria-pressed={tab === item}
+            onClick={() => setTab(item)}
+          >
+            {copy(t, item)}
+          </button>
+        ))}
       </S.Tabs>
-      {showLog ? (
+      {tab === "matchLog" ? (
         <>
           <S.Tabs aria-label={copy(t, "filterEvents")}>
             <button
@@ -91,6 +96,46 @@ export function MatchInfo({
               </div>
             ))}
           </S.Log>
+        </>
+      ) : tab === "chat" ? (
+        <>
+          <p>{copy(t, "localChat")}</p>
+          <S.Log
+            ref={chat}
+            role="log"
+            aria-label={copy(t, "chat")}
+            tabIndex={0}
+          >
+            {messages.map(({ id, seat, text }) => (
+              <div key={id}>
+                <small>{copy(t, "seatNumber", { seat: seat + 1 })}</small>
+                {text}
+              </div>
+            ))}
+          </S.Log>
+          <S.ChatForm
+            onSubmit={(event) => {
+              event.preventDefault();
+              const text = draft.trim();
+              if (!text) return;
+              setMessages((previous) => [
+                ...previous,
+                { id: previous.length + 1, seat: game.seat, text },
+              ]);
+              setDraft("");
+            }}
+          >
+            <input
+              aria-label={copy(t, "chatInput")}
+              placeholder={copy(t, "chatInput")}
+              value={draft}
+              maxLength={300}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button type="submit" disabled={!draft.trim()}>
+              {copy(t, "sendChat")}
+            </button>
+          </S.ChatForm>
         </>
       ) : (
         <section>

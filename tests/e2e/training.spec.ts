@@ -37,7 +37,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(page.getByRole("log")).toContainText("莫娜发动观星");
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   const attack = page
-    .getByRole("region", { name: "我的手牌" })
+    .getByRole("region", { name: "卡牌区" })
     .getByRole("button", { name: /普通攻击|元素攻击/ })
     .first();
   const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });

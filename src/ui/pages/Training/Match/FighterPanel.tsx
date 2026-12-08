@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import apIcon from "../../../../../assets/icons/points/AP.svg";
 import hpIcon from "../../../../../assets/icons/points/HP.svg";
@@ -8,8 +9,8 @@ import { copy, entity } from "../../../i18n";
 import { elementAppearance } from "../../../presentation/element-appearance";
 import { fighterBadges } from "../../../presentation/fighter-badges";
 import { FighterPiles } from "./FighterPiles";
-import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
 
 const pointIcons = { HP: hpIcon, AP: apIcon, SP: spIcon };
 
@@ -65,6 +66,7 @@ export function FighterPanel({
   dimmed,
   inspect,
   focused,
+  children,
 }: {
   fighter: Omit<Fighter, "hand">;
   handCount: number;
@@ -80,9 +82,10 @@ export function FighterPanel({
   team?: string;
   generals?: { shown: number; life: number; action: number };
   dimmed?: boolean;
-  inspect: ShowDetails;
+  inspect: DetailBinding;
   target?: { selected: boolean; select: () => void };
   focused?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const name = character ?? deputy ?? copy(t, "hiddenGeneral");
@@ -121,10 +124,7 @@ export function FighterPanel({
     ...(aura ? [`${copy(t, "aura")} · ${aura}`] : []),
   ].join("\n");
   return (
-    <S.FighterPosition
-      data-focused={focused}
-      data-guide={focused ? "fighter" : undefined}
-    >
+    <S.FighterPosition data-focused={focused}>
       <S.Fighter
         data-active={Boolean(phase)}
         data-hidden={hidden}
@@ -190,8 +190,7 @@ export function FighterPanel({
         <S.Badges
           type="button"
           aria-label={statusText}
-          {...detailEvents(statusText, inspect)}
-          onClick={(event) => inspect(statusText, event.currentTarget, true)}
+          {...inspect(statusText)}
         >
           {badges.slice(0, 3).map(({ label, icon }) => (
             <span key={label}>{icon}</span>
@@ -204,6 +203,7 @@ export function FighterPanel({
           <FighterPiles piles={fighter.piles} zone="other" inspect={inspect} />
         )}
       </S.FighterExtras>
+      {children}
     </S.FighterPosition>
   );
 }
