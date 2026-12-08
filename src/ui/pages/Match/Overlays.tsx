@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../i18n";
+import { copy } from "../../i18n";
 import { localBox } from "./overlay-position";
 import * as S from "./styles";
 import type { Detail } from "./useDetails";

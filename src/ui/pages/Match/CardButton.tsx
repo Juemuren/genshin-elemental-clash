@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import type { Card } from "../../../../engine/types";
-import { cardFace, copy, entity } from "../../../i18n";
-import { suitAppearance } from "../../../presentation/suit-appearance";
+import type { Card } from "../../../engine/types";
+import { cardFace, copy, entity } from "../../i18n";
+import { suitAppearance } from "../../presentation/suit-appearance";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 

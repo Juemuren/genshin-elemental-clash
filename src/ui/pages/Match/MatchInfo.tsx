@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { useMatch } from "../../../../application/match";
-import type { GameEvent, Seat } from "../../../../engine/types";
-import { copy, formatMessage } from "../../../i18n";
+import type { useMatch } from "../../../application/match";
+import type { GameEvent, Seat } from "../../../engine/types";
+import { copy, formatMessage } from "../../i18n";
 import * as S from "./styles";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;

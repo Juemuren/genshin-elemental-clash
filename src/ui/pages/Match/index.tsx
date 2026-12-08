@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useMatch } from "../../../../application/match";
-import type { Action, Seat } from "../../../../engine/types";
-import { Button } from "../../../components/Button";
-import { copy, entity, formatMessage } from "../../../i18n";
-import { phasePresentation } from "../../../presentation/phases";
+import { useMatch } from "../../../application/match";
+import type { Action, Seat } from "../../../engine/types";
+import { Button } from "../../components/Button";
+import { copy, entity, formatMessage } from "../../i18n";
+import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
 import { EquipmentSlots } from "./EquipmentSlots";

@@ -37,8 +37,6 @@ export function ModeSetup({ mode }: { mode: string }) {
   const deputy = partners.includes(chosenDeputy) ? chosenDeputy : partners[0];
   return (
     <S.Setup>
-      <h1>{mode}</h1>
-      <p>{copy(t, "localMatchHelp")}</p>
       <S.Fields>
         {max > min && (
           <label>

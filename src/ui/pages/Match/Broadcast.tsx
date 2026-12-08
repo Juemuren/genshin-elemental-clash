@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { GameEvent } from "../../../../engine/types";
-import { copy, formatMessage } from "../../../i18n";
+import type { GameEvent } from "../../../engine/types";
+import { copy, formatMessage } from "../../i18n";
 import { CardFace } from "./CardButton";
 import { eventSeats } from "./MatchInfo";
 import * as S from "./styles";

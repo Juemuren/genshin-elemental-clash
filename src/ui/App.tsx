@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
-import { MatchScreen } from "./pages/Training/Match";
+import { MatchScreen } from "./pages/Match";
 import { GlobalStyles } from "./styles/global";
 
 const viewport = css({

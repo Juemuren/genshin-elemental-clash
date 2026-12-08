@@ -1,5 +1,5 @@
 import { type PointerEvent, type ReactNode, useRef, useState } from "react";
-import type { Card } from "../../../../engine/types";
+import type { Card } from "../../../engine/types";
 import { CardFace } from "./CardButton";
 import * as S from "./styles";
 

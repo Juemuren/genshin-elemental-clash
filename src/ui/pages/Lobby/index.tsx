@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
 import { copy } from "../../i18n";
-import { Lobby as TrainingLobby } from "../Training/Lobby";
+import { ModeHeading } from "./ModeHeading";
 import { ModeSetup } from "./ModeSetup";
 import * as S from "./styles";
+import { TrainingSetup } from "./TrainingSetup";
 
 export function Lobby({
   selected,
@@ -32,8 +33,9 @@ export function Lobby({
             </button>
           ))}
       </S.Modes>
+      <ModeHeading mode={selected} />
       {selected === "训练模式" ? (
-        <TrainingLobby />
+        <TrainingSetup />
       ) : (
         <ModeSetup key={selected} mode={selected} />
       )}

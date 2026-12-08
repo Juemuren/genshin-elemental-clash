@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
+  await page.goto("/");
+  const rules = page.getByRole("button", { name: "模式规则" });
+  for (const [mode, lastHeading] of [
+    ["训练模式", "训练模式结束"],
+    ["单挑模式", "单挑模式结束"],
+    ["弑神模式", "弑神模式结束"],
+    ["身份模式", "身份模式结束"],
+    ["国战模式", "国战模式特殊玩法"],
+  ]) {
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    await rules.click();
+    const dialog = page.getByRole("dialog", { name: mode });
+    await expect(
+      dialog.getByRole("heading", { name: lastHeading }),
+    ).toBeVisible();
+    if (mode === "国战模式") {
+      await expect(dialog).toContainText("角色亮置后无法再暗置。");
+      await dialog.getByRole("button", { name: "关闭规则" }).click();
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(dialog).toBeHidden();
+  }
+});
+
 for (const mode of ["单挑模式", "弑神模式", "身份模式"]) {
   test(`${mode}可以从大厅开局并操作当前座位`, async ({ page }) => {
     await page.goto("/");

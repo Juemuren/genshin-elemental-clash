@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { cards } from "../../../../content/cards";
-import { wingSlotCards } from "../../../../engine/core";
-import type { Card, Fighter } from "../../../../engine/types";
-import { cardFace, copy, entity } from "../../../i18n";
-import { suitAppearance } from "../../../presentation/suit-appearance";
+import { cards } from "../../../content/cards";
+import { wingSlotCards } from "../../../engine/core";
+import type { Card, Fighter } from "../../../engine/types";
+import { cardFace, copy, entity } from "../../i18n";
+import { suitAppearance } from "../../presentation/suit-appearance";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 

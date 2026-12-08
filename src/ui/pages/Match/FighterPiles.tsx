@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import type { Fighter } from "../../../../engine/types";
-import { cardFace, copy, entity } from "../../../i18n";
+import type { Fighter } from "../../../engine/types";
+import { cardFace, copy, entity } from "../../i18n";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 

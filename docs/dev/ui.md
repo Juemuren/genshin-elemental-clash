@@ -70,10 +70,12 @@ ui/
 - `ui.json`：界面文本和无障碍名称
 - `messages.json`：对局消息模板
 - `rules.json`：规则术语
+- `training.json`：训练设置界面专属文案
 
 其余部分的文案见：
 
 - 卡牌、角色和技能的名称和描述，见 [游戏内容](content.md)
+- 大厅模式规则弹窗直接读取 [游戏规则的特殊规则章节](../user/rules.md#特殊规则)
 - 消息的生成和展示，见 [message.md](message.md)
 
 ## 展示声明

@@ -1,5 +1,0 @@
-{
-  "intro": "选择一名角色，击败拥有 {{hp}} 点 HP 的木桩。",
-  "initialStats": "{{hp}} HP · {{ap}} AP",
-  "start": "开始训练"
-}

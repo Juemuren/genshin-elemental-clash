@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Action, Offer } from "../../../../engine";
-import type { Seat } from "../../../../engine/types";
+import type { Action, Offer } from "../../../engine";
+import type { Seat } from "../../../engine/types";
 
 export function useCardPlay(
   offers: readonly Offer[],
