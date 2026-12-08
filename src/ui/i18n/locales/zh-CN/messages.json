@@ -48,7 +48,7 @@
   "damageTarget": "对{{character}}造成 {{amount}} 点{{element}}伤",
   "healTarget": "治疗{{character}}",
   "judgmentColor": "{{skill}} · {{black}}判定",
-  "corpsePlaced": "{{skill}} · {{face}}置为「尸」",
+  "placedAbove": "{{skill}} · {{face}}置于「{{pile}}」",
   "skillActivated": "{{character}}发动{{skill}}",
   "deckOrderPrompt": "{{skill}} · 选择牌顶张数，再按顺序点选所有牌",
   "selectDeckCards": "{{skill}} · 按顺序选择 {{count}} 张牌",
@@ -61,5 +61,9 @@
   "reveal": "查看牌堆顶",
   "skillSuitOption": "{{skill}} · {{suit}}",
   "matchingSuitDefensePrompt": "{{skill}} · 弃置 {{required}} 张同花色牌抵消 {{amount}} 点伤害",
-  "replaceJudgmentPrompt": "{{skill}} · 替换判定牌"
+  "replaceJudgmentPrompt": "{{skill}} · 替换判定牌",
+  "modeOption": "{{option}}",
+  "modePrompt": "{{prompt}}",
+  "revealed": "{{character}}亮将",
+  "truce": "双方议和"
 }

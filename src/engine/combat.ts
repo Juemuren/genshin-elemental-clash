@@ -1,3 +1,4 @@
+import { elementCodes } from "../../data/encoding";
 import { pass, type Resolution } from "./core";
 import {
   cardAction,
@@ -58,7 +59,39 @@ export function attack(game: Resolution, hit: Hit) {
   else game.state.stack.push({ kind: "hit", hit });
 }
 
+function elementalName(code: string) {
+  return (Object.keys(elementCodes) as (keyof typeof elementCodes)[]).find(
+    (element) => elementCodes[element] === code,
+  );
+}
+
 export function attach(
+  game: Resolution,
+  hit: Hit,
+  incoming: string,
+  direct: boolean,
+) {
+  if (game.blocked(hit.target, "attachment")) return;
+  game.state.stack.push({
+    kind: "applyAttachment",
+    hit,
+    element: incoming,
+    direct,
+  });
+  const element = elementalName(incoming);
+  if (element)
+    queueSkillTriggers(
+      game,
+      {
+        种类: "附着元素前",
+        角色: characterId(game, hit.target),
+        元素: element,
+      },
+      [hit.target],
+    );
+}
+
+export function applyAttachment(
   game: Resolution,
   hit: Hit,
   incoming: string,
@@ -66,7 +99,6 @@ export function attach(
 ) {
   const seat = hit.target;
   const fighter = game.state.fighters[seat];
-  if (game.blocked(seat, "attachment")) return;
   for (const { id, rule } of game.statuses(seat)) {
     const clear = rule?.clearOnElement;
     if (clear === "any" || clear?.includes(incoming))
@@ -88,13 +120,19 @@ export function attach(
   game.log({ kind: "reacted", reaction: reaction.id });
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
   if (bonus !== undefined) hit.amount += bonus;
-  else
-    game.state.stack.push({
-      kind: "reaction",
+  else {
+    const stack = game.state.stack;
+    const continuation = stack.at(-1);
+    const reaction = {
+      kind: "reaction" as const,
       target: seat,
       previous,
       incoming,
-    });
+    };
+    if (!direct && continuation?.kind === "afterAttachment")
+      stack.splice(stack.length - 1, 0, reaction);
+    else stack.push(reaction);
+  }
 }
 
 export function beginHit(game: Resolution, hit: Hit) {
@@ -102,7 +140,14 @@ export function beginHit(game: Resolution, hit: Hit) {
   if (game.state.fighters[seat].dead || game.blocked(seat, "damage")) return;
   for (const { rule } of game.statuses(seat))
     hit.amount += rule?.boostDamage ?? 0;
-  if (hit.element && !hit.noAura) attach(game, hit, hit.element, false);
+  if (hit.element && !hit.noAura) {
+    game.state.stack.push({ kind: "afterAttachment", hit });
+    attach(game, hit, hit.element, false);
+  } else afterAttachment(game, hit);
+}
+
+export function afterAttachment(game: Resolution, hit: Hit) {
+  const seat = hit.target;
   if (game.canUseSkills(seat)) {
     for (const skill of game.skills(seat)) {
       skill.beforeDefense?.(game, seat, hit);
@@ -112,7 +157,12 @@ export function beginHit(game: Resolution, hit: Hit) {
   game.state.stack.push({ kind: "defend", hit });
   queueSkillTriggers(
     game,
-    { 种类: "伤害结算前", 角色: characterId(game, seat), 点数: hit.amount },
+    {
+      种类: "伤害结算前",
+      角色: characterId(game, seat),
+      点数: hit.amount,
+      元素: hit.element ? elementalName(hit.element) : undefined,
+    },
     [seat],
   );
 }
@@ -249,6 +299,9 @@ export function reply(game: Resolution, action: Answer) {
   const { handler, seat } = decision;
   const skipped = action.option === pass.id;
   switch (handler.kind) {
+    case "modeChoice":
+      game.rules.mode.choose?.(game, seat, action.option);
+      break;
     case "effect":
       game.runEffect(handler, action);
       break;

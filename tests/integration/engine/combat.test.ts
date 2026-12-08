@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { dispatch, startTraining } from "../../../src/application/training";
+import {
+  dispatch,
+  dispatchAsync,
+  startTraining,
+} from "../../../src/application/training";
 import { card, playing, send } from "../../fixtures/training";
 
 describe("防御与救援", () => {
@@ -85,4 +89,53 @@ describe("防御与救援", () => {
       expect(resolved.fighters[0]).toMatchObject({ hp: expectedHp, ap: 0 });
     },
   );
+});
+
+describe("元素相关的技能触发", () => {
+  test("取消风附着和风伤，保留已有附着", () => {
+    const { state } = startTraining("巴巴托斯", 73);
+    const player = state.fighters[0];
+    player.aura = "pyro";
+    player.hand = [];
+    state.stack.push(
+      { kind: "attach", target: 0, element: "ameno" },
+      { kind: "hit", hit: { target: 0, element: "ameno", amount: 2 } },
+    );
+    const result = dispatch(state, { kind: "draw", count: 0 });
+    expect(result.ok).toBe(true);
+    expect(result.state.fighters[0]).toMatchObject({ aura: "pyro", hp: 8 });
+    expect(
+      result.events.some(({ message }) => message.kind === "reacted"),
+    ).toBe(false);
+    expect(
+      result.events.filter(({ message }) => message.kind === "damagePrevented"),
+    ).toHaveLength(1);
+  });
+});
+
+test("瞬影的目标距离增益在回合结束时清除", async () => {
+  const state = playing("刻晴");
+  state.fighters[0].hand = [card("普通攻击")];
+  const result = await dispatchAsync(state, {
+    kind: "skill",
+    skill: "瞬影",
+    cards: [1000],
+  });
+  expect(result.ok).toBe(true);
+  const shifted = result.state;
+  expect(shifted.distances?.["0:1"]).toBe(1);
+  expect(send(shifted, { kind: "end" }).distances).toBeUndefined();
+});
+
+test("濒死仍通过进入状态事件发动僵尸", () => {
+  const { state } = startTraining("七七", 73);
+  const fighter = state.fighters[0];
+  fighter.hp = 1;
+  fighter.hand = [];
+  state.stack.push({ kind: "hit", hit: { target: 0, amount: 2 } });
+
+  const resolved = send(state, { kind: "draw", count: 0 });
+  expect(resolved.fighters[0].hp).toBe(1);
+  expect(resolved.fighters[0].piles.尸).toHaveLength(1);
+  expect(resolved.decision).toBeUndefined();
 });

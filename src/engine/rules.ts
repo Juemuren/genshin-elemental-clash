@@ -9,7 +9,6 @@ import type {
   Answer,
   Card,
   EffectFrame,
-  Fighter,
   Hit,
   Judgment,
   Offer,
@@ -58,10 +57,6 @@ export interface CharacterRule {
 export interface SkillRule {
   template?: SkillTemplate;
   limited?: boolean;
-  forbidCards?: boolean;
-  costModifier?: (fighter: Fighter, card: CardRule) => number;
-  distanceModifier?: (game: Resolution, seat: Seat, target: Seat) => number;
-  rangeModifier?: (fighter: Fighter) => number;
   offers?: (game: Resolution, seat: Seat) => Offer[];
   activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
   onStart?: (game: Resolution, seat: Seat) => void;
@@ -100,6 +95,13 @@ export interface ReactionRule {
 
 export interface Mode {
   automatic: readonly boolean[];
+  initialize?: (game: Resolution) => void;
+  prepare?: (game: Resolution, seat: Seat) => boolean;
+  offers?: (game: Resolution, seat: Seat) => Offer[];
+  choose?: (game: Resolution, seat: Seat, option: string) => void;
+  revealSkill?: (game: Resolution, seat: Seat, skill: string) => void;
+  mandatorySkill?: (game: Resolution, seat: Seat, skill: string) => boolean;
+  displayName?: (game: Resolution, seat: Seat) => string;
   initialHand: readonly number[];
   defeat?: readonly Result[];
   outcome?: (game: Resolution, seat: Seat) => Result | undefined;

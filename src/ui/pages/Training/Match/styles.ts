@@ -49,14 +49,15 @@ export const Pile = styled.div({
 
 export const Fighters = styled.div({
   display: "grid",
-  gridTemplateColumns: "1fr 1fr",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
   gap: "0.8rem",
 });
 
 export const Fighter = styled.section(panel, {
   display: "grid",
   gap: "0.65rem",
-  background: "linear-gradient(125deg, var(--element), var(--panel) 72%)",
+  background:
+    "linear-gradient(125deg, var(--element, var(--line)), var(--panel) 72%)",
 });
 
 export const HealthLabel = styled.div({
@@ -105,7 +106,7 @@ export const Aura = styled.span({
   },
 });
 
-export const Corpses = styled.p({
+export const CardsAbove = styled.p({
   fontSize: "0.85rem",
 });
 

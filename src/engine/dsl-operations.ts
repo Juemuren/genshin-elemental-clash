@@ -20,7 +20,10 @@ interface DecisionRequest {
 
 export const suspended = Symbol("DSL evaluation suspended");
 
-type Operations = Pick<EffectContext, "抵消伤害" | "修改判定结果"> & {
+type Operations = Pick<
+  EffectContext,
+  "抵消伤害" | "取消附着" | "修改判定结果"
+> & {
   决定: (request: DecisionRequest) => { 选项: string; 牌: string[] };
   观看牌堆顶: (count: number) => string[];
   整理牌堆: (request: {
@@ -174,6 +177,17 @@ export function interactiveOperations(
           throw new Error("当前没有待结算的伤害");
         state.stack.splice(index, 1);
         game.log({ kind: "damagePrevented", skill: run.skill });
+        return null;
+      });
+    },
+    取消附着: () => {
+      step(() => {
+        const index = state.stack
+          .map(({ kind }) => kind)
+          .lastIndexOf("applyAttachment");
+        if (run?.event?.种类 !== "附着元素前" || index < 0)
+          throw new Error("当前没有待结算的附着");
+        state.stack.splice(index, 1);
         return null;
       });
     },

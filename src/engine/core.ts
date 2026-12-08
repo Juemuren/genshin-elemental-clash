@@ -1,5 +1,6 @@
-import type { EffectContext } from "../../data/dsl";
-import { characterId as instanceId, phases, readContext } from "./dsl";
+import type { EffectContext, 规则事件 } from "../../data/dsl";
+import { characterId as instanceId, phases } from "./dsl";
+import { applyRuleEffect, queueSkillTriggers } from "./dsl-skills";
 import { isAttack, type Rulebook } from "./rules";
 import type {
   Action,
@@ -39,7 +40,7 @@ export function isLegal(offers: Offer[], action: Action) {
   return offers.some((offer) => selectable(offer, action));
 }
 
-export function shuffle<T>(state: State, items: T[]) {
+export function shuffle<T>(state: Pick<State, "seed">, items: T[]) {
   for (let i = items.length - 1; i > 0; i--) {
     state.seed = (Math.imul(state.seed, 1664525) + 1013904223) >>> 0;
     const j = Math.floor((state.seed / 4294967296) * (i + 1));
@@ -47,28 +48,19 @@ export function shuffle<T>(state: State, items: T[]) {
   }
 }
 
-export function cardCost(rules: Rulebook, fighter: Fighter, card: Card) {
-  const definition = rules.cards[card.kind];
-  const template = definition.template;
-  const base = template
-    ? "费用" in template && typeof template.费用 === "number"
-      ? template.费用
-      : 0
-    : (definition.cost ?? 0);
-  return Math.max(
-    0,
-    ownedSkills(rules, fighter).reduce(
-      (cost, id) =>
-        cost +
-        (rules.skills[id].template?.费用修正?.(
-          fighter.hp,
-          isAttack(definition),
-        ) ??
-          rules.skills[id].costModifier?.(fighter, definition) ??
-          0),
-      base,
-    ),
-  );
+type NumericEvent = Extract<
+  规则事件,
+  { 种类: "计算费用" | "计算距离" | "计算攻击范围" | "计算额外目标距离" }
+>;
+type PermissionEvent = Exclude<规则事件, NumericEvent>;
+
+function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
+  const definition = rules.cards[card];
+  return {
+    名称: card,
+    子类型: definition.template?.子类型,
+    是攻击牌: isAttack(definition),
+  };
 }
 
 const equipmentZone = "装备区";
@@ -93,7 +85,6 @@ export class Resolution {
   readonly state: State;
   readonly rules: Rulebook;
   pending?: Promise<void>;
-
   constructor(state: State, rules: Rulebook) {
     this.state = state;
     this.rules = rules;
@@ -104,19 +95,43 @@ export class Resolution {
   }
 
   characterId(seat: Seat) {
-    return this.state.fighters[seat].character;
+    return (
+      this.rules.mode.displayName?.(this, seat) ??
+      this.state.fighters[seat].character
+    );
   }
 
   skillIds(seat: Seat) {
     return ownedSkills(this.rules, this.state.fighters[seat]);
   }
 
+  activeSkillIds(seat: Seat) {
+    return this.skillIds(seat).filter(
+      (id) =>
+        this.rules.skills[id].template?.类型 !== "锁定技" ||
+        (this.rules.mode.mandatorySkill?.(this, seat, id) ?? true),
+    );
+  }
+
   skills(seat: Seat) {
-    return this.skillIds(seat).map((id) => this.rules.skills[id]);
+    return this.activeSkillIds(seat).map((id) => this.rules.skills[id]);
+  }
+
+  permits(seat: Seat, event: PermissionEvent) {
+    let permitted = true;
+    for (const skill of this.activeSkillIds(seat)) {
+      applyRuleEffect(this, seat, skill, event, {
+        禁止操作: () => {
+          permitted = false;
+        },
+      });
+      if (!permitted) break;
+    }
+    return permitted;
   }
 
   canEquip(seat: Seat) {
-    return !this.skills(seat).some((skill) => skill.template?.禁止装备);
+    return this.permits(seat, { 种类: "检查装备" });
   }
 
   equip(seat: Seat, card: Card) {
@@ -156,9 +171,7 @@ export class Resolution {
   canUseCards(seat: Seat) {
     return (
       !this.state.fighters[seat].dead &&
-      !this.skills(seat).some(
-        (skill) => skill.template?.禁止用牌 || skill.forbidCards,
-      ) &&
+      this.permits(seat, { 种类: "检查用牌" }) &&
       !this.blocked(seat, "cards")
     );
   }
@@ -168,7 +181,25 @@ export class Resolution {
   }
 
   cost(seat: Seat, card: Card) {
-    return cardCost(this.rules, this.state.fighters[seat], card);
+    const definition = this.rules.cards[card.kind];
+    const template = definition.template;
+    const base = template
+      ? "费用" in template && typeof template.费用 === "number"
+        ? template.费用
+        : 0
+      : (definition.cost ?? 0);
+    const { adjustment, override } = this.modifiers(seat, {
+      种类: "计算费用",
+      卡牌: eventCard(this.rules, card.kind),
+    });
+    return Math.max(0, override ?? base + adjustment);
+  }
+
+  canBeTargeted(seat: Seat, card: string) {
+    return this.permits(seat, {
+      种类: "检查卡牌目标",
+      卡牌: eventCard(this.rules, card),
+    });
   }
 
   seatsFrom(first: Seat = 0): Seat[] {
@@ -176,48 +207,53 @@ export class Resolution {
     return this.state.fighters.map((_, offset) => (first + offset) % count);
   }
 
-  distance(seat: Seat, target: Seat) {
-    const override = this.state.distances?.[`${seat}:${target}`];
-    if (override !== undefined) return override;
+  modifiers(seat: Seat, event: NumericEvent) {
+    let adjustment = 0;
+    let override: number | undefined;
+    for (const skill of this.activeSkillIds(seat)) {
+      applyRuleEffect(this, seat, skill, event, {
+        修改数值(value) {
+          if (typeof value === "number") adjustment += value;
+          else override = value.设为;
+        },
+      });
+    }
+    return { adjustment, override };
+  }
+
+  extraTargetDistance(seat: Seat, card: Card) {
+    const { adjustment, override } = this.modifiers(seat, {
+      种类: "计算额外目标距离",
+      卡牌: eventCard(this.rules, card.kind),
+    });
+    return override ?? -1 + adjustment;
+  }
+
+  distance(seat: Seat, target: Seat, card?: Card) {
     const living = this.seatsFrom(seat).filter(
       (position) => !this.state.fighters[position].dead,
     );
     const offset = living.indexOf(target);
     const base = offset < 0 ? 1 : Math.min(offset, living.length - offset);
-    return Math.max(
-      1,
-      this.skills(seat).reduce(
-        (distance, skill) =>
-          distance +
-          (skill.template?.距离修正?.(
-            readContext(this, seat),
-            instanceId(this, target),
-          ) ??
-            skill.distanceModifier?.(this, seat, target) ??
-            0),
-        base,
-      ),
-    );
+    const { adjustment, override } = this.modifiers(seat, {
+      种类: "计算距离",
+      目标: instanceId(this, target),
+      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
+    });
+    const fixed = this.state.distances?.[`${seat}:${target}`];
+    return Math.max(1, override ?? fixed ?? base + adjustment);
   }
 
   range(seat: Seat) {
-    const fighter = this.state.fighters[seat];
     const weapon = this.pile(seat, equipmentZone).find(
       (card) => this.rules.cards[card.kind].template?.子类型 === "武器牌",
     );
     const template = weapon && this.rules.cards[weapon.kind].template;
     const range = template?.子类型 === "武器牌" ? template.攻击范围 : 1;
-    return Math.max(
-      1,
-      this.skills(seat).reduce(
-        (value, skill) =>
-          value +
-          (skill.template?.攻击范围修正?.(fighter.hp) ??
-            skill.rangeModifier?.(fighter) ??
-            0),
-        range,
-      ),
-    );
+    const { adjustment, override } = this.modifiers(seat, {
+      种类: "计算攻击范围",
+    });
+    return Math.max(1, override ?? range + adjustment);
   }
 
   runDsl(
@@ -479,6 +515,15 @@ export class Resolution {
       character: this.characterId(seat),
       status,
     });
+    queueSkillTriggers(
+      this,
+      {
+        种类: "进入状态",
+        角色: instanceId(this, seat),
+        状态: status,
+      },
+      [seat],
+    );
   }
 
   discardHandAndEquipment(seat: Seat) {

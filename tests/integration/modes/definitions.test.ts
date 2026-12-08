@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { modeTemplates } from "../../../data/modes";
 import { createMatch } from "../../../src/content/mode-match";
+import { card } from "../../fixtures/training";
 
 const player = { character: "迪卢克", local: true };
 const jean = { character: "琴", local: false };
@@ -76,5 +77,46 @@ describe("mode declarations", () => {
     expect(
       new Set(state.fighters.map(({ instanceId }) => instanceId)).size,
     ).toBe(4);
+  });
+
+  it("starts faction war with face-down generals and resolves the first reveal", () => {
+    const match = createMatch("国战模式", {
+      座位: [
+        { ...player, deputy: "琴" },
+        { ...jean, deputy: "莫娜" },
+        { ...qiqi, deputy: "刻晴" },
+        { ...qiqi, deputy: "刻晴" },
+      ],
+    });
+    const { state } = match.start(42);
+    expect(state.generals?.map(({ shown }) => shown)).toEqual([0, 0, 0, 0]);
+    expect(state.decision?.handler.kind).toBe("modeChoice");
+    const revealed = match.dispatch(state, {
+      kind: "answer",
+      option: "both",
+      cards: [],
+    });
+    expect(revealed.ok).toBe(true);
+    expect(revealed.state.generals?.[0].shown).toBe(3);
+    expect(revealed.state.fighters[0].hand).toHaveLength(7);
+    expect(match.teamsFor(revealed.state)[0]).toBe("蒙德");
+    expect(revealed.state.phase).toBe("draw");
+  });
+
+  it("applies the card-scoped distance modifier to reach a distant target", () => {
+    const match = createMatch("弑神模式", {
+      座位: [{ ...player, character: "巴巴托斯" }, jean, qiqi, jean],
+    });
+    const { state } = match.start(42);
+    state.fighters[0].hand = [card("普通攻击")];
+    state.distances = { "0:2": 3 };
+    const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+    expect(drawn.ok).toBe(true);
+    expect(match.legalActions(drawn.state)).toContainEqual(
+      expect.objectContaining({
+        action: { kind: "play", card: 1000, target: 2 },
+      }),
+    );
+    expect(drawn.state.distances?.["0:2"]).toBe(3);
   });
 });

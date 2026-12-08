@@ -2,6 +2,10 @@ import type { Card, Phase, Result } from "./game";
 
 export type GameMessage =
   | { kind: "surrender" }
+  | { kind: "modeOption"; option: string }
+  | { kind: "modePrompt"; prompt: string }
+  | { kind: "revealed"; character: string }
+  | { kind: "truce" }
   | { kind: "draw"; count: number }
   | { kind: "skipDraw" }
   | { kind: "endPlay" }
@@ -50,7 +54,7 @@ export type GameMessage =
   | { kind: "damageTarget"; amount: number; element: string; character: string }
   | { kind: "healTarget"; character: string }
   | { kind: "judgmentColor"; skill: string; black: boolean }
-  | { kind: "corpsePlaced"; skill: string; face: Card }
+  | { kind: "placedAbove"; skill: string; face: Card; pile: string }
   | { kind: "skillActivated"; skill: string; character: string }
   | { kind: "deckOrderPrompt"; skill: string }
   | { kind: "selectDeckCards"; skill: string; count: number }

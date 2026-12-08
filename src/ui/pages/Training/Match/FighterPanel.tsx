@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { characterInfo } from "../../../../content/characters";
 import type { Fighter } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { CharacterIdentity } from "../../../components/CharacterIdentity";
@@ -12,26 +11,71 @@ import * as S from "./styles";
 export function FighterPanel({
   fighter,
   handCount,
+  character,
+  deputy,
+  hp,
+  ap,
+  seat,
+  role,
+  local,
+  active,
+  showSeat,
+  hidden,
+  team,
+  generals,
   target,
 }: {
   fighter: Fighter | Omit<Fighter, "hand">;
   handCount: number;
+  character?: string;
+  deputy?: string;
+  hp: number;
+  ap: number;
+  seat: number;
+  role?: string;
+  local: boolean;
+  active: boolean;
+  showSeat: boolean;
+  hidden: boolean;
+  team?: string;
+  generals?: { shown: number; life: number; action: number };
   target?: { selected: boolean; select: () => void };
 }) {
   const { t } = useTranslation();
-  const character = characterInfo(fighter.character);
-  const name = entity(t, "characters", fighter.character, "name");
+  const name =
+    [character, deputy].filter(Boolean).join(" / ") || copy(t, "hiddenGeneral");
   const aura = fighter.aura;
-  const corpses = fighter.piles.corpses ?? [];
+  const cardsAbove = Object.entries(fighter.piles).filter(
+    ([name, cards]) =>
+      name !== "装备区" && name !== "判定区" && cards.length > 0,
+  );
   return (
-    <S.Fighter style={elementAppearance(character.element).style}>
-      <CharacterIdentity element={character.element} name={name} />
+    <S.Fighter
+      style={
+        !hidden && fighter.element
+          ? elementAppearance(fighter.element).style
+          : undefined
+      }
+    >
+      {showSeat && (
+        <S.FighterMeta>
+          <span>{copy(t, "seatNumber", { seat: seat + 1 })}</span>
+          {(role || team) && <span>{role || team}</span>}
+          <span>{copy(t, local ? "localSeat" : "automaticSeat")}</span>
+          {active && <strong>{copy(t, "activeSeat")}</strong>}
+          {fighter.dead && <strong>{copy(t, "fallenSeat")}</strong>}
+        </S.FighterMeta>
+      )}
+      <CharacterIdentity
+        element={hidden ? undefined : fighter.element}
+        name={name}
+      />
       <S.HealthLabel>
         <span>{copy(t, "hp")}</span>
         <strong>
           {copy(t, "hpValue", {
             current: Math.max(0, fighter.hp),
-            max: character.hp,
+            max: hp,
           })}
         </strong>
       </S.HealthLabel>
@@ -39,11 +83,11 @@ export function FighterPanel({
         aria-label={copy(t, "hpLabel", {
           character: name,
         })}
-        max={character.hp}
+        max={hp}
         value={Math.max(0, fighter.hp)}
       />
       <S.FighterMeta>
-        <span>{copy(t, "ap", { current: fighter.ap, max: character.ap })}</span>
+        <span>{copy(t, "ap", { current: fighter.ap, max: ap })}</span>
         {fighterBadges.map(({ key, count, hideZero }) => {
           const value = count(fighter, handCount);
           return (
@@ -52,6 +96,12 @@ export function FighterPanel({
             )
           );
         })}
+        {generals && generals.life > 0 && (
+          <span>{copy(t, "lifePoints", { count: generals.life })}</span>
+        )}
+        {generals && generals.action > 0 && (
+          <span>{copy(t, "actionPoints", { count: generals.action })}</span>
+        )}
         {aura && (
           <S.Aura>
             <ElementIcon element={aura} />
@@ -62,15 +112,16 @@ export function FighterPanel({
           <span key={value}>{entity(t, "statuses", value)}</span>
         ))}
       </S.FighterMeta>
-      {corpses.length > 0 && (
-        <S.Corpses>
-          {copy(t, "corpses", {
-            faces: corpses
+      {cardsAbove.map(([pile, cards]) => (
+        <S.CardsAbove key={pile}>
+          {copy(t, "cardsAbove", {
+            pile,
+            faces: cards
               .map((card) => cardFace(t, card, true))
               .join(copy(t, "listSeparator")),
           })}
-        </S.Corpses>
-      )}
+        </S.CardsAbove>
+      ))}
       {target && (
         <Button
           type="button"
@@ -78,7 +129,9 @@ export function FighterPanel({
           aria-pressed={target.selected}
           onClick={target.select}
         >
-          {copy(t, "selectCardTarget", { character: name })}
+          {copy(t, "selectCardTarget", {
+            character: showSeat ? `${seat + 1} · ${name}` : name,
+          })}
         </Button>
       )}
     </S.Fighter>

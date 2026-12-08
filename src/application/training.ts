@@ -19,7 +19,7 @@ const engine = createModeEngine({
   defeat: ["defeat", "victory"],
   surrenderRound: training.结束.投降起始轮,
 });
-export const { dispatch, dispatchAsync, legalActions, cost } = engine;
+export const { dispatch, dispatchAsync, legalActions } = engine;
 
 export function startTraining(character: unknown, seed: number) {
   return engine.start(

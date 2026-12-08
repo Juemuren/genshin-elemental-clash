@@ -1,55 +1,13 @@
 import { modeTemplates } from "../../data/modes";
 import type { 模式定义, 模式开局 } from "../../data/types/modes";
 import type { Resolution } from "../engine/core";
-import type { CharacterRule } from "../engine/rules";
+import type { CharacterRule, Mode } from "../engine/rules";
+import type { State } from "../engine/types";
 import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
+import { pairedSeats } from "./mode-generals";
 
 type SeatSetup = 模式开局["座位"][number];
-
-function pairedSeats(
-  definition: 模式定义,
-  seats: readonly SeatSetup[],
-  revealOrder: readonly number[] = [],
-) {
-  const roster: Record<string, CharacterRule> = { ...characters };
-  const selection = definition.开始.选角[0];
-  if (
-    !definition.特殊玩法?.双将 ||
-    !("同势力" in selection) ||
-    !selection.同势力
-  )
-    throw new Error("双将模式需要同势力选角");
-  if (
-    revealOrder.length !== seats.length ||
-    new Set(revealOrder).size !== seats.length ||
-    revealOrder.some(
-      (seat) => !Number.isInteger(seat) || seat < 0 || seat >= seats.length,
-    )
-  )
-    throw new Error("亮将顺序必须包含每个座位");
-  const factions = seats.map(({ character, deputy }, seat) => {
-    const main = characters[character];
-    const second = deputy ? characters[deputy] : undefined;
-    const faction = main?.template?.子势力;
-    if (
-      character === deputy ||
-      !faction ||
-      main.template?.势力 !== "原神" ||
-      second?.template?.势力 !== "原神" ||
-      second.template.子势力 !== faction
-    )
-      throw new Error("主副将必须是同势力的不同原神角色");
-    roster[`双将-${seat}`] = {
-      ...main,
-      hp: Math.floor((main.hp + second.hp) / 2),
-      ap: Math.floor((main.ap + second.ap) / 2),
-      skills: [...new Set([...main.skills, ...second.skills])],
-    };
-    return faction;
-  });
-  return { roster, factions };
-}
 
 function alternate(
   game: Resolution,
@@ -97,30 +55,17 @@ export function createMatch(名称: string, setup: 模式开局) {
   let teams: string[];
   let assigned = seats;
   let roster: Record<string, CharacterRule> = { ...characters };
-  const wild = new Set<number>();
+  let factionHooks: Partial<Mode> = {};
+  let teamsFor: ((state: State) => readonly string[]) | undefined;
   if ("同势力为同阵营" in division) {
-    const { roster: paired, factions } = pairedSeats(
-      definition,
-      seats,
-      setup.亮将顺序,
-    );
-    roster = paired;
-    teams = [...factions];
-    const counts = new Map<string, number>();
-    for (const seat of setup.亮将顺序 ?? []) {
-      const faction = factions[seat];
-      const count = (counts.get(faction) ?? 0) + 1;
-      counts.set(faction, count);
-      if (
-        count > Math.floor(seats.length * division.超过总人数比例成为野心家)
-      ) {
-        wild.add(seat);
-        teams[seat] = `野心家-${seat}`;
-      }
-    }
+    const paired = pairedSeats(definition, seats, setup.亮将顺序);
+    roster = paired.roster;
+    teams = paired.pairs.map(({ faction }) => faction);
+    teamsFor = paired.teamsFor;
+    factionHooks = paired.hooks;
     assigned = seats.map((seat, index) => ({
       ...seat,
-      character: `双将-${index}`,
+      character: paired.pairs[index].id,
     }));
   } else if ("身份表" in division) {
     const distribution = division.身份表[seats.length];
@@ -153,11 +98,15 @@ export function createMatch(名称: string, setup: 模式开局) {
     });
   }
   const rotation = 进行?.轮替;
-  return createTeamMatch(
+  const match = createTeamMatch(
     definition,
     assigned,
     teams,
     {
+      ...factionHooks,
+      teamsFor,
+      displayName:
+        factionHooks.displayName ?? ((_game, seat) => seats[seat].character),
       nextTurn: rotation
         ? (game) => alternate(game, teams, rotation)
         : undefined,
@@ -175,15 +124,16 @@ export function createMatch(名称: string, setup: 模式开局) {
           : rule.其余情况胜方;
       },
       onDeath(game, seat, source) {
+        const activeTeams = teamsFor?.(game.state) ?? teams;
         const draw = 进行?.阵亡补牌;
         const allies = game
           .seatsFrom()
           .filter(
             (position) =>
-              teams[position] === teams[seat] &&
+              activeTeams[position] === activeTeams[seat] &&
               !game.state.fighters[position].dead,
           );
-        if (draw?.阵营 === teams[seat]) {
+        if (draw?.阵营 === activeTeams[seat]) {
           const dead =
             teams.filter((team) => team === draw.阵营).length - allies.length;
           const count = draw.按阵亡次序[dead - 1];
@@ -195,8 +145,14 @@ export function createMatch(名称: string, setup: 模式开局) {
           game.state.fighters[source].dead
         )
           return;
-        const relation = teams[source] === teams[seat] ? "同阵营" : "敌对阵营";
-        const killer = wild.has(source) ? "野心家" : roles[source];
+        const relation =
+          activeTeams[source] === activeTeams[seat] ? "同阵营" : "敌对阵营";
+        if (activeTeams[source].startsWith("暗置-")) return;
+        const killer = activeTeams[source].startsWith("野心家-")
+          ? "野心家"
+          : roles[source];
+        if (activeTeams[seat].startsWith("暗置-") && killer !== "野心家")
+          return;
         const effect = 进行?.击杀奖惩?.find(
           (rule) =>
             (rule.击杀者 === undefined || rule.击杀者 === killer) &&
@@ -215,4 +171,21 @@ export function createMatch(名称: string, setup: 模式开局) {
     },
     roster,
   );
+  return {
+    ...match,
+    roleVisible: (state: State, seat: number) =>
+      seats[seat].local ||
+      !("身份表" in division) ||
+      (开始.初始公开身份?.includes(roles[seat]) ?? false) ||
+      (Boolean(进行?.阵亡公开身份) && state.fighters[seat].dead),
+    teamsFor: (state: State) => teamsFor?.(state) ?? teams,
+    seats: seats.map(({ character, deputy, local }, seat) => ({
+      character,
+      deputy,
+      local,
+      role: roles[seat],
+      team: teams[seat],
+      rule: roster[assigned[seat].character],
+    })),
+  };
 }

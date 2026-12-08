@@ -12,12 +12,12 @@ export function CharacterIdentity({
   element,
   name,
 }: {
-  element: string;
+  element?: string;
   name: string;
 }) {
   return (
     <div css={identity}>
-      <ElementIcon element={element} />
+      {element && <ElementIcon element={element} />}
       <h2>{name}</h2>
     </div>
   );

@@ -1,14 +1,40 @@
 import type { ElementName, PhaseName, 点数, 花色 } from "./domain";
 import { type CardTemplate, cardSchema } from "./schemas/cards";
 import { type CharacterTemplate, characterSchema } from "./schemas/characters";
-import { type SkillTemplate, skillSchema } from "./schemas/skills";
+import {
+  type SkillTemplate,
+  skillSchema,
+  type 持续技能模板,
+  type 行动技能模板,
+} from "./schemas/skills";
 
 export * from "./domain";
 export type { CardTemplate, CharacterTemplate, SkillTemplate };
 
+export type 规则事件 =
+  | {
+      种类: "计算费用" | "计算距离" | "计算攻击范围" | "计算额外目标距离";
+      卡牌?: {
+        名称: string;
+        子类型?: CardTemplate["子类型"];
+        是攻击牌: boolean;
+      };
+      目标?: string;
+    }
+  | {
+      种类: "检查用牌" | "检查装备" | "检查卡牌目标";
+      卡牌?: {
+        名称: string;
+        子类型?: CardTemplate["子类型"];
+        是攻击牌: boolean;
+      };
+    };
+
 export type Event =
+  | 规则事件
   | { 种类: "选择行动" }
-  | { 种类: "伤害结算前"; 角色: string; 点数: number }
+  | { 种类: "伤害结算前"; 角色: string; 点数: number; 元素?: ElementName }
+  | { 种类: "附着元素前"; 角色: string; 元素: ElementName }
   | { 种类: "判定结果生效前"; 角色: string; 判定牌: string }
   | { 种类: "进入阶段"; 角色: string; 阶段: PhaseName }
   | { 种类: "使用手牌后"; 角色: string; 卡牌: string; 上一张牌?: string }
@@ -28,7 +54,7 @@ export interface Context {
   查询牌数: (
     范围: Scope | { 区域列表: readonly ("牌堆" | "弃牌堆")[] },
   ) => number;
-  查询手牌: (who: string) => readonly string[];
+  查询牌: (范围: Scope) => readonly string[];
   检查打出权限: (who: string) => boolean;
   存活角色: readonly string[];
   检查存活状态: (id: string) => boolean;
@@ -67,12 +93,14 @@ export type Zone =
 export interface Scope {
   持有者: string;
   区域列表: readonly Zone[];
+  名称?: string;
 }
 export interface Activation {
   牌?: {
     区域列表: readonly Zone[];
     数量: number;
     要求?: "同花色";
+    花色?: (typeof 花色)[number];
     去向?: "弃牌堆";
   };
   行动点数?: number | { 最少: number; 最多: number };
@@ -88,12 +116,13 @@ export type Payment =
 type Amount = (who: string, amount: number) => Promise<void>;
 type Each = (target: string) => void | Promise<void>;
 export interface EffectContext extends Context {
+  修改数值: (修正: number | { 设为: number }) => void;
+  禁止操作: () => void;
   整理牌堆: (张数: number) => Promise<void>;
   抵消伤害: () => void;
+  取消附着: () => void;
   修改判定结果: (card: string) => void;
   亮出牌堆顶: () => string | undefined;
-  放置角色上方牌: (card: string, who: string, name: string) => void;
-  查看角色上方牌: (who: string, name: string) => readonly string[];
   结算角色阵亡: (who: string) => void;
   交换装备: (first: string, second: string) => number;
   支付代价: (...payments: Payment[]) => Promise<void>;
@@ -157,7 +186,7 @@ export const 自己为目标 = ({ 自己 }: Context): Target => ({
   至多: 1,
 });
 export const 无目标 = (): Target => ({ 候选: [], 至少: 0, 至多: 0 });
-export const 攻击范围内的其他角色 = (context: Context): Target => ({
+export const 攻击范围内的其它角色 = (context: Context): Target => ({
   候选: context.存活角色.filter(
     (who) => who !== context.自己 && context.检查攻击范围(context.自己, who),
   ),
@@ -183,4 +212,8 @@ export const 本阶段发动次数 = (context: Context) =>
 export const 定义手牌 = (value: CardTemplate) => cardSchema.parse(value);
 export const 定义角色 = (value: CharacterTemplate) =>
   characterSchema.parse(value);
-export const 定义技能 = (value: SkillTemplate) => skillSchema.parse(value);
+export function 定义技能(value: 行动技能模板): 行动技能模板;
+export function 定义技能(value: 持续技能模板): 持续技能模板;
+export function 定义技能(value: SkillTemplate): SkillTemplate {
+  return skillSchema.parse(value);
+}

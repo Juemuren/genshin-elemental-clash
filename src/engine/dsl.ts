@@ -82,7 +82,8 @@ export function scoped(game: Resolution, scope: Scope) {
         : "角色上方";
     return "seat" in entry &&
       entry.seat === seat &&
-      scope.区域列表.includes(name)
+      scope.区域列表.includes(name) &&
+      (scope.名称 === undefined || entry.name === scope.名称)
       ? entry.cards
       : [];
   });
@@ -96,6 +97,7 @@ export function readContext(
   skill?: string,
 ): Context {
   const { state } = game;
+  const self = characterId(game, seat);
   return {
     自己: characterId(game, seat),
     当前卡牌: card && cardId(card),
@@ -115,17 +117,25 @@ export function readContext(
                 范围.区域列表.some((区域) => 区域 === entry.name),
             )
             .reduce((数量, { cards }) => 数量 + cards.length, 0),
-    查询手牌: (id) => game.state.fighters[seatOf(game, id)].hand.map(cardId),
+    查询牌: (范围) => scoped(game, 范围).map(cardId),
     检查打出权限: (id) => game.canUseCards(seatOf(game, id)),
     存活角色: game
       .seatsFrom()
       .filter((target) => !state.fighters[target].dead)
       .map((target) => characterId(game, target)),
     检查存活状态: (id) => !state.fighters[seatOf(game, id)].dead,
-    查询距离: (from, to) => game.distance(seatOf(game, from), seatOf(game, to)),
+    查询距离: (from, to) =>
+      game.distance(
+        seatOf(game, from),
+        seatOf(game, to),
+        from === self ? card : undefined,
+      ),
     检查攻击范围: (from, to) =>
-      game.distance(seatOf(game, from), seatOf(game, to)) <=
-      game.range(seatOf(game, from)),
+      game.distance(
+        seatOf(game, from),
+        seatOf(game, to),
+        from === self ? card : undefined,
+      ) <= game.range(seatOf(game, from)),
     查询技能发动次数: (who, skill, period) =>
       (state.activations ?? []).filter(
         (entry) =>
@@ -254,6 +264,27 @@ export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
   for (const [payer, amount] of ap) game.state.fighters[payer].ap -= amount;
 }
 
+export function guardedEffectContext(
+  game: Resolution,
+  seat: Seat,
+  event: Event,
+  skill: string,
+  operations: Partial<EffectContext>,
+  unavailable: () => never,
+): EffectContext {
+  const context = {
+    ...readContext(game, seat, event, undefined, skill),
+    ...operations,
+  };
+  return new Proxy(context, {
+    get(target, property, receiver) {
+      return Reflect.has(target, property)
+        ? Reflect.get(target, property, receiver)
+        : unavailable;
+    },
+  }) as EffectContext;
+}
+
 export function effectContext(
   game: Resolution,
   seat: Seat,
@@ -290,15 +321,6 @@ export function effectContext(
       count++;
     }
     return count;
-  };
-  const move = (id: string, destination: Card[]) => {
-    const location = locate(game, id);
-    if (!location || location.cards === destination) return;
-    const [card] = location.cards.splice(
-      location.cards.findIndex((card) => cardId(card) === id),
-      1,
-    );
-    destination.push(card);
   };
   const operations = interactiveOperations(
     game,
@@ -377,7 +399,14 @@ export function effectContext(
   };
   return {
     ...context,
+    修改数值: () => {
+      throw new Error("当前事件没有待修正的数值");
+    },
+    禁止操作: () => {
+      throw new Error("当前事件没有待检查的操作");
+    },
     抵消伤害: operations.抵消伤害,
+    取消附着: operations.取消附着,
     修改判定结果: operations.修改判定结果,
     整理牌堆: async (张数) => {
       const skill = options.skill;
@@ -404,7 +433,7 @@ export function effectContext(
         character: game.characterId(seat),
       });
     },
-    查询手牌: (who) => operations.checkpoint(() => [...context.查询手牌(who)]),
+    查询牌: (范围) => operations.checkpoint(() => [...context.查询牌(范围)]),
     查询牌数: (范围) => operations.checkpoint(() => context.查询牌数(范围)),
     获取卡牌信息: (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
     获取角色信息: (id) => operations.checkpoint(() => context.获取角色信息(id)),
@@ -416,15 +445,6 @@ export function effectContext(
       state.discard.push(face);
       return cardId(face);
     },
-    放置角色上方牌: (id, who, name) => {
-      const face = locate(game, id)?.cards.find((card) => cardId(card) === id);
-      if (!face) return;
-      move(id, zone(game, "角色上方", seatOf(game, who), name));
-      if (options.skill)
-        game.log({ kind: "corpsePlaced", skill: options.skill, face });
-    },
-    查看角色上方牌: (who, name) =>
-      game.pile(seatOf(game, who), name).map(cardId),
     结算角色阵亡: (who) => game.die(seatOf(game, who)),
     交换装备: (first, second) => {
       const firstSeat = seatOf(game, first);
@@ -594,6 +614,15 @@ export function effectContext(
         });
         if (destination.位置 === "顶") target.unshift(...moved);
         else target.push(...moved);
+        if (options.skill && destination.区域 === "角色上方") {
+          for (const face of moved)
+            game.log({
+              kind: "placedAbove",
+              skill: options.skill,
+              face,
+              pile: destination.名称 ?? "角色上方",
+            });
+        }
         if (options.skill && destination.区域 === "手牌区") {
           const count = moved.filter((card) =>
             deckCards.has(cardId(card)),

@@ -1,11 +1,11 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import { copy } from "./i18n";
-import { Lobby } from "./pages/Training/Lobby";
+import { Lobby } from "./pages/Lobby";
 import { MatchScreen } from "./pages/Training/Match";
 import { GlobalStyles } from "./styles/global";
 
@@ -42,6 +42,7 @@ export function App() {
     document.title = copy(t, "title");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
+  const [mode, selectMode] = useState("训练模式");
   const active = useMatch((state) => state.game !== undefined);
   return (
     <MotionConfig reducedMotion="user">
@@ -54,7 +55,11 @@ export function App() {
           <strong>{copy(t, "brand")}</strong>
           <span css={brandEnStyle}>{copy(t, "brandEn")}</span>
         </header>
-        {active ? <MatchScreen /> : <Lobby />}
+        {active ? (
+          <MatchScreen />
+        ) : (
+          <Lobby selected={mode} select={selectMode} />
+        )}
       </main>
     </MotionConfig>
   );

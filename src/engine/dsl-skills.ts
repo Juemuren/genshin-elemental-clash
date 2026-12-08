@@ -1,10 +1,11 @@
-import type { Event } from "../../data/dsl";
+import type { EffectContext, Event } from "../../data/dsl";
 import { suitCodes } from "../../data/encoding";
 import { pass, type Resolution, selectCards } from "./core";
 import {
   cardId,
   characterId,
   effectContext,
+  guardedEffectContext,
   pay,
   readContext,
   scoped,
@@ -15,7 +16,7 @@ import type { DslRun, Offer, Seat } from "./types";
 
 function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   const template = game.rules.skills[id].template;
-  if (!template) return;
+  if (!template?.发动) return;
   const context = readContext(game, seat, event, undefined, id);
   if (
     template.类型 === "限定技" &&
@@ -52,13 +53,17 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   const cardPool = 牌
     ? scoped(game, { 持有者: context.自己, 区域列表: 牌.区域列表 })
     : [];
+  const suit = 牌?.花色 && suitCodes[牌.花色];
+  const eligibleCards = suit
+    ? cardPool.filter((card) => card.suit === suit)
+    : cardPool;
   const groups =
     牌?.要求 === "同花色"
       ? Object.values(suitCodes).map((suit) => ({
           suit,
-          cards: cardPool.filter((card) => card.suit === suit),
+          cards: eligibleCards.filter((card) => card.suit === suit),
         }))
-      : [{ suit: undefined, cards: cardPool }];
+      : [{ suit: undefined, cards: eligibleCards }];
   const choices = groups.filter(({ cards }) => cards.length >= (牌?.数量 ?? 0));
   if (!choices.length) return;
   return {
@@ -96,6 +101,75 @@ export function skillOffers(game: Resolution, seat: Seat, id: string): Offer[] {
   );
 }
 
+export function applyRuleEffect(
+  game: Resolution,
+  seat: Seat,
+  skill: string,
+  event: Event,
+  operations: Pick<EffectContext, "修改数值"> | Pick<EffectContext, "禁止操作">,
+) {
+  const template = game.rules.skills[skill].template;
+  if (!template || template.发动) return;
+  const result = template.效果(
+    guardedEffectContext(game, seat, event, skill, operations, () => {
+      throw new Error("数值与权限事件只允许修正当前判定");
+    }),
+  );
+  if (result) {
+    void result.catch(() => {});
+    throw new Error("数值与权限修正必须同步完成");
+  }
+}
+
+const operationRequested = Symbol("effect operation requested");
+
+function probeEffect(
+  game: Resolution,
+  seat: Seat,
+  skill: string,
+  event: Event,
+  onMatch: () => void,
+) {
+  const template = game.rules.skills[skill].template;
+  if (!template || template.发动) return;
+  const finish = (error: unknown) => {
+    if (error !== operationRequested) throw error;
+    onMatch();
+  };
+  try {
+    const pending = template.效果(
+      guardedEffectContext(game, seat, event, skill, {}, () => {
+        throw operationRequested;
+      }),
+    );
+    if (pending)
+      game.runDsl(() => pending.catch(finish), effectContext(game, seat));
+  } catch (error) {
+    finish(error);
+  }
+}
+
+function prepareSkill(game: Resolution, seat: Seat, id: string) {
+  game.rules.mode.revealSkill?.(game, seat, id);
+  return !game.state.result;
+}
+
+function startSkillRun(
+  game: Resolution,
+  run: Omit<DslRun, "kind" | "period" | "results">,
+) {
+  runDslSkill(game, {
+    ...run,
+    kind: "dslRun",
+    period: {
+      phase: game.phaseId,
+      turn: game.turnNumber,
+      round: game.state.round,
+    },
+    results: [],
+  });
+}
+
 export function activateSkill(
   game: Resolution,
   seat: Seat,
@@ -105,9 +179,22 @@ export function activateSkill(
   chosen?: Seat[],
   count?: number,
 ) {
+  const template = game.rules.skills[id].template;
+  if (template && !template.发动) {
+    if (event && prepareSkill(game, seat, id)) {
+      startSkillRun(game, {
+        skill: id,
+        seat,
+        event,
+        selected: [],
+        targets: [],
+      });
+    }
+    return;
+  }
   const available = activation(game, seat, id, event);
   if (!available) return;
-  const { template, targets } = available;
+  const { template: activated, targets } = available;
   const amount = available.variable ? count : available.amounts[0];
   if (amount === undefined || !available.amounts.includes(amount)) return;
   const matching = available.choices.find(({ cards }) =>
@@ -119,6 +206,7 @@ export function activateSkill(
     new Set(selected).size !== selected.length
   )
     return;
+  if (!prepareSkill(game, seat, id)) return;
   const cards = selected.flatMap((id) =>
     matching.cards.filter((card) => card.id === id).map(cardId),
   );
@@ -130,9 +218,8 @@ export function activateSkill(
       : []),
     { 种类: "减少行动点数", 角色: characterId(game, seat), 点数: amount },
   );
-  if (template.类型 === "限定技") game.spendLimited(seat);
-  runDslSkill(game, {
-    kind: "dslRun",
+  if (activated.类型 === "限定技") game.spendLimited(seat);
+  startSkillRun(game, {
     seat,
     skill: id,
     event,
@@ -143,18 +230,13 @@ export function activateSkill(
       牌: available.cards?.去向 === "弃牌堆" ? [] : cards,
       行动点数: amount,
     },
-    period: {
-      phase: game.phaseId,
-      turn: game.turnNumber,
-      round: game.state.round,
-    },
-    results: [],
   });
 }
 
 export function runDslSkill(game: Resolution, run: DslRun) {
   const { seat, skill, event, selected, targets } = run;
-  const effect = game.rules.skills[skill].template?.效果;
+  const template = game.rules.skills[skill].template;
+  const effect = template?.效果;
   if (!effect) return;
   const completed = () => {
     if (!run.declined && !game.state.result)
@@ -202,16 +284,29 @@ export function triggerSkill(
   event: Event,
 ) {
   if (!game.canUseSkills(seat) || !game.skillIds(seat).includes(id)) return;
-  const available = activation(game, seat, id, event);
-  if (!available) return;
-  if (
-    available.template.类型 === "锁定技" &&
-    !available.cards &&
-    !available.variable
-  ) {
-    activateSkill(game, seat, id, [], event, available.targets);
+  const template = game.rules.skills[id].template;
+  if (template && !template.发动) {
+    probeEffect(game, seat, id, event, () => {
+      if (
+        template.类型 === "锁定技" &&
+        (game.rules.mode.mandatorySkill?.(game, seat, id) ?? true)
+      ) {
+        activateSkill(game, seat, id, [], event);
+      } else {
+        const label = { kind: "skill", skill: id } as const;
+        game.state.decision = {
+          seat,
+          title: label,
+          activationSkill: id,
+          options: [{ id: "activate", label }, pass],
+          handler: { kind: "dslSkill", skill: id, event, targets: [] },
+        };
+      }
+    });
     return;
   }
+  const available = activation(game, seat, id, event);
+  if (!available) return;
   const label = { kind: "skill", skill: id } as const;
   const replacement =
     event.种类 === "判定结果生效前" &&

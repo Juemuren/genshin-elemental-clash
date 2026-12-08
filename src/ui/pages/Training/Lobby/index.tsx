@@ -11,7 +11,7 @@ import { Button } from "../../../components/Button";
 import { CharacterIdentity } from "../../../components/CharacterIdentity";
 import { ElementIcon } from "../../../components/ElementIcon";
 import { SkillList } from "../../../components/SkillList";
-import { copy, entity } from "../../../i18n";
+import { copy, entity, formatMessage } from "../../../i18n";
 import { elementAppearance } from "../../../presentation/element-appearance";
 import { enterScene } from "../../../presentation/scene-animation";
 import * as S from "./styles";
@@ -20,6 +20,8 @@ export function Lobby() {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<PlayerCharacter>("迪卢克");
   const start = useMatch((state) => state.start);
+  const error = useMatch((state) => state.error);
+  const busy = useMatch((state) => state.busy);
   const character = characters[selected];
   return (
     <S.Lobby key="lobby" {...enterScene}>
@@ -55,9 +57,17 @@ export function Lobby() {
           name={entity(t, "characters", selected, "name")}
         />
         <SkillList character={selected} />
-        <Button type="button" variant="primary" onClick={() => start(selected)}>
+        <Button
+          type="button"
+          variant="primary"
+          disabled={busy}
+          onClick={() =>
+            start("训练模式", { 座位: [{ character: selected, local: true }] })
+          }
+        >
           {copy(t, "start")}
         </Button>
+        {error && <p role="alert">{formatMessage(t, error)}</p>}
       </S.CharacterDetail>
     </S.Lobby>
   );

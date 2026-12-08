@@ -1,5 +1,7 @@
 import type { SkillTemplate } from "../../data/dsl";
 import {
+  afterAttachment,
+  applyAttachment,
   applyHit,
   attach,
   attack,
@@ -9,14 +11,7 @@ import {
   reply,
   rescue,
 } from "./combat";
-import {
-  cardCost,
-  isLegal,
-  pass,
-  Resolution,
-  selectCards,
-  shuffle,
-} from "./core";
+import { isLegal, pass, Resolution, selectCards, shuffle } from "./core";
 import {
   cardAction,
   cardId,
@@ -80,12 +75,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
     const delayed = template?.子类型 === "延时锦囊牌";
     const candidates = condition
       ? targetsFor(game, condition).filter((target) => {
-          if (
-            game
-              .skills(target)
-              .some((skill) => skill.template?.禁止成为目标?.(card.kind))
-          )
-            return false;
+          if (!game.canBeTargeted(target, card.kind)) return false;
           if (!delayed) return true;
           const cards = game.pile(target, "判定区");
           return (
@@ -97,15 +87,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
         : [];
     const extraDistance =
       template && condition?.至少 === 1 && condition.至多 === 1
-        ? Math.max(
-            -1,
-            ...game
-              .skills(seat)
-              .map(
-                (skill) =>
-                  skill.template?.附加目标距离?.(template.子类型) ?? -1,
-              ),
-          )
+        ? game.extraTargetDistance(seat, card)
         : -1;
     const min = condition?.至少 ?? 1;
     const max = delayed
@@ -179,6 +161,7 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
     return offers;
   }
   if (state.turn !== seat) return offers;
+  offers.push(...(rules.mode.offers?.(game, seat) ?? []));
   const player = state.fighters[seat];
   if (state.phase === "draw") {
     for (let count = 0; count <= player.ap; count++) {
@@ -242,6 +225,10 @@ function advance(game: Resolution) {
   const automatic = rules.mode.automatic[seat] || player.dead;
   switch (state.phase) {
     case "prepare":
+      if (rules.mode.prepare?.(game, seat)) {
+        state.stack.push({ kind: "advance" });
+        return;
+      }
       state.previous = undefined;
       state.used = [];
       for (const { rule } of game.statuses(seat)) {
@@ -382,6 +369,12 @@ function resolve(game: Resolution) {
         break;
       case "hit":
         beginHit(game, frame.hit);
+        break;
+      case "afterAttachment":
+        afterAttachment(game, frame.hit);
+        break;
+      case "applyAttachment":
+        applyAttachment(game, frame.hit, frame.element, frame.direct);
         break;
       case "defend":
         defend(game, frame.hit);
@@ -599,6 +592,7 @@ export function createEngine(
     };
     shuffle(state, state.deck);
     const game = new Resolution(state, rules);
+    rules.mode.initialize?.(game);
     game.log({
       kind: "started",
       character: game.characterId(0),
@@ -650,6 +644,9 @@ export function createEngine(
             character: game.characterId(seat),
           },
         );
+        break;
+      case "mode":
+        rules.mode.choose?.(game, seat, action.option);
         break;
       case "answer":
         reply(game, action);
@@ -708,6 +705,7 @@ export function createEngine(
     legalActions,
     dispatch,
     dispatchAsync,
-    cost: (fighter: Fighter, card: Card) => cardCost(rules, fighter, card),
+    costAt: (state: State, seat: Seat, card: Card) =>
+      new Resolution(state, rules).cost(seat, card),
   };
 }

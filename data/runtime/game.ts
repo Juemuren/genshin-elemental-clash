@@ -81,6 +81,8 @@ export type Frame =
   | { kind: "attack"; hit: Hit }
   | { kind: "hit"; hit: Hit }
   | { kind: "defend"; hit: Hit }
+  | { kind: "afterAttachment"; hit: Hit }
+  | { kind: "applyAttachment"; hit: Hit; element: string; direct: boolean }
   | { kind: "applyHit"; hit: Hit }
   | { kind: "reaction"; target: Seat; previous: string; incoming: string }
   | { kind: "attach"; target: Seat; element: string }
@@ -100,6 +102,7 @@ export type AnswerHandler =
   | { kind: "guard"; hit: Hit }
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
+  | { kind: "modeChoice" }
   | EffectFrame;
 
 export interface Selection {
@@ -142,6 +145,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("discard"), cards: cardIds }),
   z.object({ kind: z.literal("end") }),
   z.object({ kind: z.literal("surrender") }),
+  z.object({ kind: z.literal("mode"), option: z.string() }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export type Answer = Extract<Action, { kind: "answer" }>;
@@ -160,6 +164,9 @@ export interface GameEvent {
 }
 export interface State {
   fighters: Fighter[];
+  generals?: { shown: number; life: number; action: number }[];
+  revealedSeats?: Seat[];
+  revealTurn?: number;
   seed: number;
   turn: Seat;
   lastTurn?: Seat;

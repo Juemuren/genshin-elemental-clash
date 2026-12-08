@@ -42,9 +42,11 @@ const skillButton = css({
 
 export function SkillList({
   character,
+  skills,
   controls,
 }: {
   character: string;
+  skills?: readonly string[];
   controls?: {
     available: readonly string[];
     selected?: string;
@@ -54,7 +56,7 @@ export function SkillList({
   const { t } = useTranslation();
   return (
     <dl css={skillListStyle}>
-      {characterSkills(character).map((skill) => (
+      {(skills ?? characterSkills(character)).map((skill) => (
         <div key={skill}>
           <dt>
             {controls ? (

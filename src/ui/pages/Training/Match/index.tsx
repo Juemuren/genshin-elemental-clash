@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
-import { cost } from "../../../../application/training";
 import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { SkillList } from "../../../components/SkillList";
@@ -84,7 +83,7 @@ export function MatchScreen() {
       <S.Arena>
         <S.ArenaHeader>
           <div>
-            <h1>{copy(t, "training")}</h1>
+            <h1>{game.mode}</h1>
             <p>
               {copy(t, "round", {
                 round: game.round,
@@ -109,16 +108,16 @@ export function MatchScreen() {
           </S.Pile>
         </S.ArenaHeader>
         <S.Fighters>
-          <FighterPanel
-            fighter={game.player}
-            handCount={game.player.hand.length}
-            target={targetControl(0)}
-          />
-          <FighterPanel
-            fighter={game.dummy}
-            handCount={game.dummy.handCount}
-            target={targetControl(1)}
-          />
+          {game.fighters.map((seat, index) => (
+            <FighterPanel
+              key={seat.fighter.instanceId ?? index}
+              {...seat}
+              seat={index}
+              active={game.turn === index && !game.result}
+              showSeat={game.mode !== "训练模式"}
+              target={targetControl(index)}
+            />
+          ))}
         </S.Fighters>
         {game.result ? (
           <S.Controls role="status">
@@ -260,7 +259,7 @@ export function MatchScreen() {
                 <CardButton
                   key={card.id}
                   card={card}
-                  price={cost(game.player, card)}
+                  price={game.cost(card)}
                   enabled={enabled}
                   index={picked.indexOf(card.id)}
                   selected={cardPlay.card === card.id}
@@ -293,7 +292,8 @@ export function MatchScreen() {
         <S.SidebarPanel>
           <h2>{copy(t, "skills")}</h2>
           <SkillList
-            character={game.player.character}
+            character={game.player.character ?? ""}
+            skills={game.player.skills}
             controls={{
               available,
               selected: selectedSkill ?? continuingSkill,

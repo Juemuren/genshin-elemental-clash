@@ -3,6 +3,10 @@ import type messages from "./locales/zh-CN/messages.json";
 
 type MessageKey = `messages.${keyof typeof messages}`;
 export const messageKeys = {
+  modeOption: "messages.modeOption",
+  modePrompt: "messages.modePrompt",
+  revealed: "messages.revealed",
+  truce: "messages.truce",
   surrender: "messages.surrender",
   draw: "messages.draw",
   skipDraw: "messages.skipDraw",
@@ -52,7 +56,7 @@ export const messageKeys = {
   damageTarget: "messages.damageTarget",
   healTarget: "messages.healTarget",
   judgmentColor: "messages.judgmentColor",
-  corpsePlaced: "messages.corpsePlaced",
+  placedAbove: "messages.placedAbove",
   skillActivated: "messages.skillActivated",
   deckOrderPrompt: "messages.deckOrderPrompt",
   selectDeckCards: "messages.selectDeckCards",
