@@ -1,15 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
-import { SkillList } from "../../../components/SkillList";
 import { copy, entity, formatMessage } from "../../../i18n";
 import { phasePresentation } from "../../../presentation/phases";
-import { enterScene } from "../../../presentation/scene-animation";
+import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
 import { FighterPanel } from "./FighterPanel";
-import { useCardPlay, useOfferSelection } from "./hooks";
+import { FighterPiles } from "./FighterPiles";
+import { Hand } from "./Hand";
+import {
+  offerTargets,
+  useCardPlay,
+  useOfferSelection,
+  useOfferTargets,
+} from "./hooks";
+import { MatchInfo } from "./MatchInfo";
+import { opponentSeats } from "./seats";
 import * as S from "./styles";
 
 export function MatchScreen() {
@@ -21,10 +29,14 @@ export function MatchScreen() {
   const error = useMatch((state) => state.error);
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
-  const log = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, []);
+  const [inspecting, setInspecting] = useState(false);
+  const [hover, setHover] = useState<string>();
+  const [details, setDetails] = useState<string>();
+  const [response, setResponse] = useState<number>();
+  function showDetails(text?: string, pinned = false) {
+    if (pinned) setDetails(text);
+    else setHover(text);
+  }
 
   const offers = game?.offers ?? [];
   const activation = game?.activationSkill;
@@ -44,8 +56,20 @@ export function MatchScreen() {
       return action.option === "pass" || activation === selectedSkill;
     return !selectedSkill;
   });
+  const actionable = visible.filter((offer) =>
+    response === undefined
+      ? offer.responseCard === undefined ||
+        Boolean(offer.selection) ||
+        Boolean(game?.preview.length)
+      : offer.responseCard === response,
+  );
+  const targetOffers = useOfferTargets(actionable);
   function submitAction(action: Action) {
+    targetOffers.clear();
     setSelectedSkill(undefined);
+    setResponse(undefined);
+    setHover(undefined);
+    setDetails(undefined);
     submit(action);
   }
   const {
@@ -60,7 +84,9 @@ export function MatchScreen() {
   } = useOfferSelection(visible, submitAction);
   const cardPlay = useCardPlay(actions, submitAction);
   function selectSkill(skill?: string) {
+    targetOffers.clear();
     cardPlay.cancel();
+    setResponse(undefined);
     clear();
     setSelectedSkill(skill === selectedSkill ? undefined : skill);
   }
@@ -78,68 +104,102 @@ export function MatchScreen() {
   const phase = phasePresentation[game.phase];
   const lastMessage = events.at(-1)?.message;
   const choosingTarget = cardPlay.card !== undefined;
+  const targetSeats = choosingTarget ? cardPlay.targets : targetOffers.seats;
+  const targeting = choosingTarget || targetSeats.length > 0;
   function targetControl(seat: Seat) {
-    if (!cardPlay.targets.includes(seat)) return undefined;
+    if (!targetSeats.includes(seat)) return undefined;
     return {
-      selected: cardPlay.selectedTargets.includes(seat),
-      select: () => cardPlay.selectTarget(seat),
+      selected: (choosingTarget
+        ? cardPlay.selectedTargets
+        : targetOffers.selected
+      ).includes(seat),
+      select: () => {
+        if (choosingTarget) cardPlay.selectTarget(seat);
+        else {
+          clear();
+          targetOffers.select(seat);
+        }
+      },
     };
   }
   return (
-    <S.Board {...enterScene}>
+    <S.Board>
+      <S.ArenaHeader>
+        <h1>{game.mode}</h1>
+        <p>
+          {copy(t, "round", {
+            round: game.round,
+            stage: game.result
+              ? copy(t, "finished")
+              : copy(t, "stage", {
+                  phase: entity(t, "phases", game.phase),
+                }),
+          })}
+        </p>
+        <S.Pile>
+          <span>
+            <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
+          </span>
+          <span>
+            <Trans i18nKey="ui.discard" values={{ count: game.discardCount }} />
+          </span>
+        </S.Pile>
+        <button
+          type="button"
+          aria-pressed={inspecting}
+          onClick={() => {
+            setInspecting(!inspecting);
+            setDetails(undefined);
+            setHover(undefined);
+          }}
+        >
+          {copy(t, "inspect")}
+        </button>
+      </S.ArenaHeader>
       <S.Arena>
-        <S.ArenaHeader>
-          <div>
-            <h1>{game.mode}</h1>
-            <p>
-              {copy(t, "round", {
-                round: game.round,
-                stage: game.result
-                  ? copy(t, "finished")
-                  : copy(t, "stage", {
-                      phase: entity(t, "phases", game.phase),
-                    }),
-              })}
-            </p>
-          </div>
-          <S.Pile>
-            <span>
-              <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
-            </span>
-            <span>
-              <Trans
-                i18nKey="ui.discard"
-                values={{ count: game.discardCount }}
+        {opponentSeats(game.fighters.length, game.seat).map(
+          ({ position, seat }) => (
+            <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
+              <FighterPanel
+                {...game.fighters[seat]}
+                seat={seat}
+                active={game.turn === seat && !game.result}
+                showSeat={game.mode !== "训练模式"}
+                target={targetControl(seat)}
+                dimmed={targeting && !targetSeats.includes(seat)}
+                inspect={(text) => showDetails(text, true)}
               />
-            </span>
-          </S.Pile>
-        </S.ArenaHeader>
-        <S.Fighters>
-          {game.fighters.map((seat, index) => (
-            <FighterPanel
-              key={seat.fighter.instanceId ?? index}
-              {...seat}
-              seat={index}
-              active={game.turn === index && !game.result}
-              showSeat={game.mode !== "训练模式"}
-              target={targetControl(index)}
-            />
-          ))}
-        </S.Fighters>
-        {game.result ? (
-          <S.Controls role="status">
-            <h2>{entity(t, "results", game.result)}</h2>
-            {lastMessage?.kind === "finished" && (
-              <p>{formatMessage(t, lastMessage.reason)}</p>
-            )}
-            <Button type="button" variant="primary" onClick={leave}>
-              {copy(t, "back")}
-            </Button>
-          </S.Controls>
-        ) : choosingTarget ? (
+            </S.SeatSlot>
+          ),
+        )}
+        <S.Center>
+          {game.result ? (
+            <S.Result role="status">
+              <h2>{entity(t, "results", game.result)}</h2>
+              {lastMessage?.kind === "finished" && (
+                <p>{formatMessage(t, lastMessage.reason)}</p>
+              )}
+              <Button type="button" variant="primary" onClick={leave}>
+                {copy(t, "back")}
+              </Button>
+            </S.Result>
+          ) : (
+            <Broadcast events={events} />
+          )}
+        </S.Center>
+        {game.result ? null : choosingTarget ? (
           <S.Controls>
             <h2 aria-live="polite">
-              {copy(t, !cardPlay.ready ? "chooseCardTarget" : "confirmCardUse")}
+              {cardPlay.ready
+                ? copy(t, "confirmCardUse")
+                : copy(t, "chooseNamedCardTarget", {
+                    card: entity(
+                      t,
+                      "cards",
+                      hand.find(({ id }) => id === cardPlay.card)?.kind ?? "",
+                      "name",
+                    ),
+                  })}
             </h2>
             <S.Actions>
               {cardPlay.costs.length > 0 && (
@@ -176,13 +236,22 @@ export function MatchScreen() {
         ) : (
           <S.Controls>
             <h2 aria-live="polite">
-              {selectedSkill
-                ? copy(t, "useSkill", {
-                    skill: entity(t, "skills", selectedSkill, "name"),
+              {response !== undefined
+                ? copy(t, "confirmCardResponse", {
+                    card: entity(
+                      t,
+                      "cards",
+                      hand.find(({ id }) => id === response)?.kind ?? "",
+                      "name",
+                    ),
                   })
-                : game.decision
-                  ? formatMessage(t, game.decision)
-                  : copy(t, phase.heading)}
+                : selectedSkill
+                  ? copy(t, "useSkill", {
+                      skill: entity(t, "skills", selectedSkill, "name"),
+                    })
+                  : game.decision
+                    ? formatMessage(t, game.decision)
+                    : copy(t, phase.heading)}
             </h2>
             {selectedSkill && game.decision && (
               <p>{formatMessage(t, game.decision)}</p>
@@ -197,6 +266,7 @@ export function MatchScreen() {
             {phase.help && !game.decision && !selectedSkill && (
               <p>{copy(t, phase.help)}</p>
             )}
+            {targetOffers.seats.length > 0 && <p>{copy(t, "pickSeat")}</p>}
             {selectable?.selection && (
               <p>
                 {copy(t, hasPreview ? "orderedSelection" : "selected", {
@@ -207,16 +277,29 @@ export function MatchScreen() {
             )}
             <S.Actions>
               {actions
-                .filter((offer) => offer.action.kind !== "play")
+                .filter(
+                  (offer) =>
+                    offer.action.kind !== "play" &&
+                    (response === undefined
+                      ? offer.responseCard === undefined ||
+                        Boolean(offer.selection) ||
+                        hasPreview
+                      : offer.responseCard === response),
+                )
                 .map((offer) => {
                   const active = selectable?.key === offer.key;
+                  const targetMatch = targetOffers.matches(offer);
+                  if (!targetMatch) return null;
                   return (
                     <Button
                       type="button"
                       key={offer.key}
                       variant={active ? "primary" : undefined}
                       disabled={
-                        active && picked.length !== offer.selection?.count
+                        !targetMatch ||
+                        (active &&
+                          picked.length !== offer.selection?.count &&
+                          Boolean(offer.selection))
                       }
                       onClick={() => choose(offer)}
                     >
@@ -224,20 +307,24 @@ export function MatchScreen() {
                         ? copy(t, "confirm", {
                             action: formatMessage(t, offer.label),
                           })
-                        : offer.label.kind === "skill"
-                          ? copy(t, "useSkill", {
-                              skill: entity(
-                                t,
-                                "skills",
-                                offer.label.skill,
-                                "name",
-                              ),
-                            })
-                          : formatMessage(t, offer.label)}
+                        : offerTargets(offer)?.length && targetMatch
+                          ? copy(t, "useSelectedCard")
+                          : offer.label.kind === "skill"
+                            ? copy(t, "useSkill", {
+                                skill: entity(
+                                  t,
+                                  "skills",
+                                  offer.label.skill,
+                                  "name",
+                                ),
+                              })
+                            : formatMessage(t, offer.label)}
                     </Button>
                   );
                 })}
-              {(selectedSkill || (selectable && !mandatory)) && (
+              {(response !== undefined ||
+                selectedSkill ||
+                (selectable && !mandatory)) && (
                 <button type="button" onClick={() => selectSkill()}>
                   {copy(t, "cancel")}
                 </button>
@@ -246,68 +333,18 @@ export function MatchScreen() {
             {error && <p role="alert">{formatMessage(t, error)}</p>}
           </S.Controls>
         )}
-        <section aria-label={handTitle}>
-          <S.HandHeading>{handTitle}</S.HandHeading>
-          {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
-          <S.Hand>
-            {hand.map((card) => {
-              const play = actions.find(
-                (offer) =>
-                  (offer.action.kind === "play" &&
-                    offer.action.card === card.id) ||
-                  (offer.responseCard === card.id &&
-                    !offer.selection &&
-                    !hasPreview),
-              );
-              const enabled = selectable
-                ? (selectable.selection?.cards.includes(card.id) ?? false)
-                : Boolean(play);
-              return (
-                <CardButton
-                  key={card.id}
-                  card={card}
-                  price={card.kind ? game.cost(card) : undefined}
-                  enabled={enabled}
-                  index={picked.indexOf(card.id)}
-                  selected={cardPlay.card === card.id}
-                  onClick={() => {
-                    if (selectable) toggle(card.id);
-                    else if (play?.action.kind === "play")
-                      cardPlay.selectCard(card.id);
-                    else if (play) choose(play);
-                  }}
-                />
-              );
-            })}
-          </S.Hand>
-        </section>
+        {(details || hover || inspecting) && (
+          <S.Inspector data-pinned={Boolean(details)}>
+            <p>{details ?? hover ?? copy(t, "inspectHelp")}</p>
+            {details && (
+              <button type="button" onClick={() => setDetails(undefined)}>
+                {copy(t, "closeDetails")}
+              </button>
+            )}
+          </S.Inspector>
+        )}
       </S.Arena>
-      <S.Sidebar>
-        <S.SidebarPanel>
-          <h2>{copy(t, "log")}</h2>
-          <S.Log
-            ref={log}
-            role="log"
-            aria-live="off"
-            aria-label={copy(t, "log")}
-          >
-            {events.map((event) => (
-              <div key={event.id}>{formatMessage(t, event.message)}</div>
-            ))}
-          </S.Log>
-        </S.SidebarPanel>
-        <S.SidebarPanel>
-          <h2>{copy(t, "skills")}</h2>
-          <SkillList
-            character={game.player.character ?? ""}
-            skills={game.player.skills}
-            controls={{
-              available,
-              selected: selectedSkill ?? continuingSkill,
-              select: selectSkill,
-            }}
-          />
-        </S.SidebarPanel>
+      <MatchInfo game={game} events={events}>
         {!game.result &&
           (leaving ? (
             <S.LeaveConfirm>
@@ -333,7 +370,113 @@ export function MatchScreen() {
               {copy(t, surrender ? "surrender" : "back")}
             </S.Leave>
           ))}
-      </S.Sidebar>
+      </MatchInfo>
+      <S.Footer key={game.seat}>
+        <S.Equipment aria-label={copy(t, "equipmentZone")}>
+          <h2>{copy(t, "equipmentZone")}</h2>
+          <FighterPiles
+            piles={game.player.fighter.piles}
+            zone="equipment"
+            inspect={(text) => showDetails(text, true)}
+          />
+        </S.Equipment>
+        <section aria-label={handTitle}>
+          <S.Zone>
+            <S.HandHeading>{handTitle}</S.HandHeading>
+            <FighterPiles
+              piles={game.player.fighter.piles}
+              zone="judgment"
+              inspect={(text) => showDetails(text, true)}
+            />
+          </S.Zone>
+          {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
+          <Hand
+            cards={hand}
+            reorder={!hasPreview && !inspecting}
+            render={(card) => {
+              const play = actions.find(
+                (offer) =>
+                  (offer.action.kind === "play" &&
+                    offer.action.card === card.id) ||
+                  (offer.responseCard === card.id &&
+                    !offer.selection &&
+                    !hasPreview),
+              );
+              const enabled = selectable
+                ? (selectable.selection?.cards.includes(card.id) ?? false)
+                : Boolean(play);
+              return (
+                <CardButton
+                  key={card.id}
+                  card={card}
+                  price={card.kind ? game.cost(card) : undefined}
+                  enabled={enabled}
+                  index={picked.indexOf(card.id)}
+                  selected={cardPlay.card === card.id || response === card.id}
+                  inspect={inspecting}
+                  showDetails={showDetails}
+                  onClick={() => {
+                    if (selectable) toggle(card.id);
+                    else if (play?.action.kind === "play") {
+                      targetOffers.clear();
+                      setResponse(undefined);
+                      cardPlay.selectCard(card.id);
+                    } else if (play) {
+                      targetOffers.clear();
+                      cardPlay.cancel();
+                      setResponse(response === card.id ? undefined : card.id);
+                    }
+                  }}
+                />
+              );
+            }}
+          />
+        </section>
+        <FighterPanel
+          {...game.player}
+          seat={game.seat}
+          active={game.turn === game.seat && !game.result}
+          showSeat={game.mode !== "训练模式"}
+          target={targetControl(game.seat)}
+          dimmed={targeting && !targetSeats.includes(game.seat)}
+          inspect={(text) => showDetails(text, true)}
+        >
+          <S.Skills aria-label={copy(t, "skills")}>
+            {game.player.skills.map((skill) => {
+              const name = entity(t, "skills", skill, "name");
+              const text = `${name}
+${entity(t, "skills", skill, "description")}`;
+              return (
+                <button
+                  key={skill}
+                  type="button"
+                  aria-disabled={!inspecting && !available.includes(skill)}
+                  aria-pressed={(selectedSkill ?? continuingSkill) === skill}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") showDetails(text);
+                  }}
+                  onPointerLeave={() => showDetails()}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible"))
+                      showDetails(text);
+                  }}
+                  onBlur={() => showDetails()}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    showDetails(text, true);
+                  }}
+                  onClick={() => {
+                    if (inspecting) showDetails(text, true);
+                    else if (available.includes(skill)) selectSkill(skill);
+                  }}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </S.Skills>
+        </FighterPanel>
+      </S.Footer>
     </S.Board>
   );
 }

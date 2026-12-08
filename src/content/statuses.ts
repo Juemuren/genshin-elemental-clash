@@ -49,6 +49,6 @@ export function resolveEndPhaseCounters(game: Resolution, seat: Seat) {
   if (!fighter.counters.erosion) return;
   game.erosion(seat, -1);
   fighter.hp--;
-  game.log({ kind: "eroded", character: game.characterId(seat) });
+  game.log({ kind: "eroded", character: game.characterId(seat) }, [seat]);
   dying(game, seat);
 }

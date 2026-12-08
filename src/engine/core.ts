@@ -538,16 +538,24 @@ export class Resolution {
       skips.splice(index, 1);
       return false;
     }
-    this.log({
-      kind: "phase",
-      character: this.characterId(this.state.turn),
-      phase: value,
-    });
+    this.log(
+      {
+        kind: "phase",
+        character: this.characterId(this.state.turn),
+        phase: value,
+      },
+      [this.state.turn],
+    );
     return true;
   }
 
-  log(message: GameMessage) {
-    this.events.push({ id: this.state.nextEvent++, message });
+  log(message: GameMessage, seats?: Seat[], cards?: Card[]) {
+    this.events.push({
+      id: this.state.nextEvent++,
+      message,
+      ...(seats?.length ? { seats: [...new Set(seats)] } : {}),
+      ...(cards?.length ? { cards } : {}),
+    });
   }
 
   finish(result: NonNullable<State["result"]>, reason: GameMessage) {
@@ -583,7 +591,9 @@ export class Resolution {
     const drawn = this.take(count);
     if (drawn.length) {
       this.giveCards(seat, drawn);
-      this.log({ kind: "drew", character: this.characterId(seat), count });
+      this.log({ kind: "drew", character: this.characterId(seat), count }, [
+        seat,
+      ]);
     }
   }
 
@@ -600,11 +610,14 @@ export class Resolution {
     const healed = Math.min(amount, this.limit(seat, "HP") - fighter.hp);
     if (healed <= 0) return;
     fighter.hp += healed;
-    this.log({
-      kind: "healed",
-      character: this.characterId(seat),
-      amount: healed,
-    });
+    this.log(
+      {
+        kind: "healed",
+        character: this.characterId(seat),
+        amount: healed,
+      },
+      [seat],
+    );
     queueSkillTriggers(
       this,
       { 种类: "回复生命点数后", 角色: instanceId(this, seat), 点数: healed },
@@ -616,22 +629,28 @@ export class Resolution {
     const fighter = this.state.fighters[seat];
     const restored = Math.min(amount, this.limit(seat, "AP") - fighter.ap);
     fighter.ap += restored;
-    this.log({
-      kind: "restored",
-      character: this.characterId(seat),
-      amount: restored,
-    });
+    this.log(
+      {
+        kind: "restored",
+        character: this.characterId(seat),
+        amount: restored,
+      },
+      [seat],
+    );
   }
 
   clearStatus(seat: Seat, status: string) {
     const fighter = this.state.fighters[seat];
     if (!fighter.statuses.includes(status)) return false;
     fighter.statuses = fighter.statuses.filter((value) => value !== status);
-    this.log({
-      kind: "statusCleared",
-      character: this.characterId(seat),
-      status,
-    });
+    this.log(
+      {
+        kind: "statusCleared",
+        character: this.characterId(seat),
+        status,
+      },
+      [seat],
+    );
     return true;
   }
 
@@ -663,11 +682,14 @@ export class Resolution {
     const fighter = this.state.fighters[seat];
     if (fighter.statuses.includes(status)) return;
     fighter.statuses.push(status);
-    this.log({
-      kind: "statusApplied",
-      character: this.characterId(seat),
-      status,
-    });
+    this.log(
+      {
+        kind: "statusApplied",
+        character: this.characterId(seat),
+        status,
+      },
+      [seat],
+    );
     queueSkillTriggers(
       this,
       {
@@ -702,7 +724,10 @@ export class Resolution {
     );
     for (const cards of Object.values(fighter.piles))
       this.discardCards(cards.splice(0));
-    this.log({ kind: "died", character: this.characterId(seat) });
+    this.log(
+      { kind: "died", character: this.characterId(seat) },
+      source === undefined ? [seat] : [seat, source],
+    );
     const mode = this.rules.mode;
     const result = mode.outcome?.(this, seat) ?? mode.defeat?.[seat];
     if (result) {

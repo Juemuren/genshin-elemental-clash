@@ -347,6 +347,10 @@ export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
       1,
     );
     game.discardCards([face]);
+    game.log(
+      { kind: "discardedCard", character: game.characterId(seat), face },
+      [seat],
+    );
     if ("seat" in entry && entry.name === "装备区")
       game.equipmentChanged(entry.seat, face, "失去装备");
   }
@@ -405,6 +409,14 @@ export function effectContext(
         1,
       );
       game.discardCards([card]);
+      game.log(
+        {
+          kind: "discardedCard",
+          character: game.characterId(location.seat),
+          face: card,
+        },
+        [seat, location.seat],
+      );
       if (location.name === "装备区")
         game.equipmentChanged(location.seat, card, "失去装备");
       count++;
@@ -562,6 +574,7 @@ export function effectContext(
             game.equipmentChanged(entry.seat, face, "失去装备");
         }
       }
+      const actor = seat;
       for (const { cards, target, seat, 去向 } of changes) {
         const faces = cards.map(({ face }): Card => {
           if (去向.区域 === "角色牌上方")
@@ -588,6 +601,7 @@ export function effectContext(
               face.faceDown
                 ? { kind: "placedAboveHidden", skill: options.skill, pile }
                 : { kind: "placedAbove", skill: options.skill, face, pile },
+              seat === undefined ? [actor] : [actor, seat],
             );
         }
         if (options.skill && 去向.区域 === "手牌区") {
@@ -595,11 +609,14 @@ export function effectContext(
             ({ source }) => source === state.deck,
           ).length;
           if (count)
-            game.log({
-              kind: "skillCardsGained",
-              skill: options.skill,
-              count,
-            });
+            game.log(
+              {
+                kind: "skillCardsGained",
+                skill: options.skill,
+                count,
+              },
+              seat === undefined ? [actor] : [actor, seat],
+            );
         }
         if (seat !== undefined && faces.length)
           queueSkillTriggers(
@@ -684,11 +701,6 @@ export function effectContext(
         return { 来源, 去向: destination };
       });
       await move(...moves);
-      operations.记录({
-        kind: "skillActivated",
-        skill,
-        character: game.characterId(seat),
-      });
     },
     查询牌: query,
     获取卡牌信息: (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
@@ -719,6 +731,7 @@ export function effectContext(
                       ? [
                           {
                             标识: String(index),
+                            目标座位: set,
                             标签: {
                               kind: "targetOption" as const,
                               characters: set.map((target) =>
@@ -816,7 +829,10 @@ export function effectContext(
     摸取牌: async (who, amount) =>
       once(() => {
         if (options.skill)
-          game.log({ kind: "skillDraw", skill: options.skill, count: amount });
+          game.log({ kind: "skillDraw", skill: options.skill, count: amount }, [
+            seat,
+            seatOf(game, who),
+          ]);
         game.draw(seatOf(game, who), amount);
       }),
     请求打出: async (角色, 要求) => {
@@ -880,14 +896,18 @@ export function effectContext(
           if (materials.some((card) => !card))
             throw new Error("找不到当作所用的牌");
           pay(game, target, { 种类: "弃置牌", 牌 });
-          game.log({
-            kind: "card",
-            face: convertedCard(
-              game,
-              materials as Card[],
-              conversion.virtual.kind,
-            ),
-          });
+          game.log(
+            {
+              kind: "playedResponse",
+              character: game.characterId(target),
+              face: convertedCard(
+                game,
+                materials as Card[],
+                conversion.virtual.kind,
+              ),
+            },
+            [target, seat],
+          );
           return;
         }
         const card = playableCards(state, target).find(
@@ -895,7 +915,14 @@ export function effectContext(
         );
         if (!card) throw new Error("打出的牌已离开手牌");
         game.removeForUse(target, card.id);
-        game.log({ kind: "card", face: card });
+        game.log(
+          {
+            kind: "playedResponse",
+            character: game.characterId(target),
+            face: card,
+          },
+          [target, seat],
+        );
       });
       return true;
     },
@@ -926,7 +953,7 @@ export function effectContext(
           const face = locate(game, id)?.cards.find(
             (card) => cardId(card) === id,
           );
-          if (face) game.log({ kind: "card", face });
+          if (face) game.log({ kind: "card", face }, [seat]);
         }
       });
       return ids;
@@ -934,14 +961,17 @@ export function effectContext(
     移动牌: move,
     进行判定: async (who) => {
       if (options.run) return operations.进行判定(who);
-      seatOf(game, who);
+      const judged = seatOf(game, who);
       const [face] = game.take(1);
       if (!face) throw new Error("牌堆已耗尽");
-      game.log({
-        kind: "judged",
-        skill: options.skill ?? options.card?.kind ?? "",
-        face,
-      });
+      game.log(
+        {
+          kind: "judged",
+          skill: options.skill ?? options.card?.kind ?? "",
+          face,
+        },
+        [seat, judged],
+      );
       state.discard.push(face);
       return cardId(face);
     },
@@ -965,8 +995,8 @@ export function effectContext(
           (card) => cardId(card) === to,
         );
         if (!fromFace || !toFace) throw new Error("拼点牌已离开手牌");
-        game.log({ kind: "card", face: fromFace });
-        game.log({ kind: "card", face: toFace });
+        game.log({ kind: "card", face: fromFace }, [seatOf(game, initiator)]);
+        game.log({ kind: "card", face: toFace }, [seatOf(game, opponent)]);
         discard([from, to]);
         return fromFace.rank === toFace.rank
           ? "平"
@@ -1005,12 +1035,15 @@ export function effectContext(
         state.distances ??= {};
         state.distances[`${seatOf(game, 从)}:${target}`] = 距离;
         if (options.skill)
-          game.log({
-            kind: "distanceSet",
-            skill: options.skill,
-            distance: 距离,
-            character: game.characterId(target),
-          });
+          game.log(
+            {
+              kind: "distanceSet",
+              skill: options.skill,
+              distance: 距离,
+              character: game.characterId(target),
+            },
+            [seat, target],
+          );
       }),
     减少此次伤害: async (amount) =>
       once(() => {

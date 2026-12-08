@@ -168,11 +168,14 @@ export function applyAttachment(
   }
   const previous = fighter.aura;
   if (previous === incoming) return;
-  game.log({
-    kind: "attached",
-    character: game.characterId(seat),
-    element: incoming,
-  });
+  game.log(
+    {
+      kind: "attached",
+      character: game.characterId(seat),
+      element: incoming,
+    },
+    [seat],
+  );
   const reaction = previous && game.rules.reaction(previous, incoming);
   const element = elementalName(incoming);
   const notify = () => {
@@ -200,7 +203,10 @@ export function applyAttachment(
     return;
   }
   delete fighter.aura;
-  game.log({ kind: "reacted", reaction: reaction.id });
+  game.log(
+    { kind: "reacted", reaction: reaction.id },
+    hit.source === undefined ? [seat] : [seat, hit.source],
+  );
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
   if (bonus !== undefined) hit.amount += bonus;
   else {
@@ -358,12 +364,15 @@ export function applyHit(game: Resolution, hit: Hit) {
     game.state.damageDying ??= {};
     game.state.damageDying[hit.receipt] = fighter.hp <= 0;
   }
-  game.log({
-    kind: "damaged",
-    character: game.characterId(seat),
-    amount: hit.amount,
-    damageType: hit.element ?? "physical",
-  });
+  game.log(
+    {
+      kind: "damaged",
+      character: game.characterId(seat),
+      amount: hit.amount,
+      damageType: hit.element ?? "physical",
+    },
+    hit.source === undefined ? [seat] : [seat, hit.source],
+  );
   if (hit.element && game.clearStatus(seat, "连环")) {
     const next = game
       .seatsFrom(seat)
@@ -397,7 +406,10 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
   for (const { id, rule } of game.statuses(seat)) {
     if (rule?.clearOnDying) game.clearStatus(seat, id);
   }
-  game.log({ kind: "dying", character: game.characterId(seat) });
+  game.log(
+    { kind: "dying", character: game.characterId(seat) },
+    source === undefined ? [seat] : [seat, source],
+  );
   if (game.skills(seat).some((skill) => skill.onDying?.(game, seat))) return;
   game.state.stack.push({
     kind: "rescue",
@@ -522,7 +534,17 @@ export function reply(game: Resolution, action: Answer) {
     case "dslCard":
       if (!skipped) {
         const card = takeResponseCard();
-        if (card) runCardEffect(game, seat, card, [], handler.event, true);
+        if (card) {
+          game.log(
+            {
+              kind: "playedResponse",
+              character: game.characterId(seat),
+              face: card,
+            },
+            [seat],
+          );
+          runCardEffect(game, seat, card, [], handler.event, true);
+        }
       }
       break;
     case "trickResponse": {
@@ -532,12 +554,15 @@ export function reply(game: Resolution, action: Answer) {
       const card = game.removeForUse(seat, option.card);
       if (!card) break;
       game.payForCard(seat, card);
-      game.log({
-        kind: "played",
-        character: game.characterId(seat),
-        target: game.characterId(option.target),
-        face: card,
-      });
+      game.log(
+        {
+          kind: "played",
+          character: game.characterId(seat),
+          target: game.characterId(option.target),
+          face: card,
+        },
+        [seat, option.target],
+      );
       state.stack.push({
         kind: "trickTargets",
         seat,
@@ -566,11 +591,15 @@ export function reply(game: Resolution, action: Answer) {
             effectContext(game, seat, { event, card, cancel }),
           );
         }
-        game.log({
-          kind: "dodged",
-          character: game.characterId(seat),
-          card: card.kind,
-        });
+        game.log(
+          {
+            kind: "dodged",
+            character: game.characterId(seat),
+            card: card.kind,
+          },
+          [seat],
+          [card],
+        );
       }
       break;
     case "guard":
@@ -592,11 +621,15 @@ export function reply(game: Resolution, action: Answer) {
             }),
           );
         else handler.hit.amount -= rule.use?.duringDamage?.reduce ?? 0;
-        game.log({
-          kind: "guarded",
-          character: game.characterId(seat),
-          card: card.kind,
-        });
+        game.log(
+          {
+            kind: "guarded",
+            character: game.characterId(seat),
+            card: card.kind,
+          },
+          [seat],
+          [card],
+        );
         queueSkillTriggers(
           game,
           {
@@ -621,11 +654,15 @@ export function reply(game: Resolution, action: Answer) {
       else {
         const card = takeResponseCard();
         const rule = game.rules.cards[card.kind];
-        game.log({
-          kind: "rescued",
-          character: game.characterId(seat),
-          card: card.kind,
-        });
+        game.log(
+          {
+            kind: "rescued",
+            character: game.characterId(seat),
+            card: card.kind,
+          },
+          [seat],
+          [card],
+        );
         const event = rescueEvent(game, handler.target);
         const response = cardAction(game, seat, card, "打出", event);
         if (response)

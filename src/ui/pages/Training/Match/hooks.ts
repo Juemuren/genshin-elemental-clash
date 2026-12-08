@@ -135,3 +135,41 @@ export function useOfferSelection(
     toggle,
   };
 }
+
+export function offerTargets(offer: Offer) {
+  return (
+    offer.targets ??
+    (offer.action.kind === "skill" ? offer.action.targets : undefined)
+  );
+}
+
+export function useOfferTargets(offers: readonly Offer[]) {
+  const [selected, setSelected] = useState<Seat[]>([]);
+  const sets = offers.flatMap((offer) => {
+    const targets = offerTargets(offer);
+    return targets === undefined ? [] : [targets];
+  });
+  return {
+    seats: [...new Set(sets.flat())],
+    selected,
+    clear: () => setSelected([]),
+    matches(offer: Offer) {
+      const targets = offerTargets(offer);
+      return (
+        targets === undefined ||
+        (targets.length === selected.length &&
+          targets.every((seat) => selected.includes(seat)))
+      );
+    },
+    select(seat: Seat) {
+      setSelected((current) => {
+        if (current.includes(seat))
+          return current.filter((target) => target !== seat);
+        const next = [...current, seat];
+        return sets.some((set) => next.every((target) => set.includes(target)))
+          ? next
+          : [seat];
+      });
+    },
+  };
+}

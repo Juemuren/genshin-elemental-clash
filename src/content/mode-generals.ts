@@ -100,7 +100,7 @@ export function pairedSeats(
       generals.life = pairs[seat].extraLife;
       generals.action = pairs[seat].extraAction;
     }
-    game.log({ kind: "revealed", character: game.characterId(seat) });
+    game.log({ kind: "revealed", character: game.characterId(seat) }, [seat]);
     if (wasHidden && game.state.revealedSeats?.length === 1)
       game.draw(seat, definition.进行?.首次亮将摸牌 ?? 0);
   }

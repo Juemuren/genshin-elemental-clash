@@ -14,6 +14,7 @@ interface DecisionRequest {
     候选牌?: readonly string[];
     张数?: number;
     响应牌?: string;
+    目标座位?: Seat[];
   }[];
   可放弃?: boolean;
   预览?: readonly string[];
@@ -86,6 +87,7 @@ export function interactiveOperations(
             (option.响应牌 === undefined
               ? ({ kind: "confirmDiscard" } as const)
               : ({ kind: "card", face: face(option.响应牌) } as const)),
+          targets: option.目标座位,
           responseCard:
             option.响应牌 === undefined ? undefined : face(option.响应牌).id,
           selection:
@@ -171,7 +173,7 @@ export function interactiveOperations(
       }) as DamageResult,
     记录: (message) => {
       step(() => {
-        game.log(message);
+        game.log(message, [seat]);
         return null;
       });
     },

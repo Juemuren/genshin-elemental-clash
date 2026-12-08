@@ -179,6 +179,14 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
           key: option.id,
           label: option.label,
           responseCard: option.responseCard,
+          targets:
+            option.targets ??
+            (state.decision.handler.kind === "trickResponse" &&
+            option.id !== "pass"
+              ? state.decision.handler.options
+                  .filter(({ id }) => id === option.id)
+                  .map(({ target }) => target)
+              : undefined),
           selection: option.selection,
           action: { kind: "answer", option: option.id, cards: [] },
         });
@@ -266,7 +274,9 @@ function advance(game: Resolution) {
         const result = rule?.beforeTurn?.(game, seat);
         if (result === "resume") return;
         if (result === "skip") {
-          game.log({ kind: "skippedTurn", character: game.characterId(seat) });
+          game.log({ kind: "skippedTurn", character: game.characterId(seat) }, [
+            seat,
+          ]);
           changeTurn(game);
           return;
         }
@@ -307,15 +317,19 @@ function advance(game: Resolution) {
       }
       const excess = excessHand(game);
       if (automatic && excess) {
-        game.remove(
+        const discarded = game.remove(
           seat,
           player.hand.slice(0, excess).map((card) => card.id),
         );
-        game.log({
-          kind: "autoDiscard",
-          character: game.characterId(seat),
-          count: excess,
-        });
+        game.log(
+          {
+            kind: "autoDiscard",
+            character: game.characterId(seat),
+            count: excess,
+          },
+          [seat],
+          discarded,
+        );
       }
       if (automatic || !excess) state.stack.push({ kind: "advance" });
       break;
@@ -388,7 +402,9 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   const [card] = game.take(1);
   if (!card) return;
   const { judgment, remaining } = frame;
-  game.log({ kind: "judged", skill: judgment.skill, face: card });
+  game.log({ kind: "judged", skill: judgment.skill, face: card }, [
+    judgment.seat,
+  ]);
   if (remaining > 1)
     game.state.stack.push({ ...frame, remaining: remaining - 1 });
   for (const seat of game.seatsFrom(judgment.seat)) {
@@ -604,12 +620,15 @@ function play(
   else game.removeForUse(seat, action.card);
   const template = game.rules.cards[card.kind].template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.log({
-    kind: "played",
-    character: game.characterId(seat),
-    target: game.characterId(target),
-    face: card,
-  });
+  game.log(
+    {
+      kind: "played",
+      character: game.characterId(seat),
+      target: game.characterId(target),
+      face: card,
+    },
+    [...new Set([seat, ...targets])],
+  );
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     game.equip(seat, card);
@@ -777,11 +796,14 @@ export function createEngine(
     shuffle(state, state.deck);
     const game = new Resolution(state, rules);
     rules.mode.initialize?.(game);
-    game.log({
-      kind: "started",
-      character: game.characterId(0),
-      opponent: game.characterId(1),
-    });
+    game.log(
+      {
+        kind: "started",
+        character: game.characterId(0),
+        opponent: game.characterId(1),
+      },
+      game.seatsFrom(),
+    );
     for (const seat of game.seatsFrom()) {
       if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
     }
@@ -875,8 +897,11 @@ export function createEngine(
           );
         break;
       case "discard":
-        game.remove(seat, action.cards);
-        game.log({ kind: "discarded", count: action.cards.length });
+        game.log(
+          { kind: "discarded", count: action.cards.length },
+          [seat],
+          game.remove(seat, action.cards),
+        );
         next.stack.push({ kind: "advance" });
         break;
       case "end":

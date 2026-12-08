@@ -152,6 +152,7 @@ export interface Decision {
     label: GameMessage;
     selection?: Selection;
     responseCard?: number;
+    targets?: Seat[];
   }[];
   handler: AnswerHandler;
   preview?: Card[];
@@ -192,11 +193,14 @@ export interface Offer {
   label: GameMessage;
   action: Action;
   responseCard?: number;
+  targets?: Seat[];
   selection?: Selection;
 }
 export interface GameEvent {
   id: number;
   message: GameMessage;
+  seats?: Seat[];
+  cards?: Card[];
 }
 export interface State {
   fighters: Fighter[];

@@ -373,6 +373,15 @@ function startSkillRun(
   game: Resolution,
   run: Omit<DslRun, "kind" | "period" | "results">,
 ) {
+  if (!run.card)
+    game.log(
+      {
+        kind: "skillActivated",
+        character: game.characterId(run.seat),
+        skill: run.skill,
+      },
+      [run.seat, ...run.targets],
+    );
   runDslSkill(game, {
     ...run,
     kind: "dslRun",
@@ -544,7 +553,8 @@ export function runDslSkill(game: Resolution, run: DslRun) {
           .lastIndexOf(kind);
         if (index >= 0) {
           game.state.stack.splice(index, 1);
-          if (kind === "defend") game.log({ kind: "damagePrevented", skill });
+          if (kind === "defend")
+            game.log({ kind: "damagePrevented", skill }, [seat]);
         }
       }
       if (
@@ -569,7 +579,9 @@ export function runDslSkill(game: Resolution, run: DslRun) {
             }
             game.state.discard.push(judgment.card);
             judgment.card = replacement;
-            game.log({ kind: "judgmentReplaced", skill, face: replacement });
+            game.log({ kind: "judgmentReplaced", skill, face: replacement }, [
+              seat,
+            ]);
           }
         }
       }
@@ -725,6 +737,7 @@ export function triggerSkill(
             ? "activate"
             : `activate-${index}`,
         label: activationLabel(game, id, variant),
+        targets: variant.chooseTargets ? variant.targets : undefined,
         selection: variant.quantity
           ? selectCards(variant.cards, variant.quantity)
           : undefined,

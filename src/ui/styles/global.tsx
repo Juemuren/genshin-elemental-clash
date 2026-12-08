@@ -21,7 +21,8 @@ const baseStyles = css({
     },
     body: {
       margin: "0",
-      minWidth: "300px",
+      overflow: "hidden",
+      overscrollBehavior: "none",
       background:
         "radial-gradient(ellipse at 20% 0%, var(--canvas-glow), transparent 55%), var(--canvas)",
       minHeight: "100vh",
