@@ -156,6 +156,7 @@ export const PlayCard = styled.button({
   small: {
     lineHeight: 1.4,
     fontSize: "0.8rem",
+    whiteSpace: "pre-line",
   },
 });
 
