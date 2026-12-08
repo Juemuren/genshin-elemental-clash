@@ -9,23 +9,22 @@ export function useCardPlay(
   const [draft, setDraft] = useState<{
     card: number;
     targets: Seat[];
-    cost?: number;
   }>();
   const options = offers.flatMap(({ action }) =>
     action.kind === "play" && action.card === draft?.card ? [action] : [],
   );
   const targetsFor = (option: Extract<Action, { kind: "play" }>) =>
     option.targets ?? [option.target];
-  const costs = [
-    ...new Set(
-      options.flatMap(({ cost }) => (cost === undefined ? [] : [cost])),
-    ),
-  ];
-  const cost = draft?.cost ?? costs[0];
+  const hasTargetCost = options.some(({ cost }) => cost !== undefined);
+  const selectableOptions =
+    hasTargetCost && draft
+      ? options.filter((option) =>
+          draft.targets.every((target) => targetsFor(option).includes(target)),
+        )
+      : options;
   const selected = options.find((option) => {
     const targets = targetsFor(option);
     return (
-      option.cost === cost &&
       targets.length === draft?.targets.length &&
       targets.every((target) => draft.targets.includes(target))
     );
@@ -50,7 +49,9 @@ export function useCardPlay(
     const canExtend = options.some((option) =>
       next.every((seat) => targetsFor(option).includes(seat)),
     );
-    setDraft({ ...draft, targets: canExtend ? next : [target] });
+    if (canExtend || !hasTargetCost) {
+      setDraft({ ...draft, targets: canExtend ? next : [target] });
+    }
   }
 
   function cancel() {
@@ -65,13 +66,10 @@ export function useCardPlay(
 
   return {
     card: options[0]?.card,
-    targets: [...new Set(options.flatMap(targetsFor))],
+    targets: [...new Set(selectableOptions.flatMap(targetsFor))],
     selectedTargets: draft?.targets ?? [],
     ready: !!selected,
-    costs,
-    cost,
-    selectCost: (cost: number) =>
-      setDraft((previous) => previous && { ...previous, cost }),
+    cost: selected?.cost,
     selectCard,
     selectTarget,
     cancel,

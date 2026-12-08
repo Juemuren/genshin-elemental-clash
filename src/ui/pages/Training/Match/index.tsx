@@ -188,22 +188,10 @@ export function MatchScreen({
                   })}
             </h2>
             <S.Actions>
-              {cardPlay.costs.length > 0 && (
-                <label>
-                  AP
-                  <select
-                    value={cardPlay.cost}
-                    onChange={(event) =>
-                      cardPlay.selectCost(Number(event.target.value))
-                    }
-                  >
-                    {cardPlay.costs.map((cost) => (
-                      <option key={cost} value={cost}>
-                        {cost}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {cardPlay.cost !== undefined && (
+                <span aria-live="polite">
+                  {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
+                </span>
               )}
               <Button
                 type="button"
