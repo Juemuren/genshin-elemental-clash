@@ -5,3 +5,8 @@ export const panel = css({
   borderRadius: "12px",
   padding: "1rem",
 });
+
+export const panelScrollbar = css({
+  scrollbarWidth: "thin",
+  scrollbarColor: "var(--panel-scroll-thumb) var(--meter-track)",
+});

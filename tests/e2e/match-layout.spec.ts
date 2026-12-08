@@ -5,7 +5,10 @@ test("八人战场围绕当前座位对称布局，记录可以按座位筛选",
   await page.goto("/");
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByLabel("玩家人数").selectOption("8");
+  await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
+  await page.getByRole("button", { name: "确认选角" }).click();
+  await expect(page.locator("[data-seat]")).toHaveCount(7);
   const seats = await page.locator("[data-seat]").evaluateAll((items) =>
     items.map((item) => ({
       x: (item as HTMLElement).style.left,

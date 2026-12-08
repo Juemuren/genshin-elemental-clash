@@ -14,9 +14,9 @@ export const Modes = styled.nav({
 });
 
 export const Setup = styled.section({
-  maxWidth: "720px",
   display: "grid",
-  gap: "1rem",
+  gridTemplateRows: "auto minmax(0, 1fr) auto",
+  gap: "1.25rem",
 });
 
 export const ModeHeading = styled.div({
@@ -65,13 +65,13 @@ export const RulesBody = styled.div({
   "p + p": { marginTop: "0.5rem" },
 });
 
-export const Fields = styled.div({
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
-  gap: "1rem",
-  label: { display: "grid", gap: "0.4rem" },
+export const RoomControls = styled.div({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "1.25rem",
+  "&:empty": { display: "none" },
+  label: { display: "flex", alignItems: "center", gap: "0.65rem" },
   select: {
-    width: "100%",
     background: "var(--button)",
     color: "var(--text)",
     border: "1px solid var(--button-border)",
@@ -79,4 +79,45 @@ export const Fields = styled.div({
     borderRadius: "0.4rem",
     font: "inherit",
   },
+});
+
+export const RoomSeats = styled.section({
+  display: "grid",
+  gridRow: 2,
+  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+  alignContent: "start",
+  gap: "0.85rem",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+  padding: 4,
+});
+
+export const RoomSeat = styled.article({
+  minHeight: 145,
+  display: "grid",
+  alignContent: "space-between",
+  justifyItems: "start",
+  gap: "0.65rem",
+  padding: "0.9rem",
+  border: "1px solid var(--line)",
+  borderRadius: 10,
+  background: "linear-gradient(145deg, #19344a, #101b2b 75%)",
+  span: { color: "var(--muted)", fontSize: "0.85rem" },
+  strong: { fontSize: "1.12rem" },
+  button: { padding: "0.4rem 0.65rem" },
+  '&[data-occupant="player"]': {
+    borderColor: "var(--gold)",
+    strong: { color: "var(--gold)" },
+  },
+  '&[data-occupant="empty"]': {
+    borderStyle: "dashed",
+    background: "#111e2bbb",
+    strong: { color: "var(--muted)" },
+  },
+});
+
+export const RoomActions = styled.div({
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: "0.75rem",
 });

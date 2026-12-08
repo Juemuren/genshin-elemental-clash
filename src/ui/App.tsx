@@ -4,9 +4,11 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
+import type { LocalMatchDraft } from "../content/mode-setup";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
 import { MatchScreen } from "./pages/Match";
+import { CharacterSelection } from "./pages/Match/CharacterSelection";
 import { GlobalStyles } from "./styles/global";
 
 const viewport = css({
@@ -120,7 +122,15 @@ const backPrompt = css({
   background: "var(--panel)",
   boxShadow: "0 8px 24px #0008",
 });
-const lobby = css({ minHeight: 0, padding: "20px 28px" });
+const lobby = css({
+  minHeight: 0,
+  padding: "20px 28px",
+  overflow: "clip",
+  "&:not([hidden])": {
+    display: "grid",
+    gridTemplateRows: "auto auto minmax(0, 1fr)",
+  },
+});
 const ratios = { "4:3": 960, "16:10": 1152, "16:9": 1280, "21:9": 1680 };
 type Ratio = keyof typeof ratios;
 
@@ -131,6 +141,7 @@ export function App() {
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
   const [mode, selectMode] = useState("训练模式");
+  const [draft, setDraft] = useState<LocalMatchDraft>();
   const [ratio, setRatio] = useState<Ratio>(() => {
     const saved = localStorage.getItem("display-ratio");
     return saved && Object.hasOwn(ratios, saved) ? (saved as Ratio) : "16:9";
@@ -151,6 +162,7 @@ export function App() {
   function returnToLobby() {
     setHelp(false);
     setBack(false);
+    setDraft(undefined);
     leave();
   }
   const [width, height] = size;
@@ -222,14 +234,14 @@ export function App() {
                   </label>
                 </div>
               </details>
-              {game && (
+              {(game || draft) && (
                 <button
                   type="button"
                   data-return
                   aria-expanded={back}
                   onClick={() => {
                     setHelp(false);
-                    if (game.result) returnToLobby();
+                    if (!game || game.result) returnToLobby();
                     else setBack(!back);
                   }}
                 >
@@ -251,13 +263,14 @@ export function App() {
               )}
             </div>
           </header>
+          <section css={lobby} hidden={Boolean(game || draft)}>
+            <Lobby selected={mode} select={selectMode} enter={setDraft} />
+          </section>
           {game ? (
             <MatchScreen help={help} closeHelp={() => setHelp(false)} />
-          ) : (
-            <section css={lobby}>
-              <Lobby selected={mode} select={selectMode} />
-            </section>
-          )}
+          ) : draft ? (
+            <CharacterSelection draft={draft} />
+          ) : null}
         </main>
       </div>
     </MotionConfig>

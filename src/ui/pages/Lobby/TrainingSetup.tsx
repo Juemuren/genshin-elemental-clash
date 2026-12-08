@@ -11,6 +11,7 @@ import { SkillList } from "../../components/SkillList";
 import { copy, entity, formatMessage } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { enterScene } from "../../presentation/scene-animation";
+import { RoomSeat } from "./RoomSeat";
 import * as S from "./TrainingSetup.styles";
 
 export function TrainingSetup() {
@@ -44,11 +45,14 @@ export function TrainingSetup() {
         ))}
       </S.CharacterGrid>
       <S.CharacterDetail style={elementAppearance(character.element).style}>
+        <RoomSeat number={1} occupant="player" />
         <CharacterIdentity
           element={character.element}
           name={entity(t, "characters", selected, "name")}
         />
-        <SkillList character={selected} />
+        <S.Skills data-skills>
+          <SkillList character={selected} />
+        </S.Skills>
         <Button
           type="button"
           variant="primary"

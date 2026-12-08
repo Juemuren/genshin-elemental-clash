@@ -2,15 +2,15 @@ import type { 已分配座位, 模式定义, 模式开局 } from "../../data/typ
 import { shuffle } from "../engine/core";
 import { characters } from "./characters";
 
-export const visionRoster = Object.keys(characters).filter(
+const visionRoster = Object.keys(characters).filter(
   (name) => characters[name].template.势力 === "原神",
 );
-export const godRoster = Object.keys(characters).filter((name) =>
+const godRoster = Object.keys(characters).filter((name) =>
   ["神明", "愚人"].includes(characters[name].template.子势力),
 );
 
-export function deputiesFor(character: string) {
-  return visionRoster.filter(
+export function deputiesFor(character: string, pool: readonly string[]) {
+  return pool.filter(
     (name) =>
       name !== character &&
       characters[name].template.子势力 ===
@@ -18,77 +18,113 @@ export function deputiesFor(character: string) {
   );
 }
 
-export function prepareLocalMatch(
+type GeneralChoice = Pick<已分配座位, "character" | "deputy">;
+
+export function draftLocalMatch(
   mode: 模式定义,
-  options: {
-    count: number;
-    character: string;
-    deputy?: string;
-    group: number;
-    seed: number;
-  },
-): 模式开局 {
-  const { count, character, deputy, group } = options;
-  const rng = { seed: options.seed };
+  count: number,
+  group: number,
+  seed: number,
+) {
+  const rng = { seed };
   const division = mode.阵营.划分;
-  const pool = visionRoster.filter((name) => name !== character);
-  shuffle(rng, pool);
-  const pick = (avoid: readonly string[] = []) =>
-    pool.find((name) => !avoid.includes(name)) ?? pool[0] ?? character;
-  const seat = (name: string, local = false): 已分配座位 => ({
-    character: name,
-    local,
-  });
-  const order = (length: number) => {
-    const positions = Array.from({ length }, (_, index) => index);
-    shuffle(rng, positions);
-    return positions;
-  };
-  const rotate = <T>(items: T[]) => {
-    const start = order(items.length)[0];
-    return [...items.slice(start), ...items.slice(0, start)];
-  };
-  if ("同势力为同阵营" in division) {
-    const candidates = pool.filter((name) => deputiesFor(name).length);
-    const seats: 已分配座位[] = [{ ...seat(character, true), deputy }];
-    for (let index = 1; index < count; index++) {
-      const main = candidates[(index - 1) % candidates.length];
-      const partners = deputiesFor(main);
-      seats.push({ ...seat(main), deputy: partners[index % partners.length] });
-    }
-    return { 座位: rotate(seats) };
-  }
-  if ("身份表" in division) {
-    const roles = Object.entries(division.身份表[count]).flatMap(
-      ([role, amount]) => Array.from({ length: amount }, () => role),
-    );
-    const remaining = roles.filter((role) => role !== mode.开始.一号位);
-    shuffle(rng, remaining);
-    const assignedRoles = [mode.开始.一号位, ...remaining];
-    const local = order(count)[0];
-    const seats = assignedRoles.map((role, index) => ({
-      ...seat(
-        index === local ? character : pool[index % pool.length],
-        index === local,
-      ),
-      role,
-    }));
-    return { 座位: seats };
-  }
   const groups = mode.阵营.控制分配?.[count];
-  if (groups && "座次" in division) {
-    const local = groups[group];
-    const used: string[] = [character];
-    const firstLocal = local[0];
-    const seats = division.座次.map((_, index) => {
-      const position = index + 1;
-      const god = godRoster[0];
-      const name =
-        position === firstLocal ? character : index === 0 ? god : pick(used);
-      used.push(name);
-      return seat(name, local.includes(position));
-    });
-    return { 座位: seats, 玩家人数: count };
+  const roles =
+    "身份表" in division
+      ? Object.entries(division.身份表[count]).flatMap(([role, amount]) =>
+          role === mode.开始.一号位 ? [] : Array<string>(amount).fill(role),
+        )
+      : [];
+  shuffle(rng, roles);
+  if ("身份表" in division) roles.unshift(mode.开始.一号位);
+  const local = groups?.[group] ?? [
+    1 + Math.floor((seed / 0x100000000) * count),
+  ];
+  const seatCount = groups && "座次" in division ? division.座次.length : count;
+  const sharedPool = [...visionRoster];
+  shuffle(rng, sharedPool);
+  const seats = Array.from({ length: seatCount }, (_, index) => {
+    const role = roles[index];
+    const side = "座次" in division ? division.座次[index] : role;
+    const selection =
+      mode.开始.选角.find(
+        (rule) =>
+          !("固定角色" in rule) &&
+          (rule.适用 === side || rule.适用 === undefined),
+      ) ??
+      mode.开始.选角.find(
+        (rule) => !("固定角色" in rule) && rule.适用 === "其余玩家",
+      );
+    if (!selection || "固定角色" in selection) throw new Error("缺少选角规则");
+    const pool =
+      selection.牌池 === "神明或愚人" ? [...godRoster] : [...visionRoster];
+    shuffle(rng, pool);
+    return {
+      role,
+      label: mode.阵营.座位身份?.[index] ?? side,
+      local: local.includes(index + 1),
+      pool: selection.共享候选 ? sharedPool.slice(0, selection.候选数) : pool,
+      limit: selection.候选数,
+      paired: Boolean(selection.同势力),
+    };
+  });
+
+  function options(index: number, used: ReadonlySet<string>) {
+    const { pool, limit, paired } = seats[index];
+    const unused = pool.filter((name) => !used.has(name));
+    const available = (
+      paired
+        ? unused.some((name) => deputiesFor(name, unused).length)
+        : unused.length
+    )
+      ? unused
+      : pool;
+    const candidates = available.slice(0, limit ?? available.length);
+    if (
+      paired &&
+      !candidates.some((name) => deputiesFor(name, candidates).length)
+    ) {
+      const main = available.find(
+        (name) => deputiesFor(name, available).length,
+      );
+      if (main) {
+        const deputy = deputiesFor(main, available)[0];
+        const rest = candidates.filter(
+          (name) => name !== main && name !== deputy,
+        );
+        return [main, deputy, ...rest.slice(0, candidates.length - 2)];
+      }
+    }
+    return candidates;
   }
-  return { 座位: rotate([seat(character, true), seat(pick())]) };
+
+  function finish(picks: readonly GeneralChoice[]): 模式开局 {
+    const used = new Set(
+      picks.flatMap(({ character, deputy }) =>
+        deputy ? [character, deputy] : [character],
+      ),
+    );
+    let nextLocal = 0;
+    return {
+      玩家人数: count,
+      座位: seats.map(({ local, role, paired }, index) => {
+        if (local) return { ...picks[nextLocal++], local, role };
+        const candidates = options(index, used);
+        const character = paired
+          ? candidates.find((name) => deputiesFor(name, candidates).length)
+          : candidates[0];
+        if (!character) throw new Error("没有可用角色");
+        const deputy = paired
+          ? deputiesFor(character, candidates)[0]
+          : undefined;
+        used.add(character);
+        if (deputy) used.add(deputy);
+        return { character, deputy, local, role };
+      }),
+    };
+  }
+
+  return { mode: mode.名称, seats, options, finish };
 }
+
+export type LocalMatchDraft = ReturnType<typeof draftLocalMatch>;

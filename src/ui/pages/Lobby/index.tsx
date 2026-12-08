@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
+import type { LocalMatchDraft } from "../../../content/mode-setup";
 import { copy } from "../../i18n";
 import { ModeHeading } from "./ModeHeading";
 import { ModeSetup } from "./ModeSetup";
@@ -9,9 +10,11 @@ import { TrainingSetup } from "./TrainingSetup";
 export function Lobby({
   selected,
   select,
+  enter,
 }: {
   selected: string;
   select: (mode: string) => void;
+  enter: (draft: LocalMatchDraft) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -37,7 +40,7 @@ export function Lobby({
       {selected === "训练模式" ? (
         <TrainingSetup />
       ) : (
-        <ModeSetup key={selected} mode={selected} />
+        <ModeSetup key={selected} mode={selected} enter={enter} />
       )}
     </>
   );

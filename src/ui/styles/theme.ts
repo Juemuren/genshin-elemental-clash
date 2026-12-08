@@ -11,6 +11,7 @@ const palette = {
   "character-shade": "#232d27",
   "primary-text": "#272517",
   "meter-track": "#17211b",
+  "panel-scroll-thumb": "#98876a",
   "stat-text": "#eceee4",
   card: "#e7dec4",
   "card-text": "#202923",
