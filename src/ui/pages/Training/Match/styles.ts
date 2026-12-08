@@ -106,8 +106,27 @@ export const Aura = styled.span({
   },
 });
 
-export const CardsAbove = styled.p({
+export const FighterPile = styled.details({
+  border: "1px solid var(--line)",
+  borderRadius: "0.4rem",
+  padding: "0.4rem 0.55rem",
   fontSize: "0.85rem",
+  summary: {
+    cursor: "pointer",
+  },
+  "& > div, & > p": {
+    marginTop: "0.45rem",
+  },
+  ul: {
+    display: "grid",
+    gap: "0.4rem",
+    listStyle: "none",
+    padding: 0,
+  },
+  small: {
+    display: "block",
+    whiteSpace: "pre-line",
+  },
 });
 
 export const Controls = styled.section(panel, {

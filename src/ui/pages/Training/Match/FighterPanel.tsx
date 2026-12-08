@@ -3,9 +3,10 @@ import type { Fighter } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { CharacterIdentity } from "../../../components/CharacterIdentity";
 import { ElementIcon } from "../../../components/ElementIcon";
-import { cardFace, copy, entity } from "../../../i18n";
+import { copy, entity } from "../../../i18n";
 import { elementAppearance } from "../../../presentation/element-appearance";
 import { fighterBadges } from "../../../presentation/fighter-badges";
+import { FighterPiles } from "./FighterPiles";
 import * as S from "./styles";
 
 export function FighterPanel({
@@ -45,10 +46,6 @@ export function FighterPanel({
   const name =
     [character, deputy].filter(Boolean).join(" / ") || copy(t, "hiddenGeneral");
   const aura = fighter.aura;
-  const cardsAbove = Object.entries(fighter.piles).filter(
-    ([name, cards]) =>
-      name !== "装备区" && name !== "判定区" && cards.length > 0,
-  );
   return (
     <S.Fighter
       style={
@@ -112,18 +109,7 @@ export function FighterPanel({
           <span key={value}>{entity(t, "statuses", value)}</span>
         ))}
       </S.FighterMeta>
-      {cardsAbove.map(([pile, cards]) => (
-        <S.CardsAbove key={pile}>
-          {copy(t, "cardsAbove", {
-            pile,
-            faces: cards
-              .map((card) =>
-                card.kind ? cardFace(t, card, true) : copy(t, "faceDownCard"),
-              )
-              .join(copy(t, "listSeparator")),
-          })}
-        </S.CardsAbove>
-      ))}
+      <FighterPiles piles={fighter.piles} />
       {target && (
         <Button
           type="button"
