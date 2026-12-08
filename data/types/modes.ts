@@ -18,6 +18,7 @@ type 击杀奖惩 = {
 
 export interface 模式定义 {
   名称: string;
+  目标: { 默认: string; 按阵营?: Readonly<Record<string, string>> };
   阵营: {
     座位身份?: readonly string[];
     人数: readonly [number, number];

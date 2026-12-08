@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../../engine/types";
 import { cardFace, copy, entity } from "../../../i18n";
+import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
 
 export function FighterPiles({
@@ -9,17 +10,12 @@ export function FighterPiles({
   inspect,
 }: {
   piles: Fighter["piles"];
-  zone: "equipment" | "judgment" | "above" | "other";
-  inspect: (text: string) => void;
+  zone: "judgment" | "above" | "other";
+  inspect: ShowDetails;
 }) {
   const { t } = useTranslation();
   const { 装备区: equipment = [], 判定区: judgments = [], ...above } = piles;
   const zones = {
-    equipment: equipment.map((card) => ({
-      key: card.id,
-      cards: [card],
-      icon: "",
-    })),
     judgment: judgments.map((card) => ({
       key: card.id,
       cards: [card],
@@ -44,7 +40,6 @@ export function FighterPiles({
         t,
         (
           {
-            equipment: "equipmentZone",
             judgment: "judgmentZone",
             above: "aboveCharacter",
             other: "equipmentZone",
@@ -70,8 +65,8 @@ export function FighterPiles({
             type="button"
             key={key}
             aria-label={zone === "above" ? icon : names[0]}
-            title={names.join("、")}
-            onClick={() => inspect(details)}
+            {...detailEvents(details, inspect)}
+            onClick={(event) => inspect(details, event.currentTarget, true)}
           >
             {icon === "◇" ? `◇${names[0].slice(0, 1)}` : icon || names[0]}
           </S.ZoneCard>

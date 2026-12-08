@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
@@ -7,6 +7,7 @@ import { copy, entity, formatMessage } from "../../../i18n";
 import { phasePresentation } from "../../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
+import { EquipmentSlots } from "./EquipmentSlots";
 import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
 import { Hand } from "./Hand";
@@ -17,25 +18,33 @@ import {
   useOfferTargets,
 } from "./hooks";
 import { MatchInfo } from "./MatchInfo";
+import { FloatingDetails, Help } from "./Overlays";
+import { type Detail, detailEvents } from "./overlay-position";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 
-export function MatchScreen() {
+export function MatchScreen({
+  help,
+  closeHelp,
+}: {
+  help: boolean;
+  closeHelp: () => void;
+}) {
   const { t } = useTranslation();
   const game = useMatch((state) => state.game);
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);
-  const leave = useMatch((state) => state.leave);
   const error = useMatch((state) => state.error);
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
   const [inspecting, setInspecting] = useState(false);
-  const [hover, setHover] = useState<string>();
-  const [details, setDetails] = useState<string>();
+  const [hover, setHover] = useState<Detail>();
+  const [details, setDetails] = useState<Detail>();
   const [response, setResponse] = useState<number>();
-  function showDetails(text?: string, pinned = false) {
-    if (pinned) setDetails(text);
-    else setHover(text);
+  function showDetails(text?: string, anchor?: HTMLElement, pinned = false) {
+    const detail = text && anchor ? { text, anchor, pinned } : undefined;
+    if (pinned) setDetails(detail);
+    else setHover(detail);
   }
 
   const offers = game?.offers ?? [];
@@ -82,6 +91,9 @@ export function MatchScreen() {
     clear,
     toggle,
   } = useOfferSelection(visible, submitAction);
+  const truce = actions.find(
+    ({ action }) => action.kind === "mode" && action.option === "offerTruce",
+  );
   const cardPlay = useCardPlay(actions, submitAction);
   function selectSkill(skill?: string) {
     targetOffers.clear();
@@ -122,52 +134,28 @@ export function MatchScreen() {
       },
     };
   }
+  const detail = details ?? hover;
   return (
     <S.Board>
-      <S.ArenaHeader>
-        <h1>{game.mode}</h1>
-        <p>
-          {copy(t, "round", {
-            round: game.round,
-            stage: game.result
-              ? copy(t, "finished")
-              : copy(t, "stage", {
-                  phase: entity(t, "phases", game.phase),
-                }),
-          })}
-        </p>
-        <S.Pile>
-          <span>
-            <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
-          </span>
-          <span>
-            <Trans i18nKey="ui.discard" values={{ count: game.discardCount }} />
-          </span>
-        </S.Pile>
-        <button
-          type="button"
-          aria-pressed={inspecting}
-          onClick={() => {
-            setInspecting(!inspecting);
-            setDetails(undefined);
-            setHover(undefined);
-          }}
-        >
-          {copy(t, "inspect")}
-        </button>
-      </S.ArenaHeader>
-      <S.Arena>
+      <S.Arena inert={help}>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
-            <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
+            <S.SeatSlot
+              key={seat}
+              style={position}
+              data-seat={seat + 1}
+              data-right-edge={position.left === "89%"}
+            >
               <FighterPanel
                 {...game.fighters[seat]}
                 seat={seat}
-                active={game.turn === seat && !game.result}
+                phase={
+                  game.turn === seat && !game.result ? game.phase : undefined
+                }
                 showSeat={game.mode !== "训练模式"}
                 target={targetControl(seat)}
                 dimmed={targeting && !targetSeats.includes(seat)}
-                inspect={(text) => showDetails(text, true)}
+                inspect={showDetails}
               />
             </S.SeatSlot>
           ),
@@ -179,9 +167,6 @@ export function MatchScreen() {
               {lastMessage?.kind === "finished" && (
                 <p>{formatMessage(t, lastMessage.reason)}</p>
               )}
-              <Button type="button" variant="primary" onClick={leave}>
-                {copy(t, "back")}
-              </Button>
             </S.Result>
           ) : (
             <Broadcast events={events} />
@@ -280,6 +265,7 @@ export function MatchScreen() {
                 .filter(
                   (offer) =>
                     offer.action.kind !== "play" &&
+                    offer !== truce &&
                     (response === undefined
                       ? offer.responseCard === undefined ||
                         Boolean(offer.selection) ||
@@ -333,62 +319,58 @@ export function MatchScreen() {
             {error && <p role="alert">{formatMessage(t, error)}</p>}
           </S.Controls>
         )}
-        {(details || hover || inspecting) && (
-          <S.Inspector data-pinned={Boolean(details)}>
-            <p>{details ?? hover ?? copy(t, "inspectHelp")}</p>
-            {details && (
-              <button type="button" onClick={() => setDetails(undefined)}>
-                {copy(t, "closeDetails")}
-              </button>
-            )}
-          </S.Inspector>
-        )}
       </S.Arena>
-      <MatchInfo game={game} events={events}>
-        {!game.result &&
-          (leaving ? (
-            <S.LeaveConfirm>
-              <p>{copy(t, "leaveWarning")}</p>
-              <S.Actions>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLeaving(false);
-                    if (surrender) choose(surrender);
-                    else leave();
-                  }}
-                >
-                  {copy(t, surrender ? "confirmSurrender" : "confirmLeave")}
+      <MatchInfo game={game} events={events} inert={help} />
+      <S.Footer key={game.seat} inert={help}>
+        <S.Equipment
+          aria-label={copy(t, "equipmentZone")}
+          data-guide="equipment"
+        >
+          {(surrender || truce) && !game.result && (
+            <S.Surrender>
+              {surrender &&
+                (leaving ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLeaving(false);
+                        choose(surrender);
+                      }}
+                    >
+                      {copy(t, "confirmSurrender")}
+                    </button>
+                    <button type="button" onClick={() => setLeaving(false)}>
+                      {copy(t, "cancel")}
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setLeaving(true)}>
+                    {copy(t, "surrender")}
+                  </button>
+                ))}
+              {truce && !leaving && (
+                <button type="button" onClick={() => choose(truce)}>
+                  {formatMessage(t, truce.label)}
                 </button>
-                <button type="button" onClick={() => setLeaving(false)}>
-                  {copy(t, "continue")}
-                </button>
-              </S.Actions>
-            </S.LeaveConfirm>
-          ) : (
-            <S.Leave type="button" onClick={() => setLeaving(true)}>
-              {copy(t, surrender ? "surrender" : "back")}
-            </S.Leave>
-          ))}
-      </MatchInfo>
-      <S.Footer key={game.seat}>
-        <S.Equipment aria-label={copy(t, "equipmentZone")}>
-          <h2>{copy(t, "equipmentZone")}</h2>
-          <FighterPiles
-            piles={game.player.fighter.piles}
-            zone="equipment"
-            inspect={(text) => showDetails(text, true)}
+              )}
+            </S.Surrender>
+          )}
+          <EquipmentSlots
+            equipment={game.player.fighter.piles.装备区 ?? []}
+            wingSlots={game.player.fighter.wingSlots}
+            inspect={showDetails}
           />
         </S.Equipment>
-        <section aria-label={handTitle}>
-          <S.Zone>
-            <S.HandHeading>{handTitle}</S.HandHeading>
+        <S.HandArea aria-label={handTitle} data-guide="hand">
+          <S.Judgments data-guide="judge" aria-label={copy(t, "judgmentZone")}>
+            {hasPreview && <strong>{handTitle}</strong>}
             <FighterPiles
               piles={game.player.fighter.piles}
               zone="judgment"
-              inspect={(text) => showDetails(text, true)}
+              inspect={showDetails}
             />
-          </S.Zone>
+          </S.Judgments>
           {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
           <Hand
             cards={hand}
@@ -431,16 +413,20 @@ export function MatchScreen() {
               );
             }}
           />
-        </section>
-        <FighterPanel
-          {...game.player}
-          seat={game.seat}
-          active={game.turn === game.seat && !game.result}
-          showSeat={game.mode !== "训练模式"}
-          target={targetControl(game.seat)}
-          dimmed={targeting && !targetSeats.includes(game.seat)}
-          inspect={(text) => showDetails(text, true)}
-        >
+        </S.HandArea>
+        <S.LocalFighter>
+          <FighterPanel
+            {...game.player}
+            seat={game.seat}
+            phase={
+              game.turn === game.seat && !game.result ? game.phase : undefined
+            }
+            focused
+            showSeat={game.mode !== "训练模式"}
+            target={targetControl(game.seat)}
+            dimmed={targeting && !targetSeats.includes(game.seat)}
+            inspect={showDetails}
+          />
           <S.Skills aria-label={copy(t, "skills")}>
             {game.player.skills.map((skill) => {
               const name = entity(t, "skills", skill, "name");
@@ -452,21 +438,10 @@ ${entity(t, "skills", skill, "description")}`;
                   type="button"
                   aria-disabled={!inspecting && !available.includes(skill)}
                   aria-pressed={(selectedSkill ?? continuingSkill) === skill}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === "mouse") showDetails(text);
-                  }}
-                  onPointerLeave={() => showDetails()}
-                  onFocus={(event) => {
-                    if (event.currentTarget.matches(":focus-visible"))
-                      showDetails(text);
-                  }}
-                  onBlur={() => showDetails()}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    showDetails(text, true);
-                  }}
-                  onClick={() => {
-                    if (inspecting) showDetails(text, true);
+                  {...detailEvents(text, showDetails)}
+                  onClick={(event) => {
+                    if (inspecting)
+                      showDetails(text, event.currentTarget, true);
                     else if (available.includes(skill)) selectSkill(skill);
                   }}
                 >
@@ -475,8 +450,23 @@ ${entity(t, "skills", skill, "description")}`;
               );
             })}
           </S.Skills>
-        </FighterPanel>
+        </S.LocalFighter>
       </S.Footer>
+      {!help && detail && (
+        <FloatingDetails detail={detail} close={() => setDetails(undefined)} />
+      )}
+      {help && (
+        <Help
+          close={closeHelp}
+          inspecting={inspecting}
+          inspect={() => {
+            setInspecting(!inspecting);
+            setDetails(undefined);
+            setHover(undefined);
+            closeHelp();
+          }}
+        />
+      )}
     </S.Board>
   );
 }

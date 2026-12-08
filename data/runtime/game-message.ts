@@ -21,7 +21,7 @@ export type GameMessage =
   | { kind: "autoDiscard"; character: string; count: number }
   | { kind: "judged"; skill: string; face: Card }
   | { kind: "played"; character: string; target: string; face: Card }
-  | { kind: "started"; character: string; opponent: string }
+  | { kind: "started" }
   | { kind: "illegalAction" }
   | { kind: "surrendered"; character: string }
   | { kind: "discarded"; count: number }

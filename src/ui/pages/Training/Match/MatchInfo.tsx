@@ -16,11 +16,11 @@ export function eventSeats(t: Parameters<typeof copy>[0], event: GameEvent) {
 export function MatchInfo({
   game,
   events,
-  children,
+  inert,
 }: {
   game: Game;
   events: readonly GameEvent[];
-  children: React.ReactNode;
+  inert: boolean;
 }) {
   const { t } = useTranslation();
   const [showLog, setShowLog] = useState(true);
@@ -37,24 +37,8 @@ export function MatchInfo({
     if (showLog && shown.length && log.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [showLog, shown]);
-  const objective =
-    game.mode === "训练模式"
-      ? "trainingGoal"
-      : game.mode === "身份模式"
-        ? game.player.role === "反贼"
-          ? "rebelGoal"
-          : game.player.role === "内奸"
-            ? "traitorGoal"
-            : "lordGoal"
-        : game.mode === "国战模式"
-          ? "factionGoal"
-          : "eliminationGoal";
-  function page(direction: number) {
-    if (log.current)
-      log.current.scrollTop += log.current.clientHeight * direction;
-  }
   return (
-    <S.Sidebar>
+    <S.Sidebar data-guide="log" inert={inert}>
       <S.Tabs>
         <button
           type="button"
@@ -96,6 +80,7 @@ export function MatchInfo({
           <S.Log
             ref={log}
             role="log"
+            tabIndex={0}
             aria-live="off"
             aria-label={copy(t, "log")}
           >
@@ -106,19 +91,13 @@ export function MatchInfo({
               </div>
             ))}
           </S.Log>
-          <S.Tabs>
-            <button type="button" onClick={() => page(-1)}>
-              {copy(t, "olderEvents")}
-            </button>
-            <button type="button" onClick={() => page(1)}>
-              {copy(t, "newerEvents")}
-            </button>
-          </S.Tabs>
         </>
       ) : (
-        <p>{copy(t, objective)}</p>
+        <section>
+          <h2>{game.mode}</h2>
+          <p>{game.objective}</p>
+        </section>
       )}
-      {children}
     </S.Sidebar>
   );
 }

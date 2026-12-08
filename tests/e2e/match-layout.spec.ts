@@ -26,6 +26,15 @@ test("八人战场围绕当前座位对称布局，记录可以按座位筛选",
   );
   const log = page.getByRole("log");
   await expect(log).toContainText("8 号位");
+  const scrollTop = await log.evaluate((element) => element.scrollTop);
+  expect(scrollTop).toBeGreaterThan(0);
+  await log.hover();
+  await page.mouse.wheel(0, -220);
+  await expect
+    .poll(() => log.evaluate((element) => element.scrollTop))
+    .toBeLessThan(scrollTop);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.getByRole("button", { name: "上一页" })).toHaveCount(0);
   await page.getByRole("button", { name: "1 号位", exact: true }).click();
   await expect(log).toContainText("1 号位");
   await expect(log.getByText("8 号位", { exact: true })).toHaveCount(0);
@@ -77,7 +86,10 @@ test.describe("触屏", () => {
     await expect(page.getByLabel("宽高比")).toHaveValue("4:3");
     await page.getByText("设置", { exact: true }).tap();
     await page.getByRole("button", { name: "开始训练" }).tap();
-    await page.getByRole("button", { name: "查看说明" }).tap();
+    await page.getByRole("button", { name: "帮助" }).tap();
+    const help = page.getByRole("dialog", { name: "帮助" });
+    await expect(help.getByRole("heading", { name: "装备区" })).toBeVisible();
+    await help.getByRole("button", { name: "点按查看牌与技能" }).tap();
     await page.getByRole("button", { name: "黎明", exact: true }).tap();
     await expect(page.getByRole("button", { name: "关闭说明" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "使用黎明" })).toHaveCount(
@@ -90,4 +102,55 @@ test.describe("触屏", () => {
       ]),
     ).toEqual([true, true]);
   });
+});
+
+test("装备插入指定槽位并在角色技能中显示，卡牌说明贴近所在位置", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = ((array: Parameters<typeof random>[0]) => {
+      if (array instanceof Uint32Array && array.length === 1) {
+        array[0] = 3;
+        return array;
+      }
+      return random(array);
+    }) as typeof crypto.getRandomValues;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+
+  const equipment = page.getByRole("region", { name: "装备区" });
+  await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(5);
+  const weapon = page
+    .getByRole("region", { name: "我的手牌" })
+    .getByRole("button", { name: /狼的末路/ });
+  await weapon.hover();
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toContainText("如狼");
+  const tipBounds = await tip.boundingBox();
+  const cardBounds = await weapon.boundingBox();
+  if (!tipBounds || !cardBounds) throw new Error("牌面说明未显示");
+  expect(tipBounds.y + tipBounds.height).toBeLessThan(cardBounds.y);
+  expect(tipBounds.x + tipBounds.width / 2).toBeCloseTo(
+    cardBounds.x + cardBounds.width / 2,
+    0,
+  );
+
+  await weapon.click();
+  await page
+    .getByRole("button", { name: "选择迪卢克为目标", exact: true })
+    .click();
+  await page.getByRole("button", { name: "使用", exact: true }).click();
+
+  const slot = equipment.getByRole("button", {
+    name: /武器.*狼的末路.*[♠♥♣♦][A-Z\d]+/,
+  });
+  await expect(slot).toBeVisible();
+  await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(4);
+  const skill = page.getByRole("button", { name: "如狼", exact: true });
+  await expect(skill).toBeVisible();
+  await skill.hover();
+  await expect(tip).toContainText("如狼");
 });

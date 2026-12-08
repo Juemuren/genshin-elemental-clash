@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Card } from "../../../../engine/types";
 import { cardFace, copy, entity } from "../../../i18n";
 import { suitAppearance } from "../../../presentation/suit-appearance";
+import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
 
 export function CardFace({ card, price }: { card: Card; price?: number }) {
@@ -39,7 +40,7 @@ export function CardButton({
   enabled: boolean;
   selected: boolean;
   inspect: boolean;
-  showDetails: (text?: string, pinned?: boolean) => void;
+  showDetails: ShowDetails;
 }) {
   const { t } = useTranslation();
   const details = card.kind
@@ -50,20 +51,9 @@ export function CardButton({
       type="button"
       aria-disabled={!enabled && !inspect}
       aria-pressed={selected || index >= 0}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") showDetails(details);
-      }}
-      onPointerLeave={() => showDetails()}
-      onFocus={(event) => {
-        if (event.currentTarget.matches(":focus-visible")) showDetails(details);
-      }}
-      onBlur={() => showDetails()}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        showDetails(details, true);
-      }}
-      onClick={() => {
-        if (inspect) showDetails(details, true);
+      {...detailEvents(details, showDetails)}
+      onClick={(event) => {
+        if (inspect) showDetails(details, event.currentTarget, true);
         else if (enabled) onClick();
       }}
     >

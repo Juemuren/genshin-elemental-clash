@@ -5,7 +5,7 @@ export function opponentSeats(count: number, local: number) {
   const sides = (count - 1 - top) / 2;
   const left = Array.from({ length: sides }, (_, index) => ({
     left: "11%",
-    top: sides === 1 ? "44%" : index === 0 ? "55%" : "30%",
+    top: sides === 1 ? "44%" : index === 0 ? "59%" : "25%",
   }));
   const upper = Array.from({ length: top }, (_, index) => ({
     left: `${50 + (index - (top - 1) / 2) * 23}%`,

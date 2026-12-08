@@ -75,6 +75,20 @@ function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
 
 const equipmentZone = "装备区";
 
+export function wingSlotCards(
+  cards: readonly Card[],
+  preferred?: Fighter["wingSlots"],
+): [Card | undefined, Card | undefined] {
+  const first = cards.find(({ id }) => id === preferred?.[0]);
+  const second = cards.find(
+    ({ id }) => id === preferred?.[1] && id !== first?.id,
+  );
+  const remaining = cards.filter(
+    ({ id }) => id !== first?.id && id !== second?.id,
+  );
+  return [first ?? remaining.shift(), second ?? remaining.shift()];
+}
+
 export function playableCards(state: State, seat: Seat) {
   const fighter = state.fighters[seat];
   return [
@@ -165,11 +179,21 @@ export class Resolution {
       (entry) =>
         this.rules.cards[entry.kind].template?.子类型 === template.子类型,
     );
+    const isWing = template.子类型 === "翅膀牌";
     const replaced =
-      matching.length >= (template.子类型 === "翅膀牌" ? 2 : 1)
-        ? equipment.splice(equipment.indexOf(matching[0]), 1)[0]
-        : undefined;
-    if (replaced) this.discardCards([replaced]);
+      matching.length >= (isWing ? 2 : 1) ? matching[0] : undefined;
+    if (isWing) {
+      const slots = wingSlotCards(matching, fighter.wingSlots);
+      const second = replaced
+        ? slots[1]?.id === replaced.id
+        : Boolean(slots[0]);
+      slots[second ? 1 : 0] = card;
+      fighter.wingSlots = [slots[0]?.id ?? null, slots[1]?.id ?? null];
+    }
+    if (replaced) {
+      equipment.splice(equipment.indexOf(replaced), 1);
+      this.discardCards([replaced]);
+    }
     equipment.push(card);
     this.equipmentChanged(seat, card, "装备后");
     if (replaced) this.equipmentChanged(seat, replaced, "失去装备");

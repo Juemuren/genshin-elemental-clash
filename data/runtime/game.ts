@@ -45,6 +45,7 @@ export interface Fighter {
   sp: number;
   hand: Card[];
   piles: Record<string, Card[]>;
+  wingSlots?: [number | null, number | null];
   aura?: string;
   statuses: string[];
   counters: Record<string, number>;

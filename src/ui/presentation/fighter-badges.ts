@@ -4,15 +4,21 @@ import type { UiKey } from "../i18n/text";
 type PublicFighter = Omit<Fighter, "hand">;
 interface FighterBadge {
   key: UiKey;
+  icon: string;
   count: (fighter: PublicFighter, handCount: number) => number;
   hideZero?: boolean;
 }
 export const fighterBadges: readonly FighterBadge[] = [
-  { key: "sp", count: (fighter) => fighter.sp },
-  { key: "handCount", count: (_fighter, handCount) => handCount },
-  { key: "limited", count: (fighter) => fighter.limited, hideZero: true },
+  { key: "handCount", icon: "▤", count: (_fighter, handCount) => handCount },
+  {
+    key: "limited",
+    icon: "✦",
+    count: (fighter) => fighter.limited,
+    hideZero: true,
+  },
   {
     key: "erosion",
+    icon: "◈",
     count: (fighter) => fighter.counters.erosion ?? 0,
     hideZero: true,
   },

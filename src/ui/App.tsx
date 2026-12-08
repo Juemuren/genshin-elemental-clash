@@ -2,7 +2,7 @@
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
@@ -30,14 +30,12 @@ const header = css({
   alignItems: "center",
   gap: 12,
   padding: "0 18px",
-  borderBottom: "1px solid var(--line)",
-  background: "#101b2c",
+  background: "#0c1828",
   zIndex: 6,
   strong: { color: "var(--gold)" },
   small: { color: "var(--muted)", letterSpacing: "0.16em" },
 });
 const settings = css({
-  marginLeft: "auto",
   position: "relative",
   summary: { cursor: "pointer", padding: 6 },
   div: {
@@ -53,6 +51,27 @@ const settings = css({
     gap: 12,
   },
   label: { display: "flex", justifyContent: "space-between", gap: 8 },
+});
+const topActions = css({
+  marginLeft: "auto",
+  display: "flex",
+  alignItems: "center",
+  gap: 12,
+  button: { background: "transparent", border: 0, padding: "5px 7px" },
+  "& > span": { color: "var(--muted)", fontSize: 13 },
+  "& > span strong": { marginLeft: 3, fontVariantNumeric: "tabular-nums" },
+});
+const backPrompt = css({
+  position: "absolute",
+  top: "100%",
+  right: 12,
+  maxWidth: 280,
+  display: "grid",
+  gap: 8,
+  padding: 14,
+  borderRadius: 8,
+  background: "var(--panel)",
+  boxShadow: "0 8px 24px #0008",
 });
 const lobby = css({ minHeight: 0, padding: "20px 28px" });
 const ratios = { "4:3": 960, "16:10": 1152, "16:9": 1280, "21:9": 1680 };
@@ -78,7 +97,15 @@ export function App() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  const active = useMatch((state) => state.game !== undefined);
+  const game = useMatch((state) => state.game);
+  const leave = useMatch((state) => state.leave);
+  const [help, setHelp] = useState(false);
+  const [back, setBack] = useState(false);
+  function returnToLobby() {
+    setHelp(false);
+    setBack(false);
+    leave();
+  }
   const [width, height] = size;
   const rotated =
     landscape && width < height && matchMedia("(pointer: coarse)").matches;
@@ -101,43 +128,98 @@ export function App() {
           <header css={header}>
             <strong>✦ {copy(t, "brand")}</strong>
             <small>{copy(t, "brandEn")}</small>
-            <details css={settings}>
-              <summary>{copy(t, "settings")}</summary>
-              <div>
-                <label>
-                  {copy(t, "aspectRatio")}
-                  <select
-                    value={ratio}
-                    onChange={(event) => {
-                      const value = event.target.value as Ratio;
-                      setRatio(value);
-                      localStorage.setItem("display-ratio", value);
+            <div css={topActions}>
+              {game && (
+                <>
+                  <span>{copy(t, "round", { round: game.round })}</span>
+                  <span>
+                    <Trans
+                      i18nKey="ui.deck"
+                      values={{ count: game.deckCount }}
+                    />
+                  </span>
+                  <span>
+                    <Trans
+                      i18nKey="ui.discard"
+                      values={{ count: game.discardCount }}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={help}
+                    onClick={() => {
+                      setBack(false);
+                      setHelp(!help);
                     }}
                   >
-                    {Object.keys(ratios).map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {copy(t, "forceLandscape")}
-                  <input
-                    type="checkbox"
-                    checked={landscape}
-                    onChange={(event) => {
-                      setLandscape(event.target.checked);
-                      localStorage.setItem(
-                        "display-landscape",
-                        String(event.target.checked),
-                      );
-                    }}
-                  />
-                </label>
-              </div>
-            </details>
+                    {copy(t, "help")}
+                  </button>
+                </>
+              )}
+              <details css={settings}>
+                <summary>{copy(t, "settings")}</summary>
+                <div>
+                  <label>
+                    {copy(t, "aspectRatio")}
+                    <select
+                      value={ratio}
+                      onChange={(event) => {
+                        const value = event.target.value as Ratio;
+                        setRatio(value);
+                        localStorage.setItem("display-ratio", value);
+                      }}
+                    >
+                      {Object.keys(ratios).map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {copy(t, "forceLandscape")}
+                    <input
+                      type="checkbox"
+                      checked={landscape}
+                      onChange={(event) => {
+                        setLandscape(event.target.checked);
+                        localStorage.setItem(
+                          "display-landscape",
+                          String(event.target.checked),
+                        );
+                      }}
+                    />
+                  </label>
+                </div>
+              </details>
+              {game && (
+                <button
+                  type="button"
+                  aria-expanded={back}
+                  onClick={() => {
+                    setHelp(false);
+                    if (game.result) returnToLobby();
+                    else setBack(!back);
+                  }}
+                >
+                  {copy(t, "back")}
+                </button>
+              )}
+              {game && back && (
+                <div css={backPrompt}>
+                  <p>{copy(t, "leaveWarning")}</p>
+                  <div>
+                    <button type="button" onClick={returnToLobby}>
+                      {copy(t, "confirmLeave")}
+                    </button>
+                    <button type="button" onClick={() => setBack(false)}>
+                      {copy(t, "continue")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </header>
-          {active ? (
-            <MatchScreen />
+          {game ? (
+            <MatchScreen help={help} closeHelp={() => setHelp(false)} />
           ) : (
             <section css={lobby}>
               <Lobby selected={mode} select={selectMode} />

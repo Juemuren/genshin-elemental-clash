@@ -796,14 +796,7 @@ export function createEngine(
     shuffle(state, state.deck);
     const game = new Resolution(state, rules);
     rules.mode.initialize?.(game);
-    game.log(
-      {
-        kind: "started",
-        character: game.characterId(0),
-        opponent: game.characterId(1),
-      },
-      game.seatsFrom(),
-    );
+    game.log({ kind: "started" }, game.seatsFrom());
     for (const seat of game.seatsFrom()) {
       if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
     }
@@ -931,6 +924,8 @@ export function createEngine(
     legalActions,
     dispatch,
     dispatchAsync,
+    skillIdsAt: (state: State, seat: Seat) =>
+      new Resolution(state, rules).skillIds(seat),
     costAt: (state: State, seat: Seat, card: Card) =>
       new Resolution(state, rules).cost(seat, card),
     elementAt: (state: State, seat: Seat) =>

@@ -40,26 +40,26 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     .getByRole("region", { name: "我的手牌" })
     .getByRole("button", { name: /普通攻击|元素攻击/ })
     .first();
-  const dummyHp = page.getByRole("progressbar", { name: "木桩 HP" });
+  const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });
   const useCard = page.getByRole("button", { name: "使用", exact: true });
   await attack.click();
   await expect(attack).toHaveAttribute("aria-pressed", "true");
   await expect(useCard).toBeDisabled();
-  await expect(dummyHp).toHaveAttribute("value", "100");
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await expect(
     page.getByRole("button", { name: "选择莫娜为目标" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "选择木桩为目标" }).click();
   await expect(useCard).toBeEnabled();
-  await expect(dummyHp).toHaveAttribute("value", "100");
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await page.getByRole("button", { name: "取消选择" }).click();
   await expect(attack).toBeEnabled();
-  await expect(dummyHp).toHaveAttribute("value", "100");
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await attack.click();
   await expect(useCard).toBeDisabled();
   await page.getByRole("button", { name: "选择木桩为目标" }).click();
   await useCard.click();
-  await expect(dummyHp).toHaveAttribute("value", "99");
+  await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
   await expect(page.getByRole("log")).toContainText("莫娜对木桩使用");
   await page.getByRole("button", { name: "结束出牌" }).click();
   await page.getByRole("button", { name: "跳过", exact: true }).click();
@@ -70,7 +70,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await expect(page.getByRole("status")).toContainText("失败");
   await expect(page.getByRole("status")).toContainText("莫娜投降");
   await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
-  await page.getByRole("button", { name: "返回角色选择" }).click();
+  await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
 });
 
@@ -91,7 +91,7 @@ test("黎明确认前不消耗 AP，确认后按顺序分配预览牌", async ({
   await page.getByRole("button", { name: "取消选择" }).click();
   await expect(option).toHaveCount(0);
   await expect(
-    page.getByText("AP 6 / 6", { exact: true }).first(),
+    page.getByRole("img", { name: "AP 6 / 6", exact: true }).first(),
   ).toBeVisible();
   await dawn.click();
   await option.click();
@@ -104,7 +104,7 @@ test("黎明确认前不消耗 AP，确认后按顺序分配预览牌", async ({
   await page.getByRole("button", { name: "确认顺序", exact: true }).click();
   await expect(page.getByRole("log")).toContainText("黎明 · 获得 2 张牌");
   await expect(
-    page.getByText("AP 4 / 6", { exact: true }).first(),
+    page.getByRole("img", { name: "AP 4 / 6", exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
 });

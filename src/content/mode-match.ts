@@ -173,6 +173,9 @@ export function createMatch(名称: string, setup: 模式开局) {
   );
   return {
     ...match,
+    objectiveAt: (state: State, seat: number) =>
+      definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
+      definition.目标.默认,
     roleVisible: (state: State, seat: number) =>
       seats[seat].local ||
       !("身份表" in division) ||

@@ -54,11 +54,12 @@ function view(mode: string, match: RunningMatch, state: State) {
       role: match.roleVisible(state, index) ? info.role : undefined,
       hp: fighter.hpLimit ?? info.rule.hp,
       ap: fighter.apLimit ?? info.rule.ap,
-      skills: info.local ? info.rule.skills : [],
+      skills: info.local ? match.skillIdsAt(state, index) : [],
     };
   });
   return {
     mode,
+    objective: match.objectiveAt(state, seat),
     seat,
     fighters,
     player: { ...fighters[seat], hand: playableCards(state, seat) },

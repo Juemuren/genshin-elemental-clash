@@ -1,13 +1,51 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Fighter } from "../../../../engine/types";
-import { CharacterIdentity } from "../../../components/CharacterIdentity";
+import apIcon from "../../../../../assets/icons/points/AP.svg";
+import hpIcon from "../../../../../assets/icons/points/HP.svg";
+import spIcon from "../../../../../assets/icons/points/SP.svg";
+import type { Fighter, Phase } from "../../../../engine/types";
 import { ElementIcon } from "../../../components/ElementIcon";
 import { copy, entity } from "../../../i18n";
 import { elementAppearance } from "../../../presentation/element-appearance";
 import { fighterBadges } from "../../../presentation/fighter-badges";
 import { FighterPiles } from "./FighterPiles";
+import { detailEvents, type ShowDetails } from "./overlay-position";
 import * as S from "./styles";
+
+const pointIcons = { HP: hpIcon, AP: apIcon, SP: spIcon };
+
+function Points({
+  type,
+  value,
+  max,
+  label,
+}: {
+  type: keyof typeof pointIcons;
+  value: number;
+  max?: number;
+  label: string;
+}) {
+  const current = Math.max(0, value);
+  const total = Math.max(current, max ?? 0);
+  const compact = total > 8;
+  return (
+    <S.Points data-point={type} role="img" aria-label={label} title={label}>
+      {Array.from(
+        { length: compact ? 1 : Math.max(1, total) },
+        (_, index) => index + 1,
+      ).map((point) => (
+        <img
+          key={point}
+          src={pointIcons[type]}
+          alt=""
+          data-filled={point <= current}
+        />
+      ))}
+      {(compact || total === 0) && (
+        <span>{max === undefined ? current : `${current}/${max}`}</span>
+      )}
+    </S.Points>
+  );
+}
 
 export function FighterPanel({
   fighter,
@@ -18,18 +56,17 @@ export function FighterPanel({
   ap,
   seat,
   role,
-  local,
-  active,
+  phase,
   showSeat,
   hidden,
   team,
   generals,
   target,
   dimmed,
-  children,
   inspect,
+  focused,
 }: {
-  fighter: Fighter | Omit<Fighter, "hand">;
+  fighter: Omit<Fighter, "hand">;
   handCount: number;
   character?: string;
   deputy?: string;
@@ -37,25 +74,60 @@ export function FighterPanel({
   ap: number;
   seat: number;
   role?: string;
-  local: boolean;
-  active: boolean;
+  phase?: Phase;
   showSeat: boolean;
   hidden: boolean;
   team?: string;
   generals?: { shown: number; life: number; action: number };
-  children?: ReactNode;
   dimmed?: boolean;
-  inspect: (text: string) => void;
+  inspect: ShowDetails;
   target?: { selected: boolean; select: () => void };
+  focused?: boolean;
 }) {
   const { t } = useTranslation();
-  const name =
-    [character, deputy].filter(Boolean).join(" / ") || copy(t, "hiddenGeneral");
-  const aura = fighter.aura;
+  const name = character ?? deputy ?? copy(t, "hiddenGeneral");
+  const seatName = copy(t, "seatNumber", { seat: seat + 1 });
+  const aura = fighter.aura && entity(t, "elements", fighter.aura);
+  const badges = [
+    ...fighterBadges.flatMap(({ key, icon, count, hideZero }) => {
+      const value = count(fighter, handCount);
+      return hideZero && value === 0
+        ? []
+        : [{ label: copy(t, key, { count: value }), icon: `${icon} ${value}` }];
+    }),
+    ...(generals?.life
+      ? [
+          {
+            label: copy(t, "lifePoints", { count: generals.life }),
+            icon: `+♥ ${generals.life}`,
+          },
+        ]
+      : []),
+    ...(generals?.action
+      ? [
+          {
+            label: copy(t, "actionPoints", { count: generals.action }),
+            icon: `+ϟ ${generals.action}`,
+          },
+        ]
+      : []),
+    ...fighter.statuses.map((status) => ({
+      label: entity(t, "statuses", status),
+      icon: `◆${status.slice(0, 1)}`,
+    })),
+  ];
+  const statusText = [
+    ...badges.map(({ label }) => label),
+    ...(aura ? [`${copy(t, "aura")} · ${aura}`] : []),
+  ].join("\n");
   return (
-    <div>
+    <S.FighterPosition
+      data-focused={focused}
+      data-guide={focused ? "fighter" : undefined}
+    >
       <S.Fighter
-        data-active={active}
+        data-active={Boolean(phase)}
+        data-hidden={hidden}
         data-dead={fighter.dead}
         data-dimmed={dimmed}
         data-selected={target?.selected}
@@ -65,54 +137,34 @@ export function FighterPanel({
             : undefined
         }
       >
-        <CharacterIdentity
-          element={hidden ? undefined : fighter.element}
-          name={name}
-        />
-        <S.HealthLabel>
-          <span>{copy(t, "hp")}</span>
-          <strong>
-            {copy(t, "hpValue", {
-              current: Math.max(0, fighter.hp),
-              max: hp,
-            })}
-          </strong>
-          <S.HealthMeter
-            aria-label={copy(t, "hpLabel", { character: name })}
-            max={hp}
-            value={Math.max(0, fighter.hp)}
-          />
-        </S.HealthLabel>
-        <S.FighterMeta>
-          <span>{copy(t, "ap", { current: fighter.ap, max: ap })}</span>
-          {fighterBadges.map(({ key, count, hideZero }) => {
-            const value = count(fighter, handCount);
-            return (
-              (!hideZero || value > 0) && (
-                <span key={key}>{copy(t, key, { count: value })}</span>
-              )
-            );
-          })}
-          {generals && generals.life > 0 && (
-            <span>{copy(t, "lifePoints", { count: generals.life })}</span>
-          )}
-          {generals && generals.action > 0 && (
-            <span>{copy(t, "actionPoints", { count: generals.action })}</span>
-          )}
-          {aura && (
-            <S.Aura>
-              <ElementIcon element={aura} />
-              {copy(t, "aura")}
-            </S.Aura>
-          )}
-          {fighter.statuses.map((value) => (
-            <span key={value}>{entity(t, "statuses", value)}</span>
-          ))}
-        </S.FighterMeta>
-        <FighterPiles piles={fighter.piles} zone="above" inspect={inspect} />
-        {!children && (
-          <FighterPiles piles={fighter.piles} zone="other" inspect={inspect} />
+        {!hidden && fighter.element && (
+          <S.FighterMark aria-hidden="true">
+            <ElementIcon element={fighter.element} />
+          </S.FighterMark>
         )}
+        <S.FighterName>
+          <h2>{name}</h2>
+          {character && deputy && <span>{deputy}</span>}
+        </S.FighterName>
+        <S.PointRows>
+          <Points
+            type="HP"
+            value={fighter.hp}
+            max={hp}
+            label={`${copy(t, "hpLabel", { character: name })} ${Math.max(0, fighter.hp)} / ${hp}`}
+          />
+          <Points
+            type="AP"
+            value={fighter.ap}
+            max={ap}
+            label={copy(t, "ap", { current: fighter.ap, max: ap })}
+          />
+          <Points
+            type="SP"
+            value={fighter.sp}
+            label={copy(t, "sp", { count: fighter.sp })}
+          />
+        </S.PointRows>
         {target && (
           <S.Target
             type="button"
@@ -123,20 +175,35 @@ export function FighterPanel({
             onClick={target.select}
           />
         )}
-        {children}
       </S.Fighter>
-      <S.SeatLabel>
-        {copy(t, "seatNumber", { seat: seat + 1 })}
-        {local && ` · ${copy(t, "localSeat")}`}
-        {(role || team) && ` · ${role || team}`}
-        {active && (
-          <>
-            {" "}
-            · <strong>{copy(t, "activeSeat")}</strong>
-          </>
+      <S.FighterExtras>
+        <S.SeatLabel aria-label={seatName}>
+          <b>{seat + 1}</b>
+          {showSeat && (team || role) && <span>{team || role}</span>}
+          {fighter.dead && <span>{copy(t, "fallenSeat")}</span>}
+        </S.SeatLabel>
+        {phase && (
+          <S.Phase aria-label={copy(t, "activeSeat")}>
+            {copy(t, "stage", { phase: entity(t, "phases", phase) })}
+          </S.Phase>
         )}
-        {fighter.dead && ` · ${copy(t, "fallenSeat")}`}
-      </S.SeatLabel>
-    </div>
+        <S.Badges
+          type="button"
+          aria-label={statusText}
+          {...detailEvents(statusText, inspect)}
+          onClick={(event) => inspect(statusText, event.currentTarget, true)}
+        >
+          {badges.slice(0, 3).map(({ label, icon }) => (
+            <span key={label}>{icon}</span>
+          ))}
+          {badges.length > 3 && <span>+{badges.length - 3}</span>}
+          {fighter.aura && <ElementIcon element={fighter.aura} />}
+        </S.Badges>
+        <FighterPiles piles={fighter.piles} zone="above" inspect={inspect} />
+        {!focused && (
+          <FighterPiles piles={fighter.piles} zone="other" inspect={inspect} />
+        )}
+      </S.FighterExtras>
+    </S.FighterPosition>
   );
 }
