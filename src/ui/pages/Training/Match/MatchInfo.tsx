@@ -99,7 +99,6 @@ export function MatchInfo({
         </>
       ) : tab === "chat" ? (
         <>
-          <p>{copy(t, "localChat")}</p>
           <S.Log
             ref={chat}
             role="log"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../../application/match";
 import type { Action, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
@@ -19,6 +19,7 @@ import {
 } from "./hooks";
 import { MatchInfo } from "./MatchInfo";
 import { FloatingDetails, Help } from "./Overlays";
+import { SkillShelf } from "./SkillShelf";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 import { useDetails } from "./useDetails";
@@ -129,6 +130,15 @@ export function MatchScreen({
   return (
     <S.Board {...details.handlers}>
       <S.Arena inert={help}>
+        <S.MatchCounters data-guide="counters">
+          <span>{copy(t, "round", { round: game.round })}</span>
+          <span>
+            <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
+          </span>
+          <span>
+            <Trans i18nKey="ui.discard" values={{ count: game.discardCount }} />
+          </span>
+        </S.MatchCounters>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
             <S.SeatSlot
@@ -418,7 +428,7 @@ export function MatchScreen({
             dimmed={targeting && !targetSeats.includes(game.seat)}
             inspect={details.bind}
           >
-            <S.Skills aria-label={copy(t, "skills")}>
+            <SkillShelf>
               {game.player.skills.map((skill) => {
                 const name = entity(t, "skills", skill, "name");
                 const text = `${name}
@@ -438,7 +448,7 @@ ${entity(t, "skills", skill, "description")}`;
                   </button>
                 );
               })}
-            </S.Skills>
+            </SkillShelf>
           </FighterPanel>
         </S.LocalFighter>
       </S.Footer>

@@ -6,134 +6,97 @@ import * as S from "./styles";
 import type { Detail } from "./useDetails";
 
 const regions = [
-  {
-    id: "equipment",
-    title: "equipmentZone",
-    text: "helpEquipment",
-    width: 160,
-    anchor: 0,
-  },
-  { id: "hand", title: "hand", text: "helpHand", width: 188, anchor: 1 },
-  {
-    id: "judge",
-    title: "judgmentZone",
-    text: "helpJudge",
-    width: 150,
-    anchor: 0,
-  },
-  {
-    id: "fighter",
-    title: "characterCard",
-    text: "helpFighter",
-    width: 184,
-    anchor: 1,
-  },
-  { id: "log", title: "records", text: "helpLog", width: 186, anchor: 1 },
-  {
-    id: "center",
-    title: "battlefield",
-    text: "helpCenter",
-    width: 170,
-    anchor: 0.5,
-  },
-  {
-    id: "controls",
-    title: "operations",
-    text: "helpControls",
-    width: 166,
-    anchor: 0.5,
-  },
+  { id: "equipment", title: "equipmentZone", text: "helpEquipment" },
+  { id: "hand", title: "hand", text: "helpHand" },
+  { id: "judge", title: "judgmentZone", text: "helpJudge" },
+  { id: "fighter", title: "characterCard", text: "helpFighter" },
+  { id: "log", title: "records", text: "helpLog" },
+  { id: "counters", title: "matchCounters", text: "helpCounters" },
+  { id: "center", title: "battlefield", text: "helpCenter" },
+  { id: "controls", title: "operations", text: "helpControls" },
 ] as const;
-
-type Guide = {
-  region: (typeof regions)[number];
-  box: ReturnType<typeof localBox>;
-  labelLeft: number;
-  labelTop: number;
-};
 
 export function Help({ close }: { close: () => void }) {
   const { t } = useTranslation();
-  const [guide, setGuide] = useState<{ mask: string; items: Guide[] }>();
+  const [selected, setSelected] =
+    useState<(typeof regions)[number]["id"]>("equipment");
+  const [spot, setSpot] = useState<ReturnType<typeof localBox>>();
   const layer = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const region = regions.find(({ id }) => id === selected) ?? regions[0];
+  useLayoutEffect(() => {
+    closeButton.current?.focus();
+  }, []);
   useLayoutEffect(() => {
     const overlay = layer.current;
-    const board = overlay?.parentElement;
-    if (!board || !overlay) return;
-    overlay.focus();
-    const targets = regions.flatMap((region) => {
-      const anchor = board.querySelector<HTMLElement>(
-        `[data-guide="${region.id}"]`,
+    const anchor =
+      overlay?.parentElement?.querySelector<HTMLElement>(
+        `[data-guide="${selected}"]`,
+      ) ??
+      overlay?.parentElement?.querySelector<HTMLElement>(
+        '[data-guide="center"]',
       );
-      return anchor ? [{ region, anchor }] : [];
-    });
+    if (!overlay || !anchor) return;
+    const controls =
+      selected === "center"
+        ? overlay.parentElement?.querySelector<HTMLElement>(
+            '[data-guide="controls"]',
+          )
+        : undefined;
     const update = () => {
-      const rect = (left: number, top: number, width: number, height: number) =>
-        `M ${left} ${top} h ${width} v ${height} h ${-width} Z`;
-      const items = targets.map(({ region, anchor }) => {
-        const box = localBox(anchor, overlay);
-        return {
-          region,
-          box,
-          labelLeft: Math.max(
-            6,
-            Math.min(
-              overlay.clientWidth - region.width - 6,
-              box.left + (box.width - region.width) * region.anchor,
-            ),
-          ),
-          labelTop:
-            region.id === "log"
-              ? box.top + 54
-              : region.id === "center"
-                ? Math.max(6, box.top - 64)
-                : region.id === "controls"
-                  ? Math.max(6, box.top - 68)
-                  : Math.max(6, box.top - (region.id === "hand" ? 88 : 80)),
-        };
-      });
-      const holes = items.map(({ box }) =>
-        rect(box.left, box.top, box.width, box.height),
-      );
-      setGuide({
-        items,
-        mask: `path(evenodd, "${[rect(0, 0, overlay.clientWidth, overlay.clientHeight), ...holes].join(" ")}")`,
-      });
+      const box = localBox(anchor, overlay);
+      if (controls) {
+        const limit = localBox(controls, overlay).top - box.top - 6;
+        box.height = Math.max(0, Math.min(box.height, limit));
+      }
+      setSpot(box);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(overlay);
-    for (const { anchor } of targets) observer.observe(anchor);
+    observer.observe(anchor);
+    if (controls) observer.observe(controls);
     return () => observer.disconnect();
-  }, []);
+  }, [selected]);
   return (
     <S.HelpLayer
       ref={layer}
       role="dialog"
       aria-modal="true"
       aria-label={copy(t, "help")}
-      tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
       }}
     >
-      <S.HelpDismiss
-        type="button"
-        aria-label={copy(t, "dismissHelp")}
-        onClick={close}
-      />
-      {guide && <S.HelpShade style={{ clipPath: guide.mask }} />}
-      {guide?.items.map(({ region, box, labelLeft, labelTop }) => (
-        <div key={region.id}>
-          <S.Spotlight style={box} />
-          <S.HelpNote
-            style={{ left: labelLeft, top: labelTop, width: region.width }}
-          >
-            <h2>{copy(t, region.title)}</h2>
-            <p>{copy(t, region.text)}</p>
-          </S.HelpNote>
-        </div>
-      ))}
+      {spot ? (
+        <S.Spotlight data-help-highlight={selected} style={spot} />
+      ) : (
+        <S.HelpShade />
+      )}
+      <S.HelpNote>
+        <S.CloseHelp
+          ref={closeButton}
+          type="button"
+          aria-label={copy(t, "dismissHelp")}
+          onClick={close}
+        >
+          ×
+        </S.CloseHelp>
+        <h2>{copy(t, region.title)}</h2>
+        <p>{copy(t, region.text)}</p>
+        <S.Tabs>
+          {regions.map(({ id, title }) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={id === selected}
+              onClick={() => setSelected(id)}
+            >
+              {copy(t, title)}
+            </button>
+          ))}
+        </S.Tabs>
+      </S.HelpNote>
     </S.HelpLayer>
   );
 }

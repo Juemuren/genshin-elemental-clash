@@ -98,19 +98,27 @@ test.describe("触屏", () => {
     await page.getByRole("button", { name: "开始训练" }).tap();
     await page.getByRole("button", { name: "帮助" }).tap();
     const help = page.getByRole("dialog", { name: "帮助" });
-    for (const name of ["装备区", "卡牌区", "判定区", "角色牌", "记录"]) {
+    await expect(help.getByRole("heading", { name: "装备区" })).toBeVisible();
+    const close = help.getByRole("button", { name: "关闭帮助" });
+    const initial = await close.boundingBox();
+    for (const name of ["卡牌区", "判定区", "角色牌", "记录", "战场", "概况"]) {
+      await help.getByRole("button", { name, exact: true }).tap();
       await expect(
         help.getByRole("heading", { name, exact: true }),
       ).toBeVisible();
+      await expect(help.getByRole("heading")).toHaveCount(1);
+      expect(await close.boundingBox()).toEqual(initial);
+      if (name === "战场") {
+        const [highlight, controls] = await Promise.all([
+          page.locator('[data-help-highlight="center"]').boundingBox(),
+          page.locator('[data-guide="controls"]').boundingBox(),
+        ]);
+        if (!highlight || !controls) throw new Error("战场或操作区未显示");
+        // 手机竖屏时舞台顺时针旋转，下沿对应屏幕上的左侧。
+        expect(highlight.x).toBeGreaterThan(controls.x + controls.width);
+      }
     }
-    const note = await help
-      .getByRole("heading", { name: "装备区" })
-      .boundingBox();
-    if (!note) throw new Error("区域说明未显示");
-    await page.touchscreen.tap(
-      note.x + note.width / 2,
-      note.y + note.height / 2,
-    );
+    await close.tap();
     await expect(help).toHaveCount(0);
     const dawn = page.getByRole("button", { name: "黎明", exact: true });
     const bounds = await dawn.boundingBox();

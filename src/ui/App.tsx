@@ -2,7 +2,7 @@
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
@@ -50,7 +50,49 @@ const settings = css({
     display: "grid",
     gap: 12,
   },
-  label: { display: "flex", justifyContent: "space-between", gap: 8 },
+  label: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  select: {
+    appearance: "none",
+    border: "1px solid #4b677d",
+    borderRadius: 5,
+    padding: "5px 24px 5px 8px",
+    font: "inherit",
+    color: "var(--text)",
+    background:
+      "linear-gradient(45deg, transparent 50%, #97c5d4 50%) right 12px center / 5px 5px no-repeat, linear-gradient(135deg, #97c5d4 50%, transparent 50%) right 7px center / 5px 5px no-repeat, #132337",
+    cursor: "pointer",
+  },
+  option: { background: "#132337", color: "var(--text)" },
+  "input[type=checkbox]": {
+    appearance: "none",
+    width: 30,
+    height: 16,
+    margin: 0,
+    flex: "0 0 auto",
+    border: "1px solid #567189",
+    background: "#0e1b2c",
+    borderRadius: 9,
+    cursor: "pointer",
+    "&::before": {
+      content: '""',
+      display: "block",
+      width: 10,
+      height: 10,
+      margin: 2,
+      borderRadius: "50%",
+      background: "#90a9bc",
+    },
+    "&:checked": { background: "#2a5d70", borderColor: "#77bcc8" },
+    "&:checked::before": {
+      transform: "translateX(14px)",
+      background: "#e6f5ed",
+    },
+  },
 });
 const topActions = css({
   marginLeft: "auto",
@@ -58,8 +100,12 @@ const topActions = css({
   alignItems: "center",
   gap: 12,
   button: { background: "transparent", border: 0, padding: "5px 7px" },
-  "& > span": { color: "var(--muted)", fontSize: 13 },
-  "& > span strong": { marginLeft: 3, fontVariantNumeric: "tabular-nums" },
+  "button[data-return]": {
+    color: "#ffccc8",
+    background: "#53242c",
+    border: "1px solid #b55c66",
+    "&:hover": { background: "#70313a", borderColor: "#f0959c" },
+  },
 });
 const backPrompt = css({
   position: "absolute",
@@ -130,31 +176,16 @@ export function App() {
             <small>{copy(t, "brandEn")}</small>
             <div css={topActions}>
               {game && (
-                <>
-                  <span>{copy(t, "round", { round: game.round })}</span>
-                  <span>
-                    <Trans
-                      i18nKey="ui.deck"
-                      values={{ count: game.deckCount }}
-                    />
-                  </span>
-                  <span>
-                    <Trans
-                      i18nKey="ui.discard"
-                      values={{ count: game.discardCount }}
-                    />
-                  </span>
-                  <button
-                    type="button"
-                    aria-expanded={help}
-                    onClick={() => {
-                      setBack(false);
-                      setHelp(!help);
-                    }}
-                  >
-                    {copy(t, "help")}
-                  </button>
-                </>
+                <button
+                  type="button"
+                  aria-expanded={help}
+                  onClick={() => {
+                    setBack(false);
+                    setHelp(!help);
+                  }}
+                >
+                  {copy(t, "help")}
+                </button>
               )}
               <details css={settings}>
                 <summary>{copy(t, "settings")}</summary>
@@ -193,6 +224,7 @@ export function App() {
               {game && (
                 <button
                   type="button"
+                  data-return
                   aria-expanded={back}
                   onClick={() => {
                     setHelp(false);
