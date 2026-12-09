@@ -491,10 +491,12 @@ export function effectContext(
       隐藏: hidden,
       提示: preview
         ? { kind: "selectDeckCards", skill, count: 数量 }
-        : { kind: "confirmDiscard" },
+        : { kind: "selectCards" },
       选项: choices.map(({ key, cards }) => ({
         标识: key ?? "confirm",
-        标签: preview ? { kind: "confirmOrder" } : undefined,
+        标签: preview
+          ? { kind: "confirmOrder" }
+          : { kind: "confirmCardSelection" },
         候选牌: cards,
         张数: 数量,
       })),
@@ -594,6 +596,23 @@ export function effectContext(
         } else if (去向.区域 === "弃牌堆") game.discardCards(faces);
         else if (去向.位置 === "顶") target.unshift(...faces);
         else target.push(...faces);
+        if (去向.区域 === "手牌区" && seat !== undefined) {
+          const counts = new Map<Seat, number>();
+          for (const { entry } of cards) {
+            if ("seat" in entry && entry.seat !== seat)
+              counts.set(entry.seat, (counts.get(entry.seat) ?? 0) + 1);
+          }
+          for (const [from, count] of counts)
+            game.log(
+              {
+                kind: "gainedCardsFrom",
+                character: game.characterId(seat),
+                opponent: game.characterId(from),
+                count,
+              },
+              [seat, from],
+            );
+        }
         if (options.skill && 去向.区域 === "角色牌上方") {
           const pile = 去向.名称 ?? "角色牌上方";
           for (const face of faces)

@@ -314,13 +314,19 @@ export class Resolution {
     return this.state.fighters.map((_, offset) => (first + offset) % count);
   }
 
-  modifiers(seat: Seat, event: NumericEvent) {
+  modifiers(seat: Seat, event: NumericEvent, target?: Seat) {
     let adjustment = 0;
     let override: number | undefined;
     for (const owner of this.seatsFrom(seat)) {
       if (this.state.fighters[owner].dead) continue;
       for (const skill of this.activeSkillIds(owner)) {
-        const result = ruleEffect(this, owner, skill, event, owner !== seat);
+        const result = ruleEffect(
+          this,
+          owner,
+          skill,
+          event,
+          owner !== seat && owner !== target,
+        );
         if (result && "增减" in result) adjustment += result.增减;
         if (result && "设为" in result) override = result.设为;
       }
@@ -345,32 +351,24 @@ export class Resolution {
   }
 
   distance(seat: Seat, target: Seat, card?: Card) {
+    if (seat === target) return 1;
     const living = this.seatsFrom(seat).filter(
       (position) => !this.state.fighters[position].dead,
     );
     const offset = living.indexOf(target);
     const base = offset < 0 ? 1 : Math.min(offset, living.length - offset);
-    const { adjustment, override } = this.modifiers(seat, {
-      种类: "计算距离",
-      从: instanceId(this, seat),
-      目标: instanceId(this, target),
-      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
-    });
-    if (seat === target) return 1;
-    const incoming = this.modifiers(target, {
-      种类: "计算距离",
-      从: instanceId(this, seat),
-      目标: instanceId(this, target),
-      卡牌: card ? eventCard(this.rules, card.kind) : undefined,
-    });
-    const fixed = this.state.distances?.[`${seat}:${target}`];
-    return Math.max(
-      1,
-      override ??
-        incoming.override ??
-        fixed ??
-        base + adjustment + incoming.adjustment,
+    const { adjustment, override } = this.modifiers(
+      seat,
+      {
+        种类: "计算距离",
+        从: instanceId(this, seat),
+        目标: instanceId(this, target),
+        卡牌: card ? eventCard(this.rules, card.kind) : undefined,
+      },
+      target,
     );
+    const fixed = this.state.distances?.[`${seat}:${target}`];
+    return Math.max(1, override ?? fixed ?? base + adjustment);
   }
 
   range(seat: Seat, card?: Card) {

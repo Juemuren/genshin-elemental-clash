@@ -84,4 +84,51 @@ describe("mode declarations", () => {
     );
     expect(drawn.state.distances?.["0:2"]).toBe(3);
   });
+
+  it("offers both adjacent seats and takes a card across the seating boundary", async () => {
+    const match = createMatch("弑神模式", {
+      座位: [player, qiqi, qiqi, qiqi],
+    });
+    const { state } = match.start(42);
+    const snatch = card("顺手牵羊");
+    const taken = card("普通攻击", 1001);
+    state.fighters[0].hand = [snatch];
+    state.fighters[3].hand = [taken];
+    const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+    expect(drawn.ok).toBe(true);
+    const targets = match
+      .legalActions(drawn.state)
+      .flatMap(({ action }) =>
+        action.kind === "play" && action.card === snatch.id
+          ? [action.target]
+          : [],
+      );
+    expect(targets).toEqual([1, 3]);
+
+    const played = await match.dispatchAsync(drawn.state, {
+      kind: "play",
+      card: snatch.id,
+      target: 3,
+    });
+    expect(played.ok).toBe(true);
+    expect(played.state.decision).toMatchObject({
+      title: { kind: "selectCards" },
+      options: [{ id: "confirm", label: { kind: "confirmCardSelection" } }],
+      preview: [{ id: taken.id, faceDown: true }],
+    });
+    const resolved = await match.dispatchAsync(played.state, {
+      kind: "answer",
+      option: "confirm",
+      cards: [taken.id],
+    });
+    expect(resolved.ok).toBe(true);
+    expect(resolved.state.fighters[0].hand).toContainEqual(taken);
+    expect(resolved.state.fighters[3].hand).toEqual([]);
+    expect(resolved.state.discard).not.toContainEqual(taken);
+    expect(resolved.events).toContainEqual(
+      expect.objectContaining({
+        message: expect.objectContaining({ kind: "gainedCardsFrom", count: 1 }),
+      }),
+    );
+  });
 });

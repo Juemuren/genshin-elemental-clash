@@ -62,6 +62,45 @@ const rules = {
   },
 } satisfies Rulebook;
 
+test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
+  const skill = 定义技能({
+    名称: "测试距离",
+    类型: "锁定技",
+    描述: "其它角色与其目标的距离加 1",
+    效果: {
+      计算距离: {
+        范围: "全场",
+        执行: ({ 自己, 事件 }) => (事件.从 !== 自己 ? { 增减: 1 } : undefined),
+      },
+    },
+  });
+  const book = {
+    ...rules,
+    characters: {
+      ...rules.characters,
+      b: { ...rules.characters.a, skills: [skill.名称] },
+    },
+    mode: {
+      ...rules.mode,
+      automatic: [false, false, false, false],
+      initialHand: [1, 0, 0, 0],
+    },
+  };
+  const engine = createEngine(book, [skill]);
+  const { state } = engine.start(["a", "a", "b", "a"], 12);
+  const game = new Resolution(state, {
+    ...book,
+    skills: {
+      [skill.名称]: { template: skill },
+    },
+  });
+  expect(game.distance(0, 1)).toBe(2);
+  expect(game.distance(0, 2)).toBe(3);
+  expect(game.distance(0, 3)).toBe(2);
+  state.fighters[1].dead = true;
+  expect(game.distance(0, 2)).toBe(2);
+});
+
 test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async () => {
   const engine = createEngine(rules);
   const { state } = engine.start(["a", "a"], 12);

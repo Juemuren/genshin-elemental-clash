@@ -12,6 +12,7 @@ const broadcastKinds = new Set([
   "discarded",
   "autoDiscard",
   "discardedCard",
+  "gainedCardsFrom",
   "skillActivated",
   "dodged",
   "guarded",

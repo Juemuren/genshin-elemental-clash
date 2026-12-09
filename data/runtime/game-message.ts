@@ -17,6 +17,14 @@ export type GameMessage =
   | { kind: "useTrickResponse" }
   | { kind: "playCardAtTarget"; face: Card; character: string }
   | { kind: "confirmDiscard" }
+  | { kind: "selectCards" }
+  | { kind: "confirmCardSelection" }
+  | {
+      kind: "gainedCardsFrom";
+      character: string;
+      opponent: string;
+      count: number;
+    }
   | { kind: "skippedTurn"; character: string }
   | { kind: "autoDiscard"; character: string; count: number }
   | { kind: "judged"; skill: string; face: Card }
