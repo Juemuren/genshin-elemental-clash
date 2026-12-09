@@ -103,14 +103,13 @@ export function MatchScreen({
     game.decision?.kind === "deckOrderPrompt" ||
     game.decision?.kind === "orderCards";
   const hand = hasPreview
-    ? game.preview
+    ? game.player.hand
     : [
         ...game.player.hand,
         ...Object.values(game.player.fighter.piles)
           .flat()
           .filter((card) => selectable?.selection?.cards.includes(card.id)),
       ];
-  const handTitle = copy(t, hasPreview ? "preview" : "hand");
   const phase = phasePresentation[game.phase];
   const lastMessage = events.at(-1)?.message;
   const choosingTarget = cardPlay.card !== undefined;
@@ -213,7 +212,11 @@ export function MatchScreen({
             {error && <p role="alert">{formatMessage(t, error)}</p>}
           </S.Controls>
         ) : (
-          <S.Controls data-guide="controls">
+          <S.Controls
+            data-guide="controls"
+            data-card-preview={hasPreview || undefined}
+            aria-label={hasPreview ? copy(t, "preview") : undefined}
+          >
             <h2 aria-live="polite">
               {response !== undefined
                 ? copy(t, "confirmCardResponse", {
@@ -257,6 +260,23 @@ export function MatchScreen({
                   total: selectable.selection.count,
                 })}
               </p>
+            )}
+            {hasPreview && (
+              <S.PreviewCards>
+                {game.preview.map((card) => (
+                  <CardButton
+                    key={card.id}
+                    card={card}
+                    enabled={
+                      selectable?.selection?.cards.includes(card.id) ?? false
+                    }
+                    index={orderedSelection ? picked.indexOf(card.id) : -1}
+                    selected={picked.includes(card.id)}
+                    showDetails={details.bind}
+                    onClick={() => toggle(card.id)}
+                  />
+                ))}
+              </S.PreviewCards>
             )}
             <S.Actions>
               {actions
@@ -365,9 +385,8 @@ export function MatchScreen({
             inspect={details.bind}
           />
         </S.Equipment>
-        <S.HandArea aria-label={handTitle}>
+        <S.HandArea aria-label={copy(t, "hand")}>
           <S.Judgments data-guide="judge" aria-label={copy(t, "judgmentZone")}>
-            {hasPreview && <strong>{handTitle}</strong>}
             <FighterPiles
               piles={game.player.fighter.piles}
               zone="judgment"
@@ -377,7 +396,7 @@ export function MatchScreen({
           {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
           <Hand
             cards={hand}
-            reorder={!hasPreview}
+            reorder
             onDrag={details.clear}
             render={(card) => {
               const play = actions.find(
@@ -388,18 +407,24 @@ export function MatchScreen({
                     !offer.selection &&
                     !hasPreview),
               );
-              const enabled = selectable
-                ? (selectable.selection?.cards.includes(card.id) ?? false)
-                : Boolean(play);
+              const enabled =
+                !hasPreview &&
+                (selectable
+                  ? (selectable.selection?.cards.includes(card.id) ?? false)
+                  : Boolean(play));
               return (
                 <CardButton
                   key={card.id}
                   card={card}
                   price={card.kind ? game.cost(card) : undefined}
                   enabled={enabled}
-                  index={orderedSelection ? picked.indexOf(card.id) : -1}
+                  index={
+                    !hasPreview && orderedSelection
+                      ? picked.indexOf(card.id)
+                      : -1
+                  }
                   selected={
-                    picked.includes(card.id) ||
+                    (!hasPreview && picked.includes(card.id)) ||
                     cardPlay.card === card.id ||
                     response === card.id
                   }

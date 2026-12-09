@@ -196,6 +196,22 @@ export const Controls = styled.section({
   textShadow: shadow.text,
   h2: { fontSize: typography.size.body, color: "var(--accent)" },
   p: { fontSize: typography.size.caption },
+  '&[data-card-preview="true"]': {
+    inset: "50% auto auto 50%",
+    transform: "translate(-50%, -50%)",
+    width: "max-content",
+    minWidth: "min(290px, 75%)",
+    maxWidth: "75%",
+    maxHeight: "calc(100% - 24px)",
+    overflow: "auto",
+    zIndex: 5,
+    gap: spacing.sm,
+    padding: spacing.md,
+    background: "var(--panel-raised)",
+    border: "1px solid var(--card-border)",
+    borderRadius: radius.md,
+    boxShadow: shadow.floating,
+  },
 });
 export const Actions = styled.div({
   display: "flex",
@@ -311,6 +327,16 @@ export const PlayCard = styled.button({
     lineHeight: typography.lineHeight.compact,
     fontSize: typography.size.compact,
   },
+});
+export const PreviewCards = styled.div({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  width: "100%",
+  minWidth: 0,
+  gap: spacing.sm,
+  paddingTop: 5,
+  "& > button": { width: 94, height: 127 },
 });
 export const DropSlot = styled.div({
   height: "100%",

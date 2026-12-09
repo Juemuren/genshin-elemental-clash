@@ -41,14 +41,22 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await page
     .getByRole("button", { name: "牌顶 2 张 · 牌底 0 张", exact: true })
     .click();
-  const preview = page
-    .getByRole("region", { name: "展示牌" })
-    .getByRole("button");
-  await preview.nth(0).click();
-  await preview.nth(1).click();
-  await page
-    .getByRole("button", { name: "确认 · 牌顶 2 张 · 牌底 0 张", exact: true })
-    .click();
+  const preview = page.getByRole("region", { name: "展示牌" });
+  const hand = page.getByRole("region", { name: "卡牌区" });
+  const handCard = hand
+    .getByRole("button", { name: /普通攻击|元素攻击/ })
+    .first();
+  await expect(handCard).toBeVisible();
+  await expect(handCard).toBeDisabled();
+  const candidates = preview.getByRole("button", { pressed: false });
+  await candidates.first().click();
+  await candidates.first().click();
+  const confirmOrder = preview.getByRole("button", {
+    name: "确认 · 牌顶 2 张 · 牌底 0 张",
+    exact: true,
+  });
+  await confirmOrder.click();
+  await expect(preview).toHaveCount(0);
   await expect(page.getByRole("log")).toContainText("莫娜发动观星");
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   const attack = page
