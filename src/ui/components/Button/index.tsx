@@ -9,6 +9,16 @@ const primary = css({
   fontWeight: typography.weight.semibold,
 });
 
-export const Button = styled.button<{ variant?: "primary" }>(
-  ({ variant }) => variant === "primary" && primary,
+const danger = css({
+  background: "var(--danger-surface)",
+  color: "var(--danger)",
+  borderColor: "var(--danger-border)",
+  "&:hover:not(:disabled)": {
+    background: "var(--danger-hover)",
+    borderColor: "var(--danger-border)",
+  },
+});
+
+export const Button = styled.button<{ variant?: "primary" | "danger" }>(
+  ({ variant }) => variant && { primary, danger }[variant],
 );

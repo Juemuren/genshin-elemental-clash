@@ -1,16 +1,20 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import type { LocalMatchDraft } from "../content/mode-setup";
+import { Button } from "./components/Button";
+import type { Reference } from "./components/ReferenceDialog";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
 import { GlobalStyles } from "./styles/global";
-import { radius, shadow, spacing } from "./styles/tokens";
+import { radius, shadow, spacing, typography } from "./styles/tokens";
+
+const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 
 const viewport = css({
   position: "fixed",
@@ -107,7 +111,7 @@ const topActions = css({
   display: "flex",
   alignItems: "center",
   gap: spacing.md,
-  button: { background: "transparent", border: 0, padding: "5px 7px" },
+  "& > button": { background: "transparent", border: 0, padding: "5px 7px" },
   "button[data-return]": {
     color: "var(--danger)",
     background: "var(--danger-surface)",
@@ -129,6 +133,9 @@ const backPrompt = css({
   borderRadius: radius.lg,
   background: "var(--panel)",
   boxShadow: shadow.floating,
+  p: { fontSize: typography.size.small },
+  div: { display: "flex", gap: spacing.sm, justifyContent: "flex-end" },
+  button: { padding: "5px 9px", fontSize: typography.size.compact },
 });
 const lobby = css({
   minHeight: 0,
@@ -170,6 +177,7 @@ export function App() {
   const leave = useMatch((state) => state.leave);
   const [help, setHelp] = useState(false);
   const [back, setBack] = useState(false);
+  const [reference, setReference] = useState<Reference>();
   function returnToLobby() {
     setHelp(false);
     setBack(false);
@@ -211,6 +219,19 @@ export function App() {
                   {copy(t, "help")}
                 </button>
               )}
+              {(["rules", "archives"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setBack(false);
+                    setReference(item);
+                  }}
+                >
+                  {copy(t, item)}
+                </button>
+              ))}
               <details css={settings}>
                 <summary>{copy(t, "settings")}</summary>
                 <div>
@@ -278,12 +299,20 @@ export function App() {
                 <div css={backPrompt}>
                   <p>{copy(t, "leaveWarning")}</p>
                   <div>
-                    <button type="button" onClick={returnToLobby}>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={returnToLobby}
+                    >
                       {copy(t, "confirmLeave")}
-                    </button>
-                    <button type="button" onClick={() => setBack(false)}>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => setBack(false)}
+                    >
                       {copy(t, "continue")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -303,6 +332,15 @@ export function App() {
           ) : null}
         </main>
       </div>
+      <Suspense fallback={null}>
+        {reference && (
+          <ReferenceDialog
+            key={reference}
+            reference={reference}
+            onClose={() => setReference(undefined)}
+          />
+        )}
+      </Suspense>
     </MotionConfig>
   );
 }
