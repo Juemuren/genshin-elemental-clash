@@ -9,6 +9,7 @@ import {
 } from "../../../data/dsl";
 import dawn from "../../../data/templates/skills/l/黎明";
 import oracle from "../../../data/templates/skills/z/占卜";
+import plan from "../../../data/templates/skills/z/智谋";
 import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
 import { effectContext } from "../../../src/engine/dsl";
@@ -206,6 +207,30 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
   ).toHaveLength(1);
 });
 
+test("从展示牌中选牌使用普通选牌提示", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [plan.名称] } },
+      mode: { ...rules.mode, initialHand: [0, 0] },
+    },
+    [plan],
+  );
+  const { state } = engine.start(["a", "a"], 12);
+  const result = await engine.dispatchAsync(state, {
+    kind: "skill",
+    skill: plan.名称,
+    cards: [],
+    count: 1,
+  });
+  expect(result.ok).toBe(true);
+  expect(result.state.decision).toMatchObject({
+    title: { kind: "selectCards" },
+    preview: [{ kind: delayed.名称 }, { kind: delayed.名称 }],
+    options: [{ label: { kind: "confirmCardSelection" } }],
+  });
+});
+
 test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", async () => {
   const engine = createEngine(
     {
@@ -234,6 +259,11 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     count: 2,
   });
   expect(preview.ok).toBe(true);
+  expect(preview.state.decision?.title).toEqual({
+    kind: "orderCards",
+    skill: dawn.名称,
+    count: 4,
+  });
   expect(preview.state.fighters[0].ap).toBe(1);
   expect(preview.state.deck.map(({ id }) => id)).toEqual([
     first,

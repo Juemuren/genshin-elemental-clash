@@ -8,14 +8,15 @@ import type { Card, DslRun, GameMessage, Seat } from "./types";
 interface DecisionRequest {
   提示: GameMessage;
   选择者?: string;
-  选项: readonly {
+  选项: readonly ({
     标识: string;
-    标签?: GameMessage;
     候选牌?: readonly string[];
     张数?: number;
-    响应牌?: string;
     目标座位?: Seat[];
-  }[];
+  } & (
+    | { 标签: GameMessage; 响应牌?: never }
+    | { 标签?: never; 响应牌: string }
+  ))[];
   可放弃?: boolean;
   预览?: readonly string[];
   隐藏?: readonly string[];
@@ -26,7 +27,6 @@ export const suspended = Symbol("DSL evaluation suspended");
 type Operations = {
   决定: (request: DecisionRequest) => { 选项: string; 牌: string[] };
   观看牌堆顶: (count: number, requireFull?: boolean) => string[];
-  记录: (message: DecisionRequest["提示"]) => void;
   支付: (...payments: Payment[]) => void;
   进行判定: (who: string) => string;
   结算伤害: (hit: DamageRequest) => void;
@@ -83,10 +83,9 @@ export function interactiveOperations(
         const options = request.选项.map((option) => ({
           id: option.标识,
           label:
-            option.标签 ??
-            (option.响应牌 === undefined
-              ? ({ kind: "confirmDiscard" } as const)
-              : ({ kind: "card", face: face(option.响应牌) } as const)),
+            option.响应牌 === undefined
+              ? option.标签
+              : ({ kind: "card", face: face(option.响应牌) } as const),
           targets: option.目标座位,
           responseCard:
             option.响应牌 === undefined ? undefined : face(option.响应牌).id,
@@ -171,11 +170,5 @@ export function interactiveOperations(
         });
         throw suspended;
       }) as DamageResult,
-    记录: (message) => {
-      step(() => {
-        game.log(message, [seat]);
-        return null;
-      });
-    },
   };
 }

@@ -44,12 +44,6 @@
     "cryo": "冰",
     "geo": "岩"
   },
-  "suits": {
-    "heart": "红桃",
-    "diamond": "方片",
-    "spade": "黑桃",
-    "club": "梅花"
-  },
   "ranks": {
     "1": "A",
     "11": "J",

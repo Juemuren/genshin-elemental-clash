@@ -467,7 +467,6 @@ export function effectContext(
     const choices = groups.filter(({ cards }) => cards.length >= 数量);
     if (!choices.length) return [];
     if (!options.run) return choices[0].cards.slice(0, 数量);
-    const skill = options.run.skill;
     const chooser = seatOf(game, 选择者);
     const external = candidates.some(
       (id) => !state.fighters[chooser].hand.some((card) => cardId(card) === id),
@@ -489,14 +488,10 @@ export function effectContext(
       可放弃,
       预览: preview || external ? candidates : undefined,
       隐藏: hidden,
-      提示: preview
-        ? { kind: "selectDeckCards", skill, count: 数量 }
-        : { kind: "selectCards" },
+      提示: { kind: "selectCards" },
       选项: choices.map(({ key, cards }) => ({
         标识: key ?? "confirm",
-        标签: preview
-          ? { kind: "confirmOrder" }
-          : { kind: "confirmCardSelection" },
+        标签: { kind: "confirmCardSelection" },
         候选牌: cards,
         张数: 数量,
       })),
@@ -695,7 +690,7 @@ export function effectContext(
       const { 选项, 牌 } = operations.决定({
         提示: deckOrder
           ? { kind: "deckOrderPrompt", skill }
-          : { kind: "selectDeckCards", skill, count: preview.length },
+          : { kind: "orderCards", skill, count: preview.length },
         预览: preview,
         可放弃,
         选项: partitions.map((partition, index) => ({

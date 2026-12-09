@@ -60,33 +60,19 @@ export type GameMessage =
   | { kind: "skillApOption"; skill: string; count: number }
   | { kind: "skillCardCount"; skill: string; count: number }
   | { kind: "skillTargetOption"; skill: string; characters: string[] }
-  | { kind: "keepAndBottomPrompt"; skill: string; count: number }
   | { kind: "confirmOrder" }
   | { kind: "skillDraw"; skill: string; count: number }
   | { kind: "skill"; skill: string }
-  | { kind: "emptyEquipmentSwap"; skill: string }
   | { kind: "discardedCard"; character: string; face: Card }
   | { kind: "distanceSet"; skill: string; distance: number; character: string }
-  | { kind: "damageTarget"; amount: number; element: string; character: string }
-  | { kind: "healTarget"; character: string }
-  | { kind: "judgmentColor"; skill: string; black: boolean }
   | { kind: "placedAbove"; skill: string; face: Card; pile: string }
   | { kind: "placedAboveHidden"; skill: string; pile: string }
   | { kind: "skillActivated"; skill: string; character: string }
   | { kind: "deckOrderPrompt"; skill: string }
-  | { kind: "selectDeckCards"; skill: string; count: number }
+  | { kind: "orderCards"; skill: string; count: number }
   | { kind: "chooseSkillTarget"; skill: string }
   | { kind: "targetOption"; characters: string[] }
   | { kind: "deckSplit"; top: number; bottom: number }
   | { kind: "damagePrevented"; skill: string }
   | { kind: "judgmentReplaced"; skill: string; face: Card }
-  | { kind: "revealDeckPrompt"; skill: string }
-  | { kind: "reveal" }
-  | { kind: "skillSuitOption"; skill: string; suit: string }
-  | {
-      kind: "matchingSuitDefensePrompt";
-      skill: string;
-      required: number;
-      amount: number;
-    }
   | { kind: "replaceJudgmentPrompt"; skill: string };

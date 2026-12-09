@@ -21,7 +21,6 @@ const entityFields: Readonly<Partial<Record<string, EntityField>>> = {
   status: ["statuses"],
   element: ["elements"],
   reaction: ["reactions"],
-  suit: ["suits"],
 };
 
 function namedFace(t: TFunction, card: Card) {
@@ -51,8 +50,6 @@ function messageValues(
   }
   if ("face" in message) values.face = namedFace(t, message.face);
   if ("reason" in message) values.reason = formatMessage(t, message.reason);
-  if ("black" in message)
-    values.black = copy(t, message.black ? "black" : "red");
   if ("characters" in message)
     values.characters = message.characters
       .map((character) => entity(t, "characters", character, "name"))

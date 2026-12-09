@@ -40,8 +40,8 @@ ui/
 公共样式：
 
 - 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
-- 主题颜色 `styles/theme.ts`，基于调色板派生的语义颜色
-- 响应式断点 `styles/breakpoints.ts`，避免不同场景出现不一致的响应式规则
+- 主题颜色 `styles/theme.ts`，集中定义基于调色板派生的语义化颜色
+- 响应式断点 `styles/breakpoints.ts`，集中定义按视口尺寸生效的断点
 - 全局样式 `styles/global.tsx`，应尽量保持精简
 - 可复用样式片段 `styles/mixins.ts`
 
@@ -89,4 +89,3 @@ ui/
 - `presentation/suit-appearance.ts`：花色符号
 - `presentation/phases.ts`：阶段标题和说明
 - `presentation/fighter-badges.ts`：角色面板的数值徽标
-- `presentation/scene-animation.ts`：场景入场动画

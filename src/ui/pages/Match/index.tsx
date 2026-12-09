@@ -99,6 +99,9 @@ export function MatchScreen({
   }
   if (!game) return null;
   const hasPreview = game.preview.length > 0;
+  const orderedSelection =
+    game.decision?.kind === "deckOrderPrompt" ||
+    game.decision?.kind === "orderCards";
   const hand = hasPreview
     ? game.preview
     : [
@@ -249,7 +252,7 @@ export function MatchScreen({
             )}
             {selectable?.selection && (
               <p>
-                {copy(t, hasPreview ? "orderedSelection" : "selected", {
+                {copy(t, orderedSelection ? "orderedSelection" : "selected", {
                   count: picked.length,
                   total: selectable.selection.count,
                 })}
@@ -284,22 +287,27 @@ export function MatchScreen({
                       }
                       onClick={() => choose(offer)}
                     >
-                      {active && !mandatory
+                      {active &&
+                      !mandatory &&
+                      offer.label.kind !== "confirmCardSelection" &&
+                      offer.label.kind !== "confirmOrder"
                         ? copy(t, "confirm", {
                             action: formatMessage(t, offer.label),
                           })
-                        : offerTargets(offer)?.length && targetMatch
-                          ? copy(t, "useSelectedCard")
-                          : offer.label.kind === "skill"
-                            ? copy(t, "useSkill", {
-                                skill: entity(
-                                  t,
-                                  "skills",
-                                  offer.label.skill,
-                                  "name",
-                                ),
-                              })
-                            : formatMessage(t, offer.label)}
+                        : offer.label.kind === "targetOption"
+                          ? copy(t, "confirmTarget")
+                          : offerTargets(offer)?.length && targetMatch
+                            ? copy(t, "useSelectedCard")
+                            : offer.label.kind === "skill"
+                              ? copy(t, "useSkill", {
+                                  skill: entity(
+                                    t,
+                                    "skills",
+                                    offer.label.skill,
+                                    "name",
+                                  ),
+                                })
+                              : formatMessage(t, offer.label)}
                     </Button>
                   );
                 })}
@@ -389,8 +397,12 @@ export function MatchScreen({
                   card={card}
                   price={card.kind ? game.cost(card) : undefined}
                   enabled={enabled}
-                  index={picked.indexOf(card.id)}
-                  selected={cardPlay.card === card.id || response === card.id}
+                  index={orderedSelection ? picked.indexOf(card.id) : -1}
+                  selected={
+                    picked.includes(card.id) ||
+                    cardPlay.card === card.id ||
+                    response === card.id
+                  }
                   showDetails={details.bind}
                   onClick={() => {
                     if (selectable) toggle(card.id);

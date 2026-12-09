@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { breakpoints } from "../../styles/breakpoints";
 import { panel, panelScrollbar } from "../../styles/mixins";
 import { spacing, typography } from "../../styles/tokens";
 
@@ -57,7 +58,7 @@ export const Detail = styled.aside(panel, {
   gap: spacing.regular,
   borderTopColor: "var(--accent)",
   "> button": { flexShrink: 0 },
-  "@media (max-width: 520px)": { padding: "0.55rem" },
+  [`@media (max-width: ${breakpoints.compact}px)`]: { padding: "0.55rem" },
 });
 
 export const DetailTitle = styled.div({

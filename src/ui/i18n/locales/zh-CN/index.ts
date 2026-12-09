@@ -1,5 +1,5 @@
 import { skillTemplates } from "../../../../../data/templates";
-import { cardText, type Suit } from "../../../../content/cards";
+import { cardText } from "../../../../content/cards";
 import { characterText } from "../../../../content/characters";
 import type { Element } from "../../../../content/elements";
 import type { statuses } from "../../../../content/statuses";
@@ -17,7 +17,6 @@ interface GameLocale {
   phases: Record<Phase, string>;
   results: Record<Result, string>;
   statuses: Record<keyof typeof statuses, string>;
-  suits: Record<Suit, string>;
   ui: Record<string, string>;
   messages: Record<string, string>;
 }
