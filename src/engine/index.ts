@@ -53,6 +53,7 @@ import {
   type Fighter,
   type Frame,
   type Offer,
+  type PreviewZone,
   type Seat,
   type State,
 } from "./types";
@@ -153,6 +154,38 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
   });
 }
 
+function previewZones(
+  game: Resolution,
+  preview?: Card[],
+): PreviewZone[] | undefined {
+  if (!preview?.length) return;
+  const ids = new Set(preview.map((card) => card.id));
+  const groups: PreviewZone[] = [];
+  for (const entry of locations(game)) {
+    const cards = entry.cards.filter((c) => ids.has(c.id)).map((c) => c.id);
+    if (!cards.length) continue;
+    if (!("seat" in entry)) {
+      groups.push({ zone: entry.name === "弃牌堆" ? "弃牌堆" : "牌堆", cards });
+      continue;
+    }
+    const zone =
+      entry.name === "手牌区" ||
+      entry.name === "装备区" ||
+      entry.name === "判定区" ||
+      entry.name === "装备牌上"
+        ? entry.name
+        : "角色牌上方";
+    const name =
+      "equipment" in entry && typeof entry.equipment === "string"
+        ? entry.equipment
+        : entry.name !== zone
+          ? entry.name
+          : undefined;
+    groups.push({ zone, owner: entry.seat, name, cards });
+  }
+  return groups;
+}
+
 function offersFor(game: Resolution, seat: Seat): Offer[] {
   const { state, rules } = game;
   if (
@@ -175,6 +208,11 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
   }
   if (state.decision) {
     if (state.decision.seat === seat) {
+      const zones = state.decision.options.some(
+        (o) => o.selection?.distribution,
+      )
+        ? undefined
+        : previewZones(game, state.decision.preview);
       for (const option of state.decision.options) {
         const choice =
           state.decision.handler.kind === "skillChoices"
@@ -187,6 +225,7 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
           activationSkill:
             option.activationSkill ?? state.decision.activationSkill,
           preview: choice?.preview,
+          previewZones: choice ? previewZones(game, choice.preview) : zones,
           prompt: choice?.title,
           label: option.label,
           responseCard: option.responseCard,

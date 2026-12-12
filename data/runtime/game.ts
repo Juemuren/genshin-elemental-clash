@@ -219,7 +219,14 @@ export type Action = z.infer<typeof actionSchema>;
 export type Answer = Extract<Action, { kind: "answer" }>;
 export type SkillAction = Extract<Action, { kind: "skill" }>;
 
+export interface PreviewZone {
+  zone: Zone;
+  owner?: Seat;
+  name?: string;
+  cards: number[];
+}
 export interface Offer {
+  previewZones?: PreviewZone[];
   activationSkill?: string;
   preview?: Card[];
   prompt?: GameMessage;

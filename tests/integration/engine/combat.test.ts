@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   dispatch,
   dispatchAsync,
+  legalActions,
   startTraining,
 } from "../../../src/application/training";
 import { card, playing, send } from "../../fixtures/training";
@@ -247,4 +248,34 @@ test("天星未造成濒死时在结束阶段补回护盾", async () => {
   expect(activated.state.fighters[1].hp).toBe(state.fighters[1].hp - 2);
   const ended = await dispatchAsync(activated.state, { kind: "end" });
   expect(ended.state.fighters[0].sp).toBe(2);
+});
+
+test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () => {
+  const state = playing();
+  state.fighters[0].hand = [card("过河拆桥")];
+  const target = state.fighters[1];
+  target.hand = Array.from({ length: 40 }, (_, i) =>
+    card("普通攻击", 1100 + i),
+  );
+  target.piles.装备区 = [card("决斗之枪", 1200)];
+  target.piles.判定区 = [card("摸鱼真好", 1201)];
+  const played = await dispatchAsync(state, {
+    kind: "play",
+    card: 1000,
+    target: 1,
+  });
+  const zones = legalActions(played.state).find(
+    (o) => o.selection,
+  )?.previewZones;
+  expect(zones).toEqual([
+    { owner: 1, zone: "手牌区", cards: target.hand.map((c) => c.id) },
+    { owner: 1, zone: "装备区", cards: [1200] },
+    { owner: 1, zone: "判定区", cards: [1201] },
+  ]);
+  const preview = played.state.decision?.preview ?? [];
+  expect(preview.filter((c) => !c.kind)).toHaveLength(40);
+  expect(preview.filter((c) => c.kind).map((c) => c.kind)).toEqual([
+    "决斗之枪",
+    "摸鱼真好",
+  ]);
 });

@@ -1,10 +1,33 @@
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 import type { Card } from "../../../engine/types";
+import { cardSize } from "../../styles/tokens";
 import { CardFace } from "./CardButton";
 import * as S from "./styles";
 
-const cardWidth = 94;
-const cardGap = 7;
+const { width: cardWidth, gap: cardGap } = cardSize;
+export function rowWidth(count: number) {
+  return Math.max(0, count * (cardWidth + cardGap) - cardGap);
+}
+function stepFor(width: number, count: number) {
+  return Math.min(
+    cardWidth + cardGap,
+    Math.max(1, (width - cardWidth) / Math.max(1, count - 1)),
+  );
+}
+export function cardIndex(event: PointerEvent, row: HTMLDivElement) {
+  const { x } = localPointer(event, row);
+  const count = row.childElementCount;
+  return Math.max(
+    0,
+    Math.min(count - 1, Math.floor(x / stepFor(row.offsetWidth, count))),
+  );
+}
 type Drop = { id: number; index: number; left: number; top: number };
 type Gesture = {
   id: number;
@@ -30,16 +53,18 @@ function localPointer(event: PointerEvent, hand: HTMLDivElement) {
       };
 }
 
-export function Hand({
+export function CardRow({
+  onBrowse,
   cards,
   reorder,
   render,
   onDrag,
 }: {
   cards: readonly Card[];
-  reorder: boolean;
-  render: (card: Card) => ReactNode;
-  onDrag: () => void;
+  reorder?: boolean;
+  onBrowse?: (id: number) => void;
+  render: (card: Card, index: number) => ReactNode;
+  onDrag?: () => void;
 }) {
   const [order, setOrder] = useState<number[]>([]);
   const [drop, setDrop] = useState<Drop>();
@@ -71,15 +96,9 @@ export function Hand({
       if (Math.hypot(x - drag.x, y - drag.y) < 8) return;
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      onDrag();
+      onDrag?.();
     }
-    const step = Math.min(
-      cardWidth + cardGap,
-      Math.max(
-        1,
-        (element.offsetWidth - cardWidth) / Math.max(1, ids.length - 1),
-      ),
-    );
+    const step = stepFor(element.offsetWidth, ids.length);
     const left = x - drag.grabX;
     pending.current = {
       id: drag.id,
@@ -98,19 +117,84 @@ export function Hand({
     setDrop(undefined);
   }
 
+  const swipe = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    index?: number;
+  }>(null);
+  const [browsing, setBrowsing] = useState<number>();
+  function endSwipe(event: PointerEvent<HTMLDivElement>, commit = false) {
+    const current = swipe.current;
+    if (current?.pointer !== event.pointerId) return;
+    swipe.current = null;
+    setBrowsing(undefined);
+    if (current.index === undefined) return;
+    if (commit) {
+      const { x, y } = localPointer(event, event.currentTarget);
+      if (
+        x >= 0 &&
+        x <= event.currentTarget.offsetWidth &&
+        y >= 0 &&
+        y <= event.currentTarget.offsetHeight
+      )
+        onBrowse?.(ids[current.index]);
+    }
+  }
   const ghost = drop && byId.get(drop.id);
   return (
-    <S.Hand
-      data-zone="hand"
+    <S.CardRow
+      data-zone={reorder ? "hand" : undefined}
+      data-card-row=""
+      data-browsable={onBrowse ? true : undefined}
+      style={
+        {
+          width: reorder ? undefined : rowWidth(cards.length),
+          "--card-hit": `min(${cardWidth}px, (100cqw - ${cardWidth}px) / ${Math.max(1, cards.length - 1)})`,
+        } as CSSProperties
+      }
+      onPointerDownCapture={(event) => {
+        suppressClick.current = false;
+        if (
+          !onBrowse ||
+          event.pointerType !== "touch" ||
+          !event.isPrimary ||
+          event.currentTarget.offsetWidth >= rowWidth(cards.length)
+        )
+          return;
+        const { x, y } = localPointer(event, event.currentTarget);
+        swipe.current = { pointer: event.pointerId, x, y };
+      }}
+      onPointerMoveCapture={(event) => {
+        const current = swipe.current;
+        if (!current || current.pointer !== event.pointerId) return;
+        const row = event.currentTarget;
+        const { x, y } = localPointer(event, row);
+        if (current.index === undefined) {
+          if (Math.hypot(x - current.x, y - current.y) < 8) return;
+          if (Math.abs(y - current.y) > Math.abs(x - current.x)) {
+            swipe.current = null;
+            return;
+          }
+          row.setPointerCapture(event.pointerId);
+          onDrag?.();
+          suppressClick.current = true;
+        }
+        current.index = cardIndex(event, row);
+        setBrowsing(current.index);
+        event.stopPropagation();
+      }}
+      onPointerUpCapture={(event) => endSwipe(event, true)}
+      onPointerCancelCapture={(event) => endSwipe(event)}
       ref={hand}
-      data-guide="hand"
+      data-guide={reorder ? "hand" : undefined}
       data-reordering={Boolean(drop)}
       onPointerMove={move}
       onPointerUp={(event) => finish(event, true)}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
       onClickCapture={(event) => {
-        if (suppressClick.current) {
+        if (suppressClick.current && event.detail) {
           event.stopPropagation();
           suppressClick.current = false;
         }
@@ -122,7 +206,8 @@ export function Hand({
         const fraction = index / Math.max(1, ids.length - 1);
         const placeholder = drop?.id === id;
         return (
-          <S.HandSlot
+          <S.CardSlot
+            data-browsing={browsing === index || undefined}
             key={id}
             data-drop-slot={placeholder || undefined}
             style={{
@@ -149,8 +234,12 @@ export function Hand({
               };
             }}
           >
-            {placeholder ? <S.DropSlot aria-hidden="true" /> : render(card)}
-          </S.HandSlot>
+            {placeholder ? (
+              <S.DropSlot aria-hidden="true" />
+            ) : (
+              render(card, index)
+            )}
+          </S.CardSlot>
         );
       })}
       {drop && ghost && (
@@ -162,6 +251,6 @@ export function Hand({
           <CardFace card={ghost} />
         </S.DragGhost>
       )}
-    </S.Hand>
+    </S.CardRow>
   );
 }

@@ -1,42 +1,20 @@
 import type { TFunction } from "i18next";
 import type { Distribution, Offer, Seat } from "../../../../engine/types";
 import { copy } from "../../../i18n";
-
-const zones = {
-  手牌区: "distributionHandZone",
-  装备区: "equipmentZone",
-  判定区: "judgmentZone",
-  角色牌上方: "aboveCharacter",
-  装备牌上: "distributionStored",
-  牌堆: "distributionDeck",
-  弃牌堆: "distributionDiscard",
-} as const;
+import { zoneLabel } from "../zoneLabel";
 
 export function describeDistribution(
   t: TFunction,
   seat: Seat,
   { source, lanes }: Distribution,
 ) {
-  function zoneLabel(zone: keyof typeof zones, owner?: Seat, name?: string) {
-    const label = copy(t, zones[zone]);
-    if (zone === "牌堆" || zone === "弃牌堆") return label;
-    const named = name ? [label, name].join(" · ") : label;
-    if (owner === undefined) return named;
-    return copy(t, "distributionOwner", {
-      zone: named,
-      owner:
-        owner === seat
-          ? copy(t, "distributionSelf")
-          : copy(t, "seatNumber", { seat: owner + 1 }),
-    });
-  }
   const origin =
     source === "top"
       ? copy(t, "distributionSourceTop")
       : source === "shown"
         ? copy(t, "distributionShown")
         : source.zones
-            .map((zone) => zoneLabel(zone, source.owner, source.name))
+            .map((zone) => zoneLabel(t, seat, zone, source.owner, source.name))
             .join(" / ");
   return {
     source: copy(t, "distributionSource", { source: origin }),
@@ -54,7 +32,7 @@ export function describeDistribution(
         if (owner === "other") return copy(t, "distributionOther");
         if (zone === "手牌区" && owner === seat)
           return copy(t, "distributionHand");
-        const label = zoneLabel(zone, owner, name);
+        const label = zoneLabel(t, seat, zone, owner, name);
         return faceDown
           ? copy(t, "distributionHidden", { zone: label })
           : label;

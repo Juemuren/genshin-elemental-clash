@@ -8,13 +8,13 @@ import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
+import { CardRow, rowWidth } from "./CardRow";
 import { Distribution } from "./Distribution";
 import { Effects } from "./Effects";
 import { skillDetails } from "./EntityDetails";
 import { EquipmentSlots } from "./EquipmentSlots";
 import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
-import { Hand } from "./Hand";
 import {
   offerTargets,
   useCardPlay,
@@ -28,6 +28,7 @@ import { SkillShelf } from "./SkillShelf";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 import { useDetails } from "./useDetails";
+import { zoneLabel } from "./zoneLabel";
 
 export function MatchScreen({
   help,
@@ -132,6 +133,16 @@ export function MatchScreen({
 
   const distributing =
     hasPreview && actions.some((o) => o.selection?.distribution);
+  const zones = visible.find((offer) => offer.previewZones)?.previewZones;
+  const rows =
+    hasPreview && !distributing
+      ? zones?.length
+        ? zones.map(({ zone, owner, name, cards }) => ({
+            label: zoneLabel(t, game.seat, zone, owner, name),
+            cards: preview.filter((card) => cards.includes(card.id)),
+          }))
+        : [{ label: copy(t, "preview"), cards: preview }]
+      : [];
   const orderedSelection =
     game.decision?.kind === "deckOrderPrompt" ||
     game.decision?.kind === "orderCards";
@@ -212,217 +223,240 @@ export function MatchScreen({
             <Broadcast events={events} />
           )}
         </S.Center>
-        {game.result || distributing ? null : choosingTarget ? (
-          <S.Controls data-guide="controls">
-            <h2 aria-live="polite">
-              {cardPlay.ready
-                ? copy(t, "confirmCardUse")
-                : copy(t, "chooseNamedCardTarget", {
-                    card: entity(t, "cards", selectedKind ?? "", "name"),
-                  })}
-            </h2>
-            <S.Actions>
-              {cardPlay.cost !== undefined &&
-                selectedKind &&
-                cards[selectedKind]?.template.类型 !== "装备牌" && (
-                  <span aria-live="polite">
-                    {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
-                  </span>
-                )}
-              <Button
-                type="button"
-                variant="primary"
-                disabled={!cardPlay.ready}
-                onClick={cardPlay.confirm}
-              >
-                {copy(t, "useSelectedCard")}
-              </Button>
-              <button type="button" onClick={cardPlay.cancel}>
-                {copy(t, "cancel")}
-              </button>
-            </S.Actions>
-            {error && <p role="alert">{formatMessage(t, error)}</p>}
-          </S.Controls>
-        ) : (
-          <S.Controls
-            data-guide="controls"
-            data-card-preview={hasPreview || undefined}
-            aria-label={hasPreview ? copy(t, "preview") : undefined}
-          >
-            <h2 aria-live="polite">
-              {response !== undefined
-                ? copy(t, "confirmCardResponse", {
-                    card: entity(
-                      t,
-                      "cards",
-                      hand.find(({ id }) => id === response)?.kind ?? "",
-                      "name",
-                    ),
-                  })
-                : selectedSkill
-                  ? copy(t, "useSkill", {
-                      skill: entity(t, "skills", selectedSkill, "name"),
-                    })
-                  : activation && available.length > 1
-                    ? copy(t, "chooseSkill")
-                    : game.decision
-                      ? formatMessage(t, game.decision)
-                      : copy(t, phase.heading)}
-            </h2>
-            {selectedSkill && (prompt || (drafting && selectable)) && (
-              <p>
-                {!prompt || prompt.kind === "skill"
-                  ? entity(t, "skills", selectedSkill, "description")
-                  : formatMessage(t, prompt)}
-              </p>
-            )}
-            {activation && !selectedSkill && <p>{copy(t, "selectSkill")}</p>}
-            {phase.help && !game.decision && !selectedSkill && (
-              <p>{copy(t, phase.help)}</p>
-            )}
-            {(targetOffers.seats.length > 1 ||
-              (targetOffers.seats.length === 1 &&
-                targetOffers.selected.length === 0)) && (
-              <p>{copy(t, "pickSeat")}</p>
-            )}
-            {selectable?.selection && (
-              <p>
-                {copy(t, orderedSelection ? "orderedSelection" : "selected", {
-                  count: picked.length,
-                  total: selectable.selection.count,
+      </S.Arena>
+      {game.result || distributing ? null : choosingTarget ? (
+        <S.Controls data-guide="controls" inert={help}>
+          <h2 aria-live="polite">
+            {cardPlay.ready
+              ? copy(t, "confirmCardUse")
+              : copy(t, "chooseNamedCardTarget", {
+                  card: entity(t, "cards", selectedKind ?? "", "name"),
                 })}
-              </p>
-            )}
-            {hasPreview && (
-              <S.PreviewCards>
-                {preview.map((card) => (
-                  <CardButton
-                    key={card.id}
-                    card={card}
-                    enabled={
-                      selectable?.selection?.cards.includes(card.id) ?? false
-                    }
-                    index={orderedSelection ? picked.indexOf(card.id) : -1}
-                    selected={picked.includes(card.id)}
-                    showDetails={details.bind}
-                    onClick={() => toggle(card.id)}
+          </h2>
+          <S.Actions>
+            {cardPlay.cost !== undefined &&
+              selectedKind &&
+              cards[selectedKind]?.template.类型 !== "装备牌" && (
+                <span aria-live="polite">
+                  {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
+                </span>
+              )}
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!cardPlay.ready}
+              onClick={cardPlay.confirm}
+            >
+              {copy(t, "useSelectedCard")}
+            </Button>
+            <button type="button" onClick={cardPlay.cancel}>
+              {copy(t, "cancel")}
+            </button>
+          </S.Actions>
+          {error && <p role="alert">{formatMessage(t, error)}</p>}
+        </S.Controls>
+      ) : (
+        <S.Controls
+          inert={help}
+          data-guide="controls"
+          data-card-preview={hasPreview || undefined}
+          aria-label={hasPreview ? copy(t, "preview") : undefined}
+        >
+          <h2 aria-live="polite">
+            {response !== undefined
+              ? copy(t, "confirmCardResponse", {
+                  card: entity(
+                    t,
+                    "cards",
+                    hand.find(({ id }) => id === response)?.kind ?? "",
+                    "name",
+                  ),
+                })
+              : selectedSkill
+                ? copy(t, "useSkill", {
+                    skill: entity(t, "skills", selectedSkill, "name"),
+                  })
+                : activation && available.length > 1
+                  ? copy(t, "chooseSkill")
+                  : game.decision
+                    ? formatMessage(t, game.decision)
+                    : copy(t, phase.heading)}
+          </h2>
+          {selectedSkill && (prompt || (drafting && selectable)) && (
+            <p>
+              {!prompt || prompt.kind === "skill"
+                ? entity(t, "skills", selectedSkill, "description")
+                : formatMessage(t, prompt)}
+            </p>
+          )}
+          {activation && !selectedSkill && <p>{copy(t, "selectSkill")}</p>}
+          {phase.help && !game.decision && !selectedSkill && (
+            <p>{copy(t, phase.help)}</p>
+          )}
+          {(targetOffers.seats.length > 1 ||
+            (targetOffers.seats.length === 1 &&
+              targetOffers.selected.length === 0)) && (
+            <p>{copy(t, "pickSeat")}</p>
+          )}
+          {selectable?.selection && (
+            <p>
+              {copy(t, orderedSelection ? "orderedSelection" : "selected", {
+                count: picked.length,
+                total: selectable.selection.count,
+              })}
+            </p>
+          )}
+          {hasPreview && (
+            <S.PreviewCards
+              style={{
+                width: Math.max(
+                  280,
+                  ...rows.map((row) => rowWidth(row.cards.length) + 32),
+                ),
+              }}
+              onScroll={details.clear}
+            >
+              {rows.map(({ label, cards }) => (
+                <S.PreviewZone key={label} aria-label={label}>
+                  <strong>
+                    {copy(t, "previewZone", { label, count: cards.length })}
+                  </strong>
+                  <CardRow
+                    cards={cards}
+                    onDrag={details.clear}
+                    onBrowse={(id) => {
+                      if (selectable?.selection?.cards.includes(id)) toggle(id);
+                    }}
+                    render={(card) => (
+                      <CardButton
+                        card={card}
+                        enabled={
+                          selectable?.selection?.cards.includes(card.id) ??
+                          false
+                        }
+                        index={orderedSelection ? picked.indexOf(card.id) : -1}
+                        selected={picked.includes(card.id)}
+                        showDetails={details.bind}
+                        onClick={() => toggle(card.id)}
+                      />
+                    )}
                   />
-                ))}
-              </S.PreviewCards>
-            )}
-            <S.Actions>
-              {activation &&
-                !selectedSkill &&
-                available.map((skill) => (
-                  <Button
-                    key={skill}
-                    type="button"
-                    onClick={() => selectSkill(skill)}
-                  >
-                    {entity(t, "skills", skill, "name")}
-                  </Button>
-                ))}
-              {drafting
-                ? draft.choices.map(({ offer, ready, ap, as }) => {
-                    const action = offer.action;
-                    const labels = [
-                      as &&
-                        copy(t, "skillConversion", {
-                          card: entity(t, "cards", as, "name"),
-                        }),
-                      ap !== undefined &&
-                        formatMessage(t, {
-                          kind: "skillApOption",
-                          skill: selectedSkill,
-                          count: ap,
-                        }),
-                      draft.choices.length > 1 &&
-                        offer.selection &&
-                        copy(t, "skillCards", { count: offer.selection.count }),
-                    ].filter(Boolean);
+                </S.PreviewZone>
+              ))}
+            </S.PreviewCards>
+          )}
+          <S.Actions>
+            {activation &&
+              !selectedSkill &&
+              available.map((skill) => (
+                <Button
+                  key={skill}
+                  type="button"
+                  onClick={() => selectSkill(skill)}
+                >
+                  {entity(t, "skills", skill, "name")}
+                </Button>
+              ))}
+            {drafting
+              ? draft.choices.map(({ offer, ready, ap, as }) => {
+                  const action = offer.action;
+                  const labels = [
+                    as &&
+                      copy(t, "skillConversion", {
+                        card: entity(t, "cards", as, "name"),
+                      }),
+                    ap !== undefined &&
+                      formatMessage(t, {
+                        kind: "skillApOption",
+                        skill: selectedSkill,
+                        count: ap,
+                      }),
+                    draft.choices.length > 1 &&
+                      offer.selection &&
+                      copy(t, "skillCards", { count: offer.selection.count }),
+                  ].filter(Boolean);
+                  return (
+                    <Button
+                      type="button"
+                      key={offer.key}
+                      variant={ready ? "primary" : undefined}
+                      disabled={!ready}
+                      onClick={() => {
+                        if (ready && "cards" in action)
+                          submitAction({ ...action, cards: picked });
+                      }}
+                    >
+                      {labels.length
+                        ? copy(t, "confirm", { action: labels.join(" · ") })
+                        : copy(t, "useSkill", {
+                            skill: entity(t, "skills", selectedSkill, "name"),
+                          })}
+                    </Button>
+                  );
+                })
+              : actions
+                  .filter(
+                    (offer) =>
+                      offer.action.kind !== "play" &&
+                      offer !== truce &&
+                      (response === undefined
+                        ? offer.responseCard === undefined ||
+                          Boolean(offer.selection) ||
+                          hasPreview
+                        : offer.responseCard === response),
+                  )
+                  .map((offer) => {
+                    const active = selection.selectable?.key === offer.key;
+                    const targetMatch = targetOffers.matches(offer);
+                    if (!targetMatch) return null;
                     return (
                       <Button
                         type="button"
                         key={offer.key}
-                        variant={ready ? "primary" : undefined}
-                        disabled={!ready}
-                        onClick={() => {
-                          if (ready && "cards" in action)
-                            submitAction({ ...action, cards: picked });
-                        }}
+                        variant={active ? "primary" : undefined}
+                        disabled={
+                          !targetMatch ||
+                          (active &&
+                            picked.length !== offer.selection?.count &&
+                            Boolean(offer.selection))
+                        }
+                        onClick={() => choose(offer)}
                       >
-                        {labels.length
-                          ? copy(t, "confirm", { action: labels.join(" · ") })
-                          : copy(t, "useSkill", {
-                              skill: entity(t, "skills", selectedSkill, "name"),
-                            })}
+                        {active &&
+                        !mandatory &&
+                        offer.label.kind !== "confirmCardSelection" &&
+                        offer.label.kind !== "confirmOrder"
+                          ? copy(t, "confirm", {
+                              action: formatMessage(t, offer.label),
+                            })
+                          : offer.label.kind === "targetOption"
+                            ? copy(t, "confirmTarget")
+                            : offerTargets(offer)?.length && targetMatch
+                              ? copy(t, "useSelectedCard")
+                              : offer.label.kind === "skill"
+                                ? copy(t, "useSkill", {
+                                    skill: entity(
+                                      t,
+                                      "skills",
+                                      offer.label.skill,
+                                      "name",
+                                    ),
+                                  })
+                                : formatMessage(t, offer.label)}
                       </Button>
                     );
-                  })
-                : actions
-                    .filter(
-                      (offer) =>
-                        offer.action.kind !== "play" &&
-                        offer !== truce &&
-                        (response === undefined
-                          ? offer.responseCard === undefined ||
-                            Boolean(offer.selection) ||
-                            hasPreview
-                          : offer.responseCard === response),
-                    )
-                    .map((offer) => {
-                      const active = selection.selectable?.key === offer.key;
-                      const targetMatch = targetOffers.matches(offer);
-                      if (!targetMatch) return null;
-                      return (
-                        <Button
-                          type="button"
-                          key={offer.key}
-                          variant={active ? "primary" : undefined}
-                          disabled={
-                            !targetMatch ||
-                            (active &&
-                              picked.length !== offer.selection?.count &&
-                              Boolean(offer.selection))
-                          }
-                          onClick={() => choose(offer)}
-                        >
-                          {active &&
-                          !mandatory &&
-                          offer.label.kind !== "confirmCardSelection" &&
-                          offer.label.kind !== "confirmOrder"
-                            ? copy(t, "confirm", {
-                                action: formatMessage(t, offer.label),
-                              })
-                            : offer.label.kind === "targetOption"
-                              ? copy(t, "confirmTarget")
-                              : offerTargets(offer)?.length && targetMatch
-                                ? copy(t, "useSelectedCard")
-                                : offer.label.kind === "skill"
-                                  ? copy(t, "useSkill", {
-                                      skill: entity(
-                                        t,
-                                        "skills",
-                                        offer.label.skill,
-                                        "name",
-                                      ),
-                                    })
-                                  : formatMessage(t, offer.label)}
-                        </Button>
-                      );
-                    })}
-              {(response !== undefined ||
-                selectedSkill ||
-                (selectable && !mandatory)) && (
-                <button type="button" onClick={() => selectSkill()}>
-                  {copy(t, "cancel")}
-                </button>
-              )}
-            </S.Actions>
-            {error && <p role="alert">{formatMessage(t, error)}</p>}
-          </S.Controls>
-        )}
-      </S.Arena>
+                  })}
+            {(response !== undefined ||
+              selectedSkill ||
+              (selectable && !mandatory)) && (
+              <button type="button" onClick={() => selectSkill()}>
+                {copy(t, "cancel")}
+              </button>
+            )}
+          </S.Actions>
+          {error && <p role="alert">{formatMessage(t, error)}</p>}
+        </S.Controls>
+      )}
       {distributing && game.decision && "skill" in game.decision && (
         <Distribution
           inert={help}
@@ -493,7 +527,7 @@ export function MatchScreen({
             />
           </S.Judgments>
           {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
-          <Hand
+          <CardRow
             cards={hand}
             reorder
             onDrag={details.clear}

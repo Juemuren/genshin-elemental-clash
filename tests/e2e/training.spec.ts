@@ -304,3 +304,64 @@ test("智谋按颜色整组分配，展示牌面板没有沉底提示", async ({
     page.getByRole("button", { name: "选择木桩为目标" }),
   ).toBeVisible();
 });
+
+test.describe("密集牌列", () => {
+  test.use({ hasTouch: true, viewport: { width: 1280, height: 720 } });
+  test("分配牌保持单行，触屏可查看说明和滑动选牌", async ({ page }) => {
+    await setSeed(page, 7);
+    await page.goto("/");
+    await page.getByRole("button", { name: "新建对局" }).click();
+    await selectTrainingCharacters(page);
+    await page.getByRole("button", { name: "开始训练" }).click();
+    await page.getByRole("button", { name: "黎明", exact: true }).click();
+    await page
+      .getByRole("button", { name: "确认 · 6 AP", exact: true })
+      .click();
+    const panel = page.getByRole("region", { name: "展示牌" });
+    const source = panel
+      .getByRole("region", { name: "牌堆顶 · 待分配" })
+      .getByRole("button");
+    await expect(source).toHaveCount(12);
+    expect(
+      await source.evaluateAll(
+        (nodes) =>
+          new Set(nodes.map((n) => n.getBoundingClientRect().top)).size,
+      ),
+    ).toBe(1);
+    const hand = panel.getByRole("region", { name: "收入手牌" });
+    await expect(hand.getByText("···")).toBeVisible();
+    await panel.getByRole("button", { name: "置于牌堆底操作提示" }).tap();
+    await expect(page.getByRole("tooltip")).toContainText(
+      "序号最大的位于牌堆底",
+    );
+    const expected = await source.nth(3).textContent();
+    const client = await page.context().newCDPSession(page);
+    for (const [type, index] of [
+      ["touchStart", 0],
+      ["touchMove", 1],
+      ["touchMove", 3],
+      ["touchEnd", 3],
+    ] as const) {
+      const rect = await source.nth(index).boundingBox();
+      if (!rect) throw new Error("未找到待分配牌");
+      await client.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints:
+          type === "touchEnd" ? [] : [{ x: rect.x + 12, y: rect.y + 40 }],
+      });
+    }
+    await expect(hand.locator("[data-position] button")).toHaveText(
+      expected ?? "",
+    );
+    await expect(source).toHaveCount(11);
+    await expect(
+      hand.getByRole("button", { name: "收入手牌 · 2", exact: true }),
+    ).toBeVisible();
+    await expect(
+      hand.getByRole("button", { name: "收入手牌 · 6", exact: true }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: "确认分配" }),
+    ).toBeInViewport();
+  });
+});

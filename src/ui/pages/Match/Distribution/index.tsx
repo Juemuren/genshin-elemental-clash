@@ -4,6 +4,7 @@ import type { Action, Card, Offer, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
+import { CardRow, cardIndex } from "../CardRow";
 import { Actions } from "../styles";
 import type { DetailBinding } from "../useDetails";
 import {
@@ -12,6 +13,7 @@ import {
   distributionPlans,
   placeGroup,
 } from "./model";
+import { SlotRow } from "./SlotRow";
 import * as S from "./styles";
 
 type Drag = { id: number; x: number; y: number; lane: number; index: number };
@@ -109,6 +111,7 @@ export function Distribution({
     const bounds = cell.getBoundingClientRect();
     const scale = (rotated ? bounds.height : bounds.width) / cell.offsetWidth;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const row = hit?.closest<HTMLDivElement>("[data-card-row]");
     setDrag({
       id: origin.id,
       x: (rotated ? dy : dx) / scale,
@@ -116,9 +119,7 @@ export function Distribution({
       lane: Number(
         hit?.closest<HTMLElement>("[data-lane]")?.dataset.lane ?? -2,
       ),
-      index: Number(
-        hit?.closest<HTMLElement>("[data-position]")?.dataset.position ?? -1,
-      ),
+      index: row ? cardIndex(event, row) : -1,
     });
   }
 
@@ -181,110 +182,124 @@ export function Distribution({
       </S.Cell>
     );
   }
+  function hint(label: string, text: string) {
+    return (
+      <S.Hint
+        type="button"
+        aria-label={copy(t, "distributionHelpLabel", { label })}
+        aria-description={text}
+        {...inspect(text, true)}
+      >
+        ?
+      </S.Hint>
+    );
+  }
   return (
     <S.Backdrop inert={inert}>
       <S.Panel aria-label={copy(t, "preview")} data-guide="controls">
-        <h2>{title}</h2>
-        <p>
-          {copy(t, "distributionHelp")}{" "}
-          {lanes.some((l) => l.order) && copy(t, "distributionArrange")}
-        </p>
-        {groupBy && (
-          <strong>
-            {copy(
-              t,
-              groupBy === "颜色" ? "distributionColor" : "distributionSuit",
-            )}
-          </strong>
-        )}
-        <S.Lane
-          aria-label={labels.source}
-          data-lane={-1}
-          data-over={drag?.lane === -1}
-        >
-          <strong>
-            {labels.source} · {remaining.length} / {cards.length}
-          </strong>
-          <S.Row>
-            {remaining.map((card, index) => renderCard(card, -1, index))}
-          </S.Row>
-        </S.Lane>
-        <S.Columns>
-          {lanes.map(({ order, owner }, i) => {
-            if (!limits[i]) return null;
-            const label = labels.labels[i];
-            const fixed = minimum[i] === limits[i];
-            const group = groups[i];
-            const selected = current === i && remaining.length > 0;
-            return (
-              <S.Lane
-                key={label}
-                aria-label={label}
-                data-lane={i}
-                data-active={selected}
-                data-over={drag?.lane === i}
-              >
-                <button
-                  type="button"
-                  disabled={!available[i]}
-                  aria-pressed={selected}
-                  onClick={() => setActive(i)}
+        <S.Heading>
+          <h2>{title}</h2>
+          {hint(
+            title,
+            [
+              copy(t, "distributionHelp"),
+              lanes.some((l) => l.order) && copy(t, "distributionArrange"),
+              copy(t, "distributionBrowse"),
+            ]
+              .filter(Boolean)
+              .join(" "),
+          )}
+        </S.Heading>
+        <S.Body onScroll={clear}>
+          {groupBy && (
+            <strong>
+              {copy(
+                t,
+                groupBy === "颜色" ? "distributionColor" : "distributionSuit",
+              )}
+            </strong>
+          )}
+          <S.Lane
+            aria-label={labels.source}
+            data-lane={-1}
+            data-over={drag?.lane === -1}
+          >
+            <strong>
+              {labels.source} · {remaining.length} / {cards.length}
+            </strong>
+            <S.Row>
+              <CardRow
+                cards={remaining}
+                render={(card, index) => renderCard(card, -1, index)}
+                onDrag={clear}
+                onBrowse={(id) => place(id, current)}
+              />
+            </S.Row>
+          </S.Lane>
+          <S.Columns>
+            {lanes.map(({ order, owner, zone }, i) => {
+              if (!limits[i]) return null;
+              const label = labels.labels[i];
+              const help = order
+                ? copy(
+                    t,
+                    order === "top"
+                      ? "distributionTopOrder"
+                      : "distributionBottomOrder",
+                  )
+                : owner === "other"
+                  ? copy(t, "distributionRecipient")
+                  : zone === "手牌区" && owner === seat
+                    ? copy(t, "distributionHandHelp")
+                    : copy(t, "distributionZoneHelp", { zone: label });
+              const fixed = minimum[i] === limits[i];
+              const group = groups[i];
+              const selected = current === i && remaining.length > 0;
+              return (
+                <S.Lane
+                  key={label}
+                  aria-label={label}
+                  data-lane={i}
+                  data-active={selected}
+                  data-over={drag?.lane === i}
                 >
-                  {label} · {group.length}
-                  {fixed ? ` / ${limits[i]}` : ""}
-                </button>
-                {!fixed && (
-                  <small>
-                    {sizes[i].length === limits[i] - minimum[i] + 1
-                      ? copy(t, "distributionRange", {
-                          min: minimum[i],
-                          max: limits[i],
-                        })
-                      : copy(t, "distributionSizes", {
-                          sizes: sizes[i].join(" / "),
-                        })}
-                  </small>
-                )}
-                {owner === "other" && (
-                  <small>{copy(t, "distributionRecipient")}</small>
-                )}
-                {order && (
-                  <small>
-                    {copy(
-                      t,
-                      order === "top"
-                        ? "distributionTopOrder"
-                        : "distributionBottomOrder",
-                    )}
-                  </small>
-                )}
-                <S.Row>
-                  {group.map((id, index) => {
-                    const card = byId.get(id);
-                    return card && renderCard(card, i, index);
-                  })}
-                  {Array.from(
-                    {
-                      length: fixed
-                        ? limits[i] - group.length
-                        : Number(available[i]),
-                    },
-                    (_, slot) => group.length + slot + 1,
-                  ).map((position) => (
-                    <S.Empty
+                  <S.Heading>
+                    <button
                       type="button"
-                      key={position}
+                      disabled={!available[i]}
+                      aria-pressed={selected}
                       onClick={() => setActive(i)}
-                      aria-label={`${label} · ${position}`}
                     >
-                      {position}
-                    </S.Empty>
-                  ))}
-                </S.Row>
-              </S.Lane>
-            );
-          })}
-        </S.Columns>
+                      {label} · {group.length}
+                      {fixed ? ` / ${limits[i]}` : ""}
+                    </button>
+                    {!fixed && (
+                      <small>
+                        {sizes[i].length === limits[i] - minimum[i] + 1
+                          ? copy(t, "distributionRange", {
+                              min: minimum[i],
+                              max: limits[i],
+                            })
+                          : copy(t, "distributionSizes", {
+                              sizes: sizes[i].join(" / "),
+                            })}
+                      </small>
+                    )}
+                    {hint(label, help)}
+                  </S.Heading>
+                  <SlotRow
+                    cards={group.flatMap((id) => byId.get(id) ?? [])}
+                    render={(card, index) => renderCard(card, i, index)}
+                    label={label}
+                    limit={fixed ? limits[i] : undefined}
+                    available={available[i]}
+                    activate={() => setActive(i)}
+                  />
+                </S.Lane>
+              );
+            })}
+          </S.Columns>
+        </S.Body>
 
         <Actions>
           {pass && (

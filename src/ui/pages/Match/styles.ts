@@ -1,7 +1,9 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import { panelScrollbar } from "../../styles/mixins";
 import {
   cardLayers,
+  cardSize,
   matchLayers,
   radius,
   shadow,
@@ -24,7 +26,6 @@ export const Board = styled.section({
   button: { padding: "5px 9px" },
 });
 export const Arena = styled.section({
-  // Keep positioned controls in Board's stacking context alongside Distribution.
   position: "relative",
 
   "&::before, &::after": {
@@ -193,6 +194,8 @@ export const ZoneCard = styled.button({
   "&&": { padding: "1px 5px", borderRadius: radius.sm },
 });
 export const Controls = styled.section({
+  gridColumn: "1 / 2",
+  gridRow: "1 / 2",
   position: "absolute",
   inset: "auto 2% 8px",
   zIndex: matchLayers.controls,
@@ -205,13 +208,17 @@ export const Controls = styled.section({
   h2: { fontSize: typography.size.body, color: "var(--accent)" },
   p: { fontSize: typography.size.caption },
   '&[data-card-preview="true"]': {
+    gridRow: "1 / -1",
     inset: "50% auto auto 50%",
     transform: "translate(-50%, -50%)",
     width: "max-content",
     minWidth: "min(290px, 75%)",
-    maxWidth: "75%",
+    maxWidth: "94%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
     maxHeight: "calc(100% - 24px)",
-    overflow: "auto",
+    overflow: "hidden",
     zIndex: matchLayers.decision,
     gap: spacing.sm,
     padding: spacing.md,
@@ -298,18 +305,50 @@ export const LocalFighter = styled.div({
   alignItems: "end",
   gap: 7,
 });
-export const Hand = styled.div({
+export const CardRow = styled.div({
+  containerType: "inline-size",
+  '&[data-browsable="true"]:not(:has([data-position]))': {
+    touchAction: "pan-y",
+  },
+  // A raised card must not capture the exposed edges of the following cards.
+  "& > div:not(:last-child)": {
+    pointerEvents: "none",
+    '&:not(:has([data-dragging="true"])) button::after': {
+      content: '""',
+      position: "absolute",
+      left: -2,
+      top: -2,
+      bottom: -2,
+      width: "var(--card-hit)",
+      pointerEvents: "auto",
+      cursor: "inherit",
+    },
+  },
+  maxWidth: "100%",
+  minWidth: 0,
+  flexShrink: 1,
   position: "relative",
-  height: 127,
+  height: cardSize.height,
   marginTop: 6,
   touchAction: "none",
   userSelect: "none",
 });
-export const HandSlot = styled.div({
+export const CardSlot = styled.div({
+  '&&[data-browsing="true"]': {
+    zIndex: cardLayers.dropSlot,
+    transform: "translateY(-6px)",
+    outline: "2px solid var(--accent)",
+    borderRadius: radius.xl,
+  },
+  '&:has([data-dragging="true"])': {
+    pointerEvents: "none",
+    zIndex: cardLayers.dragging,
+  },
   position: "absolute",
   height: "100%",
-  width: 94,
+  width: cardSize.width,
   "&:hover, &:focus-within": { zIndex: cardLayers.raised },
+
   '&[data-drop-slot="true"]': {
     zIndex: cardLayers.dropSlot,
     pointerEvents: "none",
@@ -360,15 +399,24 @@ export const PlayCard = styled.button({
     filter: "grayscale(0.85) brightness(0.72)",
   },
 });
-export const PreviewCards = styled.div({
-  display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "center",
-  width: "100%",
-  minWidth: 0,
+export const PreviewCards = styled.div(panelScrollbar, {
+  maxWidth: "100%",
+  minHeight: 0,
+  overflowY: "auto",
+  overflowX: "hidden",
+  overscrollBehavior: "contain",
+  display: "grid",
   gap: spacing.sm,
-  paddingTop: 5,
-  "& > button": { width: 94, height: 127 },
+  gridTemplateColumns: "minmax(0,1fr)",
+});
+export const PreviewZone = styled.section({
+  display: "grid",
+  justifyItems: "center",
+  gridTemplateColumns: "minmax(0,1fr)",
+  gap: 4,
+  background: "var(--inset-translucent)",
+  borderRadius: radius.lg,
+  padding: "4px 8px",
 });
 export const DropSlot = styled.div({
   height: "100%",
@@ -389,7 +437,7 @@ export const DropSlot = styled.div({
 });
 export const DragGhost = styled(PlayCard.withComponent("div"))({
   position: "absolute",
-  width: 94,
+  width: cardSize.width,
   height: "100%",
   zIndex: cardLayers.dragging,
   pointerEvents: "none",
@@ -414,7 +462,7 @@ export const CardType = styled.span({
 });
 export const PickIndex = styled.span({
   position: "absolute",
-  inset: "auto 4px 22px auto",
+  inset: "auto auto 22px 2px",
   borderRadius: radius.round,
   width: 20,
   height: 20,

@@ -18,6 +18,8 @@ export const cardLayers = {
   dragging: 4,
 } as const;
 
+export const cardSize = { width: 94, height: 127, gap: 7 } as const;
+
 export const typography = {
   numeric: "tabular-nums",
   family: '"Segoe UI", "Microsoft YaHei", sans-serif',

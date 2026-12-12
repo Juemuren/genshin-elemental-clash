@@ -29,7 +29,7 @@ export function useDetails() {
     [],
   );
 
-  function bind(content: string | DetailContent) {
+  function bind(content: string | DetailContent, tap = false) {
     const detailContent =
       typeof content === "string" ? { text: content } : content;
     return {
@@ -42,6 +42,10 @@ export function useDetails() {
       },
       onFocus(event: FocusEvent<HTMLElement>) {
         if (event.currentTarget.matches(":focus-visible"))
+          setDetail({ ...detailContent, anchor: event.currentTarget });
+      },
+      onPointerUp(event: PointerEvent<HTMLElement>) {
+        if (tap && event.pointerType === "touch" && !held.current)
           setDetail({ ...detailContent, anchor: event.currentTarget });
       },
       onBlur() {
