@@ -61,9 +61,6 @@ src/            源代码
     elements/       元素反应定义
     statuses/       状态与积分定义
   controllers/    玩家控制器
-    human/          本地玩家
-    ai/             电脑玩家
-    remote/         远程玩家
   application/    对局管理
   ui/             用户界面
   shared/         跨模块复用
@@ -76,5 +73,6 @@ tests/            测试
 
 更详细的目录结构见：
 
+- 玩家控制器 [controller.md](controller.md)
 - 用户界面 [ui.md](ui.md)
 - 测试 [quality.md](quality.md)

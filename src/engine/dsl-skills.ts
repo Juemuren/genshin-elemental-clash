@@ -5,8 +5,7 @@ import type {
   EventEffects,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
-
-import { pass, type Resolution, selectCards } from "./core";
+import { pass, type Resolution, selectCards, withPass } from "./core";
 import {
   cardGroups,
   cardId,
@@ -692,8 +691,8 @@ export function collectSkillChoices(
     title: initial.title,
     activationSkill: initial.activationSkill,
     handler: { kind: "skillChoices", choices, pending },
-    options: [
-      ...choices.flatMap((choice, index) =>
+    options: withPass(
+      choices.flatMap((choice, index) =>
         choice.options
           .filter((option) => option.id !== pass.id)
           .map((option) => ({
@@ -702,8 +701,7 @@ export function collectSkillChoices(
             id: `${index}-${option.id}`,
           })),
       ),
-      pass,
-    ],
+    ),
   };
 }
 
@@ -837,7 +835,7 @@ export function triggerSkill(
     seat,
     title: replacement ? { kind: "replaceJudgmentPrompt", skill: id } : label,
     activationSkill: id,
-    options: [...options, pass],
+    options: withPass(options),
     preview,
     previewInDeck: true,
     handler: {

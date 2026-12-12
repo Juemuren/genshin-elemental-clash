@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createMatch } from "../../../src/content/mode-match";
+import { createMatch } from "../../../src/application/session";
 import type { Action, State } from "../../../src/engine/types";
 
 const player = { character: "迪卢克", local: true };

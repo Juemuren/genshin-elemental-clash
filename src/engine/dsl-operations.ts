@@ -1,6 +1,6 @@
 import type { DamageRequest, DamageResult, Payment } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
-import { pass, type Resolution } from "./core";
+import { type Resolution, withPass } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
 import { isAttack } from "./rules";
 import type { Card, DslRun, GameMessage, Seat, Selection } from "./types";
@@ -99,11 +99,14 @@ export function interactiveOperations(
                   distribution: option.分配,
                 },
         }));
+        const [first, ...rest] = options;
+        if (!request.可放弃 && !first)
+          throw new Error("强制询问必须提供至少一个选项");
         game.state.decision = {
           seat:
             request.选择者 === undefined ? seat : seatOf(game, request.选择者),
           title: request.提示,
-          options: request.可放弃 ? [...options, pass] : options,
+          options: request.可放弃 ? withPass(options) : [first, ...rest],
           preview: request.预览?.map((id) => {
             const card = face(id);
             return request.隐藏?.includes(id)

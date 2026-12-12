@@ -1,5 +1,5 @@
 import type { 模式定义, 模式开局 } from "../../data/types/modes";
-import { pass, type Resolution } from "../engine/core";
+import { pass, type Resolution, withPass } from "../engine/core";
 import type { CharacterRule, Mode } from "../engine/rules";
 import type { Offer, State } from "../engine/types";
 import { characters } from "./characters";
@@ -164,8 +164,7 @@ export function pairedSeats(
       );
     },
     prepare(game, seat) {
-      if (game.isAutomatic(seat) || game.state.revealTurn === game.turnNumber)
-        return false;
+      if (game.state.revealTurn === game.turnNumber) return false;
       const choices = revealOptions(game.state, seat);
       if (!choices.length) return false;
       game.state.revealTurn = game.turnNumber;
@@ -173,10 +172,10 @@ export function pairedSeats(
         seat,
         title: { kind: "modePrompt", prompt: "选择是否亮将" },
         handler: { kind: "modeChoice" },
-        options: [
-          ...choices.map(option),
-          { ...pass, label: { kind: "modeOption", option: "不亮将" } },
-        ],
+        options: withPass(choices.map(option), {
+          ...pass,
+          label: { kind: "modeOption", option: "不亮将" },
+        }),
       };
       return true;
     },

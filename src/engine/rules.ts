@@ -94,8 +94,6 @@ export interface ReactionRule {
 }
 
 export interface Mode {
-  automatic: readonly boolean[];
-  substitute?: (state: Resolution["state"]) => Seat | undefined;
   initialize?: (game: Resolution) => void;
   prepare?: (game: Resolution, seat: Seat) => boolean;
   offers?: (game: Resolution, seat: Seat) => Offer[];

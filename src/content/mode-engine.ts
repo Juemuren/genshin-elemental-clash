@@ -47,21 +47,9 @@ export function createTeamMatch(
     game.seatsFrom().filter((seat) => !game.state.fighters[seat].dead);
   const initialHand = definition.开始.初始手牌;
   const { winner: determineWinner, teamsFor = () => teams, ...hooks } = rules;
-  // 无为人机只会跳过决策。最后一个本地角色阵亡后，按座次接管存活队友。
-  function substitute(state: State) {
-    if (seats.some(({ local }, i) => local && !state.fighters[i].dead)) return;
-    const current = teamsFor(state);
-    const team = current[seats.findIndex(({ local }) => local)];
-    const seat = current.findIndex(
-      (id, i) => id === team && !state.fighters[i].dead,
-    );
-    return seat < 0 ? undefined : seat;
-  }
   const engine = createModeEngine(
     {
       ...hooks,
-      substitute,
-      automatic: seats.map(({ local }) => !local),
       initialHand:
         typeof initialHand === "number"
           ? seats.map(() => initialHand)
@@ -128,9 +116,10 @@ export function createTeamMatch(
           )
             ? "victory"
             : "defeat";
+        const localTeam = currentTeams[seats.findIndex(({ local }) => local)];
         if (
           !active.some((seat) => seats[seat].local) &&
-          substitute(game.state) === undefined
+          !remaining.has(localTeam)
         )
           return "defeat";
       },
@@ -140,8 +129,6 @@ export function createTeamMatch(
   const picks = seats.map(({ character }) => character);
   return {
     ...engine,
-    isLocal: (state: State, seat: Seat) =>
-      seats[seat].local || substitute(state) === seat,
     start: (seed: number) => engine.start(picks, seed),
     startAsync: (seed: number) => engine.startAsync(picks, seed),
   };

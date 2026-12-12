@@ -32,7 +32,7 @@ function alternate(
     : { turn: firstSeat, round: round + Number(next <= turn) };
 }
 
-export function createMatch(名称: string, setup: 模式开局) {
+export function createModeMatch(名称: string, setup: 模式开局) {
   const definition = modeTemplates.get(名称);
   if (!definition) throw new Error(`未知模式：${名称}`);
   const { 阵营, 开始, 进行, 结束 } = definition;
@@ -190,8 +190,7 @@ export function createMatch(名称: string, setup: 模式开局) {
     objectiveAt: (state: State, seat: number) =>
       definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
       definition.目标.默认,
-    roleVisible: (state: State, seat: number) =>
-      match.isLocal(state, seat) ||
+    rolePublic: (state: State, seat: number) =>
       !("身份表" in division) ||
       (开始.初始公开身份?.includes(roles[seat]) ?? false) ||
       (Boolean(进行?.阵亡公开身份) && state.fighters[seat].dead),

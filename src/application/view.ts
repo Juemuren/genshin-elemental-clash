@@ -1,0 +1,103 @@
+import type { createModeMatch } from "../content/mode-match";
+import type { PlayerState } from "../controllers/types";
+import { playableCards } from "../engine/core";
+import type { Card, State } from "../engine/types";
+
+type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
+  isLocal: (state: State, seat: number) => boolean;
+};
+
+export function playerState(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+): PlayerState {
+  const seat =
+    viewer ??
+    (state.result
+      ? match.seats.findIndex(({ local }) => local)
+      : (state.decision?.seat ?? state.turn));
+  const teams = match.teamsFor(state);
+  const fighters = state.fighters.map((fighter, index) => {
+    const info = match.seats[index];
+    const local =
+      viewer === undefined ? match.isLocal(state, index) : viewer === index;
+    const { hand, ...publicFighter } = fighter;
+    const generals = state.generals?.[index];
+    const shown = generals?.shown ?? 0;
+    const hidden = Boolean(generals && !local && shown === 0);
+    return {
+      fighter: {
+        ...publicFighter,
+        character: generals && !local ? "" : fighter.character,
+        instanceId: generals && !local ? undefined : fighter.instanceId,
+        element: hidden ? undefined : match.elementAt(state, index),
+        piles: Object.fromEntries(
+          Object.entries(publicFighter.piles).map(([name, cards]) => [
+            name,
+            cards.map((card) =>
+              card.faceDown && card.placedBy !== seat
+                ? { id: card.id, kind: "", rank: 0, suit: "", faceDown: true }
+                : card,
+            ),
+          ]),
+        ),
+      },
+      character: !generals || local || shown & 1 ? info.character : undefined,
+      deputy: !generals || local || shown & 2 ? info.deputy : undefined,
+      hidden,
+      generals,
+      team:
+        generals && shown
+          ? teams[index].startsWith("野心家-")
+            ? "野心家"
+            : teams[index]
+          : undefined,
+      handCount: hand.length,
+      role: local || match.rolePublic(state, index) ? info.role : undefined,
+      hp: fighter.hpLimit ?? info.rule.hp,
+      ap: fighter.apLimit ?? info.rule.ap,
+      skills: local ? match.skillIdsAt(state, index) : [],
+    };
+  });
+  return {
+    mode,
+    objective: match.objectiveAt(state, seat),
+    seat,
+    fighters,
+    player: { ...fighters[seat], hand: playableCards(state, seat) },
+    turn: state.turn,
+    round: state.round,
+    phase: state.phase,
+    deckCount: state.deck.length,
+    discardCount: state.discard.length,
+  };
+}
+
+export function visibleState(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+) {
+  const visible = playerState(mode, match, state, viewer);
+  const decision =
+    state.decision?.seat === visible.seat ? state.decision : undefined;
+  return {
+    ...visible,
+    result: state.result,
+    decision: decision?.title,
+    activationSkill: decision?.activationSkill,
+    preview: decision?.preview ?? [],
+  };
+}
+
+export function view(mode: string, match: RunningMatch, state: State) {
+  const visible = visibleState(mode, match, state);
+  return {
+    ...visible,
+    offers: match.legalActions(state, visible.seat),
+    cost: (card: Card) => match.costAt(state, visible.seat, card),
+  };
+}

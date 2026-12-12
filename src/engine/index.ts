@@ -14,11 +14,11 @@ import {
 } from "./combat";
 import {
   isLegal,
-  pass,
   playableCards,
   Resolution,
   selectCards,
   shuffle,
+  withPass,
 } from "./core";
 import {
   cardAction,
@@ -48,6 +48,8 @@ import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
 import {
   type Action,
+  type ActionPrompt,
+  type AnswerOption,
   actionSchema,
   type Card,
   type Fighter,
@@ -186,91 +188,142 @@ function previewZones(
   return groups;
 }
 
-function offersFor(game: Resolution, seat: Seat): Offer[] {
+type ActionSet =
+  | { prompt?: undefined; offers: Offer[] }
+  | { prompt: ActionPrompt; offers: [Offer, ...Offer[]] };
+
+function turnPrompt(
+  game: Resolution,
+): Exclude<ActionPrompt, { kind: "answer" }> | undefined {
+  const { state } = game;
+  switch (state.phase) {
+    case "draw":
+      return { kind: "draw", skip: { kind: "draw", count: 0 } };
+    case "play":
+      return { kind: "play", end: { kind: "end" } };
+    case "discard": {
+      const count = excessHand(game);
+      if (count)
+        return {
+          kind: "discard",
+          selection: selectCards(state.fighters[state.turn].hand, count),
+        };
+    }
+  }
+}
+
+// 附加操作（例如投降）本身不构成决策请求。
+function withRequiredOffer(
+  [first, ...rest]: Offer[],
+  required: Offer,
+): [Offer, ...Offer[]] {
+  return first ? [first, ...rest, required] : [required];
+}
+
+function offersFor(game: Resolution, seat: Seat): ActionSet {
   const { state, rules } = game;
   if (
     state.result ||
     !state.fighters[seat] ||
-    state.fighters[seat].dead ||
-    game.isAutomatic(seat)
+    (state.fighters[seat].dead && state.decision?.seat !== seat)
   )
-    return [];
-  const offers: Offer[] = [];
+    return { offers: [] };
+  const extra: Offer[] = [];
   if (
+    !state.fighters[seat].dead &&
     state.round >= rules.mode.surrenderRound &&
     (rules.mode.canSurrender?.(game, seat) ?? true)
   ) {
-    offers.push({
+    extra.push({
       key: "surrender",
       label: { kind: "surrender" },
       action: { kind: "surrender" },
     });
   }
-  if (state.decision) {
-    if (state.decision.seat === seat) {
-      const zones = state.decision.options.some(
-        (o) => o.selection?.distribution,
-      )
-        ? undefined
-        : previewZones(game, state.decision.preview);
-      for (const option of state.decision.options) {
-        const choice =
-          state.decision.handler.kind === "skillChoices"
-            ? state.decision.handler.choices.find(
-                (choice) => choice.activationSkill === option.activationSkill,
-              )
-            : undefined;
+
+  const { decision } = state;
+  if (decision) {
+    if (decision.seat !== seat) return { offers: extra };
+    const zones = decision.options.some((o) => o.selection?.distribution)
+      ? undefined
+      : previewZones(game, decision.preview);
+    const answer = (option: AnswerOption): Offer => {
+      const choice =
+        decision.handler.kind === "skillChoices"
+          ? decision.handler.choices.find(
+              (choice) => choice.activationSkill === option.activationSkill,
+            )
+          : undefined;
+      return {
+        key: option.id,
+        activationSkill: option.activationSkill ?? decision.activationSkill,
+        preview: choice?.preview,
+        previewZones: choice ? previewZones(game, choice.preview) : zones,
+        prompt: choice?.title,
+        label: option.label,
+        responseCard: option.responseCard,
+        targets:
+          option.targets ??
+          (decision.handler.kind === "trickResponse" && option.id !== "pass"
+            ? decision.handler.options
+                .filter(({ id }) => id === option.id)
+                .map(({ target }) => target)
+            : undefined),
+        selection: option.selection,
+        action: { kind: "answer", option: option.id, cards: [] },
+      };
+    };
+
+    const [first, ...others] = decision.options;
+    const offers = withRequiredOffer(extra, answer(first));
+    offers.push(...others.map(answer));
+    return {
+      offers,
+      prompt: {
+        kind: "answer",
+        title: decision.title,
+        activationSkill: decision.activationSkill,
+        preview: decision.preview ?? [],
+        options: decision.options,
+      },
+    };
+  }
+  if (state.turn !== seat) return { offers: extra };
+  const prompt = turnPrompt(game);
+  extra.push(...(rules.mode.offers?.(game, seat) ?? []));
+  let offers: [Offer, ...Offer[]];
+  if (!prompt) return { offers: extra };
+  switch (prompt.kind) {
+    case "draw":
+      offers = withRequiredOffer(extra, {
+        key: "draw-0",
+        label: { kind: "skipDraw" },
+        action: prompt.skip,
+      });
+      for (let count = 1; count <= state.fighters[seat].ap; count++) {
         offers.push({
-          key: option.id,
-          activationSkill:
-            option.activationSkill ?? state.decision.activationSkill,
-          preview: choice?.preview,
-          previewZones: choice ? previewZones(game, choice.preview) : zones,
-          prompt: choice?.title,
-          label: option.label,
-          responseCard: option.responseCard,
-          targets:
-            option.targets ??
-            (state.decision.handler.kind === "trickResponse" &&
-            option.id !== "pass"
-              ? state.decision.handler.options
-                  .filter(({ id }) => id === option.id)
-                  .map(({ target }) => target)
-              : undefined),
-          selection: option.selection,
-          action: { kind: "answer", option: option.id, cards: [] },
+          key: `draw-${count}`,
+          label: { kind: "draw", count },
+          action: { kind: "draw", count },
         });
       }
-    }
-    return offers;
-  }
-  if (state.turn !== seat) return offers;
-  offers.push(...(rules.mode.offers?.(game, seat) ?? []));
-  const player = state.fighters[seat];
-  if (state.phase === "draw") {
-    for (let count = 0; count <= player.ap; count++) {
-      offers.push({
-        key: `draw-${count}`,
-        label: count ? { kind: "draw", count } : { kind: "skipDraw" },
-        action: { kind: "draw", count },
+      break;
+    case "play":
+      offers = withRequiredOffer(extra, {
+        key: "end",
+        label: { kind: "endPlay" },
+        action: prompt.end,
       });
-    }
-  }
-  if (state.phase === "play") {
-    offers.push({
-      key: "end",
-      label: { kind: "endPlay" },
-      action: { kind: "end" },
-    });
-    offers.push(...playOffers(game, seat));
-  }
-  if (state.phase === "discard" && excessHand(game)) {
-    offers.push({
-      key: "discard",
-      label: { kind: "confirmDiscard" },
-      action: { kind: "discard", cards: [] },
-      selection: selectCards(player.hand, excessHand(game)),
-    });
+      offers.push(...playOffers(game, seat));
+      break;
+    case "discard":
+      offers = withRequiredOffer(extra, {
+        key: "discard",
+        label: { kind: "confirmDiscard" },
+        action: { kind: "discard", cards: [] },
+        selection: prompt.selection,
+      });
+      break;
   }
   if (game.canUseSkills(seat)) {
     for (const id of game.skillIds(seat)) {
@@ -280,7 +333,7 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
       );
     }
   }
-  return offers;
+  return { offers, prompt };
 }
 
 function changeTurn(game: Resolution) {
@@ -315,7 +368,6 @@ function advance(game: Resolution) {
     changeTurn(game);
     return;
   }
-  const automatic = game.isAutomatic(seat);
   switch (state.phase) {
     case "prepare":
       state.previous = undefined;
@@ -358,7 +410,7 @@ function advance(game: Resolution) {
       }
       break;
     case "judgment": {
-      if (!game.phase("draw") || automatic) beginPlay(game, seat);
+      if (!game.phase("draw")) beginPlay(game, seat);
       break;
     }
     case "draw":
@@ -369,23 +421,7 @@ function advance(game: Resolution) {
         state.stack.push({ kind: "advance" });
         break;
       }
-      const excess = excessHand(game);
-      if (automatic && excess) {
-        const discarded = game.remove(
-          seat,
-          player.hand.slice(0, excess).map((card) => card.id),
-        );
-        game.log(
-          {
-            kind: "autoDiscard",
-            character: game.characterId(seat),
-            count: excess,
-          },
-          [seat],
-          discarded,
-        );
-      }
-      if (automatic || !excess) state.stack.push({ kind: "advance" });
+      if (!excessHand(game)) state.stack.push({ kind: "advance" });
       break;
     }
     case "discard":
@@ -430,8 +466,7 @@ function beginPlay(game: Resolution, seat: Seat) {
     game.state.stack.push({ kind: "advance" });
     return;
   }
-  if (game.isAutomatic(seat) || game.state.fighters[seat].dead)
-    finishPlay(game);
+  if (game.state.fighters[seat].dead) finishPlay(game);
   queueSkillTriggers(
     game,
     {
@@ -488,25 +523,17 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
 function resolve(game: Resolution) {
   const { state, rules } = game;
   while (!state.result && !game.pending) {
-    const decision = state.decision;
-    if (decision) {
-      if (!game.isAutomatic(decision.seat)) return;
-      const option =
-        decision.options.find((entry) => entry.id === pass.id) ??
-        decision.options[0];
-      reply(game, {
-        kind: "answer",
-        option: option.id,
-        cards: option.selection?.cards.slice(0, option.selection.count) ?? [],
-      });
-      continue;
-    }
+    if (state.decision) return;
     const frame = state.stack.pop();
     if (!frame && state.fighters[state.turn].dead) {
       changeTurn(game);
       continue;
     }
-    if (!frame) return;
+    if (!frame) {
+      if (turnPrompt(game)) return;
+      advance(game);
+      continue;
+    }
     switch (frame.kind) {
       case "advance":
         advance(game);
@@ -709,16 +736,18 @@ function play(
         .filter(
           (face) => game.rules.cards[face.kind].template?.子类型 === "翅膀牌",
         );
-      if (wings.length >= 2) {
+      const [first, ...others] = wings;
+      if (first && others.length) {
+        const option = (face: Card): AnswerOption => ({
+          id: String(face.id),
+          label: { kind: "modeOption", option: face.kind },
+        });
         game.state.stack.push({ kind: "afterPlay", seat, card });
         game.state.decision = {
           seat,
           title: { kind: "modePrompt", prompt: "选择要替换的翅膀牌" },
           handler: { kind: "replaceWing", card },
-          options: wings.map((face) => ({
-            id: String(face.id),
-            label: { kind: "modeOption", option: face.kind },
-          })),
+          options: [option(first), ...others.map(option)],
         };
         return;
       }
@@ -801,7 +830,7 @@ function resolveTrickTargets(
         seat: responder,
         title: { kind: "useTrickResponse" },
         handler: { kind: "trickResponse", event, options: choices },
-        options: [...choices, pass],
+        options: withPass(choices),
       };
       return;
     }
@@ -861,9 +890,7 @@ export function createEngine(
   function begin(characters: readonly string[], seed: number) {
     if (
       characters.length < 2 ||
-      characters.length !== rules.mode.initialHand.length ||
-      characters.length !== rules.mode.automatic.length ||
-      rules.mode.automatic.every(Boolean)
+      characters.length !== rules.mode.initialHand.length
     )
       throw new Error("Invalid match seats");
     const instances = new Map<string, number>();
@@ -907,8 +934,12 @@ export function createEngine(
     return { state: game.state, events: game.events };
   }
 
-  function legalActions(state: State, seat: Seat = 0) {
+  function actionsAt(state: State, seat: Seat) {
     return offersFor(new Resolution(state, rules), seat);
+  }
+
+  function legalActions(state: State, seat: Seat = 0) {
+    return actionsAt(state, seat).offers;
   }
 
   function applyAction(state: State, input: unknown, seat: Seat) {
@@ -1013,9 +1044,12 @@ export function createEngine(
   return {
     start,
     startAsync,
+    actionsAt,
     legalActions,
     dispatch,
     dispatchAsync,
+    displayNameAt: (state: State, seat: Seat) =>
+      new Resolution(state, rules).characterId(seat),
     skillIdsAt: (state: State, seat: Seat) =>
       new Resolution(state, rules).skillIds(seat),
     costAt: (state: State, seat: Seat, card: Card) =>

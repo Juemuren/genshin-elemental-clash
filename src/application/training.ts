@@ -1,8 +1,9 @@
 import * as z from "zod";
 import training from "../../data/modes/训练模式";
-import { createModeEngine } from "../content/mode-engine";
 import { characterPool } from "../content/mode-setup";
 import type { State } from "../engine/types";
+import { createMatch } from "./session";
+import { visibleState } from "./view";
 
 export type { Action, State } from "../engine";
 
@@ -12,45 +13,48 @@ export const playable = characterPool(training.开始.选角[0].牌池);
 const characterSchema = z.enum(playable);
 export type PlayerCharacter = z.infer<typeof characterSchema>;
 
-const engine = createModeEngine({
-  automatic: [false, true],
-  initialHand: training.开始.初始手牌,
-  defeat: ["defeat", "victory"],
-  surrenderRound: training.结束.投降起始轮,
-});
-export const { dispatch, dispatchAsync, legalActions } = engine;
+const sessions = new Map<string, ReturnType<typeof createMatch>>();
+function session(character: string) {
+  const existing = sessions.get(character);
+  if (existing) return existing;
+  const match = createMatch(training.名称, {
+    座位: [
+      { character, local: true },
+      { character: trainingOpponent, local: false },
+    ],
+  });
+  sessions.set(character, match);
+  return match;
+}
+
+type Training = ReturnType<typeof createMatch>;
+export const dispatch: Training["dispatch"] = (state, action, seat) =>
+  session(state.fighters[0].character).dispatch(state, action, seat);
+export const dispatchAsync: Training["dispatchAsync"] = (state, action, seat) =>
+  session(state.fighters[0].character).dispatchAsync(state, action, seat);
+export const legalActions: Training["legalActions"] = (state, seat) =>
+  session(state.fighters[0].character).legalActions(state, seat);
 
 export function startTraining(character: unknown, seed: number) {
-  return engine.start(
-    [characterSchema.parse(character), trainingOpponent],
-    seed,
-  );
+  return session(characterSchema.parse(character)).start(seed);
 }
 
 export function startTrainingAsync(character: unknown, seed: number) {
-  return engine.startAsync(
-    [characterSchema.parse(character), trainingOpponent],
-    seed,
-  );
+  return session(characterSchema.parse(character)).startAsync(seed);
 }
 
 export function playerView(state: State) {
-  const {
-    fighters: [player, dummy],
-    decision,
-  } = state;
+  const visible = visibleState(
+    training.名称,
+    session(state.fighters[0].character),
+    state,
+    0,
+  );
+  const dummy = visible.fighters[1];
   return {
-    player,
-    dummy: { ...dummy, hand: undefined, handCount: dummy.hand.length },
-    round: state.round,
-    phase: state.phase,
-    turn: state.turn,
-    result: state.result,
-    deckCount: state.deck.length,
-    discardCount: state.discard.length,
-    decision: decision?.title,
-    activationSkill: decision?.activationSkill,
-    preview: decision?.preview ?? [],
-    offers: legalActions(state),
+    ...visible,
+    offers: legalActions(state, 0),
+    player: { ...visible.player.fighter, hand: visible.player.hand },
+    dummy: { ...dummy.fighter, hand: undefined, handCount: dummy.handCount },
   };
 }

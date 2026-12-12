@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMatch } from "../../../src/content/mode-match";
+import { createMatch } from "../../../src/application/session";
 import { card } from "../../fixtures/training";
 
 const player = { character: "迪卢克", local: true };

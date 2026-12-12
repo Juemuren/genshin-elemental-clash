@@ -1,5 +1,5 @@
 import { elementCodes } from "../../data/encoding";
-import { pass, playableCards, type Resolution } from "./core";
+import { pass, playableCards, type Resolution, withPass } from "./core";
 import {
   cardAction,
   cardId,
@@ -70,8 +70,8 @@ function respond(
     seat,
     title,
     handler,
-    options: [
-      ...cards.map(({ card, material }) => ({
+    options: withPass(
+      cards.map(({ card, material }) => ({
         id:
           material === undefined
             ? String(card.id)
@@ -79,8 +79,7 @@ function respond(
         responseCard: material === undefined ? card.id : undefined,
         label: { kind: "card", face: card } as const,
       })),
-      pass,
-    ],
+    ),
   };
 }
 

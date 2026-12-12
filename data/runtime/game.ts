@@ -173,18 +173,23 @@ export interface Selection {
   cards: number[];
   count: number;
 }
+export interface AnswerOption {
+  id: string;
+  activationSkill?: string;
+  label: GameMessage;
+  selection?: Selection;
+  responseCard?: number;
+  targets?: Seat[];
+}
+
+export type NonEmptyArray<T> = readonly [T, ...T[]];
+export type AnswerOptions = NonEmptyArray<AnswerOption>;
+
 export interface Decision {
   activationSkill?: string;
   seat: Seat;
   title: GameMessage;
-  options: {
-    id: string;
-    activationSkill?: string;
-    label: GameMessage;
-    selection?: Selection;
-    responseCard?: number;
-    targets?: Seat[];
-  }[];
+  options: AnswerOptions;
   handler: AnswerHandler;
   preview?: Card[];
   previewInDeck?: boolean;
@@ -237,6 +242,18 @@ export interface Offer {
   targets?: Seat[];
   selection?: Selection;
 }
+export type ActionPrompt =
+  | { kind: "draw"; skip: { kind: "draw"; count: 0 } }
+  | { kind: "play"; end: Extract<Action, { kind: "end" }> }
+  | { kind: "discard"; selection: Selection }
+  | {
+      kind: "answer";
+      title: GameMessage;
+      activationSkill?: string;
+      preview: Card[];
+      options: AnswerOptions;
+    };
+
 export interface GameEvent {
   id: number;
   message: GameMessage;

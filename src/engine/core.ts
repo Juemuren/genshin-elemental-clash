@@ -5,6 +5,8 @@ import { isAttack, type Rulebook } from "./rules";
 import type {
   Action,
   Answer,
+  AnswerOption,
+  AnswerOptions,
   Card,
   Decision,
   EffectFrame,
@@ -20,6 +22,13 @@ import type {
 } from "./types";
 
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
+export function withPass(
+  [first, ...rest]: readonly AnswerOption[],
+  fallback: AnswerOption = pass,
+): AnswerOptions {
+  return first ? [first, ...rest, fallback] : [fallback];
+}
+
 export function selectCards(cards: readonly Card[], count: number): Selection {
   return { cards: cards.map((card) => card.id), count };
 }
@@ -59,7 +68,7 @@ function selectable(offer: Offer, action: Action) {
     : ids.length === 0;
 }
 
-export function isLegal(offers: Offer[], action: Action) {
+export function isLegal(offers: readonly Offer[], action: Action) {
   return offers.some((offer) => selectable(offer, action));
 }
 
@@ -132,11 +141,6 @@ export class Resolution {
   constructor(state: State, rules: Rulebook) {
     this.state = state;
     this.rules = rules;
-  }
-
-  isAutomatic(seat: Seat) {
-    const { mode } = this.rules;
-    return mode.automatic[seat] && mode.substitute?.(this.state) !== seat;
   }
 
   character(seat: Seat) {

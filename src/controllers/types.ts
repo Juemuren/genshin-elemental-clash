@@ -1,0 +1,49 @@
+import type {
+  Action,
+  ActionPrompt,
+  Card,
+  Fighter,
+  NonEmptyArray,
+  Offer,
+  Phase,
+} from "../engine/types";
+
+export interface VisibleSeat {
+  fighter: Omit<Fighter, "hand">;
+  character?: string;
+  deputy?: string;
+  role?: string;
+  team?: string;
+  hidden: boolean;
+  handCount: number;
+  hp: number;
+  ap: number;
+  skills: string[];
+  generals?: { shown: number; life: number; action: number };
+}
+
+export interface Player extends VisibleSeat {
+  hand: Card[];
+}
+
+export interface PlayerState {
+  mode: string;
+  objective: string;
+  seat: number;
+  turn: number;
+  round: number;
+  phase: Phase;
+  player: Player;
+  fighters: VisibleSeat[];
+  deckCount: number;
+  discardCount: number;
+}
+
+export interface DecisionRequest {
+  prompt: ActionPrompt;
+  offers: NonEmptyArray<Offer>;
+  state: PlayerState;
+}
+
+export type Controller<T> = (request: DecisionRequest) => T;
+export type BotController = Controller<Action | Promise<Action>>;

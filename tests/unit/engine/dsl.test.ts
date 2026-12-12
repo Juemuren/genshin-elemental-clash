@@ -57,7 +57,6 @@ const rules = {
       rank: 1,
     })),
   mode: {
-    automatic: [false, false],
     initialHand: [1, 0],
     defeat: ["defeat", "victory"],
     surrenderRound: 3,
@@ -122,7 +121,6 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
     },
     mode: {
       ...rules.mode,
-      automatic: [false, false, false, false],
       initialHand: [1, 0, 0, 0],
     },
   };
