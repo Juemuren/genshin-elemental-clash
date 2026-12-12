@@ -103,6 +103,14 @@ export function pairedSeats(
     game.log({ kind: "revealed", character: game.characterId(seat) }, [seat]);
     if (wasHidden && game.state.revealedSeats?.length === 1)
       game.draw(seat, definition.进行?.首次亮将摸牌 ?? 0);
+    if (wasHidden && !game.state.result) {
+      const result = game.rules.mode.outcome?.(game, seat);
+      if (result)
+        game.finish(result, {
+          kind: "revealed",
+          character: game.characterId(seat),
+        });
+    }
   }
 
   const labels: Record<string, string> = {
@@ -156,10 +164,7 @@ export function pairedSeats(
       );
     },
     prepare(game, seat) {
-      if (
-        game.rules.mode.automatic[seat] ||
-        game.state.revealTurn === game.turnNumber
-      )
+      if (game.isAutomatic(seat) || game.state.revealTurn === game.turnNumber)
         return false;
       const choices = revealOptions(game.state, seat);
       if (!choices.length) return false;

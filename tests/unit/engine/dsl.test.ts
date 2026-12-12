@@ -13,6 +13,7 @@ import plan from "../../../data/templates/skills/z/智谋";
 import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
 import { effectContext } from "../../../src/engine/dsl";
+import { queueSkillTriggers } from "../../../src/engine/dsl-skills";
 import type { Rulebook } from "../../../src/engine/rules";
 
 const delayed = 定义手牌({
@@ -62,6 +63,44 @@ const rules = {
     surrenderRound: 3,
   },
 } satisfies Rulebook;
+
+test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", () => {
+  const mandatory = 定义技能({
+    名称: "测试锁定",
+    类型: "锁定技",
+    描述: "锁定技，判定前触发",
+    效果: () => {},
+  });
+  const { state } = createEngine(rules).start(["a", "a"], 12);
+  const game = new Resolution(state, {
+    ...rules,
+    characters: {
+      a: { ...rules.characters.a, skills: [oracle.名称, mandatory.名称] },
+    },
+    skills: {
+      [oracle.名称]: { template: oracle },
+      [mandatory.名称]: { template: mandatory },
+    },
+  });
+  queueSkillTriggers(
+    game,
+    { 种类: "判定结果生效前", 角色: "a-2", 判定牌: "1" },
+    game.seatsFrom(1),
+  );
+  expect(
+    state.stack
+      .slice()
+      .reverse()
+      .flatMap((frame) =>
+        frame.kind === "skillTrigger" ? [[frame.skill, frame.seat]] : [],
+      ),
+  ).toEqual([
+    [mandatory.名称, 1],
+    [mandatory.名称, 0],
+    [oracle.名称, 1],
+    [oracle.名称, 0],
+  ]);
+});
 
 test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
   const skill = 定义技能({

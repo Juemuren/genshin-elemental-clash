@@ -1,0 +1,158 @@
+import { expect, test } from "vitest";
+import {
+  dispatchAsync,
+  startTraining,
+} from "../../../src/application/training";
+import { card } from "../../fixtures/training";
+
+test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  const player = state.fighters[0];
+  player.aura = "cryo";
+  player.sp = 3;
+  const equipment = [card("阿莫斯之弓"), card("降临之翼", 1001)];
+  player.piles.装备区 = equipment;
+  state.stack.push({
+    kind: "hit",
+    hit: { target: 0, amount: 1, element: "electro" },
+  });
+  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters[0]).toMatchObject({
+    hp: player.hp,
+    sp: 0,
+    hand: player.hand,
+    piles: { 装备区: [] },
+  });
+  expect(result.state.discard).toEqual(expect.arrayContaining(equipment));
+});
+
+test.each([
+  ["pyro", "hydro", 3],
+  ["hydro", "pyro", 2],
+  ["cryo", "pyro", 3],
+  ["pyro", "cryo", 2],
+] as const)(
+  "%s 附着后受 %s 伤害，增伤先于护盾扣减",
+  async (aura, element, amount) => {
+    const { state } = startTraining("迪卢克", 73);
+    const player = state.fighters[0];
+    player.aura = aura;
+    player.sp = 1;
+    state.stack.push({ kind: "hit", hit: { target: 0, amount: 1, element } });
+    const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+    const events = result.events
+      .map((e) => e.message.kind)
+      .filter((kind) => ["attached", "reacted", "damaged"].includes(kind));
+    expect(events).toEqual(["attached", "reacted", "damaged"]);
+    expect(result.state.fighters[0].aura).toBeUndefined();
+    expect(result.state.fighters[0]).toMatchObject({
+      hp: player.hp - amount + 1,
+      sp: 0,
+    });
+  },
+);
+
+test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  const player = state.fighters[0];
+  player.aura = "geo";
+  player.sp = 3;
+  player.hand = [];
+  state.stack.push({ kind: "attach", target: 0, element: "ameno" });
+  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(drawn.state.fighters[0].counters.erosion).toBe(3);
+  const ended = await dispatchAsync(drawn.state, { kind: "end" });
+  expect(ended.state.fighters[0]).toMatchObject({
+    hp: player.hp - 1,
+    sp: 3,
+    counters: { erosion: 2 },
+  });
+});
+
+test("冻结在伤害输出后生效，回合结束时解除并造成不附着的冰伤", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  state.fighters[0].aura = "hydro";
+  state.stack.push({
+    kind: "hit",
+    hit: { target: 0, amount: 2, element: "cryo" },
+  });
+  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(drawn.state.fighters[0].statuses).toContain("freeze");
+  const ended = await dispatchAsync(drawn.state, { kind: "end" });
+  const player = ended.state.fighters[0];
+  expect(player.statuses).not.toContain("freeze");
+  expect(player.hp).toBe(state.fighters[0].hp - 3);
+  expect(player.aura).toBeUndefined();
+});
+test("翅膀栏满时可指定替换第二张，保留第一张和槽位顺序", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  const player = state.fighters[0];
+  const first = card("降临之翼");
+  const second = card("守候之翼", 1001);
+  const third = card("天行之翼", 1002);
+  player.piles.装备区 = [first, second];
+  player.hand = [third];
+  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const played = await dispatchAsync(drawn.state, {
+    kind: "play",
+    target: 0,
+    card: third.id,
+  });
+  expect(played.state.decision?.options.map((option) => option.id)).toEqual([
+    "1000",
+    "1001",
+  ]);
+  const answer = await dispatchAsync(played.state, {
+    kind: "answer",
+    option: "1001",
+    cards: [],
+  });
+  expect(answer.ok).toBe(true);
+  expect(answer.state.fighters[0].piles.装备区).toEqual([first, third]);
+  expect(answer.state.fighters[0].wingSlots).toEqual([first.id, third.id]);
+  expect(answer.state.discard).toContainEqual(second);
+});
+
+test.each([
+  ["hydro", "dendro", "生长"],
+  ["pyro", "electro", "超载"],
+  ["electro", "hydro", "感电"],
+  ["ameno", "cryo", "扩散"],
+  ["geo", "hydro", "石化"],
+  ["dendro", "cryo", "休眠"],
+  ["dendro", "electro", "激发"],
+  ["dendro", "pyro", "燃烧"],
+] as const)("%s 与 %s 直接附着的%s效果", async (aura, element, reaction) => {
+  const { state } = startTraining("迪卢克", 73);
+  const [player, dummy] = state.fighters;
+  player.aura = aura;
+  state.stack.push({ kind: "attach", target: 0, element });
+  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(result.ok).toBe(true);
+  const [after, neighbor] = result.state.fighters;
+  expect(after.aura).toBe(reaction === "石化" ? "hydro" : undefined);
+  switch (reaction) {
+    case "生长":
+      expect(after.hand).toEqual([]);
+      expect(after.ap).toBe(0);
+      expect(result.state.discard).toEqual(expect.arrayContaining(player.hand));
+      break;
+    case "超载":
+      expect(after.hp).toBe(player.hp - 2);
+      break;
+    case "感电":
+      expect(neighbor.hp).toBe(dummy.hp - 1);
+      expect(neighbor.aura).toBeUndefined();
+      break;
+    case "扩散":
+      expect(neighbor.aura).toBe("cryo");
+      break;
+    default:
+      expect(after.statuses).toContain(
+        { 石化: "petrify", 休眠: "dormant", 激发: "quicken", 燃烧: "burning" }[
+          reaction
+        ],
+      );
+  }
+});

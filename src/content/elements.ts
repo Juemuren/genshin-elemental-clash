@@ -79,6 +79,7 @@ const reactions: Partial<Record<string, ReactionRule>> = {
     id: "superconduct",
     resolve: (game, target) => {
       game.state.fighters[target].sp = 0;
+      game.discardEquipment(target);
     },
   },
   "cryo+hydro": status("freeze"),

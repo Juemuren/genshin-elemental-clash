@@ -116,6 +116,7 @@ export type Frame =
   | { kind: "delayed"; seat: Seat; card: Card }
   | { kind: "dying"; seat: Seat }
   | { kind: "nextTurn" }
+  | { kind: "afterTurnStatus"; seat: Seat; status: string }
   | { kind: "advance" }
   | EffectFrame;
 
@@ -138,6 +139,7 @@ export type AnswerHandler =
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "modeChoice" }
+  | { kind: "replaceWing"; card: Card }
   | EffectFrame;
 
 export interface Selection {

@@ -40,12 +40,29 @@ export function deputiesFor(character: string, pool: readonly string[]) {
 
 type GeneralChoice = Pick<已分配座位, "character" | "deputy">;
 
+export const availableFactions = [
+  ...new Set(
+    visionRoster
+      .filter((name) => deputiesFor(name, visionRoster).length > 0)
+      .map((name) => characters[name].template.子势力),
+  ),
+];
+
 export function draftLocalMatch(
   mode: 模式定义,
   count: number,
   group: number,
   seed: number,
+  factions: readonly string[] = availableFactions.slice(0, mode.开始.势力数),
 ) {
+  const limit = mode.开始.势力数;
+  if (
+    limit &&
+    (factions.length !== Math.min(limit, availableFactions.length) ||
+      new Set(factions).size !== factions.length ||
+      factions.some((faction) => !availableFactions.includes(faction)))
+  )
+    throw new Error("本局势力选择无效");
   const rng = { seed };
   const division = mode.阵营.划分;
   const groups = mode.阵营.控制分配?.[count];
@@ -76,7 +93,9 @@ export function draftLocalMatch(
         (rule) => !("固定角色" in rule) && rule.适用 === "其余玩家",
       );
     if (!selection || "固定角色" in selection) throw new Error("缺少选角规则");
-    const pool = [...characterPool(selection.牌池)];
+    const pool = characterPool(selection.牌池).filter(
+      (name) => !limit || factions.includes(characters[name].template.子势力),
+    );
     shuffle(rng, pool);
     return {
       role,

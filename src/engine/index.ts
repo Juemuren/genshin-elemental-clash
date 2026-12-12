@@ -158,7 +158,7 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
     state.result ||
     !state.fighters[seat] ||
     state.fighters[seat].dead ||
-    rules.mode.automatic[seat]
+    game.isAutomatic(seat)
   )
     return [];
   const offers: Offer[] = [];
@@ -261,13 +261,13 @@ function advance(game: Resolution) {
   const { state, rules } = game;
   const seat = state.turn;
   const player = state.fighters[seat];
-  const automatic = rules.mode.automatic[seat] || player.dead;
+  if (player.dead) {
+    changeTurn(game);
+    return;
+  }
+  const automatic = game.isAutomatic(seat);
   switch (state.phase) {
     case "prepare":
-      if (rules.mode.prepare?.(game, seat)) {
-        state.stack.push({ kind: "advance" });
-        return;
-      }
       state.previous = undefined;
       state.used = [];
       for (const { rule } of game.statuses(seat)) {
@@ -280,6 +280,10 @@ function advance(game: Resolution) {
           changeTurn(game);
           return;
         }
+      }
+      if (rules.mode.prepare?.(game, seat)) {
+        state.stack.push({ kind: "advance" });
+        return;
       }
       player.ap = game.limit(seat, "AP");
       state.stack.push({ kind: "advance" });
@@ -358,9 +362,14 @@ function advance(game: Resolution) {
       break;
     case "end":
       state.stack.push({ kind: "nextTurn" });
-      for (const target of game.seatsFrom((seat + 1) % state.fighters.length)) {
-        for (const { rule } of game.statuses(target))
-          rule?.afterTurn?.(game, target);
+      for (const target of game.seatsFrom(seat + 1).reverse()) {
+        for (const { id, rule } of game.statuses(target).reverse())
+          if (rule?.afterTurn)
+            state.stack.push({
+              kind: "afterTurnStatus",
+              seat: target,
+              status: id,
+            });
       }
       break;
   }
@@ -371,7 +380,7 @@ function beginPlay(game: Resolution, seat: Seat) {
     game.state.stack.push({ kind: "advance" });
     return;
   }
-  if (game.rules.mode.automatic[seat] || game.state.fighters[seat].dead)
+  if (game.isAutomatic(seat) || game.state.fighters[seat].dead)
     finishPlay(game);
   queueSkillTriggers(
     game,
@@ -431,7 +440,7 @@ function resolve(game: Resolution) {
   while (!state.result && !game.pending) {
     const decision = state.decision;
     if (decision) {
-      if (!rules.mode.automatic[decision.seat]) return;
+      if (!game.isAutomatic(decision.seat)) return;
       const option =
         decision.options.find((entry) => entry.id === pass.id) ??
         decision.options[0];
@@ -443,6 +452,10 @@ function resolve(game: Resolution) {
       continue;
     }
     const frame = state.stack.pop();
+    if (!frame && state.fighters[state.turn].dead) {
+      changeTurn(game);
+      continue;
+    }
     if (!frame) return;
     switch (frame.kind) {
       case "advance":
@@ -451,6 +464,12 @@ function resolve(game: Resolution) {
       case "nextTurn":
         changeTurn(game);
         break;
+      case "afterTurnStatus": {
+        const fighter = state.fighters[frame.seat];
+        if (!fighter.dead && fighter.statuses.includes(frame.status))
+          rules.statuses[frame.status]?.afterTurn?.(game, frame.seat);
+        break;
+      }
       case "attack":
         attack(game, frame.hit);
         break;
@@ -631,6 +650,26 @@ function play(
   );
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
+    if (template.子类型 === "翅膀牌") {
+      const wings = game
+        .pile(seat, "装备区")
+        .filter(
+          (face) => game.rules.cards[face.kind].template?.子类型 === "翅膀牌",
+        );
+      if (wings.length >= 2) {
+        game.state.stack.push({ kind: "afterPlay", seat, card });
+        game.state.decision = {
+          seat,
+          title: { kind: "modePrompt", prompt: "选择要替换的翅膀牌" },
+          handler: { kind: "replaceWing", card },
+          options: wings.map((face) => ({
+            id: String(face.id),
+            label: { kind: "modeOption", option: face.kind },
+          })),
+        };
+        return;
+      }
+    }
     game.equip(seat, card);
   } else if (template?.类型 === "锦囊牌" && use) {
     game.state.stack.push({

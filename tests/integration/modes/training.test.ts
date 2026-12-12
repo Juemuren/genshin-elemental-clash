@@ -65,19 +65,22 @@ function trainingAction(state: State): Action {
 }
 
 describe("训练模式", () => {
-  test("从开局打到木桩阵亡", async () => {
-    let { state } = await startTrainingAsync("迪卢克", 417);
-    expect(state.fighters[0].hand).toHaveLength(4);
-    expect(state.fighters[1].hand).toHaveLength(0);
-    for (let step = 0; step < 2500 && !state.result; step++) {
-      const result = await dispatchAsync(state, trainingAction(state));
-      expect(result.ok).toBe(true);
-      state = result.state;
-    }
-    expect(state.result).toBe("victory");
-    expect(state.fighters[1].dead).toBe(true);
-    expect(legalActions(state)).toEqual([]);
-  });
+  test.each(["迪卢克", "琴", "莫娜", "刻晴", "七七"])(
+    "%s 从开局打到木桩阵亡",
+    async (hero) => {
+      let { state } = await startTrainingAsync(hero, 417);
+      expect(state.fighters[0].hand).toHaveLength(4);
+      expect(state.fighters[1].hand).toHaveLength(0);
+      for (let step = 0; step < 2500 && !state.result; step++) {
+        const result = await dispatchAsync(state, trainingAction(state));
+        expect(result.ok).toBe(true);
+        state = result.state;
+      }
+      expect(state.result).toBe("victory");
+      expect(state.fighters[1].dead).toBe(true);
+      expect(legalActions(state)).toEqual([]);
+    },
+  );
 
   test("同一随机种子复现牌堆和事件，视图隐藏牌堆与对手手牌", () => {
     const start = startTraining("莫娜", 100);

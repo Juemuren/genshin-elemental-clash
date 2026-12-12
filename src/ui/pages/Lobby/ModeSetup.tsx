@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
 import {
+  availableFactions,
   draftLocalMatch,
   type LocalMatchDraft,
 } from "../../../content/mode-setup";
@@ -23,6 +24,13 @@ export function ModeSetup({
   const [count, setCount] = useState(min);
   const [group, setGroup] = useState(0);
   const [bots, setBots] = useState<number[]>([]);
+  const factionCount = Math.min(
+    definition?.开始.势力数 ?? 0,
+    availableFactions.length,
+  );
+  const [factions, setFactions] = useState(() =>
+    availableFactions.slice(0, factionCount),
+  );
   if (!definition) return null;
   const groups = definition.阵营.控制分配?.[count];
   const opponents = Array.from({ length: count - 1 }, (_, index) => index + 2);
@@ -30,6 +38,28 @@ export function ModeSetup({
   return (
     <S.Setup>
       <S.RoomControls>
+        {factionCount > 0 &&
+          availableFactions.map((faction) => (
+            <label key={faction}>
+              <input
+                type="checkbox"
+                checked={factions.includes(faction)}
+                disabled={
+                  availableFactions.length === factionCount ||
+                  (!factions.includes(faction) &&
+                    factions.length >= factionCount)
+                }
+                onChange={() =>
+                  setFactions((current) =>
+                    current.includes(faction)
+                      ? current.filter((id) => id !== faction)
+                      : [...current, faction],
+                  )
+                }
+              />
+              {faction}
+            </label>
+          ))}
         {max > min && (
           <label>
             {copy(t, "playerCount")}
@@ -105,7 +135,7 @@ export function ModeSetup({
         <Button
           type="button"
           variant="primary"
-          disabled={!full}
+          disabled={!full || factions.length !== factionCount}
           onClick={() =>
             enter(
               draftLocalMatch(
@@ -113,6 +143,7 @@ export function ModeSetup({
                 count,
                 group,
                 crypto.getRandomValues(new Uint32Array(1))[0],
+                factions,
               ),
             )
           }

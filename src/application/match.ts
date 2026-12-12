@@ -19,10 +19,11 @@ function view(mode: string, match: RunningMatch, state: State) {
   const teams = match.teamsFor(state);
   const fighters = state.fighters.map((fighter, index) => {
     const info = match.seats[index];
+    const local = match.isLocal(state, index);
     const { hand, ...publicFighter } = fighter;
     const generals = state.generals?.[index];
     const shown = generals?.shown ?? 0;
-    const hidden = Boolean(generals && !info.local && shown === 0);
+    const hidden = Boolean(generals && !local && shown === 0);
     return {
       fighter: {
         ...publicFighter,
@@ -38,10 +39,9 @@ function view(mode: string, match: RunningMatch, state: State) {
           ]),
         ),
       },
-      local: info.local,
-      character:
-        !generals || info.local || shown & 1 ? info.character : undefined,
-      deputy: !generals || info.local || shown & 2 ? info.deputy : undefined,
+      local,
+      character: !generals || local || shown & 1 ? info.character : undefined,
+      deputy: !generals || local || shown & 2 ? info.deputy : undefined,
       hidden,
       generals,
       team:
@@ -54,7 +54,7 @@ function view(mode: string, match: RunningMatch, state: State) {
       role: match.roleVisible(state, index) ? info.role : undefined,
       hp: fighter.hpLimit ?? info.rule.hp,
       ap: fighter.apLimit ?? info.rule.ap,
-      skills: info.local ? match.skillIdsAt(state, index) : [],
+      skills: local ? match.skillIdsAt(state, index) : [],
     };
   });
   return {

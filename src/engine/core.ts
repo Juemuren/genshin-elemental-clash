@@ -124,6 +124,11 @@ export class Resolution {
     this.rules = rules;
   }
 
+  isAutomatic(seat: Seat) {
+    const { mode } = this.rules;
+    return mode.automatic[seat] && mode.substitute?.(this.state) !== seat;
+  }
+
   character(seat: Seat) {
     return this.rules.characters[this.state.fighters[seat].character];
   }
@@ -169,7 +174,7 @@ export class Resolution {
     });
   }
 
-  equip(seat: Seat, card: Card) {
+  equip(seat: Seat, card: Card, replaceId?: number) {
     const template = this.rules.cards[card.kind].template;
     if (template?.类型 !== "装备牌" || !this.canEquip(seat, card)) return;
     const fighter = this.state.fighters[seat];
@@ -181,7 +186,9 @@ export class Resolution {
     );
     const isWing = template.子类型 === "翅膀牌";
     const replaced =
-      matching.length >= (isWing ? 2 : 1) ? matching[0] : undefined;
+      matching.length >= (isWing ? 2 : 1)
+        ? (matching.find((entry) => entry.id === replaceId) ?? matching[0])
+        : undefined;
     if (isWing) {
       const slots = wingSlotCards(matching, fighter.wingSlots);
       const second = replaced
@@ -728,6 +735,11 @@ export class Resolution {
       seat,
       this.state.fighters[seat].hand.map((card) => card.id),
     );
+    this.discardEquipment(seat);
+  }
+
+  discardEquipment(seat: Seat) {
+    delete this.state.fighters[seat].wingSlots;
     const equipment = this.state.fighters[seat].piles.装备区;
     if (equipment) {
       const removed = equipment.splice(0);

@@ -191,7 +191,7 @@ export function createMatch(名称: string, setup: 模式开局) {
       definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
       definition.目标.默认,
     roleVisible: (state: State, seat: number) =>
-      seats[seat].local ||
+      match.isLocal(state, seat) ||
       !("身份表" in division) ||
       (开始.初始公开身份?.includes(roles[seat]) ?? false) ||
       (Boolean(进行?.阵亡公开身份) && state.fighters[seat].dead),

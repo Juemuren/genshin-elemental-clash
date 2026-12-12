@@ -1,5 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { assignGenerals } from "./general-selection";
+
+async function waitForAction(page: Page, name: string) {
+  const action = page.getByRole("button", { name, exact: true });
+  const skip = page.getByRole("button", { name: "跳过", exact: true });
+  for (let i = 0; i < 12; i++) {
+    await expect(action.or(skip).first()).toBeVisible();
+    if (await action.isVisible()) return action;
+    await skip.click();
+  }
+  throw new Error(`连续跳过技能后仍未出现「${name}」`);
+}
 
 test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
   await page.goto("/");
@@ -77,14 +88,9 @@ test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await picker.getByRole("button").first().click();
   await page.getByRole("button", { name: "确认选角" }).click();
-  const draw = page.getByRole("button", { name: "跳过摸牌", exact: true });
-  const skipSkill = page.getByRole("button", { name: "跳过", exact: true });
-  await expect(draw.or(skipSkill).first()).toBeVisible();
-  if (await skipSkill.isVisible()) await skipSkill.click();
+  const draw = await waitForAction(page, "跳过摸牌");
   await draw.click();
-  await expect(
-    page.getByRole("button", { name: "结束出牌", exact: true }),
-  ).toBeVisible();
+  await waitForAction(page, "结束出牌");
 });
 
 test("国战拖入主副将后可以开局亮将", async ({ page }) => {
@@ -97,6 +103,7 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "暗将", exact: true }),
   ).toHaveCount(3);
-  await page.getByRole("button", { name: "亮出双将", exact: true }).click();
+  const reveal = await waitForAction(page, "亮出双将");
+  await reveal.click();
   await expect(page.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
 });

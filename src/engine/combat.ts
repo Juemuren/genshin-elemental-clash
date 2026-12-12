@@ -496,6 +496,9 @@ export function reply(game: Resolution, action: Answer) {
     return game.removeForUse(seat, Number(action.option));
   }
   switch (handler.kind) {
+    case "replaceWing":
+      game.equip(seat, handler.card, Number(action.option));
+      break;
     case "modeChoice":
       game.rules.mode.choose?.(game, seat, action.option);
       break;
