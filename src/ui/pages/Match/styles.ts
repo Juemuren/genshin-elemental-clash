@@ -55,7 +55,7 @@ export const Fighter = styled.section({
   borderRadius: radius.lg,
   isolation: "isolate",
   background:
-    "linear-gradient(155deg, color-mix(in srgb, var(--element, var(--character-neutral)) 22%, var(--panel)), var(--character-shade) 88%)",
+    "linear-gradient(155deg, color-mix(in srgb, var(--element) 22%, var(--panel)), var(--character-shade) 88%)",
   boxShadow: "0 4px 12px var(--shadow-soft)",
   '&[data-hidden="true"]::before': {
     content: '"◇"',
@@ -303,6 +303,20 @@ export const HandSlot = styled.div({
   "&:hover, &:focus-within": { zIndex: 2 },
   '&[data-drop-slot="true"]': { zIndex: 3, pointerEvents: "none" },
 });
+const cardLayout = {
+  display: "grid",
+  gridTemplateRows: "1fr auto 1fr",
+  textAlign: "left",
+  alignItems: "start",
+  strong: {
+    gridRow: 2,
+    textAlign: "center",
+    textWrap: "balance",
+    lineHeight: typography.lineHeight.compact,
+    fontSize: typography.size.body,
+  },
+} as const;
+
 export const PlayCard = styled.button({
   background:
     "linear-gradient(150deg, var(--card-highlight), var(--card-surface))",
@@ -310,9 +324,7 @@ export const PlayCard = styled.button({
   width: "100%",
   height: "100%",
   position: "relative",
-  display: "grid",
-  textAlign: "left",
-  alignContent: "space-between",
+  ...cardLayout,
   padding: "6px !important",
   border: "2px solid var(--card-border)",
   borderRadius: radius.xl,
@@ -323,10 +335,6 @@ export const PlayCard = styled.button({
     borderColor: "var(--accent-hover)",
   },
   '&[aria-disabled="true"]': { color: "var(--card-text-disabled)" },
-  strong: {
-    lineHeight: typography.lineHeight.compact,
-    fontSize: typography.size.compact,
-  },
 });
 export const PreviewCards = styled.div({
   display: "flex",
@@ -371,16 +379,16 @@ export const CardTop = styled.span({
   fontSize: typography.size.tiny,
   fontWeight: typography.weight.semibold,
 });
-export const FaceValue = styled.span({ color: "var(--suit-color, inherit)" });
-export const CardSymbol = styled.span({
-  fontSize: 30,
-  lineHeight: typography.lineHeight.single,
-  textAlign: "center",
-  color: "var(--suit-color, inherit)",
+export const CardType = styled.span({
+  alignSelf: "end",
+  fontSize: typography.size.micro,
+  letterSpacing: "-0.08em",
+  wordBreak: "keep-all",
+  lineHeight: typography.lineHeight.compact,
 });
 export const PickIndex = styled.span({
   position: "absolute",
-  inset: "auto 4px 4px auto",
+  inset: "auto 4px 22px auto",
   borderRadius: radius.round,
   width: 20,
   height: 20,
@@ -479,7 +487,23 @@ export const Broadcast = styled.div({
 export const CenterCards = styled.div({
   display: "flex",
   gap: 5,
-  "& > div": { width: 70, height: 78 },
+  "& > div": { width: 70, height: 96 },
+});
+export const CardDetailHeader = styled.div({
+  display: "flex",
+  alignItems: "baseline",
+  gap: spacing.sm,
+  marginBottom: spacing.xs,
+  paddingBottom: spacing.xs,
+  borderBottom: "1px solid var(--border)",
+  strong: { fontSize: typography.size.body },
+  small: { fontSize: typography.size.caption, color: "var(--text-muted)" },
+  "& > span": {
+    marginLeft: "auto",
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.semibold,
+    whiteSpace: "nowrap",
+  },
 });
 export const Inspector = styled.section({
   position: "absolute",
@@ -615,9 +639,10 @@ export const CloseHelp = styled.button({
 });
 
 export const DisplayCard = styled.div({
+  ...cardLayout,
+  strong: { ...cardLayout.strong, fontSize: typography.size.small },
+  lineHeight: typography.lineHeight.compact,
   padding: spacing.xs,
-  display: "grid",
-  alignContent: "space-between",
   borderRadius: radius.md,
   background: "var(--card-surface)",
   color: "var(--text-inverse)",

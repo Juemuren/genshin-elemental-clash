@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { GameEvent, Seat } from "../../../engine/types";
 import { copy, formatMessage } from "../../i18n";
+import { SuitText } from "./SuitText";
 import * as S from "./styles";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
@@ -92,7 +93,7 @@ export function MatchInfo({
             {shown.map((event) => (
               <div key={event.id}>
                 <small>{eventSeats(t, event)}</small>
-                {formatMessage(t, event.message)}
+                <SuitText>{formatMessage(t, event.message)}</SuitText>
               </div>
             ))}
           </S.Log>

@@ -63,9 +63,7 @@ export function EquipmentSlots({
           >
             <span aria-hidden="true">{icon}</span>
             <strong>{name}</strong>
-            <S.FaceValue style={suitAppearance(card.suit).style}>
-              {face}
-            </S.FaceValue>
+            <span style={suitAppearance(card.suit).style}>{face}</span>
           </S.FilledSlot>
         );
       })}

@@ -8,19 +8,19 @@ import hydro from "../../../assets/icons/elements/hydro.svg";
 import pyro from "../../../assets/icons/elements/pyro.svg";
 import type { Element } from "../../content/elements";
 
-const defaultColor = "var(--character-neutral)";
+const defaultColor = "#b4befe";
 
 const elements = {
-  ameno: { icon: ameno, color: "var(--element-ameno)" },
-  cryo: { icon: cryo, color: "var(--element-cryo)" },
-  dendro: { icon: dendro, color: "var(--element-dendro)" },
-  electro: { icon: electro, color: "var(--element-electro)" },
-  geo: { icon: geo, color: "var(--element-geo)" },
-  hydro: { icon: hydro, color: "var(--element-hydro)" },
-  pyro: { icon: pyro, color: "var(--element-pyro)" },
+  ameno: { icon: ameno, color: "#65d6b5" },
+  cryo: { icon: cryo, color: "#98e5f5" },
+  dendro: { icon: dendro, color: "#a4ce53" },
+  electro: { icon: electro, color: "#bf91ed" },
+  geo: { icon: geo, color: "#f5bc55" },
+  hydro: { icon: hydro, color: "#49b6f5" },
+  pyro: { icon: pyro, color: "#ff8056" },
 } satisfies Record<Element, { icon: string; color: string }>;
 
-export function elementAppearance(id: string) {
+export function elementAppearance(id = "") {
   const element = elements[id as Element];
   return {
     icon: element?.icon,

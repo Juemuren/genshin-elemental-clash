@@ -1,7 +1,8 @@
-import type { FocusEvent, MouseEvent, PointerEvent } from "react";
+import type { FocusEvent, MouseEvent, PointerEvent, ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 
-export type Detail = { text: string; anchor: HTMLElement };
+type DetailContent = { text: string; header?: ReactElement };
+export type Detail = DetailContent & { anchor: HTMLElement };
 
 export function useDetails() {
   const [detail, setDetail] = useState<Detail>();
@@ -28,18 +29,20 @@ export function useDetails() {
     [],
   );
 
-  function bind(text: string) {
+  function bind(content: string | DetailContent) {
+    const detailContent =
+      typeof content === "string" ? { text: content } : content;
     return {
       onPointerEnter(event: PointerEvent<HTMLElement>) {
         if (event.pointerType === "mouse")
-          setDetail({ text, anchor: event.currentTarget });
+          setDetail({ ...detailContent, anchor: event.currentTarget });
       },
       onPointerLeave(event: PointerEvent<HTMLElement>) {
         if (event.pointerType === "mouse") setDetail(undefined);
       },
       onFocus(event: FocusEvent<HTMLElement>) {
         if (event.currentTarget.matches(":focus-visible"))
-          setDetail({ text, anchor: event.currentTarget });
+          setDetail({ ...detailContent, anchor: event.currentTarget });
       },
       onBlur() {
         if (!held.current) setDetail(undefined);
@@ -52,7 +55,7 @@ export function useDetails() {
           y: event.clientY,
           timer: window.setTimeout(() => {
             held.current = true;
-            setDetail({ text, anchor });
+            setDetail({ ...detailContent, anchor });
             expires.current = window.setTimeout(
               () => setDetail(undefined),
               6000,

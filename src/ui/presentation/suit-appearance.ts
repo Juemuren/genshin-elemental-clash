@@ -1,19 +1,24 @@
-import type { CSSProperties } from "react";
 import type { Suit } from "../../content/cards";
 
-const redSuitColor = "var(--suit-red)";
+const black = { color: "#000000" };
+const red = { color: "#bf1632" };
 
 const suits = {
-  club: { symbol: "♣", color: "inherit" },
-  spade: { symbol: "♠", color: "inherit" },
-  diamond: { symbol: "♦", color: redSuitColor },
-  heart: { symbol: "♥", color: redSuitColor },
-} satisfies Record<Suit, { symbol: string; color: string }>;
+  club: { symbol: "♣", style: black },
+  spade: { symbol: "♠", style: black },
+  diamond: { symbol: "♦", style: red },
+  heart: { symbol: "♥", style: red },
+} satisfies Record<Suit, { symbol: string; style: { color: string } }>;
 
 export function suitAppearance(id: string) {
-  const suit = suits[id as Suit];
-  return {
-    symbol: suit?.symbol ?? id,
-    style: { "--suit-color": suit?.color } as CSSProperties,
-  };
+  return suits[id as Suit] ?? { symbol: id, style: undefined };
 }
+
+const inlineStyles = new Map(
+  Object.values(suits).map(({ symbol, style }) => [symbol, style]),
+);
+export const suitPattern = new RegExp(
+  `[${[...inlineStyles.keys()].join("")}]`,
+  "g",
+);
+export const inlineSuitStyle = (symbol: string) => inlineStyles.get(symbol);

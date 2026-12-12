@@ -69,7 +69,6 @@ const colors = {
   "arena-decoration": fade(palette.sky, 16),
   "arena-decoration-faint": fade(palette.sky, 8),
   "character-shade": palette.mantle,
-  "character-neutral": palette.lavender,
   "character-mark": fade(palette.text, 16),
   "target-glow": fade(palette.teal, 25),
   "selection-glow": fade(palette.yellow, 40),
@@ -79,7 +78,6 @@ const colors = {
   "card-selected": palette.yellow,
   "card-text-disabled": palette.surface2,
   "drop-surface": fade(palette.yellow, 15),
-  "suit-red": mix(palette.red, palette.crust, 38),
   health: palette.green,
   "action-points": palette.sapphire,
   "skill-points": palette.mauve,
@@ -91,13 +89,6 @@ const colors = {
   "hud-surface": fade(palette.mantle, 72),
   "hud-border": fade(palette.overlay2, 38),
   "control-highlight": fade(palette.text, 16),
-  "element-ameno": palette.teal,
-  "element-cryo": palette.sky,
-  "element-dendro": palette.green,
-  "element-electro": palette.mauve,
-  "element-geo": palette.yellow,
-  "element-hydro": palette.blue,
-  "element-pyro": palette.peach,
 } as const;
 
 export const colorVariables = Object.fromEntries(

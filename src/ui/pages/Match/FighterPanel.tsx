@@ -132,11 +132,7 @@ export function FighterPanel({
         data-dead={fighter.dead}
         data-dimmed={dimmed}
         data-selected={target?.selected}
-        style={
-          !hidden && fighter.element
-            ? elementAppearance(fighter.element).style
-            : undefined
-        }
+        style={elementAppearance(hidden ? undefined : fighter.element).style}
       >
         {!hidden && fighter.element && (
           <S.FighterMark aria-hidden="true">

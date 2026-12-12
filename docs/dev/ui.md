@@ -85,7 +85,7 @@ ui/
 
 - `styles/`：样式。详见 [#样式](#样式)
 - `locales/`：文案。详见 [#文案](#文案)
-- `presentation/element-appearance.ts`：元素图标
-- `presentation/suit-appearance.ts`：花色符号
+- `presentation/element-appearance.ts`：元素图标和元素颜色
+- `presentation/suit-appearance.ts`：花色符号、花色颜色、花色行内样式
 - `presentation/phases.ts`：阶段标题和说明
 - `presentation/fighter-badges.ts`：角色面板的数值徽标

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
 import { localBox } from "./overlay-position";
+import { SuitText } from "./SuitText";
 import * as S from "./styles";
 import type { Detail } from "./useDetails";
 
@@ -144,7 +145,10 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
   }, [detail]);
   return (
     <S.Inspector ref={tooltip} role="tooltip">
-      <p>{detail.text}</p>
+      {detail.header}
+      <p>
+        <SuitText>{detail.text}</SuitText>
+      </p>
     </S.Inspector>
   );
 }

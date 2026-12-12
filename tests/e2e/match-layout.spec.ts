@@ -124,9 +124,18 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   const weapon = page
     .getByRole("region", { name: "卡牌区" })
     .getByRole("button", { name: /狼的末路/ });
+  await expect(weapon).toContainText("装备/武器");
+  await expect(weapon.getByText("♠ K")).toHaveCSS("color", "rgb(0, 0, 0)");
   await weapon.hover();
   const tip = page.getByRole("tooltip");
   await expect(tip).toContainText("如狼");
+  await expect(tip.getByText("狼的末路", { exact: true })).toBeVisible();
+  await expect(tip.getByText("装备/武器", { exact: true })).toBeVisible();
+  await expect(tip).toContainText("♠ K");
+  await expect(tip.getByText("♠", { exact: true })).toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
   await weapon.click();
   await expect(
     page.getByRole("button", { name: "选择迪卢克为目标", exact: true }),
