@@ -317,6 +317,15 @@ const cardLayout = {
   },
 } as const;
 
+export const CardBack = styled.img({
+  position: "absolute",
+  inset: 0,
+  width: "100%",
+  height: "100%",
+  objectFit: "cover",
+  borderRadius: "inherit",
+  pointerEvents: "none",
+});
 export const PlayCard = styled.button({
   background:
     "linear-gradient(150deg, var(--card-highlight), var(--card-surface))",
@@ -639,6 +648,7 @@ export const CloseHelp = styled.button({
 });
 
 export const DisplayCard = styled.div({
+  position: "relative",
   ...cardLayout,
   strong: { ...cardLayout.strong, fontSize: typography.size.small },
   lineHeight: typography.lineHeight.compact,

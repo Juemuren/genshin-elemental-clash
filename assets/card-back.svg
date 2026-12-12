@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 355">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#40487b"/>
+      <stop offset="1" stop-color="#191b36"/>
+    </radialGradient>
+    <g id="crest">
+      <path fill="none" stroke="#818ec9" stroke-width="2" d="m54 24 76 82 76-82M22 60l108 109L238 60M19 94l111-72 111 72"/>
+      <path fill="none" stroke="#eac88d" stroke-width="3" d="M11 178V49Q47 47 49 11h162q2 36 38 38v129M19 178V57Q52 51 57 19h146q5 32 38 38v121"/>
+      <path fill="#f9e2af" d="M16 16h23L16 39ZM244 16h-23l23 23Z"/>
+      <path fill="#a3b7ff" d="m130 31 36 38-36 38-36-38Z"/>
+      <path fill="#242849" d="m130 39 28 30-28 30-28-30Z"/>
+      <path fill="#ffe6ae" d="M130 21C137 59 139 62 176 69 139 76 137 79 130 117 123 79 121 76 84 69 121 62 123 59 130 21"/>
+      <path fill="#353461" d="m130 55 9 14-9 14-9-14Z"/>
+      <path fill="#ffe6ae" d="m58 83 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm144 0 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+    </g>
+    <g id="small-radical">
+      <path d="M-5-1H5V15Q5 24-9 26Q-9 21-18 18H-5Z
+        M-18 2L-8 6Q-16 18-33 21Q-22 12-18 2Z
+        M9 3Q27 6 33 20Q20 20 17 14Z"/>
+    </g>
+  </defs>
+  <rect width="260" height="355" fill="url(#sky)"/>
+  <use href="#crest"/>
+  <use href="#crest" transform="rotate(180 130 177.5)"/>
+  <path fill="#222543" d="m21 134 109-16 109 16v87l-109 16-109-16Z"/>
+  <g fill="#fff0c9" transform="translate(28 144)">
+    <!-- 原 -->
+    <g>
+      <path d="M1 7Q8 6 10-3Q12 4 18 4H52Q58 4 60-3Q61 5 68 7Q61 8 60 15Q58 9 52 9H15V33Q15 57 0 65Q6 53 6 32V12Q6 9 1 7Z"/>
+      <path d="M34 8H46L36 18H29Z"/>
+      <path fill-rule="evenodd" d="M19 14L29 17H51L56 14L64 19L61 23V40Q61 44 52 46V43H28L19 46Z
+        M28 22V27H45L48 32H28V38H52V22Z"/>
+      <use href="#small-radical" transform="translate(40 43) scale(.8 1)"/>
+    </g>
+    <!-- 神 -->
+    <g transform="translate(69)">
+      <path d="M13-3Q15 6 23 8Q15 10 13 18Q11 10 3 8Q11 6 13-3Z"/>
+      <path d="M0 18H16L20 15L26 20Q21 37-2 47Q11 34 15 23H3Z"/>
+      <path d="M9 37L18 30V61Q18 66 9 69ZM17 32Q25 34 27 41L22 45Z"/>
+      <path fill-rule="evenodd" d="M29 11L38 14H56L60 11L67 16L65 20V49Q65 53 57 55V51H37L29 55Z
+        M37 19V30H57V19ZM37 35V46H57V35Z"/>
+      <path d="M47-19Q49 3 57 5Q52 7 52 14V51Q52 58 58 60Q50 62 47 87Q44 62 36 60Q42 58 42 51V14Q42 7 37 5Q45 3 47-19Z"/>
+    </g>
+    <!-- 杀 -->
+    <g transform="translate(140)">
+      <path d="M5 3Q37 7 63 23L56 31Q32 13 5 3Z
+        M45 0L57 5Q38 25 0 31Q31 17 45 0Z"/>
+      <path d="M-2 39Q5 37 6 30Q8 36 14 36H50Q56 36 58 30Q59 37 66 39Q59 40 58 48Q56 41 50 41H14Q8 41 6 48Q5 40-2 39Z"/>
+      <path d="M27 27L37 30V43H27Z"/>
+      <use href="#small-radical" transform="translate(32 43)"/>
+    </g>
+  </g>
+</svg>

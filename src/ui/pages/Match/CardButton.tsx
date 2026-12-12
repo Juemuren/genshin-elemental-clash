@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import cardBack from "../../../../assets/card-back.svg";
 import { cards } from "../../../content/cards";
 import type { Card } from "../../../engine/types";
 import { cardFace, copy, entity } from "../../i18n";
@@ -20,7 +21,8 @@ function CardCategory({ card }: { card: Card }) {
 
 export function CardFace({ card, price }: { card: Card; price?: number }) {
   const { t } = useTranslation();
-  if (!card.kind) return <strong>{copy(t, "faceDownCard")}</strong>;
+  if (!card.kind)
+    return <S.CardBack src={cardBack} alt={copy(t, "faceDownCard")} />;
   const template = cards[card.kind]?.template;
   const appearance = suitAppearance(card.suit);
   return (
