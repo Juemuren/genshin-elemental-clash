@@ -9,6 +9,7 @@ import { Button } from "./components/Button";
 import type { Reference } from "./components/ReferenceDialog";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
+import { MainMenu } from "./pages/MainMenu";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
 import { GlobalStyles } from "./styles/global";
@@ -41,6 +42,11 @@ const header = css({
   padding: "0 18px",
   background: "var(--header)",
   zIndex: 6,
+  "&[data-home=true]": {
+    background: "transparent",
+    padding: "24px 4%",
+    alignSelf: "start",
+  },
   strong: { color: "var(--accent)" },
   small: { color: "var(--text-muted)", letterSpacing: "0.16em" },
 });
@@ -155,6 +161,7 @@ export function App() {
     document.title = copy(t, "title");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
+  const [home, setHome] = useState(true);
   const [mode, selectMode] = useState("训练模式");
   const [draft, setDraft] = useState<LocalMatchDraft>();
   const [ratio, setRatio] = useState<Ratio>(() => {
@@ -203,9 +210,13 @@ export function App() {
             transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
           }}
         >
-          <header css={header}>
-            <strong>✦ {copy(t, "brand")}</strong>
-            <small>{copy(t, "brandEn")}</small>
+          <header css={header} data-home={home}>
+            {!home && (
+              <>
+                <strong>✦ {copy(t, "brand")}</strong>
+                <small>{copy(t, "brandEn")}</small>
+              </>
+            )}
             <div css={topActions}>
               {game && (
                 <button
@@ -281,6 +292,11 @@ export function App() {
                   </label>
                 </div>
               </details>
+              {!home && !game && !draft && (
+                <button type="button" onClick={() => setHome(true)}>
+                  {copy(t, "mainMenu")}
+                </button>
+              )}
               {(game || draft) && (
                 <button
                   type="button"
@@ -318,7 +334,8 @@ export function App() {
               )}
             </div>
           </header>
-          <section css={lobby} hidden={Boolean(game || draft)}>
+          {home && <MainMenu onStart={() => setHome(false)} />}
+          <section css={lobby} hidden={Boolean(home || game || draft)}>
             <Lobby selected={mode} select={selectMode} enter={setDraft} />
           </section>
           {game ? (

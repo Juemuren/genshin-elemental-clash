@@ -19,6 +19,7 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
   await page.keyboard.press("Escape");
   await expect(rulesDialog).toBeHidden();
   await expect(rules).toBeFocused();
+  await page.getByRole("button", { name: "新建对局" }).click();
 
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();

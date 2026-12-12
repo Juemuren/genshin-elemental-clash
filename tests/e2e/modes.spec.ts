@@ -14,6 +14,7 @@ async function waitForAction(page: Page, name: string) {
 
 test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   const rules = page.getByRole("button", { name: "模式规则" });
   for (const [mode, lastHeading] of [
     ["训练模式", "训练模式结束"],
@@ -40,6 +41,7 @@ test("大厅显示当前模式的完整特殊规则", async ({ page }) => {
 
 test("训练需要分别选择玩家与无为人机的角色", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
   await expect(seats.getByRole("article")).toHaveCount(2);
   await expect(seats.getByText("无为人机", { exact: true })).toBeVisible();
@@ -63,6 +65,7 @@ test("训练需要分别选择玩家与无为人机的角色", async ({ page }) 
 
 test("普通房间可添加与移除无为人机", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
   await expect(seats.getByRole("article")).toHaveCount(2);
@@ -81,6 +84,7 @@ test("普通房间可添加与移除无为人机", async ({ page }) => {
 
 test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const picker = page.getByRole("region", { name: "选择角色" });
   await expect(picker).toHaveCount(0);
@@ -95,6 +99,7 @@ test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
 
 test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();

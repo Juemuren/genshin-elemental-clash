@@ -5,6 +5,7 @@ import { selectTrainingCharacters } from "./training-setup";
 test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByLabel("玩家人数").selectOption("8");
   await page.getByRole("button", { name: "填满人机" }).click();
@@ -36,6 +37,7 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
 
 test("拖动手牌调整顺序", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   const cards = page
@@ -71,6 +73,7 @@ test.describe("触屏", () => {
     await page.getByText("设置", { exact: true }).tap();
     await expect(page.getByLabel("宽高比")).toHaveValue("4:3");
     await page.getByText("设置", { exact: true }).tap();
+    await page.getByRole("button", { name: "新建对局" }).tap();
     await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).tap();
     const dawn = page.getByRole("button", { name: "黎明", exact: true });
@@ -115,6 +118,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
     }) as typeof crypto.getRandomValues;
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();

@@ -3,6 +3,7 @@ import { selectTrainingCharacters } from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   const start = page.getByRole("button", { name: "开始训练" });
   await start.click();
@@ -29,6 +30,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     });
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "莫娜");
   await page.getByRole("button", { name: "开始训练" }).click();
   await expect(
@@ -120,6 +122,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
 
 test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "摩拉克斯");
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
