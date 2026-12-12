@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
@@ -18,17 +18,7 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
 });
 
 test("在浏览器中选择角色、使用技能、出牌并完成对局", async ({ page }) => {
-  await page.addInitScript(() => {
-    crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
-      apply(target, receiver, [array]) {
-        if (array instanceof Uint32Array && array.length === 1) {
-          array[0] = 422;
-          return array;
-        }
-        return Reflect.apply(target, receiver, [array]);
-      },
-    });
-  });
+  await setSeed(page, 422);
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "莫娜");
@@ -37,7 +27,10 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     page.getByRole("heading", { name: "观星", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "展示牌" })).toHaveCount(0);
-  await page.getByRole("button", { name: "观星", exact: true }).click();
+  await page
+    .locator('[data-guide="controls"]')
+    .getByRole("button", { name: "观星", exact: true })
+    .click();
   await expect(page.getByRole("heading", { name: "使用观星" })).toBeVisible();
   await page.getByRole("button", { name: "使用观星", exact: true }).click();
   await page
@@ -128,17 +121,80 @@ test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
   await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
   await page.getByRole("button", { name: "天星", exact: true }).click();
   const target = page.getByRole("button", { name: "选择木桩为目标" });
-  const confirm = page.getByRole("button", { name: "使用", exact: true });
+  const confirm = page.getByRole("button", { name: "使用天星", exact: true });
   await expect(target).toHaveAttribute("aria-pressed", "true");
   const settings = page.getByText("设置", { exact: true });
   await settings.click();
   await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
   await settings.click();
   await expect(target).toHaveAttribute("aria-pressed", "false");
-  await expect(confirm).toHaveCount(0);
+  await expect(confirm).toBeDisabled();
   await target.click();
   const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
   await confirm.click();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
+});
+
+async function setSeed(page: Page, seed: number) {
+  await page.addInitScript((seed) => {
+    crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
+      apply(target, receiver, [array]) {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = seed;
+          return array;
+        }
+        return Reflect.apply(target, receiver, [array]);
+      },
+    });
+  }, seed);
+}
+
+test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => {
+  await setSeed(page, 7);
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page, "公子");
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const controls = page.locator('[data-guide="controls"]');
+  await controls.getByRole("button", { name: "邪眼", exact: true }).click();
+  await expect(
+    controls.getByRole("button", { name: "使用邪眼" }),
+  ).toBeEnabled();
+  await controls.getByRole("button", { name: "取消选择" }).click();
+  await page
+    .locator('[data-guide="fighter"]')
+    .getByRole("button", { name: "邪眼", exact: true })
+    .click();
+  await controls.getByRole("button", { name: "使用邪眼" }).click();
+  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  const settings = page.getByText("设置", { exact: true });
+  await settings.click();
+  await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
+  await settings.click();
+  await page.getByRole("button", { name: "游鲸", exact: true }).click();
+  const confirm = controls.getByRole("button", {
+    name: "使用游鲸",
+    exact: true,
+  });
+  const target = page.getByRole("button", { name: "选择木桩为目标" });
+  const hand = page.getByRole("region", { name: "卡牌区" });
+  const enabled = hand.locator(
+    'button[aria-disabled="false"][aria-pressed="false"]',
+  );
+  await expect(enabled).toHaveCount(4);
+  await enabled.first().click();
+  await expect(enabled).toHaveCount(1);
+  await enabled.first().click();
+  await expect(confirm).toBeDisabled();
+  await target.click();
+  await expect(confirm).toBeEnabled();
+  await hand.getByRole("button", { pressed: true }).first().click();
+  await expect(confirm).toBeDisabled();
+  await hand.getByRole("button", { pressed: true }).first().click();
+  await expect(enabled).toHaveCount(4);
+  await enabled.last().click();
+  await enabled.first().click();
+  await confirm.click();
+  await expect(page.getByRole("log")).toContainText("【公子】发动【游鲸】");
 });

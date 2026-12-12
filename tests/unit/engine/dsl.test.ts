@@ -332,3 +332,46 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     second,
   ]);
 });
+
+test("同一角色可任选同时触发的技能，结算后重新检查其余技能", async () => {
+  const skills = ["甲", "乙"].map((名称) =>
+    定义技能({
+      名称,
+      类型: "普通技",
+      描述: "开始阶段消耗 1 AP",
+      触发: ({ 事件, 自己 }) =>
+        事件.种类 === "进入阶段" &&
+        事件.阶段 === "开始阶段" &&
+        事件.角色 === 自己,
+      发动: () => ({ 行动点数: 1 }),
+      效果: () => {},
+    }),
+  );
+  const engine = createEngine({
+    ...rules,
+    characters: {
+      a: { ...rules.characters.a, skills: skills.map((skill) => skill.名称) },
+    },
+    skills: Object.fromEntries(
+      skills.map((template) => [template.名称, { template }]),
+    ),
+  });
+  const { state } = await engine.startAsync(["a", "a"], 12);
+  const options = engine
+    .legalActions(state)
+    .filter((offer) => offer.key !== "pass");
+  expect(options.map((o) => o.activationSkill)).toEqual(["甲", "乙"]);
+  for (const option of options) {
+    const next = await engine.dispatchAsync(state, option.action);
+    expect(next.state.decision?.activationSkill).toBe(
+      option.activationSkill === "甲" ? "乙" : "甲",
+    );
+    expect(next.state.fighters[0].ap).toBe(2);
+  }
+  const skipped = await engine.dispatchAsync(state, {
+    kind: "answer",
+    option: "pass",
+    cards: [],
+  });
+  expect(skipped.state.phase).toBe("draw");
+});

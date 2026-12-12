@@ -121,6 +121,11 @@ export type Frame =
   | EffectFrame;
 
 export type AnswerHandler =
+  | {
+      kind: "skillChoices";
+      choices: Decision[];
+      pending: Extract<Frame, { kind: "skillTrigger" }>[];
+    }
   | { kind: "dslDecision"; run: DslRun }
   | { kind: "dslCard"; event: Event }
   | {
@@ -152,6 +157,7 @@ export interface Decision {
   title: GameMessage;
   options: {
     id: string;
+    activationSkill?: string;
     label: GameMessage;
     selection?: Selection;
     responseCard?: number;
@@ -192,6 +198,9 @@ export type Answer = Extract<Action, { kind: "answer" }>;
 export type SkillAction = Extract<Action, { kind: "skill" }>;
 
 export interface Offer {
+  activationSkill?: string;
+  preview?: Card[];
+  prompt?: GameMessage;
   key: string;
   label: GameMessage;
   action: Action;

@@ -85,6 +85,63 @@ export function useCardPlay(
   };
 }
 
+export function useSkillDraft(
+  offers: readonly Offer[],
+  autoSelectTarget: boolean,
+) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const compatible = offers.filter(
+    (offer) =>
+      picked.length <= (offer.selection?.count ?? 0) &&
+      picked.every((id) => offer.selection?.cards.includes(id)),
+  );
+  const targets = useOfferTargets(compatible, autoSelectTarget);
+  const candidates = compatible.filter((offer) =>
+    targets.selected.every((seat) => offerTargets(offer)?.includes(seat)),
+  );
+  const cards = [
+    ...new Set(
+      candidates
+        .flatMap(({ selection }) =>
+          selection && picked.length < selection.count ? selection.cards : [],
+        )
+        .concat(picked),
+    ),
+  ];
+  const count = Math.max(0, ...candidates.map((o) => o.selection?.count ?? 0));
+  const groups = new Map<
+    string,
+    { offer: Offer; ready: boolean; ap?: number; as?: string }
+  >();
+  for (const offer of candidates) {
+    const ap =
+      offer.label.kind === "skillApOption" ? offer.label.count : undefined;
+    const as = offer.action.kind === "skill" ? offer.action.当作 : undefined;
+    const quantity = offer.selection?.count ?? 0;
+    const key = JSON.stringify([ap, as, quantity]);
+    const ready = targets.matches(offer) && picked.length === quantity;
+    if (!groups.has(key) || ready) groups.set(key, { offer, ready, ap, as });
+  }
+  return {
+    picked,
+    targets,
+    choices: [...groups.values()],
+    selectable: count ? { selection: { cards, count } } : undefined,
+    toggle(id: number) {
+      if (cards.includes(id))
+        setPicked(
+          picked.includes(id)
+            ? picked.filter((value) => value !== id)
+            : [...picked, id],
+        );
+    },
+    clear() {
+      setPicked([]);
+      targets.clear();
+    },
+  };
+}
+
 export function useOfferSelection(
   offers: readonly Offer[],
   submit: (action: Action) => void,
@@ -160,8 +217,12 @@ export function useOfferTargets(
   });
   const seats = [...new Set(sets.flat())];
   const selected = picked ?? defaultTargets(seats, autoSelectTarget);
+  const multiTarget = sets.some((set) => set.length > 1);
+  const extensions = multiTarget
+    ? sets.filter((set) => selected.every((seat) => set.includes(seat)))
+    : sets;
   return {
-    seats,
+    seats: multiTarget ? [...new Set(extensions.flat())] : seats,
     selected,
     clear: () => setPicked(undefined),
     matches(offer: Offer) {
@@ -180,7 +241,9 @@ export function useOfferTargets(
         const next = [...current, seat];
         return sets.some((set) => next.every((target) => set.includes(target)))
           ? next
-          : [seat];
+          : multiTarget
+            ? current
+            : [seat];
       });
     },
   };

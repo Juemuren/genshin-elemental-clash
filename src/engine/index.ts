@@ -35,6 +35,7 @@ import {
 } from "./dsl";
 import {
   activateSkill,
+  collectSkillChoices,
   convertedCard,
   queueSkillTriggers,
   runCardEffect,
@@ -175,8 +176,18 @@ function offersFor(game: Resolution, seat: Seat): Offer[] {
   if (state.decision) {
     if (state.decision.seat === seat) {
       for (const option of state.decision.options) {
+        const choice =
+          state.decision.handler.kind === "skillChoices"
+            ? state.decision.handler.choices.find(
+                (choice) => choice.activationSkill === option.activationSkill,
+              )
+            : undefined;
         offers.push({
           key: option.id,
+          activationSkill:
+            option.activationSkill ?? state.decision.activationSkill,
+          preview: choice?.preview,
+          prompt: choice?.title,
           label: option.label,
           responseCard: option.responseCard,
           targets:
@@ -534,7 +545,10 @@ function resolve(game: Resolution) {
               ...frame.event,
               判定牌: cardId(judgment.card),
             });
-        } else triggerSkill(game, frame.seat, frame.skill, frame.event);
+        } else {
+          triggerSkill(game, frame.seat, frame.skill, frame.event);
+        }
+        collectSkillChoices(game, frame);
         break;
       case "delayed": {
         const cards = state.fighters[frame.seat].piles.判定区;

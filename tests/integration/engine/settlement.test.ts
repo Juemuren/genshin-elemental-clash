@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
 import {
   dispatchAsync,
+  legalActions,
   startTraining,
 } from "../../../src/application/training";
-import { card } from "../../fixtures/training";
+import { card, playing } from "../../fixtures/training";
 
 test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌", async () => {
   const { state } = startTraining("迪卢克", 73);
@@ -154,5 +155,30 @@ test.each([
           reaction
         ],
       );
+  }
+});
+
+test("角色与装备的开始阶段技能可按任意顺序发动", async () => {
+  const state = playing("公子");
+  state.fighters[0].piles.装备区 = [card("寻宝盘")];
+  state.fighters[0].hand = [];
+  const start = await dispatchAsync(state, { kind: "end" });
+  const options = legalActions(start.state).filter(
+    (o) => o.action.kind === "answer" && o.action.option !== "pass",
+  );
+  expect(options.map((o) => o.activationSkill)).toEqual(["邪眼", "寻宝"]);
+  for (const option of options) {
+    const first = await dispatchAsync(start.state, option.action);
+    expect(first.state.decision?.activationSkill).toBe(
+      option.activationSkill === "邪眼" ? "寻宝" : "邪眼",
+    );
+    const second = await dispatchAsync(first.state, {
+      kind: "answer",
+      option: "activate",
+      cards: [],
+    });
+    expect(second.state.phase).toBe("draw");
+    expect(second.state.fighters[0].hand).toHaveLength(1);
+    expect(second.state.fighters[0].ap).toBe(start.state.fighters[0].ap - 1);
   }
 });

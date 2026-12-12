@@ -343,7 +343,10 @@ export const PlayCard = styled.button({
     transform: "translateY(-5px)",
     borderColor: "var(--accent-hover)",
   },
-  '&[aria-disabled="true"]': { color: "var(--card-text-disabled)" },
+  '&[aria-disabled="true"]': {
+    color: "var(--card-text-disabled)",
+    filter: "grayscale(0.85) brightness(0.72)",
+  },
 });
 export const PreviewCards = styled.div({
   display: "flex",

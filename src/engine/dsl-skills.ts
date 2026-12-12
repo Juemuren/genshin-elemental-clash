@@ -22,7 +22,7 @@ import {
   targetsFor,
 } from "./dsl";
 import { suspended } from "./dsl-operations";
-import type { Card, DslRun, Offer, Seat } from "./types";
+import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
   Extract<
@@ -197,15 +197,15 @@ function activationLabel(
   skill: string,
   variant: NonNullable<ReturnType<typeof activation>>["variants"][number],
 ): Offer["label"] {
+  if (variant.chooseAP)
+    return { kind: "skillApOption", skill, count: variant.ap };
   if (variant.chooseTargets)
     return {
       kind: "skillTargetOption",
       skill,
       characters: variant.targets.map((target) => game.characterId(target)),
     };
-  if (variant.chooseAP && variant.ap)
-    return { kind: "skillApOption", skill, count: variant.ap };
-  if (variant.chooseQuantity || variant.chooseAP)
+  if (variant.chooseQuantity)
     return {
       kind: "skillCardCount",
       skill,
@@ -645,6 +645,66 @@ export function queueSkillTriggers(
     (frame) => game.rules.skills[frame.skill].template?.类型 !== "锁定技",
   );
   game.state.stack.push(...optional.reverse(), ...mandatory.reverse());
+}
+
+// Only declarative triggers can be queried synchronously without running effects.
+export function collectSkillChoices(
+  game: Resolution,
+  first: Extract<Frame, { kind: "skillTrigger" }>,
+) {
+  const { state } = game;
+  const initial = state.decision;
+  if (initial?.handler.kind !== "dslSkill" || !initial.activationSkill) return;
+  const eligible = (skill: string) => {
+    const template = game.rules.skills[skill].template;
+    const effect = template?.效果;
+    const entry =
+      typeof effect === "object" ? effect[first.event.种类] : undefined;
+    return (
+      template?.触发 && !(entry && typeof entry === "object" && "自动" in entry)
+    );
+  };
+  if (!eligible(first.skill)) return;
+  const choices: Decision[] = [initial];
+  const pending = [first];
+  for (let index = state.stack.length - 1; index >= 0; index--) {
+    const next = state.stack[index];
+    if (
+      next?.kind !== "skillTrigger" ||
+      next.seat !== first.seat ||
+      next.event !== first.event ||
+      !eligible(next.skill)
+    )
+      break;
+    pending.push(next);
+    delete state.decision;
+    triggerSkill(game, next.seat, next.skill, initial.handler.event);
+    const decision = game.state.decision;
+    if (decision) choices.push(decision);
+  }
+  if (choices.length === 1) {
+    state.decision = initial;
+    return;
+  }
+  state.stack.splice(state.stack.length - pending.length + 1);
+  state.decision = {
+    seat: first.seat,
+    title: initial.title,
+    activationSkill: initial.activationSkill,
+    handler: { kind: "skillChoices", choices, pending },
+    options: [
+      ...choices.flatMap((choice, index) =>
+        choice.options
+          .filter((option) => option.id !== pass.id)
+          .map((option) => ({
+            ...option,
+            activationSkill: choice.activationSkill,
+            id: `${index}-${option.id}`,
+          })),
+      ),
+      pass,
+    ],
+  };
 }
 
 export function triggerSkill(

@@ -518,6 +518,19 @@ export function reply(game: Resolution, action: Answer) {
       runDslSkill(game, handler.run);
       break;
     }
+    case "skillChoices": {
+      if (skipped) break;
+      const separator = action.option.indexOf("-");
+      const index = Number(action.option.slice(0, separator));
+      // Re-evaluate the remaining costs and restrictions after this effect resolves.
+      for (const frame of [...handler.pending].reverse()) {
+        if (frame.skill !== handler.choices[index].activationSkill)
+          state.stack.push(frame);
+      }
+      state.decision = handler.choices[index];
+      reply(game, { ...action, option: action.option.slice(separator + 1) });
+      break;
+    }
     case "dslSkill":
       if (!skipped)
         activateSkill(
