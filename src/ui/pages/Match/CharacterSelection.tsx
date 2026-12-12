@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
-import type { LocalMatchDraft } from "../../../content/mode-setup";
+import type { RoomDraft } from "../../../application/room";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./selection.styles";
 
 type Pick = { character: string; deputy?: string };
 
-export function CharacterSelection({ draft }: { draft: LocalMatchDraft }) {
+export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const { t } = useTranslation();
   const [picks, setPicks] = useState<Pick[]>([]);
   const start = useMatch((state) => state.start);
@@ -43,7 +43,7 @@ export function CharacterSelection({ draft }: { draft: LocalMatchDraft }) {
         confirm={(choice) => {
           const next = [...picks, choice];
           if (next.length === localSeats.length) {
-            start(draft.mode, draft.finish(next));
+            start(draft.mode, draft.finish(next), draft.bots);
           } else {
             setPicks(next);
           }

@@ -8,7 +8,8 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByLabel("玩家人数").selectOption("8");
-  await page.getByRole("button", { name: "用无为人机填满空位" }).click();
+  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();

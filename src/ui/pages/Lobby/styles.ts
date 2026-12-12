@@ -124,3 +124,16 @@ export const RoomActions = styled.div({
   justifyContent: "flex-end",
   gap: spacing.regular,
 });
+
+export const BotChoices = styled.div({
+  positionArea: "top",
+  positionTryFallbacks: "flip-block",
+  margin: "0.35rem auto",
+  padding: spacing.xs,
+  border: "1px solid var(--control-border)",
+  borderRadius: radius["2xl"],
+  background: "var(--panel)",
+  boxShadow: "0 6px 22px rgb(0 0 0 / 25%)",
+  "&:popover-open": { display: "grid", gap: spacing.xs },
+  button: { minHeight: "2.6rem", paddingInline: "1.2rem" },
+});

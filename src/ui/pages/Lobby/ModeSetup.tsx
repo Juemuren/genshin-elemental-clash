@@ -2,12 +2,17 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
 import {
+  assignBots,
+  type BotType,
+  type RoomDraft,
+} from "../../../application/room";
+import {
   availableFactions,
   draftLocalMatch,
-  type LocalMatchDraft,
 } from "../../../content/mode-setup";
 import { Button } from "../../components/Button";
 import { copy } from "../../i18n";
+import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
 import * as S from "./styles";
 
@@ -16,14 +21,14 @@ export function ModeSetup({
   enter,
 }: {
   mode: string;
-  enter: (draft: LocalMatchDraft) => void;
+  enter: (draft: RoomDraft) => void;
 }) {
   const { t } = useTranslation();
   const definition = modeTemplates.get(mode);
   const [min, max] = definition?.阵营.人数 ?? [2, 2];
   const [count, setCount] = useState(min);
   const [group, setGroup] = useState(0);
-  const [bots, setBots] = useState<number[]>([]);
+  const [bots, setBots] = useState<(BotType | undefined)[]>([]);
   const factionCount = Math.min(
     definition?.开始.势力数 ?? 0,
     availableFactions.length,
@@ -33,8 +38,8 @@ export function ModeSetup({
   );
   if (!definition) return null;
   const groups = definition.阵营.控制分配?.[count];
-  const opponents = Array.from({ length: count - 1 }, (_, index) => index + 2);
-  const full = opponents.every((seat) => bots.includes(seat));
+  const opponents = Array.from({ length: count - 1 }, (_, i) => bots[i]);
+  const full = opponents.every((bot) => bot !== undefined);
   return (
     <S.Setup>
       <S.RoomControls>
@@ -69,7 +74,7 @@ export function ModeSetup({
                 const next = Number(event.target.value);
                 setCount(next);
                 setGroup(0);
-                setBots((current) => current.filter((seat) => seat <= next));
+                setBots((current) => current.slice(0, next - 1));
               }}
             >
               {Array.from(
@@ -106,47 +111,50 @@ export function ModeSetup({
       </S.RoomControls>
       <S.RoomSeats aria-label={copy(t, "roomSeats")}>
         <RoomSeat number={1} occupant="player" />
-        {opponents.map((seat) => {
-          const occupied = bots.includes(seat);
+        {opponents.map((bot, index) => {
+          const seat = index + 2;
+          const change = (next?: BotType) =>
+            setBots(
+              opponents.map((current, i) => (i === index ? next : current)),
+            );
           return (
             <RoomSeat
               key={seat}
               number={seat}
-              occupant={occupied ? "bot" : "empty"}
-              onChange={() =>
-                setBots((current) =>
-                  occupied
-                    ? current.filter((number) => number !== seat)
-                    : [...current, seat],
-                )
-              }
-            />
+              bot={bot}
+              occupant={bot ? "bot" : "empty"}
+            >
+              {bot ? (
+                <Button type="button" onClick={() => change()}>
+                  {copy(t, "removeBot")}
+                </Button>
+              ) : (
+                <BotPicker label="addBot" onPick={change} />
+              )}
+            </RoomSeat>
           );
         })}
       </S.RoomSeats>
       <S.RoomActions>
-        <Button
-          type="button"
+        <BotPicker
+          label="fillBots"
           disabled={full}
-          onClick={() => setBots(opponents)}
-        >
-          {copy(t, "fillBots")}
-        </Button>
+          onPick={(bot) => setBots(opponents.map((current) => current ?? bot))}
+        />
         <Button
           type="button"
           variant="primary"
           disabled={!full || factions.length !== factionCount}
-          onClick={() =>
-            enter(
-              draftLocalMatch(
-                definition,
-                count,
-                group,
-                crypto.getRandomValues(new Uint32Array(1))[0],
-                factions,
-              ),
-            )
-          }
+          onClick={() => {
+            const draft = draftLocalMatch(
+              definition,
+              count,
+              group,
+              crypto.getRandomValues(new Uint32Array(1))[0],
+              factions,
+            );
+            if (full) enter(assignBots(draft, opponents, groups, group));
+          }}
         >
           {copy(t, "startMatch")}
         </Button>

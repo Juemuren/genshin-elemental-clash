@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
-import type { LocalMatchDraft } from "../../../content/mode-setup";
+import type { RoomDraft } from "../../../application/room";
 import { copy } from "../../i18n";
 import { ModeHeading } from "./ModeHeading";
 import { ModeSetup } from "./ModeSetup";
@@ -14,7 +14,7 @@ export function Lobby({
 }: {
   selected: string;
   select: (mode: string) => void;
-  enter: (draft: LocalMatchDraft) => void;
+  enter: (draft: RoomDraft) => void;
 }) {
   const { t } = useTranslation();
   return (

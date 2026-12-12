@@ -1,17 +1,18 @@
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
+import type { BotType } from "../../../application/room";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
 export function RoomSeat({
   number,
   occupant,
-  onChange,
+  bot = "idleBot",
   children,
 }: {
   number: number;
   occupant: "player" | "bot" | "empty";
-  onChange?: () => void;
+  bot?: BotType;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -25,16 +26,11 @@ export function RoomSeat({
           occupant === "player"
             ? "localSeat"
             : occupant === "bot"
-              ? "idleBot"
+              ? bot
               : "emptyRoomSeat",
         )}
       </strong>
       {children}
-      {onChange && (
-        <button type="button" onClick={onChange}>
-          {copy(t, occupant === "empty" ? "addIdleBot" : "removeIdleBot")}
-        </button>
-      )}
     </S.RoomSeat>
   );
 }

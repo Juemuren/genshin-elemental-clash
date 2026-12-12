@@ -4,7 +4,7 @@ import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
-import type { LocalMatchDraft } from "../content/mode-setup";
+import type { RoomDraft } from "../application/room";
 import { Button } from "./components/Button";
 import type { Reference } from "./components/ReferenceDialog";
 import { copy } from "./i18n";
@@ -163,7 +163,7 @@ export function App() {
   }, [t, i18n]);
   const [home, setHome] = useState(true);
   const [mode, selectMode] = useState("训练模式");
-  const [draft, setDraft] = useState<LocalMatchDraft>();
+  const [draft, setDraft] = useState<RoomDraft>();
   const [ratio, setRatio] = useState<Ratio>(() => {
     const saved = localStorage.getItem("display-ratio");
     return saved && Object.hasOwn(ratios, saved) ? (saved as Ratio) : "16:9";
