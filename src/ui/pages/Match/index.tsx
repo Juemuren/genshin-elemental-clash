@@ -8,6 +8,7 @@ import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
+import { Distribution } from "./Distribution";
 import { Effects } from "./Effects";
 import { skillDetails } from "./EntityDetails";
 import { EquipmentSlots } from "./EquipmentSlots";
@@ -129,6 +130,8 @@ export function MatchScreen({
   }
   if (!game) return null;
 
+  const distributing =
+    hasPreview && actions.some((o) => o.selection?.distribution);
   const orderedSelection =
     game.decision?.kind === "deckOrderPrompt" ||
     game.decision?.kind === "orderCards";
@@ -165,7 +168,7 @@ export function MatchScreen({
   return (
     <S.Board {...details.handlers}>
       <Effects game={game} events={events} />
-      <S.Arena inert={help}>
+      <S.Arena inert={help || distributing}>
         <S.MatchCounters data-guide="counters">
           <span>{copy(t, "round", { round: game.round })}</span>
           <span data-zone="deck">
@@ -209,7 +212,7 @@ export function MatchScreen({
             <Broadcast events={events} />
           )}
         </S.Center>
-        {game.result ? null : choosingTarget ? (
+        {game.result || distributing ? null : choosingTarget ? (
           <S.Controls data-guide="controls">
             <h2 aria-live="polite">
               {cardPlay.ready
@@ -420,13 +423,27 @@ export function MatchScreen({
           </S.Controls>
         )}
       </S.Arena>
+      {distributing && game.decision && "skill" in game.decision && (
+        <Distribution
+          inert={help}
+          key={preview.map((card) => card.id).join("-")}
+          seat={game.seat}
+          cards={preview}
+          offers={actions}
+          title={entity(t, "skills", game.decision.skill, "name")}
+          inspect={details.bind}
+          clear={details.clear}
+          submit={submitAction}
+          error={error && formatMessage(t, error)}
+        />
+      )}
       <MatchInfo
         inspect={details.bind}
         game={game}
         events={events}
-        inert={help}
+        inert={help || distributing}
       />
-      <S.Footer key={game.seat} inert={help}>
+      <S.Footer key={game.seat} inert={help || distributing}>
         <S.Equipment
           aria-label={copy(t, "equipmentZone")}
           data-guide="equipment"

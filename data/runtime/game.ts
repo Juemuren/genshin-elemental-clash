@@ -1,5 +1,11 @@
 import * as z from "zod";
-import type { EndPhaseEffect, Event, PhaseName, RuleRestriction } from "../dsl";
+import type {
+  EndPhaseEffect,
+  Event,
+  PhaseName,
+  RuleRestriction,
+  Zone,
+} from "../dsl";
 import type { GameMessage } from "./game-message";
 
 export const seatSchema = z.int().nonnegative();
@@ -147,7 +153,23 @@ export type AnswerHandler =
   | { kind: "replaceWing"; card: Card }
   | EffectFrame;
 
+export interface Distribution {
+  source:
+    | "top"
+    | "shown"
+    | { zones: readonly Zone[]; owner?: Seat; name?: string };
+  lanes: {
+    zone: Zone;
+    owner?: Seat | "other";
+    name?: string;
+    order?: "top" | "bottom";
+    faceDown?: boolean;
+    count: number;
+  }[];
+  groupBy?: "颜色" | "花色";
+}
 export interface Selection {
+  distribution?: Distribution;
   cards: number[];
   count: number;
 }

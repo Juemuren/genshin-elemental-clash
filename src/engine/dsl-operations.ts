@@ -3,7 +3,7 @@ import { elementCodes } from "../../data/encoding";
 import { pass, type Resolution } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
 import { isAttack } from "./rules";
-import type { Card, DslRun, GameMessage, Seat } from "./types";
+import type { Card, DslRun, GameMessage, Seat, Selection } from "./types";
 
 interface DecisionRequest {
   提示: GameMessage;
@@ -12,6 +12,7 @@ interface DecisionRequest {
     标识: string;
     候选牌?: readonly string[];
     张数?: number;
+    分配?: Selection["distribution"];
     目标座位?: Seat[];
   } & (
     | { 标签: GameMessage; 响应牌?: never }
@@ -95,6 +96,7 @@ export function interactiveOperations(
               : {
                   cards: option.候选牌.map((id) => face(id).id),
                   count: option.张数 ?? 0,
+                  distribution: option.分配,
                 },
         }));
         game.state.decision = {

@@ -3,6 +3,7 @@ import {
   type Context,
   type DamageRequest,
   type DamageResult,
+  type DistributionRequest,
   type EffectContext,
   type Event,
   type Payment,
@@ -23,7 +24,7 @@ import {
   visionElement,
 } from "./dsl-skills";
 import { isAttack } from "./rules";
-import type { Card, DslRun, Hit, Phase, Seat } from "./types";
+import type { Card, Distribution, DslRun, Hit, Phase, Seat } from "./types";
 
 export const phases: Record<Phase, PhaseName> = {
   prepare: "准备阶段",
@@ -376,6 +377,58 @@ export function guardedEffectContext(
   }) as EffectContext;
 }
 
+function distributionPlans(
+  lanes: readonly Pick<DistributionRequest["去向"][number], "数量">[],
+  preview: string[],
+  blocks?: string[][],
+) {
+  const plans: { counts: number[]; cards: string[] }[] = [];
+  const bounds = lanes.map(({ 数量 }) =>
+    typeof 数量 === "number"
+      ? { 最少: 数量, 最多: 数量 }
+      : (数量 ?? { 最少: 0, 最多: preview.length }),
+  );
+  function visit(
+    counts: number[],
+    remaining: number,
+    groups?: string[][],
+    cards: string[] = [],
+  ) {
+    const index = counts.length;
+    if (index === lanes.length) {
+      if (!remaining) plans.push({ counts, cards: groups ? cards : preview });
+      return;
+    }
+    const { 最少, 最多 } = bounds[index];
+    if (groups) {
+      if (!最少) visit([...counts, 0], remaining, groups, cards);
+      for (const group of groups) {
+        if (group.length < 最少 || group.length > 最多) continue;
+        visit(
+          [...counts, group.length],
+          remaining - group.length,
+          groups.filter((g) => g !== group),
+          [...cards, ...group],
+        );
+      }
+      return;
+    }
+    const rest = bounds.slice(index + 1);
+    const min = Math.max(
+      最少,
+      remaining - rest.reduce((sum, b) => sum + b.最多, 0),
+    );
+    const max = Math.min(
+      最多,
+      remaining - rest.reduce((sum, b) => sum + b.最少, 0),
+    );
+    for (let count = min; count <= max; count++)
+      visit([...counts, count], remaining - count);
+  }
+  visit([], preview.length, blocks);
+  return plans;
+}
+
 export function effectContext(
   game: Resolution,
   seat: Seat,
@@ -574,7 +627,10 @@ export function effectContext(
       const actor = seat;
       for (const { cards, target, seat, 去向 } of changes) {
         const faces = cards.map(({ face }): Card => {
-          if (去向.区域 === "角色牌上方")
+          if (
+            去向.区域 === "角色牌上方" ||
+            (去向.区域 === "装备牌上" && 去向.朝向)
+          )
             return {
               ...face,
               faceDown: 去向.朝向 === "背面",
@@ -646,6 +702,116 @@ export function effectContext(
           );
       }
     });
+  const distribute: EffectContext["选择分配"] = async ({
+    来源,
+    去向,
+    分组,
+    可放弃,
+  }) => {
+    const skill = options.skill;
+    if (!skill) throw new Error("分配牌需要当前技能");
+    const preview =
+      "牌堆顶" in 来源
+        ? operations.观看牌堆顶(来源.牌堆顶)
+        : "已展示" in 来源
+          ? [...来源.已展示]
+          : operations.checkpoint(() => {
+              const ids =
+                "持有者" in 来源 ? scoped(game, 来源).map(cardId) : [];
+              if (来源.区域列表.includes("牌堆"))
+                ids.push(...state.deck.map(cardId));
+              if (来源.区域列表.includes("弃牌堆"))
+                ids.push(...state.discard.map(cardId));
+              return ids;
+            });
+    if (!preview.length) return;
+    const hidden =
+      "区域列表" in 来源
+        ? operations.checkpoint(() =>
+            preview.filter((id) => {
+              const entry = locate(game, id);
+              const card = entry?.cards.find((c) => cardId(c) === id);
+              return (
+                (entry?.name === "手牌区" &&
+                  "seat" in entry &&
+                  entry.seat !== seat) ||
+                (card?.faceDown && card.placedBy !== seat)
+              );
+            }),
+          )
+        : [];
+    const source: Distribution["source"] =
+      "牌堆顶" in 来源
+        ? "top"
+        : "已展示" in 来源
+          ? "shown"
+          : {
+              zones: 来源.区域列表,
+              owner: "持有者" in 来源 ? seatOf(game, 来源.持有者) : undefined,
+              name: "名称" in 来源 ? 来源.名称 : undefined,
+            };
+    const lanes = 去向.map(
+      (zone): Omit<Distribution["lanes"][number], "count"> => {
+        if ("待选" in zone) return { zone: zone.区域, owner: "other" };
+        return {
+          zone: zone.区域,
+          owner:
+            zone.持有者 === undefined ? undefined : seatOf(game, zone.持有者),
+          name: zone.名称,
+          order:
+            zone.区域 === "牌堆"
+              ? zone.位置 === "顶"
+                ? "top"
+                : "bottom"
+              : undefined,
+          faceDown:
+            (zone.区域 === "角色牌上方" || zone.区域 === "装备牌上") &&
+            zone.朝向 === "背面",
+        };
+      },
+    );
+    const blocks = 分组
+      ? cardGroups(
+          preview,
+          (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
+          { 同组: (face) => face[分组] },
+        ).map((group) => [...group.cards])
+      : undefined;
+    const plans = distributionPlans(去向, preview, blocks);
+    if (!plans.length) return;
+    const deckOrder =
+      lanes.length === 2 &&
+      lanes[0].order === "top" &&
+      lanes[1].order === "bottom";
+    const { 选项, 牌 } = operations.决定({
+      提示: deckOrder
+        ? { kind: "deckOrderPrompt", skill }
+        : { kind: "orderCards", skill, count: preview.length },
+      预览: preview,
+      隐藏: hidden,
+      可放弃,
+      选项: plans.map(({ counts, cards }, index) => ({
+        标识: plans.length === 1 && !deckOrder ? "confirm" : String(index),
+        标签: deckOrder
+          ? { kind: "deckSplit", top: counts[0], bottom: counts[1] }
+          : { kind: "confirmOrder" },
+        候选牌: cards,
+        张数: preview.length,
+        分配: {
+          source,
+          groupBy: 分组,
+          lanes: lanes.map((lane, i) => ({ ...lane, count: counts[i] })),
+        },
+      })),
+    });
+    if (选项 === "pass") return;
+    let offset = 0;
+    return plans[选项 === "confirm" ? 0 : Number(选项)].counts.map((count) => {
+      const chunk = 牌.slice(offset, offset + count);
+      offset += count;
+      return chunk;
+    });
+  };
   return {
     ...context,
     存活角色: operations.checkpoint(() => [...context.存活角色]),
@@ -653,68 +819,13 @@ export function effectContext(
       .seatsFrom(seat)
       .filter((target) => options.targets?.includes(target))
       .map((target) => characterId(game, target)),
-    分配牌: async ({ 来源, 去向, 可放弃 }) => {
-      const skill = options.skill;
-      if (!skill) throw new Error("分配牌需要当前技能");
-      const preview =
-        "牌堆顶" in 来源
-          ? operations.观看牌堆顶(来源.牌堆顶)
-          : operations.checkpoint(() => scoped(game, 来源).map(cardId));
-      if (!preview.length) return;
-      const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-      const partitions = 去向
-        .reduce<number[][]>(
-          (sets, { 数量 }) => {
-            const { 最少, 最多 } =
-              typeof 数量 === "number"
-                ? { 最少: 数量, 最多: 数量 }
-                : (数量 ?? { 最少: 0, 最多: preview.length });
-            return sets.flatMap((previous) => {
-              const remaining = preview.length - sum(previous);
-              return Array.from(
-                { length: Math.max(0, Math.min(最多, remaining) - 最少 + 1) },
-                (_, index) => [...previous, 最少 + index],
-              );
-            });
-          },
-          [[]],
-        )
-        .filter((partition) => sum(partition) === preview.length);
-      if (!partitions.length) return;
-      const deckOrder =
-        去向.length === 2 &&
-        去向[0].区域 === "牌堆" &&
-        去向[0].位置 === "顶" &&
-        去向[1].区域 === "牌堆" &&
-        去向[1].位置 === "底";
-      const { 选项, 牌 } = operations.决定({
-        提示: deckOrder
-          ? { kind: "deckOrderPrompt", skill }
-          : { kind: "orderCards", skill, count: preview.length },
-        预览: preview,
-        可放弃,
-        选项: partitions.map((partition, index) => ({
-          标识:
-            partitions.length === 1 && !deckOrder ? "confirm" : String(index),
-          标签: deckOrder
-            ? { kind: "deckSplit", top: partition[0], bottom: partition[1] }
-            : partitions.length === 1
-              ? { kind: "confirmOrder" }
-              : { kind: "effectOption", option: partition.join(" / ") },
-          候选牌: preview,
-          张数: preview.length,
-        })),
-      });
-      if (选项 === "pass") return;
-      const sizes = partitions[选项 === "confirm" ? 0 : Number(选项)];
-      let start = 0;
-      const moves = 去向.map((destination, index) => {
-        const end = start + sizes[index];
-        const 来源 = 牌.slice(start, end);
-        start = end;
-        return { 来源, 去向: destination };
-      });
-      await move(...moves);
+    选择分配: distribute,
+    分配牌: async (request) => {
+      const groups = await distribute(request);
+      if (groups)
+        await move(
+          ...request.去向.map((去向, index) => ({ 来源: groups[index], 去向 })),
+        );
     },
     查询牌: query,
     获取卡牌信息: (id) => operations.checkpoint(() => context.获取卡牌信息(id)),

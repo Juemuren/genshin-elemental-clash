@@ -246,7 +246,7 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
   ).toHaveLength(1);
 });
 
-test("从展示牌中选牌使用普通选牌提示", async () => {
+test("按颜色分配时单色牌全部获得，无需选择收牌角色", async () => {
   const engine = createEngine(
     {
       ...rules,
@@ -264,10 +264,31 @@ test("从展示牌中选牌使用普通选牌提示", async () => {
   });
   expect(result.ok).toBe(true);
   expect(result.state.decision).toMatchObject({
-    title: { kind: "selectCards" },
+    title: { kind: "orderCards" },
     preview: [{ kind: delayed.名称 }, { kind: delayed.名称 }],
-    options: [{ label: { kind: "confirmCardSelection" } }],
+    options: [
+      {
+        selection: {
+          distribution: {
+            source: "shown",
+            groupBy: "颜色",
+            lanes: [
+              { owner: 0, count: 2 },
+              { owner: "other", count: 0 },
+            ],
+          },
+        },
+      },
+    ],
   });
+  const done = await engine.dispatchAsync(result.state, {
+    kind: "answer",
+    option: "confirm",
+    cards: result.state.decision?.preview?.map((c) => c.id),
+  });
+  expect(done.ok).toBe(true);
+  expect(done.state.fighters[0].hand).toHaveLength(2);
+  expect(done.state.phase).toBe("play");
 });
 
 test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", async () => {
@@ -302,6 +323,15 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     kind: "orderCards",
     skill: dawn.名称,
     count: 4,
+  });
+  expect(
+    preview.state.decision?.options[0].selection?.distribution,
+  ).toMatchObject({
+    source: "top",
+    lanes: [
+      { zone: "手牌区", owner: 0, count: 2 },
+      { zone: "牌堆", order: "bottom", count: 2 },
+    ],
   });
   expect(preview.state.fighters[0].ap).toBe(1);
   expect(preview.state.deck.map(({ id }) => id)).toEqual([
@@ -374,4 +404,159 @@ test("同一角色可任选同时触发的技能，结算后重新检查其余�
     cards: [],
   });
   expect(skipped.state.phase).toBe("draw");
+});
+
+test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目标", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [plan.名称] } },
+      mode: { ...rules.mode, initialHand: [0, 0] },
+      makeDeck: () =>
+        ["heart", "spade", "club", "diamond"].map((suit, index) => ({
+          id: index + 1,
+          kind: delayed.名称,
+          suit,
+          rank: 1,
+        })),
+    },
+    [plan],
+  );
+  const { state } = engine.start(["a", "a"], 12);
+  state.deck.sort((a, b) => a.id - b.id);
+  const result = await engine.dispatchAsync(state, {
+    kind: "skill",
+    skill: plan.名称,
+    cards: [],
+    count: 2,
+  });
+  const choices = result.state.decision?.options;
+  expect(choices).toHaveLength(2);
+  const option = choices?.find((o) => o.selection?.cards[0] === 1)?.id;
+  const answer = { kind: "answer", option, cards: [1, 2, 3] };
+  expect(
+    (await engine.dispatchAsync(result.state, { ...answer, cards: [2, 1, 3] }))
+      .ok,
+  ).toBe(false);
+  const give = await engine.dispatchAsync(result.state, answer);
+  expect(give.state.fighters[0].hand.map((c) => c.id)).toEqual([1]);
+  expect(give.state.decision?.options[0].targets).toEqual([1]);
+  const heal = await engine.dispatchAsync(give.state, {
+    kind: "answer",
+    option: give.state.decision?.options[0].id,
+    cards: [],
+  });
+  expect(heal.state.fighters[1].hand.map((c) => c.id)).toEqual([2, 3]);
+  expect(heal.state.decision?.options.map((o) => o.targets)).toEqual([
+    [0],
+    [1],
+    undefined,
+  ]);
+});
+
+test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", async () => {
+  const skill = 定义技能({
+    名称: "分配测试",
+    类型: "普通技",
+    描述: "分配三张牌",
+    触发: 可主动出牌,
+    效果: ({ 自己, 存活角色, 分配牌 }) =>
+      分配牌({
+        来源: { 区域列表: ["弃牌堆"] },
+        去向: [
+          { 区域: "手牌区", 持有者: 自己, 数量: 1 },
+          { 区域: "手牌区", 持有者: 存活角色[1], 数量: 1 },
+          { 区域: "牌堆", 位置: "顶", 数量: 1 },
+        ],
+      }),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
+    },
+    [skill],
+  );
+  const draw = engine.start(["a", "a"], 12);
+  const { state } = await engine.dispatchAsync(draw.state, {
+    kind: "draw",
+    count: 0,
+  });
+  state.discard = [11, 12, 13].map((id) => ({
+    id,
+    suit: "heart",
+    rank: 1,
+    kind: delayed.名称,
+  }));
+  const prompt = await engine.dispatchAsync(state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  expect(
+    prompt.state.decision?.options[0].selection?.distribution,
+  ).toMatchObject({
+    source: { zones: ["弃牌堆"] },
+    lanes: [{ owner: 0 }, { owner: 1 }, { order: "top" }],
+  });
+  const done = await engine.dispatchAsync(prompt.state, {
+    kind: "answer",
+    option: "confirm",
+    cards: [12, 13, 11],
+  });
+  expect(done.state.fighters[0].hand.at(-1)?.id).toBe(12);
+  expect(done.state.fighters[1].hand[0].id).toBe(13);
+  expect(done.state.deck[0].id).toBe(11);
+  expect(done.state.discard).toEqual([]);
+});
+
+test("等量同色的不同花色按整组分配，组内顺序由玩家决定", async () => {
+  const skill = 定义技能({
+    名称: "按花色整理",
+    类型: "普通技",
+    描述: "各取一种花色置于牌堆顶与底",
+    触发: 可主动出牌,
+    效果: ({ 分配牌 }) =>
+      分配牌({
+        来源: { 牌堆顶: 4 },
+        分组: "花色",
+        去向: [
+          { 区域: "牌堆", 位置: "顶" },
+          { 区域: "牌堆", 位置: "底" },
+        ],
+        可放弃: true,
+      }),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
+    },
+    [skill],
+  );
+  const { state } = await engine.dispatchAsync(
+    engine.start(["a", "a"], 12).state,
+    { kind: "draw", count: 0 },
+  );
+  state.deck = ["heart", "diamond", "heart", "diamond", "club"].map(
+    (suit, i) => ({ kind: delayed.名称, id: 11 + i, suit, rank: 1 }),
+  );
+  const prompt = await engine.dispatchAsync(state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  const choices = prompt.state.decision?.options;
+  expect(choices?.map((o) => o.selection?.cards)).toEqual([
+    [11, 13, 12, 14],
+    [12, 14, 11, 13],
+    undefined,
+  ]);
+  const submit = (option: string, cards: number[]) =>
+    engine.dispatchAsync(prompt.state, { kind: "answer", option, cards });
+  expect((await submit("0", [11, 12, 13, 14])).ok).toBe(false);
+  expect((await submit("pass", [])).state.deck).toEqual(state.deck);
+  const done = await submit("1", [14, 12, 13, 11]);
+  expect(done.ok).toBe(true);
+  expect(done.state.deck.map((c) => c.id)).toEqual([14, 12, 15, 13, 11]);
 });

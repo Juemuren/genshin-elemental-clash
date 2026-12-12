@@ -303,13 +303,24 @@ interface CardMove {
   来源: Scope | readonly string[];
   去向: CardDestination;
 }
+export interface DistributionRequest {
+  来源: QueryScope | { 牌堆顶: number } | { 已展示: readonly string[] };
+  去向: readonly (CardDestination & { 数量?: Quantity })[];
+  // 同组牌完整进入同一槽，每槽至多一组。
+  分组?: "颜色" | "花色";
+  可放弃?: boolean;
+}
 export interface EffectContext extends Context {
   目标: readonly string[];
-  分配牌: (条件: {
-    来源: Scope | { 牌堆顶: number };
-    去向: readonly (CardDestination & { 数量?: Quantity })[];
-    可放弃?: boolean;
-  }) => Promise<void>;
+  分配牌: (条件: DistributionRequest) => Promise<void>;
+  选择分配: (
+    条件: Omit<DistributionRequest, "去向"> & {
+      去向: readonly (
+        | DistributionRequest["去向"][number]
+        | { 区域: "手牌区"; 待选: "其它角色"; 数量?: Quantity }
+      )[];
+    },
+  ) => Promise<string[][] | undefined>;
   结算角色阵亡: (who: string) => void;
   支付代价: (...payments: Payment[]) => Promise<void>;
   选择目标: (条件: Target) => Promise<readonly string[] | undefined>;

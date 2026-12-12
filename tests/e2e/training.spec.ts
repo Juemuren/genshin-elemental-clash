@@ -33,23 +33,16 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     .click();
   await expect(page.getByRole("heading", { name: "使用观星" })).toBeVisible();
   await page.getByRole("button", { name: "使用观星", exact: true }).click();
-  await page
-    .getByRole("button", { name: "牌顶 2 张 · 牌底 0 张", exact: true })
-    .click();
   const preview = page.getByRole("region", { name: "展示牌" });
-  const hand = page.getByRole("region", { name: "卡牌区" });
-  const handCard = hand
-    .getByRole("button", { name: /普通攻击|元素攻击/ })
-    .first();
-  await expect(handCard).toBeVisible();
-  await expect(handCard).toBeDisabled();
-  const candidates = preview.getByRole("button", { pressed: false });
+  const candidates = preview
+    .getByRole("region", { name: "牌堆顶 · 待分配" })
+    .getByRole("button");
   await candidates.first().click();
   await candidates.first().click();
-  const confirmOrder = preview.getByRole("button", {
-    name: "确认 · 牌顶 2 张 · 牌底 0 张",
-    exact: true,
-  });
+  await expect(
+    preview.getByRole("button", { name: "放回牌堆顶 · 2" }),
+  ).toBeVisible();
+  const confirmOrder = preview.getByRole("button", { name: "确认分配" });
   await confirmOrder.click();
   await expect(preview).toHaveCount(0);
   await expect(page.getByRole("log")).toContainText("【莫娜】发动【观星】");
@@ -197,4 +190,70 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
   await enabled.first().click();
   await confirm.click();
   await expect(page.getByRole("log")).toContainText("【公子】发动【游鲸】");
+});
+
+test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page }) => {
+  await setSeed(page, 7);
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "黎明", exact: true }).click();
+  await page.getByRole("button", { name: "确认 · 2 AP", exact: true }).click();
+  const source = page
+    .getByRole("region", { name: "牌堆顶 · 待分配" })
+    .getByRole("button");
+  const bottom = page.getByRole("region", { name: "置于牌堆底" });
+  const ordered = bottom.locator("[data-position] button");
+  const confirm = page.getByRole("button", { name: "确认分配" });
+  await expect(source).toHaveCount(4);
+  await expect(confirm).toBeDisabled();
+  const first = await source.first().textContent();
+  await source.first().dragTo(bottom);
+  await expect(ordered).toHaveCount(1);
+  await source.last().click();
+  await expect(ordered).toHaveCount(2);
+  await ordered.first().dragTo(ordered.last());
+  await expect(ordered.last()).toHaveText(`${first}2`);
+  await source.first().click();
+  await source.first().click();
+  await expect(confirm).toBeEnabled();
+  await ordered.first().click();
+  await expect(confirm).toBeDisabled();
+  await source.first().click();
+  await confirm.click();
+  await expect(
+    page.getByRole("region", { name: "卡牌区" }).getByRole("button"),
+  ).toHaveCount(6);
+});
+
+test("智谋按颜色整组分配，展示牌面板没有沉底提示", async ({ page }) => {
+  await setSeed(page, 7);
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page, "珊瑚宫心海");
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "智谋", exact: true }).click();
+  await page.getByRole("button", { name: "确认 · 5 AP", exact: true }).click();
+  const panel = page.getByRole("region", { name: "展示牌" });
+  const cards = panel
+    .getByRole("region", { name: "已亮出的牌 · 待分配" })
+    .getByRole("button");
+  await expect(cards).toHaveCount(6);
+  await expect(panel).not.toContainText("牌堆底");
+  const own = panel.getByRole("region", { name: "收入手牌" });
+  const other = panel.getByRole("region", { name: /交给其他角色/ });
+  const red = await cards.filter({ hasText: /♥|♦/ }).count();
+  expect(red).toBeGreaterThan(0);
+  expect(red).toBeLessThan(6);
+  await cards.filter({ hasText: /♥|♦/ }).first().click();
+  await expect(own.locator("[data-position]")).toHaveCount(red);
+  await expect(other.locator("[data-position]")).toHaveCount(6 - red);
+  await panel.getByRole("button", { name: "重新分配" }).click();
+  await cards.filter({ hasText: /♠|♣/ }).first().click();
+  await expect(own.locator("[data-position]")).toHaveCount(6 - red);
+  await panel.getByRole("button", { name: "确认分配" }).click();
+  await expect(
+    page.getByRole("button", { name: "选择木桩为目标" }),
+  ).toBeVisible();
 });

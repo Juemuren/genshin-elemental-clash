@@ -42,6 +42,16 @@ function selectable(offer: Offer, action: Action) {
   )
     return false;
   const selection = offer.selection;
+  if (selection?.distribution?.groupBy) {
+    // A grouped offer lists the complete blocks in destination order.
+    let offset = 0;
+    for (const { count } of selection.distribution.lanes) {
+      const block = selection.cards.slice(offset, offset + count);
+      if (!ids.slice(offset, offset + count).every((id) => block.includes(id)))
+        return false;
+      offset += count;
+    }
+  }
   return selection
     ? ids.length === selection.count &&
         new Set(ids).size === ids.length &&
