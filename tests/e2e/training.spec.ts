@@ -192,6 +192,53 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
   await expect(page.getByRole("log")).toContainText("【公子】发动【游鲸】");
 });
 
+test("分配牌时可查看对局、聊天和处理离开确认，已分配的牌保持不变", async ({
+  page,
+}) => {
+  await setSeed(page, 7);
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "黎明", exact: true }).click();
+  await page.getByRole("button", { name: "确认 · 2 AP", exact: true }).click();
+  const source = page
+    .getByRole("region", { name: "牌堆顶 · 待分配" })
+    .getByRole("button");
+  const hand = page
+    .getByRole("region", { name: "收入手牌" })
+    .locator("[data-position] button");
+  await source.first().click();
+  const placed = await hand.allTextContents();
+  expect(placed).toHaveLength(1);
+  await source.first().hover();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.getByRole("button", { name: "帮助", exact: true }).click();
+  const help = page.getByRole("dialog", { name: "帮助" });
+  await help.getByRole("button", { name: "关闭帮助" }).click();
+  await expect(hand).toHaveText(placed);
+  await page.getByRole("button", { name: "目标", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "训练模式" })).toBeVisible();
+  await page.getByRole("button", { name: "聊天", exact: true }).click();
+  await page.getByRole("textbox", { name: "输入消息" }).fill("正在分配牌");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(page.getByRole("log", { name: "聊天" })).toContainText(
+    "正在分配牌",
+  );
+  await page.getByRole("button", { name: "对局", exact: true }).click();
+  await expect(page.getByRole("log")).toContainText("黎明");
+  await expect(hand).toHaveText(placed);
+  await expect(source).toHaveCount(3);
+  const back = page.getByRole("button", { name: "返回", exact: true });
+  await back.click();
+  await page.getByRole("button", { name: "继续对局" }).click();
+  await expect(hand).toHaveText(placed);
+  await expect(source).toHaveCount(3);
+  await back.click();
+  await page.getByRole("button", { name: "确认离开" }).click();
+  await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
+});
+
 test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page }) => {
   await setSeed(page, 7);
   await page.goto("/");

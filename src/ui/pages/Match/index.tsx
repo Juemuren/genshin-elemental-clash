@@ -441,7 +441,7 @@ export function MatchScreen({
         inspect={details.bind}
         game={game}
         events={events}
-        inert={help || distributing}
+        inert={help}
       />
       <S.Footer key={game.seat} inert={help || distributing}>
         <S.Equipment

@@ -1,8 +1,16 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { radius, shadow, spacing, typography } from "../../styles/tokens";
+import {
+  cardLayers,
+  matchLayers,
+  radius,
+  shadow,
+  spacing,
+  typography,
+} from "../../styles/tokens";
 
 export const Board = styled.section({
+  isolation: "isolate",
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) 228px",
   gridTemplateRows: "minmax(0, 1fr) 174px",
@@ -16,8 +24,8 @@ export const Board = styled.section({
   button: { padding: "5px 9px" },
 });
 export const Arena = styled.section({
+  // Keep positioned controls in Board's stacking context alongside Distribution.
   position: "relative",
-  isolation: "isolate",
 
   "&::before, &::after": {
     content: '""',
@@ -37,8 +45,8 @@ export const SeatSlot = styled.div({
   position: "absolute",
   width: 94,
   transform: "translateX(-50%)",
-  zIndex: 1,
-  "&:focus-within, &:hover": { zIndex: 4 },
+  zIndex: matchLayers.content,
+  "&:focus-within, &:hover": { zIndex: matchLayers.status },
 });
 export const FighterPosition = styled.div({
   position: "relative",
@@ -67,7 +75,7 @@ export const Fighter = styled.section({
     fontSize: 43,
     color: "var(--character-mark)",
     pointerEvents: "none",
-    zIndex: -1,
+    zIndex: cardLayers.decoration,
   },
   '&[data-dimmed="true"]': { opacity: 0.4 },
   '&[data-dead="true"]': { filter: "grayscale(1)", opacity: 0.65 },
@@ -84,7 +92,7 @@ export const FighterMark = styled.div({
   display: "grid",
   justifyItems: "center",
   opacity: 0.19,
-  zIndex: -1,
+  zIndex: cardLayers.decoration,
   img: { width: 60, height: 60 },
 });
 export const FighterName = styled.div({
@@ -103,7 +111,7 @@ export const Target = styled.button({
   inset: 0,
   border: 0,
   background: "transparent",
-  zIndex: 1,
+  zIndex: cardLayers.target,
   "&:hover": { boxShadow: "inset 0 0 0 2px var(--accent)" },
 });
 export const FighterExtras = styled.div({
@@ -181,13 +189,13 @@ export const Zone = styled.div({
 });
 export const ZoneCard = styled.button({
   position: "relative",
-  zIndex: 2,
+  zIndex: cardLayers.raised,
   "&&": { padding: "1px 5px", borderRadius: radius.sm },
 });
 export const Controls = styled.section({
   position: "absolute",
   inset: "auto 2% 8px",
-  zIndex: 3,
+  zIndex: matchLayers.controls,
   display: "grid",
   justifyItems: "center",
   textAlign: "center",
@@ -204,7 +212,7 @@ export const Controls = styled.section({
     maxWidth: "75%",
     maxHeight: "calc(100% - 24px)",
     overflow: "auto",
-    zIndex: 5,
+    zIndex: matchLayers.decision,
     gap: spacing.sm,
     padding: spacing.md,
     background: "var(--panel-raised)",
@@ -221,6 +229,7 @@ export const Actions = styled.div({
   gap: 5,
 });
 export const Footer = styled.footer({
+  zIndex: matchLayers.content,
   gridColumn: "1 / -1",
   display: "grid",
   gridTemplateColumns: "158px minmax(0, 1fr) 295px",
@@ -300,8 +309,11 @@ export const HandSlot = styled.div({
   position: "absolute",
   height: "100%",
   width: 94,
-  "&:hover, &:focus-within": { zIndex: 2 },
-  '&[data-drop-slot="true"]': { zIndex: 3, pointerEvents: "none" },
+  "&:hover, &:focus-within": { zIndex: cardLayers.raised },
+  '&[data-drop-slot="true"]': {
+    zIndex: cardLayers.dropSlot,
+    pointerEvents: "none",
+  },
 });
 const cardLayout = {
   display: "grid",
@@ -379,7 +391,7 @@ export const DragGhost = styled(PlayCard.withComponent("div"))({
   position: "absolute",
   width: 94,
   height: "100%",
-  zIndex: 5,
+  zIndex: cardLayers.dragging,
   pointerEvents: "none",
   opacity: 0.78,
   transform: "translateY(-12px) rotate(-3deg)",
@@ -425,7 +437,7 @@ export const MatchCounters = styled.div({
   position: "absolute",
   top: 9,
   right: 0,
-  zIndex: 2,
+  zIndex: matchLayers.status,
   display: "grid",
   alignItems: "center",
   gap: 3,
@@ -543,7 +555,7 @@ export const Inspector = styled.section({
   "&:has(> div:only-child)": { width: 340, maxHeight: "calc(100% - 16px)" },
   "&:has(section + section)": { width: 650, maxWidth: "95%" },
   position: "absolute",
-  zIndex: 8,
+  zIndex: matchLayers.details,
   visibility: "hidden",
   width: 265,
   maxHeight: 240,
@@ -558,7 +570,7 @@ export const Inspector = styled.section({
   p: { color: "var(--text)", whiteSpace: "pre-line" },
 });
 export const Result = styled.section({
-  zIndex: 3,
+  zIndex: matchLayers.controls,
   padding: "12px 24px",
   textShadow: "0 1px 8px var(--shadow)",
   h2: { color: "var(--accent)", fontSize: 32 },
@@ -624,7 +636,7 @@ export const Skills = styled.div({
 export const HelpLayer = styled.div({
   position: "absolute",
   inset: "-46px 0 0",
-  zIndex: 9,
+  zIndex: matchLayers.help,
   overflow: "hidden",
   outline: "none",
 });

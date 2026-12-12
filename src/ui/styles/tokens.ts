@@ -1,3 +1,23 @@
+// Board isolates these layers from the application header.
+export const matchLayers = {
+  content: 1,
+  status: 2,
+  controls: 3,
+  effects: 4,
+  decision: 5,
+  details: 6,
+  help: 7,
+} as const;
+
+// Local to a fighter, the hand, or a decision panel.
+export const cardLayers = {
+  decoration: -1,
+  target: 1,
+  raised: 2,
+  dropSlot: 3,
+  dragging: 4,
+} as const;
+
 export const typography = {
   numeric: "tabular-nums",
   family: '"Segoe UI", "Microsoft YaHei", sans-serif',

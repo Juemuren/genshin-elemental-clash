@@ -1,10 +1,19 @@
 import styled from "@emotion/styled";
-import { radius, shadow, spacing, typography } from "../../../styles/tokens";
+import {
+  cardLayers,
+  matchLayers,
+  radius,
+  shadow,
+  spacing,
+  typography,
+} from "../../../styles/tokens";
 
 export const Backdrop = styled.div({
   position: "absolute",
   inset: 0,
-  zIndex: 8,
+  gridColumn: "1 / 2",
+  gridRow: "1 / -1",
+  zIndex: matchLayers.decision,
   display: "grid",
   placeItems: "center",
   background: "var(--scrim)",
@@ -69,7 +78,7 @@ export const Cell = styled.div({
   '&[data-dragging="true"]': {
     pointerEvents: "none",
     opacity: 0.85,
-    zIndex: 3,
+    zIndex: cardLayers.dragging,
   },
   '&[data-target="true"]': {
     outline: "2px solid var(--accent)",

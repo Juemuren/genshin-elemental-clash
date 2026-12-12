@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { GameEvent } from "../../../engine/types";
 import { copy, entity } from "../../i18n";
+import { matchLayers } from "../../styles/tokens";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 type Position = { x: number; y: number };
@@ -20,7 +21,7 @@ const Layer = styled.div({
   inset: 0,
   pointerEvents: "none",
   overflow: "hidden",
-  zIndex: 7,
+  zIndex: matchLayers.effects,
   "& > span": {
     position: "absolute",
     left: 0,
