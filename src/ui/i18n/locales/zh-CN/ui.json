@@ -22,6 +22,8 @@
   "namedFace": "{{face}} {{name}}",
   "round": "第 {{round}} 轮",
   "finished": "对局结束",
+  "turnStart": "回合开始",
+  "turnEnd": "回合结束",
   "stage": "{{phase}}阶段",
   "deck": "牌堆 <strong>{{count}}</strong>",
   "discard": "弃牌堆 <strong>{{count}}</strong>",

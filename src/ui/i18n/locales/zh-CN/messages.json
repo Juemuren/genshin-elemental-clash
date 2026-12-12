@@ -10,6 +10,7 @@
   "gainedCardsFrom": "{{character}}获得了{{opponent}}的 {{count}} 张牌",
   "skippedTurn": "{{character}}跳过本回合",
   "autoDiscard": "{{character}}自动弃置 {{count}} 张牌",
+  "duel": "拼点 · {{first}} 对 {{second}}",
   "judged": "{{skill}}的判定牌为{{face}}",
   "played": "{{character}}对{{target}}使用{{face}}",
   "started": "对局开始",

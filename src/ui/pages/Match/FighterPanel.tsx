@@ -126,6 +126,7 @@ export function FighterPanel({
   return (
     <S.FighterPosition data-focused={focused}>
       <S.Fighter
+        data-fighter={seat}
         data-active={Boolean(phase)}
         data-hidden={hidden}
         data-dead={fighter.dead}

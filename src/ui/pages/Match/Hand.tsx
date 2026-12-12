@@ -101,6 +101,7 @@ export function Hand({
   const ghost = drop && byId.get(drop.id);
   return (
     <S.Hand
+      data-zone="hand"
       ref={hand}
       data-guide="hand"
       data-reordering={Boolean(drop)}

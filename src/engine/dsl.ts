@@ -1009,8 +1009,11 @@ export function effectContext(
           (card) => cardId(card) === to,
         );
         if (!fromFace || !toFace) throw new Error("拼点牌已离开手牌");
-        game.log({ kind: "card", face: fromFace }, [seatOf(game, initiator)]);
-        game.log({ kind: "card", face: toFace }, [seatOf(game, opponent)]);
+        game.log(
+          { kind: "duel", first: fromFace.rank, second: toFace.rank },
+          [seatOf(game, initiator), seatOf(game, opponent)],
+          [fromFace, toFace],
+        );
         discard([from, to]);
         return fromFace.rank === toFace.rank
           ? "平"

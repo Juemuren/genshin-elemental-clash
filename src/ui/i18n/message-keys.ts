@@ -18,6 +18,7 @@ export const messageKeys = {
   gainedCardsFrom: "messages.gainedCardsFrom",
   skippedTurn: "messages.skippedTurn",
   autoDiscard: "messages.autoDiscard",
+  duel: "messages.duel",
   judged: "messages.judged",
   played: "messages.played",
   started: "messages.started",

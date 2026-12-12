@@ -55,6 +55,7 @@ export function EquipmentSlots({
         const text = `${slot} · ${name} ${face}\n${entity(t, "cards", card.kind, "description")}`;
         return (
           <S.FilledSlot
+            data-equipped={card.id}
             type="button"
             key={key}
             aria-label={`${slot} · ${name} ${face}`}

@@ -27,6 +27,7 @@ export type GameMessage =
     }
   | { kind: "skippedTurn"; character: string }
   | { kind: "autoDiscard"; character: string; count: number }
+  | { kind: "duel"; first: number; second: number }
   | { kind: "judged"; skill: string; face: Card }
   | { kind: "played"; character: string; target: string; face: Card }
   | { kind: "started" }

@@ -7,6 +7,7 @@ import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
+import { Effects } from "./Effects";
 import { EquipmentSlots } from "./EquipmentSlots";
 import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
@@ -133,13 +134,14 @@ export function MatchScreen({
   }
   return (
     <S.Board {...details.handlers}>
+      <Effects game={game} events={events} />
       <S.Arena inert={help}>
         <S.MatchCounters data-guide="counters">
           <span>{copy(t, "round", { round: game.round })}</span>
-          <span>
+          <span data-zone="deck">
             <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
           </span>
-          <span>
+          <span data-zone="discard">
             <Trans i18nKey="ui.discard" values={{ count: game.discardCount }} />
           </span>
         </S.MatchCounters>

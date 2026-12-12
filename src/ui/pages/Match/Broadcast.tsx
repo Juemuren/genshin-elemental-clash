@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameEvent } from "../../../engine/types";
@@ -6,7 +7,11 @@ import { CardFace } from "./CardButton";
 import { eventSeats } from "./MatchInfo";
 import * as S from "./styles";
 
+const AnimatedCard = motion.create(S.DisplayCard);
 const broadcastKinds = new Set([
+  "judged",
+  "judgmentReplaced",
+  "duel",
   "played",
   "playedResponse",
   "discarded",
@@ -21,13 +26,14 @@ const broadcastKinds = new Set([
 
 export function Broadcast({ events }: { events: readonly GameEvent[] }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
   const [played, setPlayed] = useState(-1);
   const event = events.find(
     ({ id, message }) => id > played && broadcastKinds.has(message.kind),
   );
   useEffect(() => {
     if (!event) return;
-    const timer = window.setTimeout(() => setPlayed(event.id), 1700);
+    const timer = window.setTimeout(() => setPlayed(event.id), 1100);
     return () => window.clearTimeout(timer);
   }, [event]);
   if (!event) return null;
@@ -38,10 +44,23 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
       <small>{eventSeats(t, event)}</small>
       <div aria-live="polite">{formatMessage(t, message)}</div>
       <S.CenterCards>
-        {cards.slice(0, 4).map((card) => (
-          <S.DisplayCard key={card.id}>
+        {cards.slice(0, 4).map((card, index) => (
+          <AnimatedCard
+            key={card.id}
+            initial={
+              reduced
+                ? false
+                : {
+                    opacity: 0,
+                    rotateY: 85,
+                    x: message.kind === "duel" ? (index ? 65 : -65) : 0,
+                    y: 12,
+                  }
+            }
+            animate={{ opacity: 1, rotateY: 0, x: 0, y: 0 }}
+          >
             <CardFace card={card} />
-          </S.DisplayCard>
+          </AnimatedCard>
         ))}
         {cards.length > 4 && (
           <span>{copy(t, "moreCards", { count: cards.length - 4 })}</span>
