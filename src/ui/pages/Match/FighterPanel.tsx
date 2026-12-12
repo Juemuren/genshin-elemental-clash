@@ -8,6 +8,7 @@ import { ElementIcon } from "../../components/ElementIcon";
 import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { fighterBadges } from "../../presentation/fighter-badges";
+import { characterDetails } from "./EntityDetails";
 import { FighterPiles } from "./FighterPiles";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
@@ -127,6 +128,15 @@ export function FighterPanel({
     <S.FighterPosition data-focused={focused}>
       <S.Fighter
         data-fighter={seat}
+        {...(character || deputy
+          ? inspect(
+              characterDetails(
+                t,
+                character ?? deputy ?? "",
+                character ? deputy : undefined,
+              ),
+            )
+          : {})}
         data-active={Boolean(phase)}
         data-hidden={hidden}
         data-dead={fighter.dead}

@@ -126,12 +126,14 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
     .getByRole("button", { name: /狼的末路/ });
   await expect(weapon).toContainText("装备/武器");
   await expect(weapon.getByText("♠ K")).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(weapon).toContainText("Range 3");
   await weapon.hover();
   const tip = page.getByRole("tooltip");
   await expect(tip).toContainText("如狼");
   await expect(tip.getByText("狼的末路", { exact: true })).toBeVisible();
   await expect(tip.getByText("装备/武器", { exact: true })).toBeVisible();
   await expect(tip).toContainText("♠ K");
+  await expect(tip).toContainText("Range 3");
   await expect(tip.getByText("♠", { exact: true })).toHaveCSS(
     "color",
     "rgb(0, 0, 0)",
@@ -146,6 +148,13 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
     name: /武器.*狼的末路.*[♠♥♣♦][A-Z\d]+/,
   });
   await expect(slot).toBeVisible();
+  await page
+    .getByRole("log")
+    .getByText("【狼的末路】", { exact: true })
+    .last()
+    .hover();
+  await expect(tip).toContainText("Range 3");
+  await expect(tip).toContainText("♠ K");
   await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(4);
   const skill = page.getByRole("button", { name: "如狼", exact: true });
   await expect(skill).toBeVisible();

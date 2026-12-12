@@ -146,9 +146,13 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
   return (
     <S.Inspector ref={tooltip} role="tooltip">
       {detail.header}
-      <p>
-        <SuitText>{detail.text}</SuitText>
-      </p>
+      {typeof detail.text === "string" ? (
+        <p>
+          <SuitText>{detail.text}</SuitText>
+        </p>
+      ) : (
+        detail.text
+      )}
     </S.Inspector>
   );
 }

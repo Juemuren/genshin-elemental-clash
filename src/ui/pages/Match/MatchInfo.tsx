@@ -2,9 +2,45 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { GameEvent, Seat } from "../../../engine/types";
-import { copy, formatMessage } from "../../i18n";
-import { SuitText } from "./SuitText";
+import { copy, entity, formatMessage } from "../../i18n";
+import type { MessageEntity } from "../../i18n/format-message";
+import { cardDetails } from "./CardButton";
+import { characterDetails, skillDetails } from "./EntityDetails";
 import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
+
+function LogMessage({
+  event,
+  inspect,
+}: {
+  event: GameEvent;
+  inspect: DetailBinding;
+}) {
+  const { t } = useTranslation();
+  const items: MessageEntity[] = [];
+  const text = formatMessage(
+    t,
+    event.message,
+    (item) => `\uE000${items.push(item) - 1}\uE001`,
+  );
+  return text.split(/\uE000(\d+)\uE001/).map((part, index) => {
+    if (index % 2 === 0) return part;
+    const item = items[Number(part)];
+    if (!item) return part;
+    const { group, id, face } = item;
+    const detail =
+      group === "cards"
+        ? cardDetails(t, id, face)
+        : group === "characters"
+          ? characterDetails(t, id)
+          : skillDetails(t, id);
+    return (
+      <S.LogEntity key={part} {...inspect(detail)}>
+        【{entity(t, group, id, "name")}】
+      </S.LogEntity>
+    );
+  });
+}
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
@@ -18,10 +54,12 @@ export function MatchInfo({
   game,
   events,
   inert,
+  inspect,
 }: {
   game: Game;
   events: readonly GameEvent[];
   inert: boolean;
+  inspect: DetailBinding;
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"objective" | "matchLog" | "chat">("matchLog");
@@ -93,7 +131,7 @@ export function MatchInfo({
             {shown.map((event) => (
               <div key={event.id}>
                 <small>{eventSeats(t, event)}</small>
-                <SuitText>{formatMessage(t, event.message)}</SuitText>
+                <LogMessage event={event} inspect={inspect} />
               </div>
             ))}
           </S.Log>

@@ -57,7 +57,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   });
   await confirmOrder.click();
   await expect(preview).toHaveCount(0);
-  await expect(page.getByRole("log")).toContainText("莫娜发动观星");
+  await expect(page.getByRole("log")).toContainText("【莫娜】发动【观星】");
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   const attack = page
     .getByRole("region", { name: "卡牌区" })
@@ -66,6 +66,13 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   const dummyHp = page.getByRole("img", { name: /^木桩 HP/ });
   const useCard = page.getByRole("button", { name: "使用", exact: true });
   const target = page.getByRole("button", { name: "选择木桩为目标" });
+  await page.locator("[data-fighter]").filter({ hasText: "莫娜" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("观星");
+  await page.locator("[data-fighter]").filter({ hasText: "木桩" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("束手");
+  await expect(attack).toContainText(/Cost \d/);
+  await attack.hover();
+  await expect(page.getByRole("tooltip")).toContainText(/Cost \d/);
   await attack.click();
   await expect(attack).toHaveAttribute("aria-pressed", "true");
   await expect(target).toHaveAttribute("aria-pressed", "true");
@@ -89,7 +96,12 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await target.click();
   await useCard.click();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
-  await expect(page.getByRole("log")).toContainText("莫娜对木桩使用");
+  await expect(page.getByRole("log")).toContainText("【莫娜】对【木桩】使用");
+  const log = page.getByRole("log");
+  await log.getByText("【木桩】", { exact: true }).last().hover();
+  await expect(page.getByRole("tooltip")).toContainText("束手");
+  await log.getByText("【观星】", { exact: true }).last().hover();
+  await expect(page.getByRole("tooltip")).toContainText("观星");
   await page.getByRole("button", { name: "结束出牌" }).click();
   await page.getByRole("button", { name: "跳过", exact: true }).click();
   await page.getByRole("button", { name: "跳过摸牌" }).click();
@@ -98,7 +110,7 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
   await page.getByRole("button", { name: "确认投降" }).click();
   await expect(page.getByRole("status")).toContainText("失败");
   await expect(page.getByRole("status")).toContainText("莫娜投降");
-  await expect(page.getByRole("log")).toContainText("失败 · 莫娜投降");
+  await expect(page.getByRole("log")).toContainText("失败 · 【莫娜】投降");
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
   await page.reload();

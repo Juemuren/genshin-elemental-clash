@@ -4,6 +4,7 @@ import { wingSlotCards } from "../../../engine/core";
 import type { Card, Fighter } from "../../../engine/types";
 import { cardFace, copy, entity } from "../../i18n";
 import { suitAppearance } from "../../presentation/suit-appearance";
+import { cardDetails } from "./CardButton";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -52,14 +53,14 @@ export function EquipmentSlots({
           );
         const name = entity(t, "cards", card.kind, "name");
         const face = cardFace(t, card, true);
-        const text = `${slot} · ${name} ${face}\n${entity(t, "cards", card.kind, "description")}`;
+
         return (
           <S.FilledSlot
             data-equipped={card.id}
             type="button"
             key={key}
             aria-label={`${slot} · ${name} ${face}`}
-            {...inspect(text)}
+            {...inspect(cardDetails(t, card.kind, card))}
           >
             <span aria-hidden="true">{icon}</span>
             <strong>{name}</strong>

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import { cards } from "../../../content/cards";
@@ -8,9 +9,18 @@ import { SuitText } from "./SuitText";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
-function CardCategory({ card }: { card: Card }) {
+export function cardMetric(t: TFunction, kind: string, cost?: number) {
+  const template = cards[kind]?.template;
+  if (!template) return;
+  if ("攻击范围" in template)
+    return copy(t, "cardRange", { range: template.攻击范围 });
+  if ("费用" in template)
+    return copy(t, "cardCost", { cost: cost ?? template.费用 });
+}
+
+function CardCategory({ kind }: { kind: string }) {
   const { t } = useTranslation();
-  const template = cards[card.kind].template;
+  const template = cards[kind].template;
   return (
     <>
       {entity(t, "cardTypeLabels", template.类型)}/
@@ -19,22 +29,50 @@ function CardCategory({ card }: { card: Card }) {
   );
 }
 
-export function CardFace({ card, price }: { card: Card; price?: number }) {
+export function cardDetails(
+  t: TFunction,
+  kind: string,
+  card?: Card,
+  cost?: number,
+) {
+  if (!cards[kind]) return copy(t, "faceDownCard");
+  const metric = cardMetric(t, kind, cost);
+  return {
+    header: (
+      <S.CardDetailHeader>
+        <strong>{entity(t, "cards", kind, "name")}</strong>
+        <small>
+          <CardCategory kind={kind} />
+        </small>
+        {metric && <b>{metric}</b>}
+        {card && (
+          <span>
+            <SuitText>{cardFace(t, card)}</SuitText>
+          </span>
+        )}
+      </S.CardDetailHeader>
+    ),
+    text: entity(t, "cards", kind, "description"),
+  };
+}
+
+export function CardFace({ card, cost }: { card: Card; cost?: number }) {
   const { t } = useTranslation();
   if (!card.kind)
     return <S.CardBack src={cardBack} alt={copy(t, "faceDownCard")} />;
   const template = cards[card.kind]?.template;
+  const metric = cardMetric(t, card.kind, cost);
   const appearance = suitAppearance(card.suit);
   return (
     <>
       <S.CardTop>
         <span style={appearance.style}>{cardFace(t, card)}</span>
-        {price !== undefined && <span>{copy(t, "cardPrice", { price })}</span>}
+        {metric && <span>{metric}</span>}
       </S.CardTop>
       <strong>{entity(t, "cards", card.kind, "name")}</strong>
       {template && (
         <S.CardType>
-          <CardCategory card={card} />
+          <CardCategory kind={card.kind} />
         </S.CardType>
       )}
     </>
@@ -43,7 +81,7 @@ export function CardFace({ card, price }: { card: Card; price?: number }) {
 
 export function CardButton({
   card,
-  price,
+  cost,
   onClick,
   index,
   enabled,
@@ -51,7 +89,7 @@ export function CardButton({
   showDetails,
 }: {
   card: Card;
-  price?: number;
+  cost?: number;
   onClick: () => void;
   index: number;
   enabled: boolean;
@@ -59,23 +97,7 @@ export function CardButton({
   showDetails: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const template = cards[card.kind]?.template;
-  const details = template
-    ? {
-        header: (
-          <S.CardDetailHeader>
-            <strong>{entity(t, "cards", card.kind, "name")}</strong>
-            <small>
-              <CardCategory card={card} />
-            </small>
-            <span>
-              <SuitText>{cardFace(t, card)}</SuitText>
-            </span>
-          </S.CardDetailHeader>
-        ),
-        text: entity(t, "cards", card.kind, "description"),
-      }
-    : copy(t, "faceDownCard");
+  const details = cardDetails(t, card.kind, card, cost);
   return (
     <S.PlayCard
       type="button"
@@ -84,7 +106,7 @@ export function CardButton({
       {...showDetails(details)}
       onClick={enabled ? onClick : undefined}
     >
-      <CardFace card={card} price={price} />
+      <CardFace card={card} cost={cost} />
       {index >= 0 && <S.PickIndex>{index + 1}</S.PickIndex>}
     </S.PlayCard>
   );

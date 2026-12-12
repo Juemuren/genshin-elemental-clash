@@ -36,29 +36,56 @@ function damageType(t: TFunction, type: string) {
     : copy(t, "elemental", { element: entity(t, "elements", type) });
 }
 
+export type MessageEntity = {
+  group: "characters" | "skills" | "cards";
+  id: string;
+  face?: Card;
+};
+type RenderEntity = (item: MessageEntity) => string;
+
 function messageValues(
   t: TFunction,
   message: GameMessage,
+  render?: RenderEntity,
 ): InterpolationValues {
   const { kind: _kind, ...context } = message;
   const values: InterpolationValues = {};
   for (const [key, value] of Object.entries(context)) {
     const field = entityFields[key];
     if (typeof value === "string") {
-      values[key] = field ? entity(t, field[0], value, field[1]) : value;
+      const group = field?.[0];
+      values[key] =
+        render &&
+        (group === "characters" || group === "skills" || group === "cards")
+          ? render({ group, id: value })
+          : field
+            ? entity(t, field[0], value, field[1])
+            : value;
     } else if (typeof value === "number") values[key] = value;
   }
-  if ("face" in message) values.face = namedFace(t, message.face);
-  if ("reason" in message) values.reason = formatMessage(t, message.reason);
+  if ("face" in message)
+    values.face = render
+      ? render({ group: "cards", id: message.face.kind, face: message.face })
+      : namedFace(t, message.face);
+  if ("reason" in message)
+    values.reason = formatMessage(t, message.reason, render);
   if ("characters" in message)
     values.characters = message.characters
-      .map((character) => entity(t, "characters", character, "name"))
+      .map((character) =>
+        render
+          ? render({ group: "characters", id: character })
+          : entity(t, "characters", character, "name"),
+      )
       .join("、");
   if ("damageType" in message)
     values.damageType = damageType(t, message.damageType);
   return values;
 }
 
-export function formatMessage(t: TFunction, message: GameMessage): string {
-  return t(messageKeys[message.kind], messageValues(t, message));
+export function formatMessage(
+  t: TFunction,
+  message: GameMessage,
+  render?: RenderEntity,
+): string {
+  return t(messageKeys[message.kind], messageValues(t, message, render));
 }

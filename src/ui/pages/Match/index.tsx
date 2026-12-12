@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
+import { cards } from "../../../content/cards";
 import type { Action, Seat } from "../../../engine/types";
 import { Button } from "../../components/Button";
 import { copy, entity, formatMessage } from "../../i18n";
@@ -8,6 +9,7 @@ import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
 import { Effects } from "./Effects";
+import { skillDetails } from "./EntityDetails";
 import { EquipmentSlots } from "./EquipmentSlots";
 import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
@@ -111,6 +113,7 @@ export function MatchScreen({
           .flat()
           .filter((card) => selectable?.selection?.cards.includes(card.id)),
       ];
+  const selectedKind = hand.find(({ id }) => id === cardPlay.card)?.kind;
   const phase = phasePresentation[game.phase];
   const lastMessage = events.at(-1)?.message;
   const choosingTarget = cardPlay.card !== undefined;
@@ -185,20 +188,17 @@ export function MatchScreen({
               {cardPlay.ready
                 ? copy(t, "confirmCardUse")
                 : copy(t, "chooseNamedCardTarget", {
-                    card: entity(
-                      t,
-                      "cards",
-                      hand.find(({ id }) => id === cardPlay.card)?.kind ?? "",
-                      "name",
-                    ),
+                    card: entity(t, "cards", selectedKind ?? "", "name"),
                   })}
             </h2>
             <S.Actions>
-              {cardPlay.cost !== undefined && (
-                <span aria-live="polite">
-                  {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
-                </span>
-              )}
+              {cardPlay.cost !== undefined &&
+                selectedKind &&
+                cards[selectedKind]?.template.类型 !== "装备牌" && (
+                  <span aria-live="polite">
+                    {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
+                  </span>
+                )}
               <Button
                 type="button"
                 variant="primary"
@@ -345,7 +345,12 @@ export function MatchScreen({
           </S.Controls>
         )}
       </S.Arena>
-      <MatchInfo game={game} events={events} inert={help} />
+      <MatchInfo
+        inspect={details.bind}
+        game={game}
+        events={events}
+        inert={help}
+      />
       <S.Footer key={game.seat} inert={help}>
         <S.Equipment
           aria-label={copy(t, "equipmentZone")}
@@ -418,7 +423,7 @@ export function MatchScreen({
                 <CardButton
                   key={card.id}
                   card={card}
-                  price={card.kind ? game.cost(card) : undefined}
+                  cost={card.kind ? game.cost(card) : undefined}
                   enabled={enabled}
                   index={
                     !hasPreview && orderedSelection
@@ -464,8 +469,7 @@ export function MatchScreen({
             <SkillShelf>
               {game.player.skills.map((skill) => {
                 const name = entity(t, "skills", skill, "name");
-                const text = `${name}
-${entity(t, "skills", skill, "description")}`;
+                const text = skillDetails(t, skill);
                 return (
                   <button
                     key={skill}

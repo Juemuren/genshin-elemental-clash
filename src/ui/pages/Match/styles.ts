@@ -383,6 +383,8 @@ export const DragGhost = styled(PlayCard.withComponent("div"))({
   boxShadow: shadow.floating,
 });
 export const CardTop = styled.span({
+  whiteSpace: "nowrap",
+  flexWrap: "wrap",
   display: "flex",
   justifyContent: "space-between",
   fontSize: typography.size.tiny,
@@ -499,6 +501,9 @@ export const CenterCards = styled.div({
   "& > div": { width: 70, height: 96 },
 });
 export const CardDetailHeader = styled.div({
+  flexWrap: "wrap",
+  b: { color: "var(--accent)", whiteSpace: "nowrap" },
+
   display: "flex",
   alignItems: "baseline",
   gap: spacing.sm,
@@ -508,13 +513,32 @@ export const CardDetailHeader = styled.div({
   strong: { fontSize: typography.size.body },
   small: { fontSize: typography.size.caption, color: "var(--text-muted)" },
   "& > span": {
+    background: "var(--card-surface)",
+    color: "var(--text-inverse)",
+    padding: "1px 5px",
+    borderRadius: radius.sm,
     marginLeft: "auto",
     fontSize: typography.size.body,
     fontWeight: typography.weight.semibold,
     whiteSpace: "nowrap",
   },
 });
+export const LogEntity = styled.span({
+  color: "var(--text)",
+  cursor: "help",
+  whiteSpace: "nowrap",
+  "&:hover": { color: "var(--accent)", textDecoration: "underline" },
+});
+export const CharacterDetails = styled.div({
+  display: "flex",
+  gap: spacing.sm,
+  section: { flex: 1 },
+  "p + p": { marginTop: spacing.xs },
+  "p strong": { color: "var(--accent)" },
+});
 export const Inspector = styled.section({
+  "&:has(> div:only-child)": { width: 340, maxHeight: "calc(100% - 16px)" },
+  "&:has(section + section)": { width: 650, maxWidth: "95%" },
   position: "absolute",
   zIndex: 8,
   visibility: "hidden",
