@@ -17,7 +17,7 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
   await expect(start).toBeVisible();
 });
 
-test("在浏览器中选择角色、使用技能、出牌并完成对局", async ({ page }) => {
+test("在浏览器中选择角色、发动技能、出牌并完成对局", async ({ page }) => {
   await setSeed(page, 422);
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -31,16 +31,19 @@ test("在浏览器中选择角色、使用技能、出牌并完成对局", async
     .locator('[data-guide="controls"]')
     .getByRole("button", { name: "观星", exact: true })
     .click();
-  await expect(page.getByRole("heading", { name: "使用观星" })).toBeVisible();
-  await page.getByRole("button", { name: "使用观星", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "发动观星" })).toBeVisible();
+  await page.getByRole("button", { name: "发动观星", exact: true }).click();
   const preview = page.getByRole("region", { name: "展示牌" });
+  await expect(
+    preview.getByRole("button", { name: "置于牌堆顶操作提示" }),
+  ).toHaveAccessibleDescription("按编号依次摸取，编号最小的位于牌堆顶。");
   const candidates = preview
     .getByRole("region", { name: "牌堆顶 · 待分配" })
     .getByRole("button");
   await candidates.first().click();
   await candidates.first().click();
   await expect(
-    preview.getByRole("button", { name: "放回牌堆顶 · 2" }),
+    preview.getByRole("button", { name: "置于牌堆顶 · 2" }),
   ).toBeVisible();
   const confirmOrder = preview.getByRole("button", { name: "确认分配" });
   await confirmOrder.click();
@@ -114,7 +117,7 @@ test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
   await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
   await page.getByRole("button", { name: "天星", exact: true }).click();
   const target = page.getByRole("button", { name: "选择木桩为目标" });
-  const confirm = page.getByRole("button", { name: "使用天星", exact: true });
+  const confirm = page.getByRole("button", { name: "发动天星", exact: true });
   await expect(target).toHaveAttribute("aria-pressed", "true");
   const settings = page.getByText("设置", { exact: true });
   await settings.click();
@@ -152,14 +155,14 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
   const controls = page.locator('[data-guide="controls"]');
   await controls.getByRole("button", { name: "邪眼", exact: true }).click();
   await expect(
-    controls.getByRole("button", { name: "使用邪眼" }),
+    controls.getByRole("button", { name: "发动邪眼" }),
   ).toBeEnabled();
   await controls.getByRole("button", { name: "取消选择" }).click();
   await page
     .locator('[data-guide="fighter"]')
     .getByRole("button", { name: "邪眼", exact: true })
     .click();
-  await controls.getByRole("button", { name: "使用邪眼" }).click();
+  await controls.getByRole("button", { name: "发动邪眼" }).click();
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   const settings = page.getByText("设置", { exact: true });
   await settings.click();
@@ -167,7 +170,7 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
   await settings.click();
   await page.getByRole("button", { name: "游鲸", exact: true }).click();
   const confirm = controls.getByRole("button", {
-    name: "使用游鲸",
+    name: "发动游鲸",
     exact: true,
   });
   const target = page.getByRole("button", { name: "选择木桩为目标" });
@@ -332,7 +335,7 @@ test.describe("密集牌列", () => {
     await expect(hand.getByText("···")).toBeVisible();
     await panel.getByRole("button", { name: "置于牌堆底操作提示" }).tap();
     await expect(page.getByRole("tooltip")).toContainText(
-      "序号最大的位于牌堆底",
+      "按编号依次摸取，编号最大的位于牌堆底。",
     );
     const expected = await source.nth(3).textContent();
     const client = await page.context().newCDPSession(page);

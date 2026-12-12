@@ -3,13 +3,13 @@ import type { Seat } from "../../../engine/types";
 import { copy } from "../../i18n";
 
 const zones = {
-  手牌区: "distributionHandZone",
+  手牌区: "handZone",
   装备区: "equipmentZone",
   判定区: "judgmentZone",
   角色牌上方: "aboveCharacter",
-  装备牌上: "distributionStored",
-  牌堆: "distributionDeck",
-  弃牌堆: "distributionDiscard",
+  装备牌上: "onEquipment",
+  牌堆: "deckZone",
+  弃牌堆: "discardZone",
 } as const;
 
 export function zoneLabel(
@@ -23,11 +23,11 @@ export function zoneLabel(
   if (zone === "牌堆" || zone === "弃牌堆") return label;
   const named = name ? [label, name].join(" · ") : label;
   if (owner === undefined) return named;
-  return copy(t, "distributionOwner", {
+  return copy(t, "ownedZone", {
     zone: named,
     owner:
       owner === seat
-        ? copy(t, "distributionSelf")
+        ? copy(t, "self")
         : copy(t, "seatNumber", { seat: owner + 1 }),
   });
 }

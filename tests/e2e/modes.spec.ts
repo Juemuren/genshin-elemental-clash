@@ -74,7 +74,7 @@ test("普通房间可添加与移除无为人机", async ({ page }) => {
   await seats.getByRole("button", { name: "添加无为人机" }).click();
   await expect(seats.getByText("无为人机", { exact: true })).toBeVisible();
   await expect(start).toBeEnabled();
-  await seats.getByRole("button", { name: "移除人机" }).click();
+  await seats.getByRole("button", { name: "移除无为人机" }).click();
   await expect(start).toBeDisabled();
   await page.getByRole("button", { name: "身份模式", exact: true }).click();
   await expect(seats.getByRole("article")).toHaveCount(3);
@@ -88,7 +88,7 @@ test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const picker = page.getByRole("region", { name: "选择角色" });
   await expect(picker).toHaveCount(0);
-  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "用无为人机填满空位" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await picker.getByRole("button").first().click();
   await page.getByRole("button", { name: "确认选角" }).click();
@@ -101,7 +101,7 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
-  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "用无为人机填满空位" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();

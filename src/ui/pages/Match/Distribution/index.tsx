@@ -213,10 +213,9 @@ export function Distribution({
         <S.Body onScroll={clear}>
           {groupBy && (
             <strong>
-              {copy(
-                t,
-                groupBy === "颜色" ? "distributionColor" : "distributionSuit",
-              )}
+              {copy(t, "distributionGroup", {
+                property: copy(t, groupBy === "颜色" ? "color" : "suit"),
+              })}
             </strong>
           )}
           <S.Lane
@@ -249,9 +248,12 @@ export function Distribution({
                   )
                 : owner === "other"
                   ? copy(t, "distributionRecipient")
-                  : zone === "手牌区" && owner === seat
-                    ? copy(t, "distributionHandHelp")
-                    : copy(t, "distributionZoneHelp", { zone: label });
+                  : copy(t, "distributionZoneHelp", {
+                      zone:
+                        zone === "手牌区" && owner === seat
+                          ? copy(t, "yourHandZone")
+                          : label,
+                    });
               const fixed = minimum[i] === limits[i];
               const group = groups[i];
               const selected = current === i && remaining.length > 0;
@@ -304,7 +306,7 @@ export function Distribution({
         <Actions>
           {pass && (
             <button type="button" onClick={() => submit(pass.action)}>
-              {copy(t, "skipDistribution")}
+              {copy(t, "skip")}
             </button>
           )}
           <button

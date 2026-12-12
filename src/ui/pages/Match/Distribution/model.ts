@@ -10,9 +10,9 @@ export function describeDistribution(
 ) {
   const origin =
     source === "top"
-      ? copy(t, "distributionSourceTop")
+      ? copy(t, "deckTop")
       : source === "shown"
-        ? copy(t, "distributionShown")
+        ? copy(t, "revealedCards")
         : source.zones
             .map((zone) => zoneLabel(t, seat, zone, source.owner, source.name))
             .join(" / ");
@@ -21,21 +21,14 @@ export function describeDistribution(
     labels: lanes
       .map(({ zone, owner, name, order, faceDown }) => {
         if (order)
-          return copy(
-            t,
-            order === "bottom"
-              ? "distributionBottom"
-              : source === "top"
-                ? "distributionTop"
-                : "distributionToTop",
-          );
+          return copy(t, "distributionToDeck", {
+            position: copy(t, order === "bottom" ? "deckBottom" : "deckTop"),
+          });
         if (owner === "other") return copy(t, "distributionOther");
         if (zone === "手牌区" && owner === seat)
           return copy(t, "distributionHand");
         const label = zoneLabel(t, seat, zone, owner, name);
-        return faceDown
-          ? copy(t, "distributionHidden", { zone: label })
-          : label;
+        return faceDown ? copy(t, "faceDownZone", { zone: label }) : label;
       })
       .map((label, i, all) =>
         all.indexOf(label) === all.lastIndexOf(label)

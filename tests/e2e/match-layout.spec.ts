@@ -8,7 +8,7 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByLabel("玩家人数").selectOption("8");
-  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "用无为人机填满空位" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();
@@ -91,12 +91,12 @@ test.describe("触屏", () => {
       type: "touchEnd",
       touchPoints: [],
     });
-    await expect(page.getByRole("heading", { name: "使用黎明" })).toHaveCount(
+    await expect(page.getByRole("heading", { name: "发动黎明" })).toHaveCount(
       0,
     );
     await dawn.tap();
     await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "使用黎明" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "发动黎明" })).toBeVisible();
     expect(
       await page.evaluate(() => [
         document.documentElement.scrollWidth === innerWidth,

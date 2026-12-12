@@ -8,7 +8,7 @@ import type { Detail } from "./useDetails";
 
 const regions = [
   { id: "equipment", title: "equipmentZone", text: "helpEquipment" },
-  { id: "hand", title: "hand", text: "helpHand" },
+  { id: "hand", title: "handZone", text: "helpHand" },
   { id: "judge", title: "judgmentZone", text: "helpJudge" },
   { id: "fighter", title: "characterCard", text: "helpFighter" },
   { id: "log", title: "records", text: "helpLog" },
