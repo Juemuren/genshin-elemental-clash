@@ -9,5 +9,5 @@ export const panel = css({
 
 export const panelScrollbar = css({
   scrollbarWidth: "thin",
-  scrollbarColor: "var(--scroll-thumb) var(--inset)",
+  scrollbarColor: "var(--scroll-thumb) transparent",
 });

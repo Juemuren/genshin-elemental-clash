@@ -524,13 +524,11 @@ export const ChatForm = styled.form({
   },
   button: { whiteSpace: "nowrap" },
 });
-export const Log = styled.div({
+export const Log = styled.div(panelScrollbar, {
   flex: 1,
   minHeight: 0,
   overflow: "auto",
   overscrollBehavior: "contain",
-  scrollbarWidth: "thin",
-  scrollbarColor: "var(--scroll-thumb) var(--inset)",
   paddingRight: 5,
   color: "var(--text-muted)",
   fontSize: typography.size.caption,
@@ -599,7 +597,7 @@ export const CharacterDetails = styled.div({
   "p + p": { marginTop: spacing.xs },
   "p strong": { color: "var(--accent)" },
 });
-export const Inspector = styled.section({
+export const Inspector = styled.section(panelScrollbar, {
   "&:has(> div:only-child)": { width: 340, maxHeight: "calc(100% - 16px)" },
   "&:has(section + section)": { width: 650, maxWidth: "95%" },
   position: "absolute",

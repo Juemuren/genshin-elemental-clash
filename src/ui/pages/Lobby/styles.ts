@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
 export const Modes = styled.nav({
@@ -58,7 +59,7 @@ export const RulesHeader = styled.header({
   borderBottom: "1px solid var(--border)",
 });
 
-export const RulesBody = styled.div({
+export const RulesBody = styled.div(panelScrollbar, {
   overflowY: "auto",
   overscrollBehavior: "contain",
   padding: "0 1.25rem 1.25rem",
@@ -83,7 +84,7 @@ export const RoomControls = styled.div({
   },
 });
 
-export const RoomSeats = styled.section({
+export const RoomSeats = styled.section(panelScrollbar, {
   display: "grid",
   gridRow: 2,
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",

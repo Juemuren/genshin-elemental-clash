@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import archives from "../../../../docs/user/archives.md?raw";
 import rules from "../../../../docs/user/rules.md?raw";
 import { copy } from "../../i18n";
+import { panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
 const sources = { rules, archives };
@@ -78,7 +79,7 @@ const layout = css({
   display: "grid",
   gridTemplateColumns: "minmax(0, min(35%, 250px)) minmax(0, 1fr)",
 });
-const scrollArea = css({
+const scrollArea = css(panelScrollbar, {
   overflow: "auto",
   overscrollBehavior: "contain",
   padding: "12px clamp(8px, 2vw, 24px)",
@@ -89,15 +90,12 @@ const contents = css({
   borderRight: "1px solid var(--border)",
   background: "var(--inset)",
   fontSize: typography.size.compact,
-  scrollbarWidth: "none",
   ol: { listStyle: "none", padding: 0, margin: "8px 0" },
   a: { display: "block", padding: "4px 0", textDecoration: "none" },
   "a:hover": { textDecoration: "underline" },
 });
 const article = css({
   lineHeight: typography.lineHeight.relaxed,
-  scrollbarWidth: "thin",
-  scrollbarColor: "var(--control-indicator) transparent",
   "h1, h2, h3, h4, h5, h6": {
     color: "var(--accent)",
     margin: "1.2em 0 0.5em",
