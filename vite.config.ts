@@ -17,21 +17,12 @@ export default defineConfig({
         handler(level, log);
       },
       output: {
+        strictExecutionOrder: true,
         codeSplitting: {
-          groups: [
-            {
-              name: "react-runtime",
-              test: /[\\/]node_modules[\\/]react(?:-dom)?[\\/]/,
-            },
-            {
-              name: "i18n",
-              test: /[\\/]node_modules[\\/](?:i18next|react-i18next)[\\/]/,
-            },
-            {
-              name: "motion",
-              test: /[\\/]node_modules[\\/](?:framer-motion|motion(?:-dom|-utils)?)[\\/]/,
-            },
-          ],
+          includeDependenciesRecursively: true,
+          minSize: 100_000,
+          maxSize: 500_000,
+          groups: [{ name: "app", test: /[\\/]src[\\/]ui[\\/]main\.tsx$/ }],
         },
       },
     },
