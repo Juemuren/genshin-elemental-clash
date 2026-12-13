@@ -113,6 +113,7 @@
   "generalFactionMismatch": "主将和副将必须属于同一势力。",
   "modeRules": "模式规则",
   "closeModeRules": "关闭规则",
+  "waitingForSeat": "等待 {{seat}} 号位行动…",
   "seatNumber": "{{seat}} 号位",
   "localSeat": "玩家",
   "activeSeat": "当前回合",

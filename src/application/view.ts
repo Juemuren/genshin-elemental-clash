@@ -13,11 +13,12 @@ export function playerState(
   state: State,
   viewer?: number,
 ): PlayerState {
+  const acting = state.decision?.seat ?? state.turn;
   const seat =
     viewer ??
-    (state.result
-      ? match.seats.findIndex(({ local }) => local)
-      : (state.decision?.seat ?? state.turn));
+    (!state.result && match.isLocal(state, acting)
+      ? acting
+      : match.seats.findIndex((_, index) => match.isLocal(state, index)));
   const teams = match.teamsFor(state);
   const fighters = state.fighters.map((fighter, index) => {
     const info = match.seats[index];
@@ -88,6 +89,7 @@ export function visibleState(
     ...visible,
     result: state.result,
     decision: decision?.title,
+    responseContext: decision?.responseContext,
     activationSkill: decision?.activationSkill,
     preview: decision?.preview ?? [],
   };
@@ -95,9 +97,14 @@ export function visibleState(
 
 export function view(mode: string, match: RunningMatch, state: State) {
   const visible = visibleState(mode, match, state);
+  const acting = state.decision?.seat ?? state.turn;
+  const waitingFor =
+    !state.result && acting !== visible.seat ? acting : undefined;
   return {
+    waitingFor,
     ...visible,
-    offers: match.legalActions(state, visible.seat),
+    offers:
+      waitingFor === undefined ? match.legalActions(state, visible.seat) : [],
     cost: (card: Card) => match.costAt(state, visible.seat, card),
   };
 }

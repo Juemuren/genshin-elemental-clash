@@ -50,6 +50,7 @@ export function createTeamMatch(
   const engine = createModeEngine(
     {
       ...hooks,
+      concealResponses: definition.名称 !== "训练模式",
       initialHand:
         typeof initialHand === "number"
           ? seats.map(() => initialHand)

@@ -3,13 +3,17 @@ import { createModeMatch } from "../content/mode-match";
 import {
   type BotController,
   type DecisionRequest,
+  decideIdle,
   human,
-  idle,
 } from "../controllers";
 import type { GameEvent, State } from "../engine/types";
 import { playerState } from "./view";
 
-type Step = { state: State; events: GameEvent[] };
+export type Step = { state: State; events: GameEvent[] };
+export interface BotProgress {
+  publish: (step: Readonly<Step>) => void;
+  isActive: () => boolean;
+}
 
 export function createMatch(
   mode: string,
@@ -35,8 +39,6 @@ export function createMatch(
   }
   const engine = { ...rules, isLocal };
 
-  const controllers = engine.seats.map((_, seat) => bots[seat] ?? idle);
-
   function request(state: State, seat: number): DecisionRequest | undefined {
     const { prompt, offers } = actionsAt(state, seat);
     if (!prompt) return;
@@ -52,7 +54,7 @@ export function createMatch(
     if (state.result || engine.isLocal(state, seat)) return;
     const current = request(state, seat);
     if (!current) return;
-    return { seat, action: controllers[seat](current) };
+    return { seat, current, controller: bots[seat] ?? decideIdle };
   }
 
   function append(
@@ -75,21 +77,25 @@ export function createMatch(
 
   function advance<T extends Step>(step: T): T {
     for (let turn = next(step.state); turn; turn = next(step.state)) {
-      if (turn.action instanceof Promise)
+      const action = turn.controller(turn.current);
+      if (action instanceof Promise)
         throw new Error("异步控制器需要使用异步对局入口");
-      const result = engine.dispatch(step.state, turn.action, turn.seat);
+      const result = engine.dispatch(step.state, action, turn.seat);
       append(step, result, turn.seat);
     }
     return step;
   }
 
-  async function advanceAsync<T extends Step>(step: T): Promise<T> {
+  async function advanceAsync<T extends Step>(
+    step: T,
+    progress?: BotProgress,
+  ): Promise<T> {
     for (let turn = next(step.state); turn; turn = next(step.state)) {
-      const result = await engine.dispatchAsync(
-        step.state,
-        await turn.action,
-        turn.seat,
-      );
+      if (progress && !progress.isActive()) break;
+      progress?.publish(step);
+      const action = await turn.controller(turn.current);
+      if (progress && !progress.isActive()) break;
+      const result = await engine.dispatchAsync(step.state, action, turn.seat);
       append(step, result, turn.seat);
     }
     return step;
@@ -111,19 +117,24 @@ export function createMatch(
         ? engine.legalActions(state, seat)
         : [],
     start: (seed: number) => advance(engine.start(seed)),
-    startAsync: async (seed: number) =>
-      advanceAsync(await engine.startAsync(seed)),
+    startAsync: async (seed: number, progress?: BotProgress) =>
+      advanceAsync(await engine.startAsync(seed), progress),
     dispatch(state: State, action: unknown, seat = 0) {
       const result = engine.dispatch(state, submit(state, action, seat), seat);
       return result.ok ? advance(result) : result;
     },
-    async dispatchAsync(state: State, action: unknown, seat = 0) {
+    async dispatchAsync(
+      state: State,
+      action: unknown,
+      seat = 0,
+      progress?: BotProgress,
+    ) {
       const result = await engine.dispatchAsync(
         state,
         submit(state, action, seat),
         seat,
       );
-      return result.ok ? advanceAsync(result) : result;
+      return result.ok ? advanceAsync(result, progress) : result;
     },
   };
 }

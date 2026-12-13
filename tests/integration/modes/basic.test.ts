@@ -2,7 +2,11 @@ import { expect, test } from "vitest";
 import { createMatch } from "../../../src/application/session";
 import { playerState } from "../../../src/application/view";
 import { createModeMatch } from "../../../src/content/mode-match";
-import { basic, type DecisionRequest, idle } from "../../../src/controllers";
+import {
+  type DecisionRequest,
+  decideBasic,
+  decideIdle,
+} from "../../../src/controllers";
 
 const bot = { character: "琴", local: false };
 const opponent = { character: "迪卢克", local: false };
@@ -11,13 +15,13 @@ test.each([1, 17, 42])(
   "基础人机可以在引擎校验下完成单挑（种子 %i）",
   async (seed) => {
     const setup = { 座位: [bot, { ...opponent, local: true }] };
-    const match = createMatch("单挑模式", setup, { 0: basic });
+    const match = createMatch("单挑模式", setup, { 0: decideBasic });
     const raw = createModeMatch("单挑模式", setup);
     let { state } = await match.startAsync(seed);
     for (let step = 0; !state.result && step < 200; step++) {
       const options = raw.actionsAt(state, 1);
       if (!options.prompt) throw new Error("未交还决策权");
-      const action = basic({
+      const action = decideBasic({
         ...options,
         state: playerState("单挑模式", match, state, 1),
       });
@@ -38,7 +42,7 @@ function snapshot() {
     {
       0: (request) => {
         snapshot ??= request;
-        return idle(request);
+        return decideIdle(request);
       },
     },
   ).start(42);
@@ -51,14 +55,14 @@ test("摸牌为后续行动留出 AP，手牌过多时跳过", () => {
   const { player } = request.state;
   player.hand = [];
   player.handCount = 0;
-  const action = basic(request);
+  const action = decideBasic(request);
   expect(action.kind).toBe("draw");
   if (action.kind === "draw") {
     expect(action.count).toBeGreaterThan(0);
     expect(action.count).toBeLessThan(player.fighter.ap);
   }
   player.handCount = player.fighter.hp + player.fighter.ap;
-  expect(basic(request)).toEqual({ kind: "draw", count: 0 });
+  expect(decideBasic(request)).toEqual({ kind: "draw", count: 0 });
 });
 
 test("弃牌和技能选牌优先保留濒死救援牌，不修改候选数组", () => {
@@ -72,9 +76,9 @@ test("弃牌和技能选牌优先保留濒死救援牌，不修改候选数组",
     suit: "红桃",
   }));
   const selection = { cards: [0, 1, 2], count: 2 };
-  expect(basic({ ...request, prompt: { kind: "discard", selection } })).toEqual(
-    { kind: "discard", cards: [2, 1] },
-  );
+  expect(
+    decideBasic({ ...request, prompt: { kind: "discard", selection } }),
+  ).toEqual({ kind: "discard", cards: [2, 1] });
   expect(selection.cards).toEqual([0, 1, 2]);
   request.prompt = { kind: "play", end: { kind: "end" } };
   request.offers = [
@@ -91,7 +95,7 @@ test("弃牌和技能选牌优先保留濒死救援牌，不修改候选数组",
       selection: { ...selection, count: 1 },
     },
   ];
-  expect(basic(request)).toMatchObject({ kind: "skill", cards: [2] });
+  expect(decideBasic(request)).toMatchObject({ kind: "skill", cards: [2] });
 });
 
 test("反贼优先击杀主公，忠臣保留攻击牌，内奸等到单挑才攻击主公", () => {
@@ -112,14 +116,14 @@ test("反贼优先击杀主公，忠臣保留攻击牌，内奸等到单挑才�
   };
   request.offers = [{ ...offer, action: { ...attack, target: 2 } }, offer];
   state.player.role = "反贼";
-  expect(basic(request)).toEqual(attack);
+  expect(decideBasic(request)).toEqual(attack);
   request.offers = [offer];
   state.player.role = "忠臣";
-  expect(basic(request)).toEqual({ kind: "end" });
+  expect(decideBasic(request)).toEqual({ kind: "end" });
   state.player.role = "内奸";
-  expect(basic(request)).toEqual({ kind: "end" });
+  expect(decideBasic(request)).toEqual({ kind: "end" });
   state.fighters[2].fighter.dead = true;
-  expect(basic(request)).toEqual(attack);
+  expect(decideBasic(request)).toEqual(attack);
 });
 
 test("按伤害选择防御，放弃救援敌人，强制回答时取足牌", () => {
@@ -143,16 +147,16 @@ test("按伤害选择防御，放弃救援敌人，强制回答时取足牌", ()
     preview: [],
     options: [pass, dodge, guard],
   };
-  expect(basic(request)).toMatchObject({ option: "格挡" });
+  expect(decideBasic(request)).toMatchObject({ option: "格挡" });
   request.prompt.title = { kind: "guardPrompt", amount: 2 };
-  expect(basic(request)).toMatchObject({ option: "闪避" });
+  expect(decideBasic(request)).toMatchObject({ option: "闪避" });
   fighters[1].fighter.hp = 0;
   request.prompt.title = { kind: "rescuePrompt", character: "迪卢克" };
   request.prompt.options = [
     { id: "救援", label: { kind: "playResponse" } },
     pass,
   ];
-  expect(basic(request)).toMatchObject({ option: "pass" });
+  expect(decideBasic(request)).toMatchObject({ option: "pass" });
   request.prompt.title = { kind: "selectCards" };
   request.prompt.options = [
     {
@@ -161,7 +165,7 @@ test("按伤害选择防御，放弃救援敌人，强制回答时取足牌", ()
       selection: { cards: [0, 1], count: 1 },
     },
   ];
-  expect(basic(request)).toEqual({
+  expect(decideBasic(request)).toEqual({
     kind: "answer",
     option: "选择",
     cards: [1],

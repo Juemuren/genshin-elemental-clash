@@ -94,6 +94,8 @@ export interface ReactionRule {
 }
 
 export interface Mode {
+  /** 保留仅能跳过的响应窗口，避免通过询问时机推断手牌。 */
+  concealResponses?: boolean;
   initialize?: (game: Resolution) => void;
   prepare?: (game: Resolution, seat: Seat) => boolean;
   offers?: (game: Resolution, seat: Seat) => Offer[];

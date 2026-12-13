@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import type { 模式开局 } from "../../data/types/modes";
-import type { BotController } from "../controllers";
+import { type BotController, idle } from "../controllers";
 import type { Action, GameEvent, GameMessage, State } from "../engine/types";
-import { createMatch } from "./session";
+import { createMatch, type Step } from "./session";
 import { view } from "./view";
 
 type RunningMatch = ReturnType<typeof createMatch>;
@@ -24,58 +24,73 @@ interface Match {
 export const useMatch = create<Match>((set, get) => {
   let state: State | undefined;
   let running: RunningMatch | undefined;
-  let generation = 0;
+
+  async function run(mode: string, match: RunningMatch, action?: Action) {
+    const { game, events } = get();
+    const previous = running;
+    running = match;
+    const prior = action ? events : [];
+    const isActive = () => running === match;
+    function publish(step: Step) {
+      set({
+        game: view(mode, match, step.state),
+        events: [...prior, ...step.events],
+      });
+    }
+    const progress = { isActive, publish };
+    set({ busy: true, error: undefined });
+    try {
+      let step: Step;
+      if (action) {
+        if (!state || !game) return;
+        const result = await match.dispatchAsync(
+          state,
+          action,
+          game.seat,
+          progress,
+        );
+        if (!result.ok) {
+          if (isActive()) set({ busy: false, error: result.error });
+          return;
+        }
+        step = result;
+      } else {
+        step = await match.startAsync(
+          crypto.getRandomValues(new Uint32Array(1))[0],
+          progress,
+        );
+      }
+      if (!isActive()) return;
+      publish(step);
+      if (!isActive()) return;
+      state = step.state;
+      set({ busy: false });
+    } catch {
+      if (!isActive()) return;
+      running = previous;
+      set({ game, events, busy: false, error: { kind: "illegalAction" } });
+    }
+  }
+
   return {
     events: [],
     busy: false,
     async start(mode, setup, bots) {
       if (get().busy) return;
-      const revision = ++generation;
-      set({ busy: true, error: undefined });
       try {
-        const match = createMatch(mode, setup, bots);
-        const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-        const started = await match.startAsync(seed);
-        if (revision !== generation) return;
-        state = started.state;
-        running = match;
-        set({
-          game: view(mode, match, state),
-          events: started.events,
-        });
+        const controllers = setup.座位.map((_, seat) => bots?.[seat] ?? idle);
+        return run(mode, createMatch(mode, setup, controllers));
       } catch {
-        if (revision === generation) set({ error: { kind: "illegalAction" } });
-      } finally {
-        if (revision === generation) set({ busy: false });
+        set({ error: { kind: "illegalAction" } });
+        return;
       }
     },
     async submit(action) {
-      const game = get().game;
-      const match = running;
-      if (!state || !game || !match || get().busy) return;
-      const revision = generation;
-      set({ busy: true });
-      try {
-        const result = await match.dispatchAsync(state, action, game.seat);
-        if (revision !== generation) return;
-        if (!result.ok) {
-          set({ error: result.error });
-          return;
-        }
-        state = result.state;
-        set((previous) => ({
-          game: view(game.mode, match, result.state),
-          events: [...previous.events, ...result.events],
-          error: undefined,
-        }));
-      } catch {
-        if (revision === generation) set({ error: { kind: "illegalAction" } });
-      } finally {
-        if (revision === generation) set({ busy: false });
-      }
+      const { game, busy } = get();
+      if (!game || !running || busy) return;
+      return run(game.mode, running, action);
     },
     leave() {
-      generation++;
       state = undefined;
       running = undefined;
       set({ game: undefined, events: [], error: undefined, busy: false });

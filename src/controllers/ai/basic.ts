@@ -1,6 +1,9 @@
 import { cardTemplates } from "../../../data/templates";
 import type { Action, AnswerOption, Selection } from "../../engine/types";
 import type { DecisionRequest, PlayerState } from "../types";
+import { withThinkingTime } from "./thinking-time";
+
+export const basic = withThinkingTime(decideBasic, 1000, 1500);
 
 type Candidate = { action: Action; score: number };
 
@@ -158,7 +161,7 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
   }
 }
 
-export function basic(request: DecisionRequest): Action {
+export function decideBasic(request: DecisionRequest): Action {
   const { prompt, state, offers } = request;
   const { player } = state;
   const { hp, ap } = player.fighter;

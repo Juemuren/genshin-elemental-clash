@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { createMatch } from "../../../src/application/session";
 import { createModeMatch } from "../../../src/content/mode-match";
-import { idle } from "../../../src/controllers";
+import { decideIdle } from "../../../src/controllers";
 
 const bot = { character: "琴", local: false };
 const player = { character: "迪卢克", local: true };
@@ -43,7 +43,7 @@ test("按座位注入异步人机，决策快照隔离其他手牌和引擎状�
       expect(request.state.fighters[1].fighter).not.toHaveProperty("hand");
       request.state.player.fighter.hp = 0;
       if (request.prompt.kind === "draw") return { kind: "draw", count: 1 };
-      return idle(request);
+      return decideIdle(request);
     },
   });
   const result = await match.startAsync(42);
@@ -83,7 +83,7 @@ test("国战人机收到亮将询问，看不到其他座位的暗将", () => {
           expect(request.state.fighters[1].fighter.element).toBeUndefined();
           expect(request.state.player.character).toBe("琴");
         }
-        return idle(request);
+        return decideIdle(request);
       },
     },
   );
@@ -119,7 +119,7 @@ test("身份模式人机只看到自己的身份和公开身份", () => {
           undefined,
           undefined,
         ]);
-        return idle(request);
+        return decideIdle(request);
       },
     },
   );
@@ -153,15 +153,15 @@ test("强制回答按选项顺序选牌，允许放弃时优先放弃", () => {
         preview: [],
       };
       expect(
-        idle({ ...request, prompt: { ...prompt, options: [option] } }),
+        decideIdle({ ...request, prompt: { ...prompt, options: [option] } }),
       ).toEqual({ kind: "answer", option: "required", cards: [7, 3] });
       expect(
-        idle({
+        decideIdle({
           ...request,
           prompt: { ...prompt, options: [option, pass] },
         }),
       ).toEqual({ kind: "answer", option: "pass", cards: [] });
-      return idle(request);
+      return decideIdle(request);
     },
   });
   match.start(42);

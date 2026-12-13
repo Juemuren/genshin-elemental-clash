@@ -224,7 +224,15 @@ export function MatchScreen({
           )}
         </S.Center>
       </S.Arena>
-      {game.result || distributing ? null : choosingTarget ? (
+      {game.result || distributing ? null : game.waitingFor !== undefined ? (
+        <S.Controls data-guide="controls">
+          <h2 aria-live="polite">
+            {copy(t, "waitingForSeat", { seat: game.waitingFor + 1 })}
+          </h2>
+          {lastMessage && <p>{formatMessage(t, lastMessage)}</p>}
+          {error && <p role="alert">{formatMessage(t, error)}</p>}
+        </S.Controls>
+      ) : choosingTarget ? (
         <S.Controls data-guide="controls" inert={help}>
           <h2 aria-live="polite">
             {cardPlay.ready
@@ -282,6 +290,9 @@ export function MatchScreen({
                     ? formatMessage(t, game.decision)
                     : copy(t, phase.heading)}
           </h2>
+          {game.responseContext && (
+            <p>{formatMessage(t, game.responseContext)}</p>
+          )}
           {selectedSkill && (prompt || (drafting && selectable)) && (
             <p>
               {!prompt || prompt.kind === "skill"

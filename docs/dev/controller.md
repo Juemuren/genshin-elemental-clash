@@ -14,6 +14,7 @@
 
 - 游戏引擎统一提供合法操作集合及玩家可见状态。
 - 控制器仅根据所属玩家的可见信息进行决策，不直接访问其它玩家的隐藏信息。
+- 系统不得通过交互过程泄露隐藏信息。
 - 引擎负责校验操作和结算规则，应用层负责按座位调度控制器。
 - 控制器只返回操作，不修改对局状态，也不依赖界面组件。
 - 新增人机不得要求引擎或游戏模式按人机类型分支处理。
@@ -90,6 +91,8 @@ type BotController = (request: DecisionRequest) => Action | Promise<Action>;
 
 - 参数 `request` 的类型为 `DecisionRequest`，包含 [决策类型](#prompt)、[可选操作](#offers) 和 [可见状态](#state)。详见 [#DecisionRequest](#decisionrequest)
 - 返回值的类型为 `Action` 或 `Promise<Action>`，表示选定的一个操作。详见 [#Action](#action)
+
+人机自行决定何时返回操作。可以使用辅助函数 [`withThinkingTime(example, 1000, 1500)`](../../src/controllers/ai/thinking-time.ts) 来设置响应询问的最小延迟为 1000 毫秒、回合行动的最小延时为 1500 毫秒。建议保留一个能够立即返回决策的纯函数用于测试。
 
 ### DecisionRequest
 

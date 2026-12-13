@@ -18,6 +18,25 @@ const pairs = [
 ];
 type Match = ReturnType<typeof createMatch>;
 
+async function declineRescue(
+  match: Match,
+  state: State,
+  action: Action,
+  seat = 0,
+) {
+  const result = await match.dispatchAsync(state, action, seat);
+  expect(result.ok).toBe(true);
+  expect(result.state.decision).toMatchObject({
+    seat,
+    title: { kind: "rescuePrompt" },
+  });
+  return match.dispatchAsync(
+    result.state,
+    { kind: "answer", option: "pass", cards: [] },
+    seat,
+  );
+}
+
 function nextAction(
   match: Match,
   state: State,
@@ -172,7 +191,7 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   state.fighters[1].hp = 1;
   state.fighters[1].hand = [];
   state.stack.push({ kind: "hit", hit: { target: 1, amount: 1 } });
-  const hit = await match.dispatchAsync(state, { kind: "draw", count: 0 }, 1);
+  const hit = await declineRescue(match, state, { kind: "draw", count: 0 }, 1);
   expect(hit.ok).toBe(true);
   expect(hit.state.fighters[1].dead).toBe(true);
   expect(hit.state.result).toBeUndefined();
@@ -182,7 +201,8 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   hit.state.fighters[2].hand = [];
   hit.state.fighters[2].hp = 1;
   hit.state.stack.push({ kind: "hit", hit: { target: 2, amount: 1 } });
-  const second = await match.dispatchAsync(
+  const second = await declineRescue(
+    match,
     hit.state,
     { kind: "draw", count: 0 },
     2,
@@ -190,7 +210,8 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   expect(second.state.fighters[3].hand).toHaveLength(7);
   expect(match.isLocal(second.state, 3)).toBe(true);
   second.state.stack.push({ kind: "hit", hit: { target: 0, amount: 20 } });
-  const won = await match.dispatchAsync(
+  const won = await declineRescue(
+    match,
     second.state,
     { kind: "draw", count: 0 },
     3,
@@ -263,7 +284,7 @@ test("主公误杀忠臣清空装备与手牌，击杀反贼摸三张并公开�
   ];
   state.fighters[1].hp = 1;
   state.stack.push({ kind: "hit", hit: { source: 0, target: 1, amount: 1 } });
-  const first = await match.dispatchAsync(state, { kind: "draw", count: 0 });
+  const first = await declineRescue(match, state, { kind: "draw", count: 0 });
   expect(first.state.fighters[1].dead).toBe(true);
   expect(first.state.fighters[0].hand).toEqual([]);
   expect(first.state.fighters[0].piles.装备区).toEqual([]);
@@ -273,7 +294,7 @@ test("主公误杀忠臣清空装备与手牌，击杀反贼摸三张并公开�
     kind: "hit",
     hit: { source: 0, target: 2, amount: 1 },
   });
-  const second = await match.dispatchAsync(first.state, { kind: "end" });
+  const second = await declineRescue(match, first.state, { kind: "end" });
   expect(second.state.fighters[2].dead).toBe(true);
   expect(match.roleVisible(second.state, 2)).toBe(true);
   expect(second.state.fighters[0].hand).toHaveLength(3);
@@ -289,7 +310,7 @@ test("弑神阵营仍有队友时不可投降，最后一名人阵营角色阵�
   state.fighters[3].dead = true;
   state.fighters[1].hand = [];
   state.stack.push({ kind: "hit", hit: { target: 1, amount: 20 } });
-  const lost = await match.dispatchAsync(state, { kind: "draw", count: 0 }, 1);
+  const lost = await declineRescue(match, state, { kind: "draw", count: 0 }, 1);
   expect(lost.state.result).toBe("defeat");
 });
 

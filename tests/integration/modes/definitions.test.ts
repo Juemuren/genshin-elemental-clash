@@ -105,10 +105,19 @@ describe("mode declarations", () => {
       );
     expect(targets).toEqual([1, 3]);
 
-    const played = await match.dispatchAsync(drawn.state, {
+    const response = await match.dispatchAsync(drawn.state, {
       kind: "play",
       card: snatch.id,
       target: 3,
+    });
+    expect(response.state.decision).toMatchObject({
+      title: { kind: "useTrickResponse" },
+      options: [{ id: "pass" }],
+    });
+    const played = await match.dispatchAsync(response.state, {
+      kind: "answer",
+      option: "pass",
+      cards: [],
     });
     expect(played.ok).toBe(true);
     expect(played.state.decision).toMatchObject({

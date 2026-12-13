@@ -33,7 +33,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
   );
   useEffect(() => {
     if (!event) return;
-    const timer = window.setTimeout(() => setPlayed(event.id), 1100);
+    const timer = window.setTimeout(() => setPlayed(event.id), 1500);
     return () => window.clearTimeout(timer);
   }, [event]);
   if (!event) return null;

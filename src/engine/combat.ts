@@ -40,8 +40,8 @@ function responseChoices(
   seat: Seat,
   mode: "使用" | "打出",
   matches: (card: Card) => unknown,
-): ResponseCard[] {
-  return [
+): ResponseCard[] | undefined {
+  const cards = [
     ...playableCards(game.state, seat)
       .filter(matches)
       .map((card) => ({ card })),
@@ -57,6 +57,8 @@ function responseChoices(
       ),
     ),
   ];
+  // 空数组表示只允许跳过，undefined 表示不发起询问。
+  return cards.length || game.rules.mode.concealResponses ? cards : undefined;
 }
 
 function respond(
@@ -66,7 +68,12 @@ function respond(
   cards: ResponseCard[],
   handler: AnswerHandler,
 ) {
+  const hit = "hit" in handler ? handler.hit : undefined;
   game.state.decision = {
+    responseContext:
+      hit?.card && hit.source !== undefined
+        ? game.played(hit.source, [hit.target], hit.card)
+        : undefined,
     seat,
     title,
     handler,
@@ -114,8 +121,8 @@ export function attackResponse(game: Resolution, hit: Hit) {
           (cardAction(game, seat, card, "打出", dodgeEvent(game, hit)) ||
             game.rules.cards[card.kind].respond?.whenAttacked?.cancelTarget),
       )
-    : [];
-  if (cards.length)
+    : undefined;
+  if (cards)
     respond(game, seat, { kind: "dodgePrompt" }, cards, { kind: "dodge", hit });
   else game.state.stack.push({ kind: "hit", hit });
 }
@@ -189,8 +196,8 @@ export function applyAttachment(
       ? responseChoices(game, seat, "打出", (card) =>
           cardAction(game, seat, card, "打出", event),
         )
-      : [];
-    if (cards.length)
+      : undefined;
+    if (cards)
       respond(game, seat, { kind: "playResponse" }, cards, {
         kind: "dslCard",
         event,
@@ -315,8 +322,8 @@ export function defend(game: Resolution, hit: Hit) {
           }
           return !!game.rules.cards[card.kind].use?.duringDamage;
         })
-      : [];
-  if (hit.amount > 0 && cards.length) {
+      : undefined;
+  if (hit.amount > 0 && cards) {
     respond(game, seat, { kind: "guardPrompt", amount: hit.amount }, cards, {
       kind: "guard",
       hit,
@@ -458,8 +465,8 @@ export function rescue(
           (rule && (!rule.selfOnly || target === responder))
         );
       })
-    : [];
-  if (cards.length) {
+    : undefined;
+  if (cards) {
     respond(
       game,
       responder,
@@ -569,15 +576,7 @@ export function reply(game: Resolution, action: Answer) {
       const card = game.removeForUse(seat, option.card);
       if (!card) break;
       game.payForCard(seat, card);
-      game.log(
-        {
-          kind: "played",
-          character: game.characterId(seat),
-          target: game.characterId(option.target),
-          face: card,
-        },
-        [seat, option.target],
-      );
+      game.log(game.played(seat, [option.target], card), [seat, option.target]);
       state.stack.push({
         kind: "trickTargets",
         seat,

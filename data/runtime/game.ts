@@ -187,6 +187,7 @@ export type AnswerOptions = NonEmptyArray<AnswerOption>;
 
 export interface Decision {
   activationSkill?: string;
+  responseContext?: GameMessage;
   seat: Seat;
   title: GameMessage;
   options: AnswerOptions;

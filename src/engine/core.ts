@@ -592,6 +592,15 @@ export class Resolution {
     return true;
   }
 
+  played(source: Seat, targets: Seat[], face: Card): GameMessage {
+    return {
+      kind: "played",
+      character: this.characterId(source),
+      target: targets.map((seat) => this.characterId(seat)).join("、"),
+      face,
+    };
+  }
+
   log(message: GameMessage, seats?: Seat[], cards?: Card[]) {
     this.events.push({
       id: this.state.nextEvent++,

@@ -719,15 +719,7 @@ function play(
   else game.removeForUse(seat, action.card);
   const template = game.rules.cards[card.kind].template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.log(
-    {
-      kind: "played",
-      character: game.characterId(seat),
-      target: game.characterId(target),
-      face: card,
-    },
-    [...new Set([seat, ...targets])],
-  );
+  game.log(game.played(seat, [target], card), [...new Set([seat, ...targets])]);
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     if (template.子类型 === "翅膀牌") {
@@ -824,11 +816,12 @@ function resolveTrickTargets(
             } as const,
           }));
       });
-      if (!choices.length) continue;
+      if (!choices.length && !game.rules.mode.concealResponses) continue;
       state.stack.push({ ...frame, cursor: index + 1, targets: remaining });
       state.decision = {
         seat: responder,
         title: { kind: "useTrickResponse" },
+        responseContext: game.played(seat, remaining, card),
         handler: { kind: "trickResponse", event, options: choices },
         options: withPass(choices),
       };

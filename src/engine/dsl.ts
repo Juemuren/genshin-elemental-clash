@@ -518,7 +518,12 @@ export function effectContext(
       要求,
     );
     const choices = groups.filter(({ cards }) => cards.length >= 数量);
-    if (!choices.length) return [];
+    const conceal =
+      game.rules.mode.concealResponses &&
+      可放弃 &&
+      !preview &&
+      范围.区域列表.includes("手牌区");
+    if (!choices.length && !conceal) return [];
     if (!options.run) return choices[0].cards.slice(0, 数量);
     const chooser = seatOf(game, 选择者);
     const external = candidates.some(
@@ -963,39 +968,36 @@ export function effectContext(
     请求打出: async (角色, 要求) => {
       const target = seatOf(game, 角色);
       const event = { 种类: "请求打出手牌", 角色, 来源: context.自己 } as const;
+      if (!operations.checkpoint(() => game.canUseCards(target))) return false;
       const candidates = operations.checkpoint(() =>
-        game.canUseCards(target)
-          ? playableCards(state, target)
-              .filter(
-                (card) =>
-                  要求(context.获取卡牌信息(cardId(card))) &&
-                  cardAction(game, target, card, "打出", event),
-              )
-              .map(cardId)
-          : [],
+        playableCards(state, target)
+          .filter(
+            (card) =>
+              要求(context.获取卡牌信息(cardId(card))) &&
+              cardAction(game, target, card, "打出", event),
+          )
+          .map(cardId),
       );
       const conversions = operations.checkpoint(() =>
-        game.canUseCards(target)
-          ? game.skillIds(target).flatMap((skill) =>
-              cardConversions(game, target, skill, "打出").flatMap(
-                ({ cards, count, as }) => {
-                  const virtual = convertedCard(
-                    game,
-                    cards.slice(0, count),
-                    as,
-                  );
-                  if (!cardAction(game, target, virtual, "打出", event))
-                    return [];
-                  const info = context.获取卡牌信息(cardId(cards[0]));
-                  const 子类型 = game.rules.cards[as].template?.子类型;
-                  if (!要求({ ...info, 名称: as, 子类型 })) return [];
-                  return [{ cards: cards.map(cardId), count, virtual }];
-                },
-              ),
-            )
-          : [],
+        game.skillIds(target).flatMap((skill) =>
+          cardConversions(game, target, skill, "打出").flatMap(
+            ({ cards, count, as }) => {
+              const virtual = convertedCard(game, cards.slice(0, count), as);
+              if (!cardAction(game, target, virtual, "打出", event)) return [];
+              const info = context.获取卡牌信息(cardId(cards[0]));
+              const 子类型 = game.rules.cards[as].template?.子类型;
+              if (!要求({ ...info, 名称: as, 子类型 })) return [];
+              return [{ cards: cards.map(cardId), count, virtual }];
+            },
+          ),
+        ),
       );
-      if (!candidates.length && !conversions.length) return false;
+      if (
+        !candidates.length &&
+        !conversions.length &&
+        !game.rules.mode.concealResponses
+      )
+        return false;
       const { 选项, 牌 } = operations.决定({
         选择者: 角色,
         提示: { kind: "playResponse" },

@@ -94,6 +94,9 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await log.getByText("【观星】", { exact: true }).last().hover();
   await expect(page.getByRole("tooltip")).toContainText("观星");
   await page.getByRole("button", { name: "结束出牌" }).click();
+  await expect(
+    page.getByRole("heading", { name: "等待 2 号位行动…" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "跳过", exact: true }).click();
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   await page.getByRole("button", { name: "结束出牌" }).click();
