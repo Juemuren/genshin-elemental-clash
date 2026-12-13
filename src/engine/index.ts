@@ -496,9 +496,15 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   const [card] = game.take(1);
   if (!card) return;
   const { judgment, remaining } = frame;
-  game.log({ kind: "judged", skill: judgment.skill, face: card }, [
-    judgment.seat,
-  ]);
+  game.log(
+    {
+      kind: "judged",
+      skill: judgment.skill,
+      delayed: judgment.delayed,
+      face: card,
+    },
+    [judgment.seat],
+  );
   if (remaining > 1)
     game.state.stack.push({ ...frame, remaining: remaining - 1 });
   for (const seat of game.seatsFrom(judgment.seat)) {

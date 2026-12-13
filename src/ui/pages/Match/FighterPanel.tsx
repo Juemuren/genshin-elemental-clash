@@ -117,7 +117,7 @@ export function FighterPanel({
       : []),
     ...fighter.statuses.map((status) => ({
       label: entity(t, "statuses", status),
-      icon: `◆${status.slice(0, 1)}`,
+      icon: `◆${entity(t, "statuses", status).slice(0, 1)}`,
     })),
   ];
   const statusText = [

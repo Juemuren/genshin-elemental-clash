@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../engine/types";
 import { cardFace, copy, entity } from "../../i18n";
+import { cardDetails } from "./CardButton";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -53,13 +54,16 @@ export function FighterPiles({
             ? entity(t, "cards", card.kind, "name")
             : copy(t, "faceDownCard"),
         );
-        const details = cards
-          .map((card, index) =>
-            card.kind
-              ? `${cardFace(t, card)} ${names[index]}\n${entity(t, "cards", card.kind, "description")}`
-              : names[index],
-          )
-          .join("\n\n");
+        const details =
+          zone !== "above"
+            ? cardDetails(t, cards[0].kind, cards[0])
+            : cards
+                .map((card, index) =>
+                  card.kind
+                    ? `${cardFace(t, card)} ${names[index]}\n${entity(t, "cards", card.kind, "description")}`
+                    : names[index],
+                )
+                .join("\n\n");
         return (
           <S.ZoneCard
             type="button"

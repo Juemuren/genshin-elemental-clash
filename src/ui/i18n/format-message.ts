@@ -51,6 +51,8 @@ function messageValues(
   const { kind: _kind, ...context } = message;
   const values: InterpolationValues = {};
   for (const [key, value] of Object.entries(context)) {
+    if (key === "skill" && message.kind === "judged" && message.delayed)
+      continue;
     const field = entityFields[key];
     if (typeof value === "string") {
       const group = field?.[0];
@@ -63,6 +65,14 @@ function messageValues(
             : value;
     } else if (typeof value === "number") values[key] = value;
   }
+  if (message.kind === "judged" && message.delayed)
+    values.skill = render
+      ? render({
+          group: "cards",
+          id: message.delayed.kind,
+          face: message.delayed,
+        })
+      : entity(t, "cards", message.delayed.kind, "name");
   if ("face" in message)
     values.face = render
       ? render({ group: "cards", id: message.face.kind, face: message.face })

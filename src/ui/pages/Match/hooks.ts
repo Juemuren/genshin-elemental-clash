@@ -90,6 +90,7 @@ export function useSkillDraft(
   autoSelectTarget: boolean,
 ) {
   const [picked, setPicked] = useState<number[]>([]);
+  const [selectedAp, selectAp] = useState<number>();
   const compatible = offers.filter(
     (offer) =>
       picked.length <= (offer.selection?.count ?? 0) &&
@@ -125,7 +126,18 @@ export function useSkillDraft(
   return {
     picked,
     targets,
-    choices: [...groups.values()],
+    apOptions: [
+      ...new Set(
+        candidates.flatMap(({ label }) =>
+          label.kind === "skillApOption" ? [label.count] : [],
+        ),
+      ),
+    ],
+    selectedAp,
+    selectAp,
+    choices: [...groups.values()].filter(
+      ({ ap }) => ap === undefined || ap === selectedAp,
+    ),
     selectable: count ? { selection: { cards, count } } : undefined,
     toggle(id: number) {
       if (cards.includes(id))
@@ -137,6 +149,7 @@ export function useSkillDraft(
     },
     clear() {
       setPicked([]);
+      selectAp(undefined);
       targets.clear();
     },
   };

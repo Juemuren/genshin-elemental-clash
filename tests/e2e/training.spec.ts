@@ -207,7 +207,8 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "黎明", exact: true }).click();
-  await page.getByRole("button", { name: "确认 · 2 AP", exact: true }).click();
+  await page.getByRole("button", { name: "2 AP", exact: true }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   const source = page
     .getByRole("region", { name: "牌堆顶 · 待分配" })
     .getByRole("button");
@@ -252,7 +253,14 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "黎明", exact: true }).click();
-  await page.getByRole("button", { name: "确认 · 2 AP", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "确认", exact: true }),
+  ).toHaveCount(0);
+  const oneAp = page.getByRole("button", { name: "1 AP", exact: true });
+  await oneAp.click();
+  await expect(oneAp).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "2 AP", exact: true }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   const source = page
     .getByRole("region", { name: "牌堆顶 · 待分配" })
     .getByRole("button");
@@ -287,7 +295,8 @@ test("智谋按颜色整组分配，展示牌面板没有沉底提示", async ({
   await selectTrainingCharacters(page, "珊瑚宫心海");
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "智谋", exact: true }).click();
-  await page.getByRole("button", { name: "确认 · 5 AP", exact: true }).click();
+  await page.getByRole("button", { name: "5 AP", exact: true }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   const panel = page.getByRole("region", { name: "展示牌" });
   const cards = panel
     .getByRole("region", { name: "已亮出的牌 · 待分配" })
@@ -320,9 +329,8 @@ test.describe("密集牌列", () => {
     await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).click();
     await page.getByRole("button", { name: "黎明", exact: true }).click();
-    await page
-      .getByRole("button", { name: "确认 · 6 AP", exact: true })
-      .click();
+    await page.getByRole("button", { name: "6 AP", exact: true }).click();
+    await page.getByRole("button", { name: "确认", exact: true }).click();
     const panel = page.getByRole("region", { name: "展示牌" });
     const source = panel
       .getByRole("region", { name: "牌堆顶 · 待分配" })

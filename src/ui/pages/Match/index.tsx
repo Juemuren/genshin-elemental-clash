@@ -272,14 +272,21 @@ export function MatchScreen({
         >
           <h2 aria-live="polite">
             {response !== undefined
-              ? copy(t, "confirmCardResponse", {
-                  card: entity(
-                    t,
-                    "cards",
-                    hand.find(({ id }) => id === response)?.kind ?? "",
-                    "name",
-                  ),
-                })
+              ? copy(
+                  t,
+                  game.decision?.kind === "guardPrompt" ||
+                    game.decision?.kind === "useTrickResponse"
+                    ? "confirmUseResponse"
+                    : "confirmCardResponse",
+                  {
+                    card: entity(
+                      t,
+                      "cards",
+                      hand.find(({ id }) => id === response)?.kind ?? "",
+                      "name",
+                    ),
+                  },
+                )
               : selectedSkill
                 ? copy(t, "useSkill", {
                     skill: entity(t, "skills", selectedSkill, "name"),
@@ -368,6 +375,22 @@ export function MatchScreen({
                   {entity(t, "skills", skill, "name")}
                 </Button>
               ))}
+            {drafting &&
+              draft.apOptions.map((count) => (
+                <Button
+                  type="button"
+                  key={count}
+                  aria-pressed={draft.selectedAp === count}
+                  variant={draft.selectedAp === count ? "primary" : undefined}
+                  onClick={() => draft.selectAp(count)}
+                >
+                  {formatMessage(t, {
+                    kind: "skillApOption",
+                    skill: selectedSkill,
+                    count,
+                  })}
+                </Button>
+              ))}
             {drafting
               ? draft.choices.map(({ offer, ready, ap, as }) => {
                   const action = offer.action;
@@ -375,12 +398,6 @@ export function MatchScreen({
                     as &&
                       copy(t, "skillConversion", {
                         card: entity(t, "cards", as, "name"),
-                      }),
-                    ap !== undefined &&
-                      formatMessage(t, {
-                        kind: "skillApOption",
-                        skill: selectedSkill,
-                        count: ap,
                       }),
                     draft.choices.length > 1 &&
                       offer.selection &&
@@ -399,9 +416,11 @@ export function MatchScreen({
                     >
                       {labels.length
                         ? copy(t, "confirm", { action: labels.join(" · ") })
-                        : copy(t, "useSkill", {
-                            skill: entity(t, "skills", selectedSkill, "name"),
-                          })}
+                        : ap !== undefined
+                          ? copy(t, "confirmSkill")
+                          : copy(t, "useSkill", {
+                              skill: entity(t, "skills", selectedSkill, "name"),
+                            })}
                     </Button>
                   );
                 })
