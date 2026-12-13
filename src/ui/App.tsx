@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import type { RoomDraft } from "../application/room";
+import { autoSave, type Entry, useSaves } from "../application/saves";
 import { Button } from "./components/Button";
 import type { Reference } from "./components/ReferenceDialog";
 import { copy } from "./i18n";
@@ -12,8 +13,11 @@ import { Lobby } from "./pages/Lobby";
 import { MainMenu } from "./pages/MainMenu";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
+import { PausePanel } from "./pages/Match/PausePanel";
+import { Records } from "./pages/Records";
+import { Playback } from "./pages/Records/Playback";
 import { GlobalStyles } from "./styles/global";
-import { radius, shadow, spacing, typography } from "./styles/tokens";
+import { radius, spacing } from "./styles/tokens";
 
 const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 
@@ -128,21 +132,6 @@ const topActions = css({
     },
   },
 });
-const backPrompt = css({
-  position: "absolute",
-  top: "100%",
-  right: 12,
-  maxWidth: 280,
-  display: "grid",
-  gap: spacing.sm,
-  padding: 14,
-  borderRadius: radius.lg,
-  background: "var(--panel)",
-  boxShadow: shadow.floating,
-  p: { fontSize: typography.size.small },
-  div: { display: "flex", gap: spacing.sm, justifyContent: "flex-end" },
-  button: { padding: "5px 9px", fontSize: typography.size.compact },
-});
 const lobby = css({
   minHeight: 0,
   padding: "20px 28px",
@@ -183,11 +172,47 @@ export function App() {
   const game = useMatch((state) => state.game);
   const leave = useMatch((state) => state.leave);
   const [help, setHelp] = useState(false);
-  const [back, setBack] = useState(false);
+  const back = useMatch((s) => s.paused);
+  const setBack = useMatch((s) => s.pause);
+  const playback = useMatch((s) => s.playback);
+  const [records, setRecords] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [replace, setReplace] = useState<{ proceed: () => void }>();
+  const { entries, error, dismiss, save, remove } = useSaves();
+  const auto = entries.find((entry) => entry.id === "auto");
+  function protect(proceed: () => void) {
+    if (auto) setReplace({ proceed });
+    else proceed();
+  }
+  function openEntry(entry: Entry) {
+    const { snapshot } = entry;
+    const watch = !!snapshot.state.result;
+    function open() {
+      setHome(false);
+      setRecords(watch);
+      if (watch) useMatch.getState().watch(snapshot);
+      else {
+        selectMode(snapshot.record.config.mode);
+        useMatch.getState().restore(snapshot);
+      }
+    }
+    if (entry.id === "auto" || watch) open();
+    else protect(open);
+  }
+  function saveProgress(exit: boolean) {
+    const current = useMatch.getState().snapshot();
+    if (!current) return;
+    if (exit) {
+      if (autoSave(current)) {
+        returnToLobby();
+        setHome(true);
+      }
+    } else if (save(current)) setSaved(true);
+  }
   const [reference, setReference] = useState<Reference>();
   function returnToLobby() {
     setHelp(false);
-    setBack(false);
+    setSaved(false);
     setDraft(undefined);
     leave();
   }
@@ -210,39 +235,93 @@ export function App() {
             transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
           }}
         >
-          <header css={header} data-home={home}>
-            {!home && (
-              <>
-                <strong>✦ {copy(t, "menu.brand")}</strong>
-                <small>{copy(t, "menu.brandEn")}</small>
-              </>
+          <header css={header} data-home={home} inert={!!replace || back}>
+            {playback ? (
+              <Playback />
+            ) : (
+              !home && (
+                <>
+                  <strong>✦ {copy(t, "menu.brand")}</strong>
+                  <small>{copy(t, "menu.brandEn")}</small>
+                </>
+              )
             )}
             <div css={topActions}>
-              {game && (
+              {game && !playback && game.result && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const current = useMatch.getState().snapshot();
+                      if (current) {
+                        leave();
+                        setDraft(undefined);
+                        void useMatch.getState().start(current.record.config);
+                      }
+                    }}
+                  >
+                    {copy(t, "records.again")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const current = useMatch.getState().snapshot();
+                      if (current) {
+                        returnToLobby();
+                        setRecords(true);
+                        useMatch.getState().watch(current);
+                      }
+                    }}
+                  >
+                    {copy(t, "records.watch")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      returnToLobby();
+                      setHome(true);
+                    }}
+                  >
+                    {copy(t, "records.home")}
+                  </button>
+                </>
+              )}
+              {game && !playback && !game.result && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelp(false);
+                    setSaved(false);
+                    setBack(!back);
+                  }}
+                >
+                  {copy(t, "records.pause")}
+                </button>
+              )}
+              {game && !playback && !back && (
                 <button
                   type="button"
                   aria-expanded={help}
                   onClick={() => {
-                    setBack(false);
                     setHelp(!help);
                   }}
                 >
                   {copy(t, "help.title")}
                 </button>
               )}
-              {(["rules", "archives"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setBack(false);
-                    setReference(item);
-                  }}
-                >
-                  {copy(t, `menu.${item}`)}
-                </button>
-              ))}
+              {!playback &&
+                (["rules", "archives"] as const).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setReference(item);
+                    }}
+                  >
+                    {copy(t, `menu.${item}`)}
+                  </button>
+                ))}
               <details css={settings}>
                 <summary>{copy(t, "menu.settings")}</summary>
                 <div>
@@ -293,7 +372,13 @@ export function App() {
                 </div>
               </details>
               {!home && !game && !draft && (
-                <button type="button" onClick={() => setHome(true)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecords(false);
+                    setHome(true);
+                  }}
+                >
                   {copy(t, "menu.mainMenu")}
                 </button>
               )}
@@ -304,42 +389,117 @@ export function App() {
                   aria-expanded={back}
                   onClick={() => {
                     setHelp(false);
-                    if (!game || game.result) returnToLobby();
+                    setSaved(false);
+                    if (!game || game.result || playback) returnToLobby();
                     else setBack(!back);
                   }}
                 >
                   {copy(t, "menu.back")}
                 </button>
               )}
-              {game && back && (
-                <div css={backPrompt}>
-                  <p>{copy(t, "match.leaveWarning")}</p>
-                  <div>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      onClick={returnToLobby}
-                    >
-                      {copy(t, "match.confirmLeave")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      onClick={() => setBack(false)}
-                    >
-                      {copy(t, "match.continue")}
-                    </Button>
-                  </div>
-                </div>
-              )}
             </div>
           </header>
-          {home && <MainMenu onStart={() => setHome(false)} />}
-          <section css={lobby} hidden={Boolean(home || game || draft)}>
+          {game && back && (
+            <PausePanel
+              mode={game.mode}
+              round={game.round}
+              saved={saved}
+              resume={() => setBack(false)}
+              save={saveProgress}
+              abandon={() => {
+                if (remove("auto")) returnToLobby();
+              }}
+            />
+          )}
+          {home && !replace && (
+            <MainMenu
+              onStart={() => protect(() => setHome(false))}
+              auto={auto?.snapshot}
+              resume={() => auto && openEntry(auto)}
+              records={() => {
+                setHome(false);
+                setRecords(true);
+              }}
+            />
+          )}
+          {records && !game && !replace && <Records open={openEntry} />}
+          {replace && (
+            <div
+              css={{
+                position: "absolute",
+                inset: 0,
+                display: "grid",
+                placeItems: "center",
+                background: "var(--canvas-edge)",
+                zIndex: 10,
+              }}
+            >
+              <div
+                role="dialog"
+                aria-label={copy(t, "records.backup")}
+                css={{
+                  padding: 26,
+                  maxWidth: 460,
+                  borderRadius: 16,
+                  background: "var(--panel)",
+                  display: "grid",
+                  gap: 16,
+                }}
+              >
+                <p>{copy(t, "records.backup")}</p>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => {
+                    if (auto && !save(auto.snapshot)) return;
+                    setReplace(undefined);
+                    replace.proceed();
+                  }}
+                >
+                  {copy(t, "records.keep")}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setReplace(undefined);
+                    replace.proceed();
+                  }}
+                >
+                  {copy(t, "records.replace")}
+                </Button>
+                <Button type="button" onClick={() => setReplace(undefined)}>
+                  {copy(t, "records.cancel")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {error && (
+            <div
+              role="alert"
+              css={{
+                position: "absolute",
+                bottom: 20,
+                left: 30,
+                background: "var(--panel)",
+                padding: 16,
+                zIndex: 20,
+              }}
+            >
+              {copy(t, "records.error")}{" "}
+              <Button type="button" onClick={dismiss}>
+                {copy(t, "records.close")}
+              </Button>
+            </div>
+          )}
+          <section
+            css={lobby}
+            hidden={Boolean(home || game || draft || records)}
+          >
             <Lobby selected={mode} select={selectMode} enter={setDraft} />
           </section>
           {game ? (
             <MatchScreen
+              key={playback ? "replay" : "live"}
               help={help}
               closeHelp={() => setHelp(false)}
               autoSelectTarget={autoSelectTarget}

@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
     "build": "tsc --noEmit && vite build",
     "check": "biome check",
     "format": "biome format --fix",

@@ -1,6 +1,7 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { useMatch } from "../../../src/application/match";
 import { replay, type Snapshot } from "../../../src/application/record";
+import { decodeSave } from "../../../src/application/saves";
 import { decideIdle } from "../../../src/controllers";
 
 const store = useMatch.getState;
@@ -24,6 +25,7 @@ function saved(): Snapshot {
   return JSON.parse(JSON.stringify(snapshot));
 }
 function checkReplay(snapshot: Snapshot) {
+  expect(decodeSave(JSON.stringify(snapshot))).toEqual(snapshot);
   const frames = [...replay(snapshot.record)];
   expect(frames).toHaveLength(snapshot.record.commands.length + 1);
   expect(frames.at(-1)?.state).toEqual(snapshot.state);
@@ -93,4 +95,55 @@ test("无牌堆管理权限的模式拒绝移动卡牌，非法初始局面不�
   });
   expect(store().error?.kind).toBe("illegalAction");
   expect(saved()).toEqual(before);
+});
+
+test("导入时拒绝篡改的状态、非法指令及未知版本", async () => {
+  await store().start(config);
+  const snapshot = saved();
+  const parse = () => decodeSave(JSON.stringify(snapshot));
+  snapshot.state.round++;
+  expect(parse).toThrow();
+  snapshot.state.round--;
+  expect(() =>
+    decodeSave(JSON.stringify({ ...snapshot, version: 2 })),
+  ).toThrow();
+  snapshot.record = {
+    ...snapshot.record,
+    commands: [
+      { kind: "action", action: { kind: "draw", count: 999 }, seat: 0 },
+    ],
+  };
+  expect(parse).toThrow();
+});
+
+test("暂停期间不提交人机决策，恢复后仅执行一次，回放期间不能操作", async () => {
+  vi.useFakeTimers();
+  try {
+    const task = store().start({
+      mode: "单挑模式",
+      setup: { 座位: [bot, player] },
+      seed: 42,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    store().pause(true);
+    const before = saved();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saved()).toEqual(before);
+    store().pause(false);
+    await vi.runAllTimersAsync();
+    await task;
+    const after = saved();
+    expect(after.record.commands).toHaveLength(2);
+    store().leave();
+    store().watch(after);
+    await store().submit({ kind: "draw", count: 0 });
+    expect(store().snapshot()).toBeUndefined();
+    expect(store().playback?.index).toBe(0);
+    store().seek(2);
+    expect(store().events).toEqual(after.events);
+    store().seek(0);
+    expect(store().events).toEqual(before.events);
+  } finally {
+    vi.useRealTimers();
+  }
 });

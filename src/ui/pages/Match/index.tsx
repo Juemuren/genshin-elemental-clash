@@ -44,6 +44,7 @@ export function MatchScreen({
 }) {
   const { t } = useTranslation();
   const game = useMatch((state) => state.game);
+  const locked = useMatch((state) => state.paused || !!state.playback);
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
@@ -183,7 +184,10 @@ export function MatchScreen({
   }
   const pileCards = pile && game.fighters[pile.seat]?.fighter.piles[pile.name];
   const board = (
-    <S.Board inert={pilesOpen || !!pileCards?.length} {...details.handlers}>
+    <S.Board
+      inert={locked || pilesOpen || !!pileCards?.length}
+      {...details.handlers}
+    >
       <Effects game={game} events={events} />
       <S.Arena inert={help || distributing}>
         <S.MatchCounters

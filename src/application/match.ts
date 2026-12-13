@@ -2,7 +2,12 @@ import { create } from "zustand";
 import type { BotController } from "../controllers";
 import type { Action, GameEvent, GameMessage, State } from "../engine/types";
 import type { MatchCommand, PileCommand } from "./commands";
-import type { MatchConfig, MatchRecord, Snapshot } from "./record";
+import {
+  type MatchConfig,
+  type MatchRecord,
+  replay,
+  type Snapshot,
+} from "./record";
 import { controllers } from "./room";
 import { createMatch, type Step } from "./session";
 import { view } from "./view";
@@ -27,6 +32,11 @@ function openMatch(
 }
 
 interface Match {
+  paused: boolean;
+  pause: (value: boolean) => void;
+  playback?: { index: number; total: number };
+  watch: (saved: Snapshot) => void;
+  seek: (index: number) => void;
   restore: (snapshot: Snapshot) => void;
   game?: ReturnType<typeof view>;
   events: GameEvent[];
@@ -50,20 +60,34 @@ export const useMatch = create<Match>((set, get) => {
   let record: MatchRecord | undefined;
   let state: State | undefined;
   let running: RunningMatch | undefined;
+  let checkpoint: Snapshot | undefined;
+  let unblock: (() => void) | undefined;
+  let playFrame: ((index: number) => void) | undefined;
 
   async function run(
     current: MatchRecord,
     match: RunningMatch,
     action?: Action,
+    resume?: State,
   ) {
     const { mode, seed } = current.config;
     const pending: MatchCommand[] = [];
     const { game, events } = get();
     const previous = running;
     running = match;
-    const prior = action ? events : [];
+    const prior = action || resume ? events : [];
+    checkpoint = undefined;
     const isActive = () => running === match;
     function publish(step: Step) {
+      checkpoint = {
+        version: 1,
+        state: step.state,
+        events: [...prior, ...step.events],
+        record: {
+          config: current.config,
+          commands: [...current.commands, ...pending],
+        },
+      };
       set({
         game: view(mode, match, step.state),
         events: [...prior, ...step.events],
@@ -71,6 +95,12 @@ export const useMatch = create<Match>((set, get) => {
     }
     const progress = {
       isActive,
+      waitWhilePaused: () =>
+        get().paused
+          ? new Promise<void>((resolve) => {
+              unblock = resolve;
+            })
+          : undefined,
       publish,
       record: (command: MatchCommand) => pending.push(structuredClone(command)),
     };
@@ -91,11 +121,14 @@ export const useMatch = create<Match>((set, get) => {
         }
         step = result;
       } else {
-        step = await match.startAsync(seed, progress);
+        step = resume
+          ? await match.resume(resume, progress)
+          : await match.startAsync(seed, progress);
       }
       if (!isActive()) return;
       publish(step);
       if (!isActive()) return;
+      checkpoint = undefined;
       state = step.state;
       record = {
         config: current.config,
@@ -104,6 +137,7 @@ export const useMatch = create<Match>((set, get) => {
       set({ busy: false });
     } catch {
       if (!isActive()) return;
+      checkpoint = undefined;
       running = previous;
       set({ game, events, busy: false, error: { kind: "illegalAction" } });
     }
@@ -113,7 +147,55 @@ export const useMatch = create<Match>((set, get) => {
     events: [],
     busy: false,
 
+    paused: false,
+    pause(value) {
+      if (get().playback) return;
+      set({ paused: value });
+      if (!value) {
+        unblock?.();
+        unblock = undefined;
+      }
+    },
+    watch(saved) {
+      if (get().busy) return;
+      const { record } = saved;
+      const { mode, setup } = record.config;
+      const match = createMatch(mode, setup);
+      let frames = replay(record);
+      let cursor = -1;
+      let events: GameEvent[] = [];
+      const total = record.commands.length;
+      playFrame = (index) => {
+        if (!Number.isInteger(index) || index < 0 || index > total) return;
+        if (index <= cursor) {
+          frames = replay(record);
+          cursor = -1;
+          events = [];
+        }
+        while (cursor < index) {
+          const frame = frames.next();
+          if (frame.done) throw new Error("回放已结束");
+          cursor++;
+          events.push(...frame.value.events);
+          if (cursor === index) {
+            const game = view(mode, match, frame.value.state);
+            set({
+              game: { ...game, offers: [], editablePiles: undefined },
+              events: [...events],
+              playback: { index, total },
+              error: undefined,
+            });
+          }
+        }
+      };
+      playFrame(0);
+    },
+    seek(index) {
+      playFrame?.(index);
+    },
     snapshot() {
+      if (get().playback) return;
+      if (get().busy && get().paused) return structuredClone(checkpoint);
       if (!state || !record || get().busy) return;
       return structuredClone({
         version: 1 as const,
@@ -124,21 +206,22 @@ export const useMatch = create<Match>((set, get) => {
     },
     // 只接收应用内部生成的稳定快照。外部文件需要先经过导入校验。
     restore(snapshot) {
-      if (get().busy) return;
+      if (get().busy || get().playback || get().paused) return;
       if (snapshot.version !== 1) throw new Error("不支持的快照版本");
       const saved = structuredClone(snapshot);
       const config = saved.record.config;
       const match = openMatch(config);
       const game = view(config.mode, match, saved.state);
-      if (game.waitingFor !== undefined)
-        throw new Error("快照仍在等待人机操作");
+
       running = match;
       state = saved.state;
       record = saved.record;
       set({ game, events: saved.events, error: undefined });
+      if (game.waitingFor !== undefined)
+        void run(record, match, undefined, state);
     },
     async start(input, overrides) {
-      if (get().busy) return;
+      if (get().busy || get().playback || get().paused) return;
       try {
         const config = structuredClone({
           ...input,
@@ -152,13 +235,30 @@ export const useMatch = create<Match>((set, get) => {
     },
     async submit(action) {
       const { game, busy } = get();
-      if (!game || !running || !record || busy) return;
+      if (
+        !game ||
+        !running ||
+        !record ||
+        busy ||
+        get().playback ||
+        get().paused
+      )
+        return;
       return run(record, running, action);
     },
     movePileCard(zone, id, target) {
       const { game, busy } = get();
 
-      if (!state || !running || !record || !game || busy) return;
+      if (
+        !state ||
+        !running ||
+        !record ||
+        !game ||
+        busy ||
+        get().playback ||
+        get().paused
+      )
+        return;
       const command: PileCommand = {
         kind: "moveCard",
         zone,
@@ -178,8 +278,19 @@ export const useMatch = create<Match>((set, get) => {
     leave() {
       state = undefined;
       running = undefined;
+      playFrame = undefined;
+      checkpoint = undefined;
+      unblock?.();
+      unblock = undefined;
       record = undefined;
-      set({ game: undefined, events: [], error: undefined, busy: false });
+      set({
+        game: undefined,
+        events: [],
+        error: undefined,
+        busy: false,
+        paused: false,
+        playback: undefined,
+      });
     },
   };
 });

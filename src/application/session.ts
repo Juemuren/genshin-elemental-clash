@@ -14,6 +14,7 @@ export type Step = { state: State; events: GameEvent[] };
 export interface BotProgress {
   record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
+  waitWhilePaused?: () => Promise<void> | undefined;
   isActive: () => boolean;
 }
 
@@ -82,7 +83,12 @@ export function createMatch(
     for (let turn = next(step.state); turn; turn = next(step.state)) {
       if (progress && !progress.isActive()) break;
       progress?.publish(step);
+      const before = progress?.waitWhilePaused?.();
+      if (before) await before;
+      if (progress && !progress.isActive()) break;
       const action = await turn.controller(turn.current);
+      const after = progress?.waitWhilePaused?.();
+      if (after) await after;
       if (progress && !progress.isActive()) break;
       const result = await recordAction(
         step.state,
@@ -111,6 +117,8 @@ export function createMatch(
       engine.seats[seat] && engine.isLocal(state, seat)
         ? engine.legalActions(state, seat)
         : [],
+    resume: (state: State, progress: BotProgress) =>
+      advanceAsync({ state, events: [] }, progress),
     start: (seed: number) => advance(engine.start(seed)),
     startAsync: async (seed: number, progress?: BotProgress) =>
       advanceAsync(await engine.startAsync(seed), progress),
