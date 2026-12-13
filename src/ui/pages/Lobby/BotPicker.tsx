@@ -10,7 +10,7 @@ export function BotPicker({
   disabled,
   onPick,
 }: {
-  label: "addBot" | "fillBots";
+  label: "addBot" | "fillBots" | "changeBot";
   disabled?: boolean;
   onPick: (bot: BotType) => void;
 }) {

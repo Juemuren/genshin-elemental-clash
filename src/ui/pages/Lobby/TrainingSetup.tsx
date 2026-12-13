@@ -2,10 +2,12 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import training from "../../../../data/modes/训练模式";
 import { useMatch } from "../../../application/match";
+import { type BotType, controllers } from "../../../application/room";
 import { playable, trainingOpponents } from "../../../application/training";
 import { Button } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { copy, entity, formatMessage } from "../../i18n";
+import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
 import * as Room from "./styles";
 import * as S from "./TrainingSetup.styles";
@@ -14,6 +16,7 @@ export function TrainingSetup() {
   const { t } = useTranslation(["translation", "training"]);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const [bot, setBot] = useState<BotType>("idleBot");
   const [picks, setPicks] = useState<{ player?: string; bot?: string }>({});
   const [seat, setSeat] = useState<"player" | "bot">();
   const start = useMatch((state) => state.start);
@@ -25,7 +28,15 @@ export function TrainingSetup() {
     <Room.Setup>
       <Room.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
         {(["player", "bot"] as const).map((occupant, index) => (
-          <RoomSeat key={occupant} number={index + 1} occupant={occupant}>
+          <RoomSeat
+            key={occupant}
+            number={index + 1}
+            occupant={occupant}
+            bot={bot}
+          >
+            {occupant === "bot" && (
+              <BotPicker label="changeBot" onPick={setBot} />
+            )}
             {picks[occupant] && (
               <div>{entity(t, "characters", picks[occupant], "name")}</div>
             )}
@@ -50,12 +61,16 @@ export function TrainingSetup() {
           disabled={busy || !picks.player || !picks.bot}
           onClick={() => {
             if (!picks.player || !picks.bot) return;
-            start(training.名称, {
-              座位: [
-                { character: picks.player, local: true },
-                { character: picks.bot, local: false },
-              ],
-            });
+            start(
+              training.名称,
+              {
+                座位: [
+                  { character: picks.player, local: true },
+                  { character: picks.bot, local: false },
+                ],
+              },
+              { 1: controllers[bot] },
+            );
           }}
         >
           {t("start", { ns: "training" })}

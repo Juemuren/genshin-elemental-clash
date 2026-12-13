@@ -8,7 +8,7 @@ import { visibleState } from "./view";
 export type { Action, State } from "../engine";
 
 export const trainingOpponents = characterPool(training.开始.选角[1].牌池);
-export const trainingOpponent = trainingOpponents[0];
+export const trainingOpponent = characterPool("机关")[0];
 export const playable = characterPool(training.开始.选角[0].牌池);
 const characterSchema = z.enum(playable);
 export type PlayerCharacter = z.infer<typeof characterSchema>;

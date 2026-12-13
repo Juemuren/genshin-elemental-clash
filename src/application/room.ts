@@ -3,7 +3,7 @@ import { type BotController, basic, idle } from "../controllers";
 
 export const botTypes = ["idleBot", "basicBot"] as const;
 export type BotType = (typeof botTypes)[number];
-const controllers: Record<BotType, BotController> = {
+export const controllers: Record<BotType, BotController> = {
   idleBot: idle,
   basicBot: basic,
 };

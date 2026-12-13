@@ -31,12 +31,14 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
   }
 });
 
-test("训练需要分别选择玩家与无为人机的角色", async ({ page }) => {
+test("训练可切换人机类型并为双方选择相同角色", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
   await expect(seats.getByRole("article")).toHaveCount(2);
-  await expect(seats.getByText("无为人机", { exact: true })).toBeVisible();
+  await expect(
+    seats.getByRole("article", { name: "2 号位" }).getByRole("strong"),
+  ).toHaveText("无为人机");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const start = page.getByRole("button", { name: "开始训练" });
   await expect(start).toBeDisabled();
@@ -44,15 +46,28 @@ test("训练需要分别选择玩家与无为人机的角色", async ({ page }) 
     .getByRole("article", { name: "2 号位" })
     .getByRole("button", { name: "选择角色" })
     .click();
-  const bot = page.getByRole("dialog", { name: "选择机关角色" });
+  const bot = page.getByRole("dialog", { name: "选择人机角色" });
   const candidates = bot
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
-  await expect(candidates).toHaveCount(1);
-  await expect(candidates).toContainText("木桩");
-  await candidates.click();
+  await expect(candidates.filter({ hasText: "迪卢克" })).toBeVisible();
+  await candidates.filter({ hasText: "木桩" }).click();
+
   await bot.getByRole("button", { name: "确认选角" }).click();
   await expect(start).toBeDisabled();
+  await seats.getByRole("button", { name: "切换人机" }).click();
+  await page.getByRole("button", { name: "基础人机" }).click();
+  await expect(
+    seats.getByRole("article", { name: "2 号位" }).getByRole("strong"),
+  ).toHaveText("基础人机");
+  await seats.getByRole("button", { name: "选择角色" }).first().click();
+  const player = page.getByRole("dialog", { name: "选择玩家角色" });
+  await player.getByRole("button").filter({ hasText: "木桩" }).click();
+  await player.getByRole("button", { name: "确认选角" }).click();
+  await start.click();
+  await expect(
+    page.locator("[data-fighter]").filter({ hasText: "木桩" }),
+  ).toHaveCount(2);
 });
 
 test("普通房间可添加、移除和切换人机策略", async ({ page }) => {

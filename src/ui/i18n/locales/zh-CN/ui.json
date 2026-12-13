@@ -24,6 +24,7 @@
     "emptyRoomSeat": "空位",
     "idleBot": "无为人机",
     "basicBot": "基础人机",
+    "changeBot": "切换人机",
     "addBot": "添加人机",
     "removeBot": "移除人机",
     "fillBots": "填满人机",
