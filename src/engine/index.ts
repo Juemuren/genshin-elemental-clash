@@ -18,6 +18,7 @@ import {
   Resolution,
   selectCards,
   shuffle,
+  wingSlotCards,
   withPass,
 } from "./core";
 import {
@@ -728,27 +729,34 @@ function play(
   game.log(game.played(seat, [target], card), [...new Set([seat, ...targets])]);
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
-    if (template.子类型 === "翅膀牌") {
-      const wings = game
-        .pile(seat, "装备区")
-        .filter(
-          (face) => game.rules.cards[face.kind].template?.子类型 === "翅膀牌",
-        );
-      const [first, ...others] = wings;
-      if (first && others.length) {
-        const option = (face: Card): AnswerOption => ({
-          id: String(face.id),
-          label: { kind: "modeOption", option: face.kind },
-        });
-        game.state.stack.push({ kind: "afterPlay", seat, card });
-        game.state.decision = {
-          seat,
-          title: { kind: "modePrompt", prompt: "选择要替换的翅膀牌" },
-          handler: { kind: "replaceWing", card },
-          options: [option(first), ...others.map(option)],
-        };
-        return;
-      }
+    const matching = game
+      .pile(seat, "装备区")
+      .filter(
+        (face) =>
+          game.rules.cards[face.kind].template?.子类型 === template.子类型,
+      );
+    const wings = template.子类型 === "翅膀牌";
+    if (matching.length >= (wings ? 2 : 1)) {
+      const preview = wings
+        ? wingSlotCards(matching, game.state.fighters[seat].wingSlots).filter(
+            (face): face is Card => !!face,
+          )
+        : matching;
+      game.state.stack.push({ kind: "afterPlay", seat, card });
+      game.state.decision = {
+        seat,
+        title: { kind: "selectCards" },
+        handler: { kind: "replaceEquipment", card },
+        preview,
+        options: [
+          {
+            id: "replace",
+            label: { kind: "confirmCardSelection" },
+            selection: selectCards(preview, 1),
+          },
+        ],
+      };
+      return;
     }
     game.equip(seat, card);
   } else if (template?.类型 === "锦囊牌" && use) {

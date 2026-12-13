@@ -150,7 +150,7 @@ export type AnswerHandler =
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "modeChoice" }
-  | { kind: "replaceWing"; card: Card }
+  | { kind: "replaceEquipment"; card: Card }
   | EffectFrame;
 
 export interface Distribution {

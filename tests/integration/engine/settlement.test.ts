@@ -86,6 +86,29 @@ test("冻结在伤害输出后生效，回合结束时解除并造成不附着�
   expect(player.hp).toBe(state.fighters[0].hp - 3);
   expect(player.aura).toBeUndefined();
 });
+test("单槽装备需要选中原装备后才替换", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  const old = card("黑剑");
+  const next = card("狼的末路", 1001);
+  state.fighters[0].piles.装备区 = [old];
+  state.fighters[0].hand = [next];
+  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const played = await dispatchAsync(drawn.state, {
+    kind: "play",
+    target: 0,
+    card: next.id,
+  });
+  expect(played.state.decision?.preview).toEqual([old]);
+  expect(played.state.fighters[0].piles.装备区).toEqual([old]);
+  const answer = await dispatchAsync(played.state, {
+    kind: "answer",
+    option: "replace",
+    cards: [old.id],
+  });
+  expect(answer.state.fighters[0].piles.装备区).toEqual([next]);
+  expect(answer.state.discard).toContainEqual(old);
+});
+
 test("翅膀栏满时可指定替换第二张，保留第一张和槽位顺序", async () => {
   const { state } = startTraining("迪卢克", 73);
   const player = state.fighters[0];
@@ -100,14 +123,11 @@ test("翅膀栏满时可指定替换第二张，保留第一张和槽位顺序",
     target: 0,
     card: third.id,
   });
-  expect(played.state.decision?.options.map((option) => option.id)).toEqual([
-    "1000",
-    "1001",
-  ]);
+  expect(played.state.decision?.preview).toEqual([first, second]);
   const answer = await dispatchAsync(played.state, {
     kind: "answer",
-    option: "1001",
-    cards: [],
+    option: "replace",
+    cards: [second.id],
   });
   expect(answer.ok).toBe(true);
   expect(answer.state.fighters[0].piles.装备区).toEqual([first, third]);

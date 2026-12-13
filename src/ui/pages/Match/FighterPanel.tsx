@@ -9,7 +9,7 @@ import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { fighterBadges } from "../../presentation/fighter-badges";
 import { characterDetails } from "./EntityDetails";
-import { FighterPiles } from "./FighterPiles";
+import { CharacterPiles, FighterPiles } from "./FighterPiles";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -65,6 +65,7 @@ export function FighterPanel({
   generals,
   target,
   dimmed,
+  openPile,
   inspect,
   focused,
   children,
@@ -83,6 +84,7 @@ export function FighterPanel({
   team?: string;
   generals?: { shown: number; life: number; action: number };
   dimmed?: boolean;
+  openPile: (name: string) => void;
   inspect: DetailBinding;
   target?: { selected: boolean; select: () => void };
   focused?: boolean;
@@ -205,7 +207,7 @@ export function FighterPanel({
           {badges.length > 3 && <span>+{badges.length - 3}</span>}
           {fighter.aura && <ElementIcon element={fighter.aura} />}
         </S.Badges>
-        <FighterPiles piles={fighter.piles} zone="above" inspect={inspect} />
+        <CharacterPiles piles={fighter.piles} open={openPile} />
         {!focused && (
           <FighterPiles piles={fighter.piles} zone="other" inspect={inspect} />
         )}

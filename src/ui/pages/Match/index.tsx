@@ -9,6 +9,7 @@ import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
 import { CardButton } from "./CardButton";
 import { CardRow, rowWidth } from "./CardRow";
+import { CharacterPileDialog } from "./CharacterPileDialog";
 import { Distribution } from "./Distribution";
 import { Effects } from "./Effects";
 import { skillDetails } from "./EntityDetails";
@@ -46,6 +47,7 @@ export function MatchScreen({
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
+  const [pile, setPile] = useState<{ seat: Seat; name: string }>();
   const [pilesOpen, setPilesOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
@@ -179,8 +181,9 @@ export function MatchScreen({
       },
     };
   }
+  const pileCards = pile && game.fighters[pile.seat]?.fighter.piles[pile.name];
   const board = (
-    <S.Board inert={pilesOpen} {...details.handlers}>
+    <S.Board inert={pilesOpen || !!pileCards?.length} {...details.handlers}>
       <Effects game={game} events={events} />
       <S.Arena inert={help || distributing}>
         <S.MatchCounters
@@ -212,6 +215,7 @@ export function MatchScreen({
             >
               <FighterPanel
                 {...game.fighters[seat]}
+                openPile={(name) => setPile({ seat, name })}
                 seat={seat}
                 phase={
                   game.turn === seat && !game.result ? game.phase : undefined
@@ -665,6 +669,7 @@ export function MatchScreen({
         <S.LocalFighter data-guide="fighter">
           <FighterPanel
             {...game.player}
+            openPile={(name) => setPile({ seat: game.seat, name })}
             seat={game.seat}
             phase={
               game.turn === game.seat && !game.result ? game.phase : undefined
@@ -705,6 +710,14 @@ export function MatchScreen({
   return (
     <>
       {board}
+      {pile && pileCards?.length ? (
+        <CharacterPileDialog
+          key={game.seat}
+          name={pile.name}
+          cards={pileCards}
+          close={() => setPile(undefined)}
+        />
+      ) : null}
       {pilesOpen && game.trainingPiles && (
         <TrainingPiles
           piles={game.trainingPiles}

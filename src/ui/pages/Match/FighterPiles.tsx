@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../engine/types";
-import { cardFace, copy, entity } from "../../i18n";
+import { copy, entity } from "../../i18n";
 import { cardDetails } from "./CardButton";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
@@ -11,27 +11,19 @@ export function FighterPiles({
   inspect,
 }: {
   piles: Fighter["piles"];
-  zone: "judgment" | "above" | "other";
+  zone: "judgment" | "other";
   inspect: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const { 装备区: equipment = [], 判定区: judgments = [], ...above } = piles;
+  const { 装备区: equipment = [], 判定区: judgments = [] } = piles;
   const zones = {
     judgment: judgments.map((card) => ({
-      key: card.id,
-      cards: [card],
+      card,
       icon: "◇",
     })),
-    above: Object.entries(above)
-      .filter(([, cards]) => cards.length)
-      .map(([name, cards]) => ({
-        key: name,
-        cards,
-        icon: `${name}[${cards.length}]`,
-      })),
     other: [
-      ...equipment.map((card) => ({ key: card.id, cards: [card], icon: "⚔" })),
-      ...judgments.map((card) => ({ key: card.id, cards: [card], icon: "◇" })),
+      ...equipment.map((card) => ({ card, icon: "⚔" })),
+      ...judgments.map((card) => ({ card, icon: "◇" })),
     ],
   };
   if (!zones[zone].length) return null;
@@ -39,42 +31,49 @@ export function FighterPiles({
     <S.Zone
       aria-label={copy(
         t,
-        (
-          {
-            judgment: "zone.judgment",
-            above: "zone.aboveCharacter",
-            other: "zone.equipment",
-          } as const
-        )[zone],
+        zone === "judgment" ? "zone.judgment" : "zone.equipment",
       )}
     >
-      {zones[zone].map(({ key, cards, icon }) => {
-        const names = cards.map((card) =>
-          card.kind
-            ? entity(t, "cards", card.kind, "name")
-            : copy(t, "card.faceDownCard"),
-        );
-        const details =
-          zone !== "above"
-            ? cardDetails(t, cards[0].kind, cards[0])
-            : cards
-                .map((card, index) =>
-                  card.kind
-                    ? `${cardFace(t, card)} ${names[index]}\n${entity(t, "cards", card.kind, "description")}`
-                    : names[index],
-                )
-                .join("\n\n");
+      {zones[zone].map(({ card, icon }) => {
+        const name = entity(t, "cards", card.kind, "name");
         return (
           <S.ZoneCard
             type="button"
-            key={key}
-            aria-label={zone === "above" ? icon : names[0]}
-            {...inspect(details)}
+            key={card.id}
+            aria-label={name}
+            {...inspect(cardDetails(t, card.kind, card))}
           >
-            {icon === "◇" ? `◇${names[0].slice(0, 1)}` : icon || names[0]}
+            {icon === "◇" ? `◇${name.slice(0, 1)}` : icon}
           </S.ZoneCard>
         );
       })}
+    </S.Zone>
+  );
+}
+
+export function CharacterPiles({
+  piles,
+  open,
+}: {
+  piles: Fighter["piles"];
+  open: (name: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { 装备区, 判定区, ...above } = piles;
+  const entries = Object.entries(above).filter(([, cards]) => cards.length);
+  if (!entries.length) return null;
+  return (
+    <S.Zone aria-label={copy(t, "zone.aboveCharacter")}>
+      {entries.map(([name, cards]) => (
+        <S.ZoneCard
+          type="button"
+          key={name}
+          aria-haspopup="dialog"
+          onClick={() => open(name)}
+        >
+          {name}[{cards.length}]
+        </S.ZoneCard>
+      ))}
     </S.Zone>
   );
 }
