@@ -1,10 +1,10 @@
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, Card, Offer, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
-import { CardRow, cardIndex } from "../CardRow";
+import { CardRow, cardIndex, rowWidth } from "../CardRow";
 import { Actions } from "../styles";
 import type { DetailBinding } from "../useDetails";
 import {
@@ -61,12 +61,24 @@ export function Distribution({
     null,
   );
   const suppress = useRef(false);
-  const remaining = cards.filter(
-    (c) => !groups.some((group) => group.includes(c.id)),
-  );
+  const [sourceOrder, setSourceOrder] = useState(() => cards.map((c) => c.id));
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  const remaining = sourceOrder
+    .flatMap((id) => byId.get(id) ?? [])
+    .filter((c) => !groups.some((group) => group.includes(c.id)));
+  const sourceRow = useRef<HTMLDivElement>(null);
+  const [sourceWidth, setSourceWidth] = useState<number>();
+  useLayoutEffect(() => {
+    const row = sourceRow.current;
+    if (!row || !navigator.maxTouchPoints) return;
+    const observer = new ResizeObserver(() => setSourceWidth(row.clientWidth));
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const canBrowse =
+    sourceWidth !== undefined && sourceWidth < rowWidth(remaining.length);
   const possible = plans.filter((plan) => accepts(plan, groups));
   const match = !remaining.length ? possible[0]?.offer : undefined;
-  const byId = new Map(cards.map((card) => [card.id, card]));
   const available = lanes.map((_, i) =>
     possible.some((p) => p.spec.lanes[i].count > groups[i].length),
   );
@@ -75,8 +87,17 @@ export function Distribution({
   function place(id: number, lane: number, index = -1) {
     clear();
     const from = groups.findIndex((group) => group.includes(id));
-    if (from === lane && (lane < 0 || !lanes[lane].order)) return;
-    if (groupBy && from !== lane) {
+    if (from === lane) {
+      if (index < 0) return;
+      const order = lane < 0 ? sourceOrder : groups[lane];
+      const target = lane < 0 ? order.indexOf(remaining[index].id) : index;
+      const next = order.filter((value) => value !== id);
+      next.splice(target, 0, id);
+      if (lane < 0) setSourceOrder(next);
+      else setGroups(groups.map((group, i) => (i === lane ? next : group)));
+      return;
+    }
+    if (groupBy) {
       setGroups(placeGroup(plans, groups, id, lane));
       setActive(lane < 0 ? from : lane);
       return;
@@ -203,11 +224,11 @@ export function Distribution({
             title,
             [
               copy(t, "distributionHelp"),
-              lanes.some((l) => l.order) && copy(t, "distributionArrange"),
-              copy(t, "distributionBrowse"),
+              copy(t, "distributionArrange"),
+              canBrowse && copy(t, "distributionBrowse"),
             ]
               .filter(Boolean)
-              .join(" "),
+              .join("\n"),
           )}
         </S.Heading>
         <S.Body onScroll={clear}>
@@ -226,7 +247,7 @@ export function Distribution({
             <strong>
               {labels.source} · {remaining.length} / {cards.length}
             </strong>
-            <S.Row>
+            <S.Row ref={sourceRow}>
               <CardRow
                 cards={remaining}
                 render={(card, index) => renderCard(card, -1, index)}
@@ -311,8 +332,12 @@ export function Distribution({
           )}
           <button
             type="button"
-            disabled={remaining.length === cards.length}
+            disabled={
+              remaining.length === cards.length &&
+              cards.every((card, i) => card.id === sourceOrder[i])
+            }
             onClick={() => {
+              setSourceOrder(cards.map((card) => card.id));
               setGroups(lanes.map(() => []));
               setActive(0);
             }}

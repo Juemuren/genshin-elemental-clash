@@ -36,7 +36,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   const preview = page.getByRole("region", { name: "展示牌" });
   await expect(
     preview.getByRole("button", { name: "置于牌堆顶操作提示" }),
-  ).toHaveAccessibleDescription("按编号依次摸取，编号最小的位于牌堆顶。");
+  ).toHaveAccessibleDescription("确认分配后，此槽位中编号最小的将位于牌堆顶。");
   const candidates = preview
     .getByRole("region", { name: "牌堆顶 · 待分配" })
     .getByRole("button");
@@ -270,6 +270,13 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
   await expect(source).toHaveCount(4);
   await expect(confirm).toBeDisabled();
   const first = await source.first().textContent();
+  await source.first().dragTo(source.last());
+  await expect(source.last()).toHaveText(first ?? "");
+  await source.last().dragTo(source.first());
+  await expect(source.first()).toHaveText(first ?? "");
+  await source.first().dragTo(source.nth(1));
+  await page.getByRole("button", { name: "重新分配" }).click();
+  await expect(source.first()).toHaveText(first ?? "");
   await source.first().dragTo(bottom);
   await expect(ordered).toHaveCount(1);
   await source.last().click();
@@ -279,6 +286,12 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
   await source.first().click();
   await source.first().click();
   await expect(confirm).toBeEnabled();
+  const hand = page
+    .getByRole("region", { name: "收入手牌" })
+    .locator("[data-position] button");
+  const before = await hand.allTextContents();
+  await hand.last().dragTo(hand.first());
+  await expect(hand).toHaveText(before.reverse());
   await ordered.first().click();
   await expect(confirm).toBeDisabled();
   await source.first().click();
@@ -322,7 +335,7 @@ test("智谋按颜色整组分配，展示牌面板没有沉底提示", async ({
 
 test.describe("密集牌列", () => {
   test.use({ hasTouch: true, viewport: { width: 1280, height: 720 } });
-  test("分配牌保持单行，触屏可查看说明和滑动选牌", async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await setSeed(page, 7);
     await page.goto("/");
     await page.getByRole("button", { name: "新建对局" }).click();
@@ -331,6 +344,40 @@ test.describe("密集牌列", () => {
     await page.getByRole("button", { name: "黎明", exact: true }).click();
     await page.getByRole("button", { name: "6 AP", exact: true }).click();
     await page.getByRole("button", { name: "确认", exact: true }).click();
+  });
+
+  test("拖动待分配的牌后仍按牌序叠放", async ({ page }) => {
+    const panel = page.getByRole("region", { name: "展示牌" });
+    const source = panel
+      .getByRole("region", { name: "牌堆顶 · 待分配" })
+      .getByRole("button");
+    await expect(source).toHaveCount(12);
+    const layout = await source.evaluateAll((nodes) => {
+      const row = nodes[0].closest("[data-card-row]")?.getBoundingClientRect();
+      if (!row) throw new Error("未找到待分配牌列");
+      const cards = nodes.map((node) => node.getBoundingClientRect());
+      return {
+        overlap: cards[0].right > cards[1].left,
+        visible: cards.every(
+          (card) => card.left >= row.left - 1 && card.right <= row.right + 1,
+        ),
+      };
+    });
+    expect(layout).toEqual({ overlap: true, visible: true });
+    const first = await source.first().textContent();
+    await source.first().dragTo(source.nth(2));
+    await expect(source.nth(2)).toHaveText(first ?? "");
+    const layers = await source.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const slot = button.closest("[data-position]")?.parentElement;
+        if (!slot) throw new Error("未找到牌的位置");
+        return Number(getComputedStyle(slot).zIndex) || 0;
+      }),
+    );
+    expect(layers).toEqual([...layers].sort((a, b) => a - b));
+  });
+
+  test("分配牌保持单行，触屏可查看说明和滑动选牌", async ({ page }) => {
     const panel = page.getByRole("region", { name: "展示牌" });
     const source = panel
       .getByRole("region", { name: "牌堆顶 · 待分配" })
@@ -346,8 +393,10 @@ test.describe("密集牌列", () => {
     await expect(hand.getByText("···")).toBeVisible();
     await panel.getByRole("button", { name: "置于牌堆底操作提示" }).tap();
     await expect(page.getByRole("tooltip")).toContainText(
-      "按编号依次摸取，编号最大的位于牌堆底。",
+      "确认分配后，此槽位中编号最大的将位于牌堆底。",
     );
+    const help = panel.getByRole("button", { name: "黎明操作提示" });
+    await expect(help).toHaveAccessibleDescription(/左右滑动/);
     const expected = await source.nth(3).textContent();
     const client = await page.context().newCDPSession(page);
     for (const [type, index] of [

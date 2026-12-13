@@ -347,7 +347,10 @@ export const CardSlot = styled.div({
   position: "absolute",
   height: "100%",
   width: cardSize.width,
-  "&:hover, &:focus-within": { zIndex: cardLayers.raised },
+  // Distribution cards keep their stacking order after a drop.
+  "&:not(:has([data-position])):is(:hover, :focus-within)": {
+    zIndex: cardLayers.raised,
+  },
 
   '&[data-drop-slot="true"]': {
     zIndex: cardLayers.dropSlot,
