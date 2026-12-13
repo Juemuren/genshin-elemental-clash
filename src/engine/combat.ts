@@ -83,7 +83,7 @@ function respond(
           material === undefined
             ? String(card.id)
             : `当作:${material}:${card.kind}`,
-        responseCard: material === undefined ? card.id : undefined,
+        responseCard: material ?? card.id,
         label: { kind: "card", face: card } as const,
       })),
     ),

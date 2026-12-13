@@ -814,6 +814,7 @@ function resolveTrickTargets(
           .map((recipient) => ({
             id: `${face.id}-${recipient}`,
             card: face.id,
+            responseCard: face.id,
             target: recipient,
             label: {
               kind: "playCardAtTarget",

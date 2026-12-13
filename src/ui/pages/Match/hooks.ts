@@ -155,6 +155,67 @@ export function useSkillDraft(
   };
 }
 
+export function useResponseSelection(offers: Offer[], prompt?: string) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const choosing = prompt === "selectCards";
+  const active =
+    choosing ||
+    [
+      "useTrickResponse",
+      "dodgePrompt",
+      "guardPrompt",
+      "rescuePrompt",
+      "playResponse",
+    ].includes(prompt ?? "") ||
+    offers.some((o) => o.responseCard !== undefined);
+  const options = active
+    ? offers.flatMap((offer) => {
+        const selection =
+          offer.selection ??
+          (offer.responseCard === undefined
+            ? undefined
+            : { cards: [offer.responseCard], count: 1 });
+        return selection ? [{ offer, selection }] : [];
+      })
+    : [];
+  const compatible = options.filter(({ selection }) =>
+    picked.every((id) => selection.cards.includes(id)),
+  );
+  const count = Math.max(0, ...compatible.map((o) => o.selection.count));
+  const cards =
+    count === 1
+      ? options.flatMap((o) => o.selection.cards)
+      : [
+          ...picked,
+          ...compatible.flatMap((o) =>
+            picked.length < o.selection.count ? o.selection.cards : [],
+          ),
+        ];
+  return {
+    active,
+    choosing,
+    picked,
+    selectable: count ? { selection: { cards, count } } : undefined,
+    ready: compatible
+      .filter((o) => picked.length === o.selection.count)
+      .map((o) => o.offer),
+    remaining: active
+      ? offers.filter((o) => !o.selection && o.responseCard === undefined)
+      : offers,
+    clear: () => setPicked([]),
+    toggle(id: number) {
+      if (!cards.includes(id)) return;
+      setPicked(
+        picked.includes(id)
+          ? picked.filter((value) => value !== id)
+          : count === 1
+            ? [id]
+            : [...picked, id],
+      );
+    },
+  };
+}
+
 export function useOfferSelection(
   offers: readonly Offer[],
   submit: (action: Action) => void,

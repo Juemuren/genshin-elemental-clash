@@ -20,6 +20,7 @@ import {
   useCardPlay,
   useOfferSelection,
   useOfferTargets,
+  useResponseSelection,
   useSkillDraft,
 } from "./hooks";
 import { MatchInfo } from "./MatchInfo";
@@ -47,7 +48,6 @@ export function MatchScreen({
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
   const details = useDetails();
-  const [response, setResponse] = useState<number>();
 
   const offers = game?.offers ?? [];
   const activation = game?.activationSkill;
@@ -83,13 +83,9 @@ export function MatchScreen({
     visible.find((offer) => offer.preview)?.preview ??
     (activation && !selectedSkill ? [] : (game?.preview ?? []));
   const hasPreview = preview.length > 0;
-  const actionable = visible.filter((offer) =>
-    response === undefined
-      ? offer.responseCard === undefined ||
-        Boolean(offer.selection) ||
-        hasPreview
-      : offer.responseCard === response,
-  );
+  const direct = useResponseSelection(visible, prompt?.kind);
+  const response = direct.choosing ? undefined : direct.picked[0];
+  const actionable = direct.active ? direct.ready : visible;
   const variants = actionable.filter(
     (offer) => offer.action.kind !== "surrender",
   );
@@ -110,13 +106,17 @@ export function MatchScreen({
     draft.clear();
     ordinaryTargets.clear();
     setSelectedSkill(undefined);
-    setResponse(undefined);
+    direct.clear();
     details.clear();
     submit(action);
   }
-  const selection = useOfferSelection(visible, submitAction);
+  const selection = useOfferSelection(direct.remaining, submitAction);
   const { actions, surrender, mandatory, choose, clear } = selection;
-  const { selectable, picked, toggle } = drafting ? draft : selection;
+  const { selectable, picked, toggle } = drafting
+    ? draft
+    : direct.active
+      ? direct
+      : selection;
   const truce = actions.find(
     ({ action }) => action.kind === "mode" && action.option === "offerTruce",
   );
@@ -125,10 +125,11 @@ export function MatchScreen({
     draft.clear();
     ordinaryTargets.clear();
     cardPlay.cancel();
-    setResponse(undefined);
+    direct.clear();
     clear();
     setSelectedSkill(skill === selectedSkill ? undefined : skill);
   }
+  const confirmations = direct.ready.filter(targetOffers.matches);
   if (!game) return null;
 
   const distributing =
@@ -391,6 +392,45 @@ export function MatchScreen({
                   })}
                 </Button>
               ))}
+            {direct.active &&
+              (confirmations.length ? confirmations : [undefined]).map(
+                (offer) => (
+                  <Button
+                    type="button"
+                    key={offer?.key ?? "pending"}
+                    disabled={!offer}
+                    variant={offer ? "primary" : undefined}
+                    onClick={() => {
+                      if (!offer) return;
+                      const action = offer.action;
+                      submitAction(
+                        offer.selection && "cards" in action
+                          ? { ...action, cards: picked }
+                          : action,
+                      );
+                    }}
+                  >
+                    {direct.choosing
+                      ? copy(t, "confirmSelection")
+                      : offer &&
+                          (offer.label.kind === "card" ||
+                            offer.label.kind === "playCard") &&
+                          offer.label.face.kind !==
+                            hand.find((c) => c.id === response)?.kind
+                        ? copy(t, "confirm", {
+                            action: copy(t, "skillConversion", {
+                              card: entity(
+                                t,
+                                "cards",
+                                offer.label.face.kind,
+                                "name",
+                              ),
+                            }),
+                          })
+                        : copy(t, "confirmSkill")}
+                  </Button>
+                ),
+              )}
             {drafting
               ? draft.choices.map(({ offer, ready, ap, as }) => {
                   const action = offer.action;
@@ -426,14 +466,7 @@ export function MatchScreen({
                 })
               : actions
                   .filter(
-                    (offer) =>
-                      offer.action.kind !== "play" &&
-                      offer !== truce &&
-                      (response === undefined
-                        ? offer.responseCard === undefined ||
-                          Boolean(offer.selection) ||
-                          hasPreview
-                        : offer.responseCard === response),
+                    (offer) => offer.action.kind !== "play" && offer !== truce,
                   )
                   .map((offer) => {
                     const active = selection.selectable?.key === offer.key;
@@ -443,7 +476,11 @@ export function MatchScreen({
                       <Button
                         type="button"
                         key={offer.key}
-                        variant={active ? "primary" : undefined}
+                        variant={
+                          active && picked.length === offer.selection?.count
+                            ? "primary"
+                            : undefined
+                        }
                         disabled={
                           !targetMatch ||
                           (active &&
@@ -476,9 +513,7 @@ export function MatchScreen({
                       </Button>
                     );
                   })}
-            {(response !== undefined ||
-              selectedSkill ||
-              (selectable && !mandatory)) && (
+            {(selectedSkill || (selectable && !mandatory)) && (
               <button type="button" onClick={() => selectSkill()}>
                 {copy(t, "cancel")}
               </button>
@@ -564,11 +599,7 @@ export function MatchScreen({
             render={(card) => {
               const play = actions.find(
                 (offer) =>
-                  (offer.action.kind === "play" &&
-                    offer.action.card === card.id) ||
-                  (offer.responseCard === card.id &&
-                    !offer.selection &&
-                    !hasPreview),
+                  offer.action.kind === "play" && offer.action.card === card.id,
               );
               const enabled =
                 !hasPreview &&
@@ -588,20 +619,17 @@ export function MatchScreen({
                   }
                   selected={
                     (!hasPreview && picked.includes(card.id)) ||
-                    cardPlay.card === card.id ||
-                    response === card.id
+                    cardPlay.card === card.id
                   }
                   showDetails={details.bind}
                   onClick={() => {
-                    if (selectable) toggle(card.id);
-                    else if (play?.action.kind === "play") {
+                    if (selectable) {
+                      if (direct.active) targetOffers.clear();
+                      toggle(card.id);
+                    } else if (play?.action.kind === "play") {
                       targetOffers.clear();
-                      setResponse(undefined);
+                      direct.clear();
                       cardPlay.selectCard(card.id);
-                    } else if (play) {
-                      targetOffers.clear();
-                      cardPlay.cancel();
-                      setResponse(response === card.id ? undefined : card.id);
                     }
                   }}
                 />

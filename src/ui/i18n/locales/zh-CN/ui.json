@@ -130,6 +130,7 @@
   "forceLandscape": "强制横屏",
   "autoSelectTarget": "自动选择目标",
   "chooseNamedCardTarget": "选择「{{card}}」的可用目标",
+  "confirmSelection": "确认选择",
   "confirmSkill": "确认",
   "confirmUseResponse": "确认使用「{{card}}」",
   "confirmCardResponse": "确认打出「{{card}}」",

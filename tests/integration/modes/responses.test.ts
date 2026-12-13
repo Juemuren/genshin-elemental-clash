@@ -182,6 +182,11 @@ test.each(["格挡", "无懈可击"])("持有%s不改变锦囊响应顺序", asy
     expect(current.decision?.options).toHaveLength(
       seat === 1 && reply === "无懈可击" ? 2 : 1,
     );
+    if (seat === 1 && reply === "无懈可击") {
+      expect(view(mode, local, current).offers).toContainEqual(
+        expect.objectContaining({ responseCard: 1001, targets: [1] }),
+      );
+    }
     current = (await match.dispatchAsync(current, pass, seat)).state;
   }
   expect(current.decision).toMatchObject({
