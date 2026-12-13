@@ -1,11 +1,11 @@
+import type { Card } from "../../src/content/cards";
 import {
   type Action,
   dispatch,
   type PlayerCharacter,
   type State,
   startTraining,
-} from "../../src/application/training";
-import type { Card } from "../../src/content/cards";
+} from "./training-session";
 
 export function send(state: State, action: Action) {
   const result = dispatch(state, action);

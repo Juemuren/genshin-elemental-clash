@@ -184,9 +184,11 @@ export function createModeMatch(名称: string, setup: 模式开局) {
       },
     },
     roster,
+    setup.初始局面,
   );
   return {
     ...match,
+    interaction: definition.交互,
     objectiveAt: (state: State, seat: number) =>
       definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
       definition.目标.默认,

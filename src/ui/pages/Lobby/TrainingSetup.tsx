@@ -2,8 +2,8 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import training from "../../../../data/modes/训练模式";
 import { useMatch } from "../../../application/match";
-import { type BotType, controllers } from "../../../application/room";
-import { playable, trainingOpponents } from "../../../application/training";
+import type { BotType } from "../../../application/room";
+import { characterPool } from "../../../content/mode-setup";
 import { Button } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { copy, entity, formatMessage } from "../../i18n";
@@ -22,7 +22,9 @@ export function TrainingSetup() {
   const start = useMatch((state) => state.start);
   const error = useMatch((state) => state.error);
   const busy = useMatch((state) => state.busy);
-  const candidates = seat === "player" ? playable : trainingOpponents;
+  const candidates = characterPool(
+    training.开始.选角[seat === "player" ? 0 : 1].牌池,
+  );
   const heading = seat === "player" ? "choosePlayer" : "chooseBot";
   return (
     <Room.Setup>
@@ -61,16 +63,16 @@ export function TrainingSetup() {
           disabled={busy || !picks.player || !picks.bot}
           onClick={() => {
             if (!picks.player || !picks.bot) return;
-            start(
-              training.名称,
-              {
+            start({
+              mode: training.名称,
+              setup: {
                 座位: [
                   { character: picks.player, local: true },
                   { character: picks.bot, local: false },
                 ],
               },
-              { 1: controllers[bot] },
-            );
+              bots: { 1: bot },
+            });
           }}
         >
           {t("start", { ns: "training" })}

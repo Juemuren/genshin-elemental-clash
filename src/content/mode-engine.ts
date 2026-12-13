@@ -1,5 +1,5 @@
 import { skillTemplates } from "../../data/templates";
-import type { 已分配座位, 模式定义 } from "../../data/types/modes";
+import type { 初始局面, 已分配座位, 模式定义 } from "../../data/types/modes";
 import { createEngine } from "../engine";
 import { pass, type Resolution } from "../engine/core";
 import type { CharacterRule, Mode } from "../engine/rules";
@@ -38,6 +38,7 @@ export function createTeamMatch(
     winner?: (game: Resolution, defeated: Seat) => string | undefined;
   } = {},
   roster?: Readonly<Record<string, CharacterRule>>,
+  initial?: 初始局面,
 ) {
   if (seats.length !== teams.length || !seats.some(({ local }) => local))
     throw new Error("Invalid team seats");
@@ -45,16 +46,24 @@ export function createTeamMatch(
   if (localTeams.size !== 1) throw new Error("Local seats must share a team");
   const living = (game: Resolution) =>
     game.seatsFrom().filter((seat) => !game.state.fighters[seat].dead);
-  const initialHand = definition.开始.初始手牌;
+  const defaults = definition.开始.初始手牌;
+  if (initial && initial.座位.length !== seats.length)
+    throw new Error("初始局面座位数量无效");
+  const initialHand = seats.map(
+    (_, i) =>
+      initial?.座位[i].手牌?.length ??
+      (typeof defaults === "number" ? defaults : defaults[i]),
+  );
   const { winner: determineWinner, teamsFor = () => teams, ...hooks } = rules;
   const engine = createModeEngine(
     {
       ...hooks,
-      concealResponses: definition.名称 !== "训练模式",
-      initialHand:
-        typeof initialHand === "number"
-          ? seats.map(() => initialHand)
-          : initialHand,
+      concealResponses: definition.交互?.隐藏响应 ?? true,
+      initialHand,
+      initialize(game) {
+        hooks.initialize?.(game);
+        if (initial) prepareOpening(game, initial, initialHand);
+      },
       surrenderRound: definition.结束.投降起始轮,
       offers(game, seat) {
         const offers = hooks.offers?.(game, seat) ?? [];
@@ -133,4 +142,33 @@ export function createTeamMatch(
     start: (seed: number) => engine.start(picks, seed),
     startAsync: (seed: number) => engine.startAsync(picks, seed),
   };
+}
+
+// 从洗好的牌堆预留指定牌，再按正常发牌顺序放回，保留原有牌实例和摸牌事件。
+function prepareOpening(
+  game: Resolution,
+  initial: 初始局面,
+  counts: readonly number[],
+) {
+  const { deck, fighters } = game.state;
+  function reserve(kind: string) {
+    const index = deck.findIndex((card) => card.kind === kind);
+    if (index < 0) throw new Error(`初始局面缺少卡牌：${kind}`);
+    return deck.splice(index, 1)[0];
+  }
+  const hands = initial.座位.map(({ 体力, 手牌 }, seat) => {
+    if (体力 !== undefined) {
+      if (!Number.isInteger(体力) || 体力 < 1 || 体力 > game.limit(seat, "HP"))
+        throw new Error("初始体力无效");
+      fighters[seat].hp = 体力;
+    }
+    return 手牌?.map(reserve);
+  });
+  const top = initial.牌堆顶?.map(reserve) ?? [];
+  const cards = game.seatsFrom().flatMap((seat) => {
+    if (hands[seat]) return hands[seat];
+    if (deck.length < counts[seat]) throw new Error("初始手牌不足");
+    return deck.splice(0, counts[seat]);
+  });
+  deck.unshift(...cards, ...top);
 }

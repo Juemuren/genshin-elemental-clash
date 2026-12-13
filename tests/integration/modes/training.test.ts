@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { playing, send } from "../../fixtures/training";
 import {
   type Action,
   dispatch,
@@ -8,8 +9,7 @@ import {
   type State,
   startTraining,
   startTrainingAsync,
-} from "../../../src/application/training";
-import { playing, send } from "../../fixtures/training";
+} from "../../fixtures/training-session";
 
 const playableCards = new Set(["普通攻击", "元素攻击", "北地烟熏鸡"]);
 

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { dispatch, legalActions } from "../../../src/application/training";
 import { card, playing } from "../../fixtures/training";
+import { dispatch, legalActions } from "../../fixtures/training-session";
 
 test("合法出牌包含目标，省略目标或选择非法角色不会结算", () => {
   const state = playing();

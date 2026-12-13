@@ -100,10 +100,10 @@ export function view(mode: string, match: RunningMatch, state: State) {
   const waitingFor =
     !state.result && acting !== visible.seat ? acting : undefined;
   return {
-    trainingPiles:
-      mode === "训练模式"
-        ? { deck: state.deck, discard: state.discard }
-        : undefined,
+    showSeat: match.interaction?.显示座次 ?? true,
+    editablePiles: match.interaction?.允许管理牌堆
+      ? { deck: state.deck, discard: state.discard }
+      : undefined,
     waitingFor,
     ...visible,
     offers:

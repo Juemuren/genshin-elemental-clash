@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
+import { card, playing, send } from "../../fixtures/training";
 import {
   dispatch,
   dispatchAsync,
   legalActions,
   startTraining,
-} from "../../../src/application/training";
-import { card, playing, send } from "../../fixtures/training";
+} from "../../fixtures/training-session";
 
 describe("防御与救援", () => {
   const defenses = [

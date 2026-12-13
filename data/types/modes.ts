@@ -17,6 +17,7 @@ type 击杀奖惩 = {
 };
 
 export interface 模式定义 {
+  交互?: { 允许管理牌堆?: boolean; 显示座次?: boolean; 隐藏响应?: boolean };
   名称: string;
   目标: { 默认: string; 按阵营?: Readonly<Record<string, string>> };
   阵营: {
@@ -87,7 +88,13 @@ export interface 已分配座位 {
   deputy?: string;
 }
 
+export interface 初始局面 {
+  座位: readonly { 体力?: number; 手牌?: readonly string[] }[];
+  牌堆顶?: readonly string[];
+}
+
 export interface 模式开局 {
+  初始局面?: 初始局面;
   座位: readonly 已分配座位[];
   玩家人数?: number;
   亮将顺序?: readonly number[];

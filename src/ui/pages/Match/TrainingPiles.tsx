@@ -23,7 +23,7 @@ export function TrainingPiles({
 }) {
   const { t } = useTranslation();
   const busy = useMatch((state) => state.busy);
-  const move = useMatch((state) => state.moveTrainingCard);
+  const move = useMatch((state) => state.movePileCard);
   const [zone, setZone] = useState<Zone>("deck");
   const [id, select] = useState<number>();
   const details = useDetails();

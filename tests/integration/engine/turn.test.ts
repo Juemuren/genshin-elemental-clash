@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { dispatch } from "../../../src/application/training";
 import { playing, send } from "../../fixtures/training";
+import { dispatch } from "../../fixtures/training-session";
 
 describe("回合结算", () => {
   test("弃牌校验数量和唯一性", () => {

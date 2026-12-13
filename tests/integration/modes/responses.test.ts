@@ -32,11 +32,14 @@ afterEach(() => {
 });
 
 test("开局人机异常时撤回等待画面", async () => {
-  await store().start("单挑模式", duel, {
-    0: () => {
-      throw new Error("控制器异常");
+  await store().start(
+    { mode: "单挑模式", setup: duel },
+    {
+      0: () => {
+        throw new Error("控制器异常");
+      },
     },
-  });
+  );
   expect(store().game).toBeUndefined();
   expect(store().events).toEqual([]);
   expect(store().busy).toBe(false);
@@ -46,8 +49,7 @@ test("开局人机异常时撤回等待画面", async () => {
 test("人机返回非法操作后恢复玩家操作前的对局并允许重试", async () => {
   let fail = true;
   await store().start(
-    "单挑模式",
-    { 座位: [player, bot] },
+    { mode: "单挑模式", setup: { 座位: [player, bot] } },
     {
       1: (request) =>
         fail ? { kind: "draw", count: 999 } : decideIdle(request),
@@ -55,7 +57,9 @@ test("人机返回非法操作后恢复玩家操作前的对局并允许重试",
   );
   await store().submit({ kind: "draw", count: 0 });
   const { game, events } = store();
+  const before = store().snapshot();
   await store().submit({ kind: "end" });
+  expect(store().snapshot()).toEqual(before);
   expect(store().error?.kind).toBe("illegalAction");
   expect(store().game).toBe(game);
   expect(store().events).toBe(events);
@@ -92,12 +96,15 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
 test("先发布状态，自定义控制器无需等待", async () => {
   vi.useFakeTimers();
   const phases: (string | undefined)[] = [];
-  store().start("单挑模式", duel, {
-    0: (request) => {
-      phases.push(store().game?.phase);
-      return decideIdle(request);
+  store().start(
+    { mode: "单挑模式", setup: duel },
+    {
+      0: (request) => {
+        phases.push(store().game?.phase);
+        return decideIdle(request);
+      },
     },
-  });
+  );
   await vi.advanceTimersByTimeAsync(0);
   expect(phases).toEqual(["draw", "play"]);
   expect(store().game?.turn).toBe(1);
@@ -105,7 +112,7 @@ test("先发布状态，自定义控制器无需等待", async () => {
 
 test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) => {
   vi.useFakeTimers();
-  store().start("单挑模式", duel, { 0: controller });
+  store().start({ mode: "单挑模式", setup: duel }, { 0: controller });
   await vi.advanceTimersByTimeAsync(1499);
   const initial = store().game;
   expect(initial).toMatchObject({

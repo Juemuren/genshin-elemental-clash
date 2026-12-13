@@ -1,16 +1,18 @@
 import type { 模式开局 } from "../../data/types/modes";
-import { createModeMatch } from "../content/mode-match";
 import {
   type BotController,
   type DecisionRequest,
   decideIdle,
   human,
 } from "../controllers";
-import type { GameEvent, State } from "../engine/types";
+import type { Action, GameEvent, State } from "../engine/types";
+import type { MatchCommand } from "./commands";
+import { createExecution } from "./execution";
 import { playerState } from "./view";
 
 export type Step = { state: State; events: GameEvent[] };
 export interface BotProgress {
+  record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
   isActive: () => boolean;
 }
@@ -20,25 +22,8 @@ export function createMatch(
   setup: 模式开局,
   bots: Readonly<Record<number, BotController>> = {},
 ) {
-  const { actionsAt, ...rules } = createModeMatch(mode, setup);
-  const localSeat = rules.seats.findIndex(({ local }) => local);
-  function isLocal(state: State, seat: number) {
-    if (rules.seats[seat]?.local) return true;
-    if (
-      !rules.seats[seat] ||
-      rules.seats.some(({ local }, i) => local && !state.fighters[i].dead)
-    )
-      return false;
-    // 最后一名本地角色阵亡后按座次接管存活的同阵营角色。
-    const teams = rules.teamsFor(state);
-    return (
-      teams.findIndex(
-        (team, i) => team === teams[localSeat] && !state.fighters[i].dead,
-      ) === seat
-    );
-  }
-  const engine = { ...rules, isLocal };
-
+  const { engine, actionsAt, execute, act } = createExecution(mode, setup);
+  const { isLocal } = engine;
   function request(state: State, seat: number): DecisionRequest | undefined {
     const { prompt, offers } = actionsAt(state, seat);
     if (!prompt) return;
@@ -57,20 +42,20 @@ export function createMatch(
     return { seat, current, controller: bots[seat] ?? decideIdle };
   }
 
-  function append(
-    step: Step,
-    result: ReturnType<typeof engine.dispatch>,
+  async function recordAction(
+    state: State,
     seat: number,
+    action: Action | undefined,
+    progress?: BotProgress,
   ) {
+    const result = await act(state, seat, action);
+    if (result.ok && action)
+      progress?.record?.({ kind: "action", seat, action });
+    return result;
+  }
+
+  function append(step: Step, result: ReturnType<typeof engine.dispatch>) {
     if (!result.ok) throw new Error("控制器返回非法操作");
-    const first = result.events[0];
-    if (first?.message.kind === "discarded") {
-      first.message = {
-        kind: "autoDiscard",
-        count: first.message.count,
-        character: engine.displayNameAt(step.state, seat),
-      };
-    }
     step.state = result.state;
     step.events.push(...result.events);
   }
@@ -80,8 +65,12 @@ export function createMatch(
       const action = turn.controller(turn.current);
       if (action instanceof Promise)
         throw new Error("异步控制器需要使用异步对局入口");
-      const result = engine.dispatch(step.state, action, turn.seat);
-      append(step, result, turn.seat);
+      const result = execute(step.state, {
+        kind: "action",
+        seat: turn.seat,
+        action,
+      });
+      append(step, result);
     }
     return step;
   }
@@ -95,8 +84,13 @@ export function createMatch(
       progress?.publish(step);
       const action = await turn.controller(turn.current);
       if (progress && !progress.isActive()) break;
-      const result = await engine.dispatchAsync(step.state, action, turn.seat);
-      append(step, result, turn.seat);
+      const result = await recordAction(
+        step.state,
+        turn.seat,
+        action,
+        progress,
+      );
+      append(step, result);
     }
     return step;
   }
@@ -110,8 +104,9 @@ export function createMatch(
 
   return {
     ...engine,
+    execute,
     roleVisible: (state: State, seat: number) =>
-      isLocal(state, seat) || rules.rolePublic(state, seat),
+      isLocal(state, seat) || engine.rolePublic(state, seat),
     legalActions: (state: State, seat = 0) =>
       engine.seats[seat] && engine.isLocal(state, seat)
         ? engine.legalActions(state, seat)
@@ -129,10 +124,11 @@ export function createMatch(
       seat = 0,
       progress?: BotProgress,
     ) {
-      const result = await engine.dispatchAsync(
+      const result = await recordAction(
         state,
-        submit(state, action, seat),
         seat,
+        submit(state, action, seat),
+        progress,
       );
       return result.ok ? advanceAsync(result, progress) : result;
     },

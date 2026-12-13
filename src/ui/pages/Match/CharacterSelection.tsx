@@ -43,7 +43,11 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
         confirm={(choice) => {
           const next = [...picks, choice];
           if (next.length === localSeats.length) {
-            start(draft.mode, draft.finish(next), draft.bots);
+            start({
+              mode: draft.mode,
+              setup: draft.finish(next),
+              bots: draft.bots,
+            });
           } else {
             setPicks(next);
           }

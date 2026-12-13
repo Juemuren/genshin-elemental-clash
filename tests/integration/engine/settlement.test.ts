@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
+import { card, playing } from "../../fixtures/training";
 import {
   dispatchAsync,
   legalActions,
   startTraining,
-} from "../../../src/application/training";
-import { card, playing } from "../../fixtures/training";
+} from "../../fixtures/training-session";
 
 test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌", async () => {
   const { state } = startTraining("迪卢克", 73);

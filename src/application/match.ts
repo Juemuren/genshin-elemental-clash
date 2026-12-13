@@ -1,36 +1,63 @@
 import { create } from "zustand";
-import type { 模式开局 } from "../../data/types/modes";
-import { type BotController, idle } from "../controllers";
+import type { BotController } from "../controllers";
 import type { Action, GameEvent, GameMessage, State } from "../engine/types";
+import type { MatchCommand, PileCommand } from "./commands";
+import type { MatchConfig, MatchRecord, Snapshot } from "./record";
+import { controllers } from "./room";
 import { createMatch, type Step } from "./session";
 import { view } from "./view";
 
 type RunningMatch = ReturnType<typeof createMatch>;
 
+function openMatch(
+  config: MatchConfig,
+  overrides?: Readonly<Record<number, BotController>>,
+) {
+  if (
+    !Number.isInteger(config.seed) ||
+    config.seed < 0 ||
+    config.seed > 0xffffffff
+  )
+    throw new Error("随机种子无效");
+  const bots = config.setup.座位.map(
+    (_, seat) =>
+      overrides?.[seat] ?? controllers[config.bots?.[seat] ?? "idleBot"],
+  );
+  return createMatch(config.mode, config.setup, bots);
+}
+
 interface Match {
+  restore: (snapshot: Snapshot) => void;
   game?: ReturnType<typeof view>;
   events: GameEvent[];
   error?: GameMessage;
   busy: boolean;
+  snapshot: () => Snapshot | undefined;
   start: (
-    mode: string,
-    setup: 模式开局,
-    bots?: Readonly<Record<number, BotController>>,
-  ) => void;
+    config: Omit<MatchConfig, "seed"> & { seed?: number },
+    overrides?: Readonly<Record<number, BotController>>,
+  ) => Promise<void>;
   submit: (action: Action) => void;
-  moveTrainingCard: (
-    zone: "deck" | "discard",
+  movePileCard: (
+    zone: PileCommand["zone"],
     id: number,
-    target: "hand" | { kind: "insert" | "swap"; index: number },
+    target: PileCommand["target"],
   ) => void;
   leave: () => void;
 }
 
 export const useMatch = create<Match>((set, get) => {
+  let record: MatchRecord | undefined;
   let state: State | undefined;
   let running: RunningMatch | undefined;
 
-  async function run(mode: string, match: RunningMatch, action?: Action) {
+  async function run(
+    current: MatchRecord,
+    match: RunningMatch,
+    action?: Action,
+  ) {
+    const { mode, seed } = current.config;
+    const pending: MatchCommand[] = [];
     const { game, events } = get();
     const previous = running;
     running = match;
@@ -42,7 +69,11 @@ export const useMatch = create<Match>((set, get) => {
         events: [...prior, ...step.events],
       });
     }
-    const progress = { isActive, publish };
+    const progress = {
+      isActive,
+      publish,
+      record: (command: MatchCommand) => pending.push(structuredClone(command)),
+    };
     set({ busy: true, error: undefined });
     try {
       let step: Step;
@@ -60,15 +91,16 @@ export const useMatch = create<Match>((set, get) => {
         }
         step = result;
       } else {
-        step = await match.startAsync(
-          crypto.getRandomValues(new Uint32Array(1))[0],
-          progress,
-        );
+        step = await match.startAsync(seed, progress);
       }
       if (!isActive()) return;
       publish(step);
       if (!isActive()) return;
       state = step.state;
+      record = {
+        config: current.config,
+        commands: [...current.commands, ...pending],
+      };
       set({ busy: false });
     } catch {
       if (!isActive()) return;
@@ -80,11 +112,39 @@ export const useMatch = create<Match>((set, get) => {
   return {
     events: [],
     busy: false,
-    async start(mode, setup, bots) {
+
+    snapshot() {
+      if (!state || !record || get().busy) return;
+      return structuredClone({
+        version: 1 as const,
+        state,
+        record,
+        events: get().events,
+      });
+    },
+    // 只接收应用内部生成的稳定快照。外部文件需要先经过导入校验。
+    restore(snapshot) {
+      if (get().busy) return;
+      if (snapshot.version !== 1) throw new Error("不支持的快照版本");
+      const saved = structuredClone(snapshot);
+      const config = saved.record.config;
+      const match = openMatch(config);
+      const game = view(config.mode, match, saved.state);
+      if (game.waitingFor !== undefined)
+        throw new Error("快照仍在等待人机操作");
+      running = match;
+      state = saved.state;
+      record = saved.record;
+      set({ game, events: saved.events, error: undefined });
+    },
+    async start(input, overrides) {
       if (get().busy) return;
       try {
-        const controllers = setup.座位.map((_, seat) => bots?.[seat] ?? idle);
-        return run(mode, createMatch(mode, setup, controllers));
+        const config = structuredClone({
+          ...input,
+          seed: input.seed ?? crypto.getRandomValues(new Uint32Array(1))[0],
+        });
+        return run({ config, commands: [] }, openMatch(config, overrides));
       } catch {
         set({ error: { kind: "illegalAction" } });
         return;
@@ -92,50 +152,33 @@ export const useMatch = create<Match>((set, get) => {
     },
     async submit(action) {
       const { game, busy } = get();
-      if (!game || !running || busy) return;
-      return run(game.mode, running, action);
+      if (!game || !running || !record || busy) return;
+      return run(record, running, action);
     },
-    moveTrainingCard(zone, id, target) {
+    movePileCard(zone, id, target) {
       const { game, busy } = get();
-      if (
-        !state ||
-        !running ||
-        !game?.trainingPiles ||
-        busy ||
-        state.result ||
-        state.decision?.preview?.length
-      )
-        return;
-      const pile = [...state[zone]];
-      const index = pile.findIndex((card) => card.id === id);
-      if (index < 0) return;
-      const card = pile[index];
-      const fighters = [...state.fighters];
-      if (target === "hand") {
-        pile.splice(index, 1);
-        const player = fighters[game.seat];
-        fighters[game.seat] = { ...player, hand: [...player.hand, card] };
-      } else {
-        const to = target.index;
-        if (
-          !Number.isInteger(to) ||
-          to < 0 ||
-          to >= pile.length ||
-          to === index
-        )
-          return;
-        if (target.kind === "swap") [pile[index], pile[to]] = [pile[to], card];
-        else {
-          pile.splice(index, 1);
-          pile.splice(to, 0, card);
-        }
-      }
-      state = { ...state, [zone]: pile, fighters };
+
+      if (!state || !running || !record || !game || busy) return;
+      const command: PileCommand = {
+        kind: "moveCard",
+        zone,
+        id,
+        target,
+        seat: game.seat,
+      };
+      const result = running.execute(state, command);
+      if (!result.ok) return;
+      state = result.state;
+      record = {
+        ...record,
+        commands: [...record.commands, structuredClone(command)],
+      };
       set({ game: view(game.mode, running, state), error: undefined });
     },
     leave() {
       state = undefined;
       running = undefined;
+      record = undefined;
       set({ game: undefined, events: [], error: undefined, busy: false });
     },
   };

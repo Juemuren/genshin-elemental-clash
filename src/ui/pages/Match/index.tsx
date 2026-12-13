@@ -187,11 +187,11 @@ export function MatchScreen({
       <Effects game={game} events={events} />
       <S.Arena inert={help || distributing}>
         <S.MatchCounters
-          as={game.trainingPiles ? "button" : "div"}
+          as={game.editablePiles ? "button" : "div"}
           aria-label={
-            game.trainingPiles ? copy(t, "pile.management") : undefined
+            game.editablePiles ? copy(t, "pile.management") : undefined
           }
-          onClick={game.trainingPiles ? () => setPilesOpen(true) : undefined}
+          onClick={game.editablePiles ? () => setPilesOpen(true) : undefined}
           data-guide="counters"
         >
           <span>{copy(t, "match.round", { round: game.round })}</span>
@@ -220,7 +220,7 @@ export function MatchScreen({
                 phase={
                   game.turn === seat && !game.result ? game.phase : undefined
                 }
-                showSeat={game.mode !== "训练模式"}
+                showSeat={game.showSeat}
                 target={targetControl(seat)}
                 dimmed={targeting && !targetSeats.includes(seat)}
                 inspect={details.bind}
@@ -675,7 +675,7 @@ export function MatchScreen({
               game.turn === game.seat && !game.result ? game.phase : undefined
             }
             focused
-            showSeat={game.mode !== "训练模式"}
+            showSeat={game.showSeat}
             target={targetControl(game.seat)}
             dimmed={targeting && !targetSeats.includes(game.seat)}
             inspect={details.bind}
@@ -718,9 +718,9 @@ export function MatchScreen({
           close={() => setPile(undefined)}
         />
       ) : null}
-      {pilesOpen && game.trainingPiles && (
+      {pilesOpen && game.editablePiles && (
         <TrainingPiles
-          piles={game.trainingPiles}
+          piles={game.editablePiles}
           locked={!!game.result || game.preview.length > 0}
           close={() => setPilesOpen(false)}
         />

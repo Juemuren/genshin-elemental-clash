@@ -9,7 +9,7 @@ export const controllers: Record<BotType, BotController> = {
 };
 
 export type RoomDraft = LocalMatchDraft & {
-  bots: Readonly<Record<number, BotController>>;
+  bots: Readonly<Record<number, BotType>>;
 };
 
 // 房间按玩家编号排列，开局后按实际座位分配控制器。一名玩家可能控制多个座位。
@@ -25,9 +25,7 @@ export function assignBots(
   return {
     ...draft,
     bots: Object.fromEntries(
-      opponents.flatMap((seats, i) =>
-        seats.map((seat) => [seat - 1, controllers[bots[i]]]),
-      ),
+      opponents.flatMap((seats, i) => seats.map((seat) => [seat - 1, bots[i]])),
     ),
   };
 }

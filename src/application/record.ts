@@ -1,0 +1,33 @@
+import type { 模式开局 } from "../../data/types/modes";
+import type { MatchCommand } from "./commands";
+import { createExecution } from "./execution";
+import type { BotType } from "./room";
+import type { Step } from "./session";
+
+export interface MatchConfig {
+  mode: string;
+  setup: 模式开局;
+  bots?: Readonly<Record<number, BotType>>;
+  seed: number;
+}
+export interface MatchRecord {
+  config: MatchConfig;
+  commands: readonly MatchCommand[];
+}
+export interface Snapshot extends Step {
+  version: 1;
+  record: MatchRecord;
+}
+
+// 第一帧为开局结算后的状态，之后每条成功指令产生一帧。回放不调度控制器。
+export function* replay({ config, commands }: MatchRecord): Generator<Step> {
+  const match = createExecution(config.mode, config.setup);
+  let step = match.engine.start(config.seed);
+  yield step;
+  for (const command of commands) {
+    const result = match.execute(step.state, command);
+    if (!result.ok) throw new Error("无法重放对局指令");
+    step = { state: result.state, events: result.events };
+    yield step;
+  }
+}
