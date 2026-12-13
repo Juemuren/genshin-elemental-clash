@@ -28,6 +28,7 @@ import { FloatingDetails, Help } from "./Overlays";
 import { SkillShelf } from "./SkillShelf";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
+import { TrainingPiles } from "./TrainingPiles";
 import { useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
 
@@ -45,6 +46,7 @@ export function MatchScreen({
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
+  const [pilesOpen, setPilesOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [selectedSkill, setSelectedSkill] = useState<string>();
   const details = useDetails();
@@ -177,11 +179,18 @@ export function MatchScreen({
       },
     };
   }
-  return (
-    <S.Board {...details.handlers}>
+  const board = (
+    <S.Board inert={pilesOpen} {...details.handlers}>
       <Effects game={game} events={events} />
       <S.Arena inert={help || distributing}>
-        <S.MatchCounters data-guide="counters">
+        <S.MatchCounters
+          as={game.trainingPiles ? "button" : "div"}
+          aria-label={
+            game.trainingPiles ? copy(t, "pileManagement") : undefined
+          }
+          onClick={game.trainingPiles ? () => setPilesOpen(true) : undefined}
+          data-guide="counters"
+        >
           <span>{copy(t, "round", { round: game.round })}</span>
           <span data-zone="deck">
             <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
@@ -676,5 +685,17 @@ export function MatchScreen({
       {!help && details.detail && <FloatingDetails detail={details.detail} />}
       {help && <Help close={closeHelp} />}
     </S.Board>
+  );
+  return (
+    <>
+      {board}
+      {pilesOpen && game.trainingPiles && (
+        <TrainingPiles
+          piles={game.trainingPiles}
+          locked={!!game.result || game.preview.length > 0}
+          close={() => setPilesOpen(false)}
+        />
+      )}
+    </>
   );
 }

@@ -6,6 +6,7 @@ import type { useMatch } from "../../../application/match";
 import type { GameEvent } from "../../../engine/types";
 import { copy, entity } from "../../i18n";
 import { matchLayers } from "../../styles/tokens";
+import { localPointer } from "./localPointer";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 type Position = { x: number; y: number };
@@ -43,10 +44,6 @@ const Layer = styled.div({
     placeItems: "center",
   },
 });
-function center(selector: string) {
-  const rect = document.querySelector(selector)?.getBoundingClientRect();
-  if (rect) return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-}
 const gold = "#ffda87";
 export function Effects({
   game,
@@ -56,6 +53,7 @@ export function Effects({
   events: readonly GameEvent[];
 }) {
   const { t } = useTranslation();
+  const layer = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const previous = useRef({ game, count: 0 });
   const nextId = useRef(0);
@@ -66,6 +64,17 @@ export function Effects({
     if (reduced) {
       setActive([]);
       return;
+    }
+    function center(selector: string) {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      if (rect && layer.current)
+        return localPointer(
+          {
+            clientX: rect.x + rect.width / 2,
+            clientY: rect.y + rect.height / 2,
+          },
+          layer.current,
+        );
     }
     const cues: Cue[] = [];
     const fighter = (seat: number) => center(`[data-fighter="${seat}"]`);
@@ -79,7 +88,10 @@ export function Effects({
       if (!p) return;
       const line = lines.get(seat) ?? 0;
       lines.set(seat, line + 1);
-      const x = Math.max(70, Math.min(innerWidth - 70, p.x));
+      const x = Math.max(
+        70,
+        Math.min((layer.current?.offsetWidth ?? innerWidth) - 70, p.x),
+      );
       const y = Math.max(65, p.y - 22) + (line % 3) * 23;
       cues.push({
         label,
@@ -171,7 +183,7 @@ export function Effects({
     }
   }, [game, events, reduced, t]);
   return (
-    <Layer aria-hidden="true">
+    <Layer ref={layer} aria-hidden="true">
       {!reduced &&
         active.map(({ from, to, label, color, delay, id }) => (
           <motion.span

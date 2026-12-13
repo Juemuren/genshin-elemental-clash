@@ -428,3 +428,38 @@ test.describe("密集牌列", () => {
     ).toBeInViewport();
   });
 });
+
+test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const hand = page.locator('[data-zone="hand"] button');
+  await expect(hand.first()).toBeVisible();
+  const count = await hand.count();
+  await page.locator('[data-zone="deck"]').click();
+  const dialog = page.getByRole("dialog", { name: "牌堆管理" });
+  await dialog.getByRole("button", { name: "牌堆管理操作提示" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("交换位置");
+  const cards = dialog.locator("[data-pile-cell] button");
+  const [a, b, c] = await cards.allTextContents();
+  await cards.first().hover();
+  await expect(page.getByRole("tooltip")).toContainText(
+    (await cards.first().locator("strong").textContent()) ?? "",
+  );
+  await cards.first().dragTo(cards.nth(2));
+  await expect(dialog.getByRole("button", { name: "加入手牌" })).toBeDisabled();
+  await expect
+    .poll(async () => (await cards.allTextContents()).slice(0, 3))
+    .toEqual([b, c, a]);
+  await cards.first().click();
+  await cards.nth(2).click();
+  await expect
+    .poll(async () => (await cards.allTextContents()).slice(0, 3))
+    .toEqual([a, c, b]);
+  await cards.first().click();
+  await dialog.getByRole("button", { name: "加入手牌" }).click();
+  await dialog.getByRole("button", { name: /^弃牌堆/ }).click();
+  await dialog.getByRole("button", { name: "关闭" }).click();
+  await expect(hand).toHaveCount(count + 1);
+});

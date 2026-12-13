@@ -18,6 +18,11 @@ interface Match {
     bots?: Readonly<Record<number, BotController>>,
   ) => void;
   submit: (action: Action) => void;
+  moveTrainingCard: (
+    zone: "deck" | "discard",
+    id: number,
+    target: "hand" | { kind: "insert" | "swap"; index: number },
+  ) => void;
   leave: () => void;
 }
 
@@ -89,6 +94,44 @@ export const useMatch = create<Match>((set, get) => {
       const { game, busy } = get();
       if (!game || !running || busy) return;
       return run(game.mode, running, action);
+    },
+    moveTrainingCard(zone, id, target) {
+      const { game, busy } = get();
+      if (
+        !state ||
+        !running ||
+        !game?.trainingPiles ||
+        busy ||
+        state.result ||
+        state.decision?.preview?.length
+      )
+        return;
+      const pile = [...state[zone]];
+      const index = pile.findIndex((card) => card.id === id);
+      if (index < 0) return;
+      const card = pile[index];
+      const fighters = [...state.fighters];
+      if (target === "hand") {
+        pile.splice(index, 1);
+        const player = fighters[game.seat];
+        fighters[game.seat] = { ...player, hand: [...player.hand, card] };
+      } else {
+        const to = target.index;
+        if (
+          !Number.isInteger(to) ||
+          to < 0 ||
+          to >= pile.length ||
+          to === index
+        )
+          return;
+        if (target.kind === "swap") [pile[index], pile[to]] = [pile[to], card];
+        else {
+          pile.splice(index, 1);
+          pile.splice(to, 0, card);
+        }
+      }
+      state = { ...state, [zone]: pile, fighters };
+      set({ game: view(game.mode, running, state), error: undefined });
     },
     leave() {
       state = undefined;

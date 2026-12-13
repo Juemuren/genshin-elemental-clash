@@ -746,3 +746,38 @@ export const DisplayCard = styled.div({
   color: "var(--text-inverse)",
   fontSize: typography.size.tiny,
 });
+
+export const PileLayer = styled(HelpLayer)({
+  inset: 0,
+  background: "var(--scrim)",
+  display: "grid",
+  placeItems: "center",
+  padding: "5% 8%",
+  gridTemplateRows: "minmax(0,1fr)",
+  gridTemplateColumns: "minmax(0,1fr)",
+  "& > section:first-child": { height: "100%" },
+});
+export const PileGrid = styled.div(panelScrollbar, {
+  display: "grid",
+  gridTemplateColumns: `repeat(auto-fill,${cardSize.width}px)`,
+  gap: spacing.md,
+  alignContent: "start",
+  justifyContent: "center",
+  overflowY: "auto",
+  overflowX: "hidden",
+  overscrollBehavior: "contain",
+  borderRadius: radius.lg,
+  padding: spacing.sm,
+  background: "var(--inset-translucent)",
+  "& [data-dragging=true]": {
+    transform: "translate(var(--drag-x),var(--drag-y))",
+  },
+  "& > div": {
+    display: "grid",
+    gridTemplateRows: `auto ${cardSize.height}px`,
+    gap: 6,
+    textAlign: "center",
+    fontSize: typography.size.small,
+    color: "var(--text-muted)",
+  },
+});

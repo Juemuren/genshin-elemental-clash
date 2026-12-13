@@ -8,6 +8,7 @@ import {
 import type { Card } from "../../../engine/types";
 import { cardSize } from "../../styles/tokens";
 import { CardFace } from "./CardButton";
+import { localPointer } from "./localPointer";
 import * as S from "./styles";
 
 const { width: cardWidth, gap: cardGap } = cardSize;
@@ -37,21 +38,6 @@ type Gesture = {
   grabX: number;
   grabY: number;
 };
-
-function localPointer(event: PointerEvent, hand: HTMLDivElement) {
-  const bounds = hand.getBoundingClientRect();
-  const rotated = Boolean(hand.closest('[data-rotated="true"]'));
-  const scale = (rotated ? bounds.height : bounds.width) / hand.offsetWidth;
-  return rotated
-    ? {
-        x: (event.clientY - bounds.top) / scale,
-        y: (bounds.right - event.clientX) / scale,
-      }
-    : {
-        x: (event.clientX - bounds.left) / scale,
-        y: (event.clientY - bounds.top) / scale,
-      };
-}
 
 export function CardRow({
   onBrowse,
