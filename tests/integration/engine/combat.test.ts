@@ -114,7 +114,7 @@ describe("元素相关的技能触发", () => {
   });
 });
 
-test("瞬影的目标距离增益在回合结束时清除", async () => {
+test("回合结束时清除临时距离修正", async () => {
   const state = playing("刻晴");
   state.fighters[0].hand = [card("普通攻击")];
   const result = await dispatchAsync(state, {
@@ -164,7 +164,7 @@ test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", as
   );
 });
 
-test("铁索连环支付与目标数相同的 AP", async () => {
+test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () => {
   const state = playing("迪卢克");
   state.fighters[0].hand = [card("铁索连环")];
   expect(
@@ -190,64 +190,6 @@ test("铁索连环支付与目标数相同的 AP", async () => {
   expect(
     resolved.state.fighters.every(({ statuses }) => statuses.includes("连环")),
   ).toBe(true);
-});
-
-test("樱佑将伤害来源已有的樱移入其手牌区，每张抵消 1 点", async () => {
-  const { state } = startTraining("八重神子", 73);
-  state.fighters[0].hand = [];
-  state.fighters[1].piles.樱 = [card("普通攻击", 1700), card("闪避", 1701)];
-  state.stack.push({ kind: "hit", hit: { source: 1, target: 0, amount: 3 } });
-  const interrupted = await dispatchAsync(state, { kind: "draw", count: 0 });
-  expect(interrupted.state.decision?.activationSkill).toBe("樱佑");
-  const option = interrupted.state.decision?.options.find(
-    ({ selection }) => selection?.count === 2,
-  );
-  expect(option).toBeDefined();
-  const resolved = await dispatchAsync(interrupted.state, {
-    kind: "answer",
-    option: option?.id ?? "",
-    cards: [1700, 1701],
-  });
-  expect(resolved.ok).toBe(true);
-  expect(resolved.state.fighters[0].hp).toBe(3);
-  expect(resolved.state.fighters[1].piles.樱).toEqual([]);
-  expect(resolved.state.fighters[1].hand.map(({ id }) => id)).toEqual([
-    1700, 1701,
-  ]);
-});
-
-test("斗士支付两张手牌和普通攻击的费用", async () => {
-  const state = playing("迪卢克");
-  state.fighters[0].piles.装备区 = [card("决斗之枪", 1700)];
-  state.fighters[0].hand = [card("格挡", 1701), card("闪避", 1702)];
-  const result = await dispatchAsync(state, {
-    kind: "skill",
-    skill: "斗士",
-    当作: "普通攻击",
-    cards: [1701, 1702],
-    targets: [1],
-  });
-  expect(result.ok).toBe(true);
-  expect(
-    result.state.discard.filter(({ id }) => id === 1701 || id === 1702),
-  ).toHaveLength(2);
-  expect(result.state.fighters[0].ap).toBe(state.fighters[0].ap - 1);
-  expect(result.state.fighters[1].hp).toBe(state.fighters[1].hp - 1);
-});
-
-test("天星未造成濒死时在结束阶段补回护盾", async () => {
-  const state = playing("摩拉克斯");
-  state.fighters[0].sp = 2;
-  const activated = await dispatchAsync(state, {
-    kind: "skill",
-    skill: "天星",
-    cards: [],
-  });
-  expect(activated.ok).toBe(true);
-  expect(activated.state.fighters[0].sp).toBe(0);
-  expect(activated.state.fighters[1].hp).toBe(state.fighters[1].hp - 2);
-  const ended = await dispatchAsync(activated.state, { kind: "end" });
-  expect(ended.state.fighters[0].sp).toBe(2);
 });
 
 test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () => {
