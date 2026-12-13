@@ -14,14 +14,16 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
   await button("继续对局").click();
   await expect(prompt).toBeVisible();
   await button("暂停").click();
-  await button("另存为手动存档").click();
-  await button("保存并返回主菜单").click();
+  await button("手动存档").click();
+  await page.getByLabel("存档名称").fill("观星前");
+  await button("新建存档").click();
+  await button("自动存档并返回主菜单").click();
   await page.getByRole("button", { name: "新建对局" }).click();
   await button("取消").click();
   await page.getByRole("button", { name: "对局记录" }).click();
   const manual = page.getByRole("article").filter({ hasText: "手动存档" });
   const download = page.waitForEvent("download");
-  await manual.getByRole("button", { name: "导出 JSON" }).click();
+  await manual.getByRole("button", { name: "导出" }).click();
   const file = await download;
   await manual.getByRole("button", { name: "删除" }).click();
   await button("确认删除").click();
@@ -33,7 +35,7 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
   });
   await expect(page.getByRole("alert")).toBeVisible();
   await input.setInputFiles(await file.path());
-  await manual.getByRole("button", { name: "读取存档" }).click();
+  await manual.getByRole("button", { name: "读取" }).click();
   await button("另存并继续").click();
   await expect(prompt).toBeVisible();
   await button("跳过").click();
@@ -50,7 +52,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("结束出牌").click();
   await expect(page.getByRole("heading", { name: /等待 2/ })).toBeVisible();
   await button("暂停").click();
-  await button("保存并返回主菜单").click();
+  await button("自动存档并返回主菜单").click();
   await page.reload();
   await button("继续对局").click();
   await button("跳过摸牌").click();
@@ -87,8 +89,84 @@ test("存储写入失败时保存退出保留当前对局", async ({ page }) => 
       throw new DOMException("Quota", "QuotaExceededError");
     };
   });
-  await page.getByRole("button", { name: "保存并返回主菜单" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "自动存档并返回主菜单" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "自动存档失败 · 存储空间不足",
+  );
+  await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(page.getByRole("button", { name: "跳过摸牌" })).toBeVisible();
+});
+
+test("隔离损坏的自动存档，刷新不再重复报错，保留手动存档及原件", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await button("开始训练").click();
+  await button("暂停").click();
+  await button("手动存档").click();
+  await page.getByLabel("存档名称").fill("第一轮");
+  await button("新建存档").click();
+  await button("继续对局").click();
+  await button("跳过摸牌").click();
+  await button("暂停").click();
+  await button("手动存档").click();
+  await page.getByLabel("存档位置").selectOption({ index: 1 });
+  await button("确认覆盖").click();
+  await page.evaluate(() =>
+    localStorage.setItem("clash:records:auto", "broken"),
+  );
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("自动存档无法读取");
+  await page.reload();
+  await page.getByRole("button", { name: "对局记录" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("第一轮");
+  await button("改名").click();
+  await page.getByLabel("存档名称").fill("出牌前");
+  await button("确定").click();
+  await page.getByRole("button", { name: /异常记录/ }).click();
+  const download = page.waitForEvent("download");
+  await button("导出").click();
+  const stream = await (await download).createReadStream();
+  let text = "";
+  for await (const data of stream) text += data;
+  expect(text).toBe("broken");
+  await button("删除").click();
+  await button("确认删除").click();
+  await expect(page.getByRole("article")).toContainText("出牌前");
+  await button("读取").click();
+  await expect(button("结束出牌")).toBeVisible();
+});
+
+test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许导出本局", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("clash:records:auto", "old"));
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("clash:unreadable:"))
+        throw new DOMException("Quota", "QuotaExceededError");
+      set.call(this, key, value);
+    };
+  });
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("无法隔离");
+  await button("关闭").click();
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await button("开始训练").click();
+  await expect(button("导出备份")).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("clash:records:auto")),
+  ).toBe("old");
 });

@@ -8,7 +8,7 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
   const start = page.getByRole("button", { name: "开始训练" });
   await start.click();
   const back = page.getByRole("button", { name: "返回", exact: true });
-  const confirm = page.getByRole("button", { name: "确认离开" });
+  const confirm = page.getByRole("button", { name: "放弃本局" });
   await back.click();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(confirm).toHaveCount(0);
@@ -242,7 +242,7 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await expect(hand).toHaveText(placed);
   await expect(source).toHaveCount(3);
   await back.click();
-  await page.getByRole("button", { name: "确认离开" }).click();
+  await page.getByRole("button", { name: "放弃本局" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
 });
 

@@ -13,12 +13,40 @@ const page = css({
   display: "grid",
   gridTemplateRows: "auto auto minmax(0,1fr)",
   gap: 16,
-  "header,article": { display: "flex", alignItems: "center", gap: 12 },
+  "header,article,nav": { display: "flex", alignItems: "center", gap: 12 },
   "h1,article div": { marginRight: "auto" },
-  h1: { color: "var(--accent)", letterSpacing: 3 },
+  h1: { fontSize: 32, color: "var(--accent)", letterSpacing: 3 },
   "p,small": { color: "var(--text-muted)" },
   article: { padding: "18px 12px", borderBottom: "1px solid var(--border)" },
-  "article div": { display: "grid", gap: 7 },
+  "article div": { display: "grid", gap: 7, minWidth: 0 },
+  "article strong": {
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  "button, select, input": {
+    fontSize: 14,
+    padding: "8px 12px",
+    whiteSpace: "nowrap",
+  },
+  "select,input": {
+    background: "var(--inset)",
+    color: "var(--text)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+  },
+  "nav select": { marginLeft: "auto" },
+  "nav button": {
+    background: "transparent",
+    borderColor: "transparent",
+    color: "var(--text-muted)",
+  },
+  "nav button[aria-pressed=true]": {
+    background: "var(--selection)",
+    color: "var(--accent)",
+  },
+  "article form": { display: "flex", gap: 8, alignItems: "center" },
+  "article input": { width: 180 },
   "article b": { fontSize: 14, color: "var(--accent)", width: 68 },
   section: { overflowY: "auto", paddingRight: 8 },
   "[role=alert]": { color: "var(--danger)" },
@@ -35,35 +63,96 @@ export function Summary({ snapshot }: { snapshot: Snapshot }) {
     </span>
   );
 }
-function download({ snapshot, time }: Entry) {
+function download(raw: string, filename: string) {
   const url = URL.createObjectURL(
-    new Blob([JSON.stringify(snapshot)], { type: "application/json" }),
+    new Blob([raw], { type: "application/json" }),
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${snapshot.record.config.mode}-${time}.json`;
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function downloadSnapshot(snapshot: Snapshot, time = Date.now()) {
+  download(
+    JSON.stringify(snapshot),
+    `${snapshot.record.config.mode}-${time}.json`,
+  );
+}
+const filters = ["all", "auto", "manual", "replay", "unreadable"] as const;
+function category(entry: Entry) {
+  return entry.snapshot.state.result
+    ? "replay"
+    : entry.id === "auto"
+      ? "auto"
+      : "manual";
+}
 export function Records({ open }: { open: (entry: Entry) => void }) {
-  const { t } = useTranslation();
-  const { entries, save, remove } = useSaves();
+  const { t, i18n } = useTranslation();
+  const { entries, unreadable, save, remove, rename, discardUnreadable } =
+    useSaves();
   const input = useRef<HTMLInputElement>(null);
   const [invalid, setInvalid] = useState(false);
   const [deleting, setDeleting] = useState<string>();
+  const [editing, setEditing] = useState<string>();
+  const [name, setName] = useState("");
+  const [filter, select] = useState<(typeof filters)[number]>("all");
+  const [oldest, setOldest] = useState(false);
+  const visible = entries.filter(
+    (entry) => filter === "all" || category(entry) === filter,
+  );
+  if (oldest) visible.reverse();
+  const damaged = filter === "unreadable" ? unreadable : [];
   async function load(file: File) {
     try {
       const snapshot = decodeSave(await file.text());
       setInvalid(false);
-      save(snapshot);
+      if (save(snapshot)) {
+        select("all");
+        setOldest(false);
+      }
     } catch {
       setInvalid(true);
     }
+  }
+  function deletion(key: string, discard: () => boolean) {
+    return deleting === key ? (
+      <>
+        <Button
+          type="button"
+          variant="danger"
+          onClick={() => {
+            if (discard()) setDeleting(undefined);
+          }}
+        >
+          {copy(t, "records.confirm")}
+        </Button>
+        <Button type="button" onClick={() => setDeleting(undefined)}>
+          {copy(t, "records.cancel")}
+        </Button>
+      </>
+    ) : (
+      <Button
+        type="button"
+        onClick={() => {
+          setEditing(undefined);
+          setDeleting(key);
+        }}
+      >
+        {copy(t, "records.remove")}
+      </Button>
+    );
   }
   return (
     <section css={page}>
       <header>
         <h1>{copy(t, "records.title")}</h1>
+        {invalid ? (
+          <p role="alert">{copy(t, "records.invalid")}</p>
+        ) : (
+          <small>{copy(t, "records.tip")}</small>
+        )}
         <input
           type="file"
           accept=".json,application/json"
@@ -79,67 +168,130 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
           {copy(t, "records.import")}
         </Button>
       </header>
-      {invalid ? (
-        <p role="alert">{copy(t, "records.invalid")}</p>
-      ) : (
-        <p>{copy(t, "records.tip")}</p>
-      )}
+      <nav aria-label={copy(t, "records.filter")}>
+        {filters.map((key) =>
+          key !== "unreadable" || unreadable.length > 0 ? (
+            <Button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => {
+                select(key);
+                setEditing(undefined);
+                setDeleting(undefined);
+              }}
+            >
+              {copy(t, `records.${key}`)}
+              {key === "unreadable" && ` (${unreadable.length})`}
+            </Button>
+          ) : null,
+        )}
+        <select
+          aria-label={copy(t, "records.sort")}
+          disabled={filter === "unreadable"}
+          value={oldest ? "oldest" : "latest"}
+          onChange={(e) => setOldest(e.target.value === "oldest")}
+        >
+          <option value="latest">{copy(t, "records.latest")}</option>
+          <option value="oldest">{copy(t, "records.oldest")}</option>
+        </select>
+      </nav>
       <section>
-        {!entries.length && <p>{copy(t, "records.empty")}</p>}
-        {entries.map((entry) => {
+        {!visible.length && !damaged.length && (
+          <p>{copy(t, "records.empty")}</p>
+        )}
+        {damaged.map(({ key, raw, auto }, i) => (
+          <article key={key}>
+            <b>{copy(t, auto ? "records.auto" : "records.unreadable")}</b>
+            <div>
+              {copy(t, "records.unavailable")} ·{" "}
+              {Math.ceil(new Blob([raw]).size / 1024)} KB
+            </div>
+            <Button
+              type="button"
+              onClick={() => download(raw, `record-${i + 1}.json`)}
+            >
+              {copy(t, "records.export")}
+            </Button>
+            {deletion(key, () => {
+              if (!discardUnreadable(key)) return false;
+              if (unreadable.length === 1) select("all");
+              return true;
+            })}
+          </article>
+        ))}
+        {visible.map((entry) => {
           const { id, snapshot, time } = entry;
-          const replay = !!snapshot.state.result;
+          const kind = category(entry);
           return (
             <article key={id}>
-              <b>
-                {copy(
-                  t,
-                  replay
-                    ? "records.replay"
-                    : id === "auto"
-                      ? "records.auto"
-                      : "records.manual",
-                )}
-              </b>
+              <b>{copy(t, `records.${kind}`)}</b>
               <div>
+                {entry.name && <strong title={entry.name}>{entry.name}</strong>}
                 <Summary snapshot={snapshot} />
                 <small>
-                  {new Date(time).toLocaleString()} ·{" "}
+                  {new Date(time).toLocaleString(i18n.language, {
+                    hour12: false,
+                  })}{" "}
+                  ·{" "}
                   {copy(t, "records.count", {
                     count: snapshot.record.commands.length,
                   })}
                 </small>
               </div>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => open(entry)}
-              >
-                {copy(t, replay ? "records.watch" : "records.open")}
-              </Button>
-              <Button type="button" onClick={() => download(entry)}>
-                {copy(t, "records.export")}
-              </Button>
-              {deleting === id ? (
+              {editing === id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (rename(id, name)) setEditing(undefined);
+                  }}
+                >
+                  <input
+                    aria-label={copy(t, "records.name")}
+                    placeholder={copy(t, "records.name")}
+                    value={name}
+                    maxLength={32}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <Button type="submit" variant="primary">
+                    {copy(t, "records.confirmName")}
+                  </Button>
+                  <Button type="button" onClick={() => setEditing(undefined)}>
+                    {copy(t, "records.cancel")}
+                  </Button>
+                </form>
+              ) : (
                 <>
                   <Button
                     type="button"
-                    variant="danger"
-                    onClick={() => {
-                      remove(id);
-                      setDeleting(undefined);
-                    }}
+                    variant="primary"
+                    onClick={() => open(entry)}
                   >
-                    {copy(t, "records.confirm")}
+                    {copy(
+                      t,
+                      kind === "replay" ? "records.watch" : "records.open",
+                    )}
                   </Button>
-                  <Button type="button" onClick={() => setDeleting(undefined)}>
-                    {copy(t, "records.cancel")}
+                  {kind === "manual" && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setDeleting(undefined);
+                        setName(entry.name ?? "");
+                        setEditing(id);
+                      }}
+                    >
+                      {copy(t, "records.rename")}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => downloadSnapshot(snapshot, time)}
+                  >
+                    {copy(t, "records.export")}
                   </Button>
+                  {deletion(id, () => remove(id))}
                 </>
-              ) : (
-                <Button type="button" onClick={() => setDeleting(id)}>
-                  {copy(t, "records.remove")}
-                </Button>
               )}
             </article>
           );

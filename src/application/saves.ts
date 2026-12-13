@@ -110,68 +110,170 @@ export interface Entry {
   id: string;
   time: number;
   snapshot: Snapshot;
+  name?: string;
+}
+interface Unreadable {
+  key: string;
+  raw: string;
+  auto: boolean;
 }
 const prefix = "clash:records:";
+const isolated = "clash:unreadable:";
 const auto = "auto";
+const newId = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
+type Problem =
+  | "isolatedAuto"
+  | "isolatedRecords"
+  | "settingFailed"
+  | "readFailed"
+  | "deleteFailed"
+  | "autoFailed"
+  | "manualFailed"
+  | "replayFailed"
+  | "isolateFailed";
+type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
+
 function load() {
   const entries: Entry[] = [];
-  let error = false;
+  const unreadable: Unreadable[] = [];
+  let error: Issue | undefined;
   try {
-    for (const key of Object.keys(localStorage).filter((key) =>
-      key.startsWith(prefix),
-    )) {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix) && !key.startsWith(isolated)) continue;
+      const raw = localStorage.getItem(key);
+      if (raw === null) continue;
+      if (key.startsWith(isolated)) {
+        unreadable.push({ key, raw, auto: key.startsWith(`${isolated}auto:`) });
+        continue;
+      }
+      const id = key.slice(prefix.length);
       try {
-        const item = JSON.parse(localStorage.getItem(key) ?? "");
+        const item = JSON.parse(raw);
         const snapshot = decodeSave(JSON.stringify(item.snapshot));
         if (!Number.isFinite(item.time)) throw new Error("存档时间无效");
         entries.push({
-          id: key.slice(prefix.length),
+          id,
           time: item.time,
           snapshot,
+          name: typeof item.name === "string" ? item.name : undefined,
         });
       } catch {
-        error = true;
+        // 先保留原文，再释放原键。空间不足时保留原键，避免新局覆盖无法读取的自动存档。
+        const backup = isolated + (id === auto ? "auto:" : "record:") + newId();
+        try {
+          localStorage.setItem(backup, raw);
+          localStorage.removeItem(key);
+          unreadable.push({ key: backup, raw, auto: id === auto });
+          if (!error || error.kind === "isolatedRecords")
+            error = { kind: id === auto ? "isolatedAuto" : "isolatedRecords" };
+        } catch {
+          unreadable.push({ key, raw, auto: id === auto });
+          error = { kind: "isolateFailed" };
+        }
       }
     }
   } catch {
-    error = true;
+    error = { kind: "readFailed" };
   }
-  return { entries: entries.sort((a, b) => b.time - a.time), error };
+  return {
+    entries: entries.sort((a, b) => b.time - a.time),
+    unreadable,
+    error,
+  };
 }
 interface Saves {
   entries: Entry[];
-  error: boolean;
-  save: (snapshot: Snapshot, id?: string) => boolean;
+  unreadable: Unreadable[];
+  error?: Issue;
+  save: (snapshot: Snapshot, id?: string, name?: string) => boolean;
+  rename: (id: string, name: string) => boolean;
   remove: (id: string) => boolean;
+  discardUnreadable: (key: string) => boolean;
   dismiss: () => void;
 }
-export const useSaves = create<Saves>((set, get) => ({
-  entries: [],
-  error: false,
-  dismiss: () => set({ error: false }),
-  save(snapshot, id) {
-    try {
-      const key = id ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
-      const entry = { id: key, time: Date.now(), snapshot };
-      localStorage.setItem(prefix + key, JSON.stringify(entry));
-      set({ entries: [entry, ...get().entries.filter((e) => e.id !== key)] });
-      return true;
-    } catch {
-      set({ error: true });
+export const useSaves = create<Saves>((set, get) => {
+  function persist(entry: Entry) {
+    const key = prefix + entry.id;
+    if (get().unreadable.some((item) => item.key === key)) {
+      set({ error: { kind: "isolateFailed", backup: entry.snapshot } });
       return false;
     }
-  },
-  remove(id) {
     try {
-      localStorage.removeItem(prefix + id);
-      set({ entries: get().entries.filter((e) => e.id !== id) });
+      localStorage.setItem(key, JSON.stringify(entry));
+      set({
+        entries: [
+          entry,
+          ...get().entries.filter((e) => e.id !== entry.id),
+        ].sort((a, b) => b.time - a.time),
+        error: undefined,
+      });
       return true;
-    } catch {
-      set({ error: true });
+    } catch (reason) {
+      const kind =
+        entry.id === auto
+          ? "autoFailed"
+          : entry.snapshot.state.result
+            ? "replayFailed"
+            : "manualFailed";
+      set({
+        error: {
+          kind,
+          backup: entry.snapshot,
+          full:
+            reason instanceof DOMException &&
+            reason.name === "QuotaExceededError",
+        },
+      });
       return false;
     }
-  },
-}));
+  }
+  function erase(key: string) {
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      set({ error: { kind: "deleteFailed" } });
+      return false;
+    }
+  }
+  return {
+    entries: [],
+    unreadable: [],
+    dismiss: () => set({ error: undefined }),
+    save(snapshot, id = newId(), name) {
+      const existing = get().entries.find((e) => e.id === id);
+      return persist({
+        id,
+        time: Date.now(),
+        snapshot,
+        name: name?.trim() || existing?.name,
+      });
+    },
+    rename(id, name) {
+      const entry = get().entries.find((e) => e.id === id);
+      if (!entry || entry.snapshot.state.result || id === auto) return false;
+      return persist({ ...entry, name: name.trim() || undefined });
+    },
+    remove(id) {
+      if (!get().entries.some((entry) => entry.id === id)) return true;
+      if (!erase(prefix + id)) return false;
+      set({
+        entries: get().entries.filter((e) => e.id !== id),
+        error: undefined,
+      });
+      return true;
+    },
+    discardUnreadable(key) {
+      if (!get().unreadable.some((item) => item.key === key) || !erase(key))
+        return false;
+      set({
+        unreadable: get().unreadable.filter((item) => item.key !== key),
+        error: undefined,
+      });
+      return true;
+    },
+  };
+});
 export function autoSave(snapshot: Snapshot) {
   const saves = useSaves.getState();
   if (!snapshot.state.result) return saves.save(snapshot, auto);

@@ -1,7 +1,8 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSaves } from "../../../application/saves";
 import { Button } from "../../components/Button";
 import { copy } from "../../i18n";
 import { radius, shadow, typography } from "../../styles/tokens";
@@ -59,6 +60,22 @@ const panel = css({
     letterSpacing: 2,
     "&:hover": { background: "var(--accent-hover)" },
   },
+  form: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0,1fr)",
+    gap: 12,
+    paddingTop: 6,
+    "select,input": {
+      width: "100%",
+      padding: 12,
+      background: "var(--inset)",
+      border: "1px solid var(--border)",
+      borderRadius: 8,
+      color: "var(--text)",
+      font: "inherit",
+    },
+    div: { display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" },
+  },
   footer: {
     display: "flex",
     alignItems: "center",
@@ -83,16 +100,24 @@ export function PausePanel({
   round: number;
   saved: boolean;
   resume: () => void;
-  save: (exit: boolean) => void;
+  save: (exit: boolean, id?: string, name?: string) => boolean;
   abandon: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const entries = useSaves((s) => s.entries).filter(
+    (e) => e.id !== "auto" && !e.snapshot.state.result,
+  );
+  const [editing, setEditing] = useState(false);
+  const [id, setId] = useState("");
+  const [name, setName] = useState("");
   const title = useId();
   const warning = useId();
   const primary = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    primary.current?.focus();
-  }, []);
+    if (editing) field.current?.focus();
+    else primary.current?.focus();
+  }, [editing]);
   return (
     <div css={overlay}>
       <dialog
@@ -101,33 +126,96 @@ export function PausePanel({
         aria-modal="true"
         aria-labelledby={title}
         onKeyDown={(e) => {
-          if (e.key === "Escape") resume();
+          if (e.key === "Escape") {
+            if (editing) setEditing(false);
+            else resume();
+          }
         }}
       >
-        <h2 id={title}>{copy(t, "records.paused")}</h2>
+        <h2 id={title}>
+          {copy(t, editing ? "records.manual" : "records.paused")}
+        </h2>
         <p>
           {mode} · {copy(t, "match.round", { round })}
         </p>
-        <Button ref={primary} type="button" variant="primary" onClick={resume}>
-          {copy(t, "match.continue")}
-        </Button>
-        <Button type="button" onClick={() => save(false)} disabled={saved}>
-          {copy(t, saved ? "records.saved" : "records.save")}
-        </Button>
-        <Button type="button" onClick={() => save(true)}>
-          {copy(t, "records.exit")}
-        </Button>
-        <footer>
-          <span id={warning}>{copy(t, "match.leaveWarning")}</span>
-          <Button
-            type="button"
-            variant="danger"
-            aria-describedby={warning}
-            onClick={abandon}
+        {editing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (save(false, id || undefined, name)) setEditing(false);
+            }}
           >
-            {copy(t, "match.confirmLeave")}
-          </Button>
-        </footer>
+            {entries.length > 0 && (
+              <select
+                aria-label={copy(t, "records.select")}
+                value={id}
+                onChange={(e) => {
+                  const key = e.target.value;
+                  setId(key);
+                  setName(entries.find((item) => item.id === key)?.name ?? "");
+                }}
+              >
+                <option value="">{copy(t, "records.newSave")}</option>
+                {entries.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.name || entry.snapshot.record.config.mode} ·{" "}
+                    {new Date(entry.time).toLocaleString(i18n.language, {
+                      hour12: false,
+                    })}
+                  </option>
+                ))}
+              </select>
+            )}
+            <input
+              ref={field}
+              aria-label={copy(t, "records.name")}
+              placeholder={copy(t, "records.name")}
+              maxLength={32}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div>
+              <Button type="button" onClick={() => setEditing(false)}>
+                {copy(t, "records.cancel")}
+              </Button>
+              <Button type="submit" variant={id ? "danger" : "primary"}>
+                {copy(t, id ? "records.overwrite" : "records.newSave")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <Button
+              ref={primary}
+              type="button"
+              variant="primary"
+              onClick={resume}
+            >
+              {copy(t, "match.continue")}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setEditing(true)}
+              disabled={saved}
+            >
+              {copy(t, saved ? "records.saved" : "records.manual")}
+            </Button>
+            <Button type="button" onClick={() => save(true)}>
+              {copy(t, "records.exit")}
+            </Button>
+            <footer>
+              <span id={warning}>{copy(t, "match.leaveWarning")}</span>
+              <Button
+                type="button"
+                variant="danger"
+                aria-describedby={warning}
+                onClick={abandon}
+              >
+                {copy(t, "match.abandon")}
+              </Button>
+            </footer>
+          </>
+        )}
       </dialog>
     </div>
   );

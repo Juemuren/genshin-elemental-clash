@@ -14,7 +14,7 @@ import { MainMenu } from "./pages/MainMenu";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
 import { PausePanel } from "./pages/Match/PausePanel";
-import { Records } from "./pages/Records";
+import { downloadSnapshot, Records } from "./pages/Records";
 import { Playback } from "./pages/Records/Playback";
 import { GlobalStyles } from "./styles/global";
 import { radius, spacing } from "./styles/tokens";
@@ -144,6 +144,22 @@ const lobby = css({
 const ratios = { "4:3": 960, "16:10": 1152, "16:9": 1280, "21:9": 1680 };
 type Ratio = keyof typeof ratios;
 
+// 浏览器可能禁用本地存储，设置仍可在本次会话中生效。
+function readSetting(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    useSaves.setState({ error: { kind: "settingFailed" } });
+  }
+}
+
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
@@ -154,14 +170,14 @@ export function App() {
   const [mode, selectMode] = useState("训练模式");
   const [draft, setDraft] = useState<RoomDraft>();
   const [ratio, setRatio] = useState<Ratio>(() => {
-    const saved = localStorage.getItem("display-ratio");
+    const saved = readSetting("display-ratio");
     return saved && Object.hasOwn(ratios, saved) ? (saved as Ratio) : "16:9";
   });
   const [landscape, setLandscape] = useState(
-    () => localStorage.getItem("display-landscape") !== "false",
+    () => readSetting("display-landscape") !== "false",
   );
   const [autoSelectTarget, setAutoSelectTarget] = useState(
-    () => localStorage.getItem("auto-select-target") !== "false",
+    () => readSetting("auto-select-target") !== "false",
   );
   const [size, setSize] = useState(() => [innerWidth, innerHeight]);
   useEffect(() => {
@@ -199,15 +215,19 @@ export function App() {
     if (entry.id === "auto" || watch) open();
     else protect(open);
   }
-  function saveProgress(exit: boolean) {
+  function saveProgress(exit: boolean, id?: string, name?: string) {
     const current = useMatch.getState().snapshot();
-    if (!current) return;
+    if (!current) return false;
     if (exit) {
       if (autoSave(current)) {
         returnToLobby();
         setHome(true);
       }
-    } else if (save(current)) setSaved(true);
+      return false;
+    }
+    if (!save(current, id, name)) return false;
+    setSaved(true);
+    return true;
   }
   const [reference, setReference] = useState<Reference>();
   function returnToLobby() {
@@ -332,7 +352,7 @@ export function App() {
                       onChange={(event) => {
                         const value = event.target.value as Ratio;
                         setRatio(value);
-                        localStorage.setItem("display-ratio", value);
+                        writeSetting("display-ratio", value);
                       }}
                     >
                       {Object.keys(ratios).map((value) => (
@@ -347,7 +367,7 @@ export function App() {
                       checked={landscape}
                       onChange={(event) => {
                         setLandscape(event.target.checked);
-                        localStorage.setItem(
+                        writeSetting(
                           "display-landscape",
                           String(event.target.checked),
                         );
@@ -362,10 +382,7 @@ export function App() {
                       onChange={(event) => {
                         const enabled = event.target.checked;
                         setAutoSelectTarget(enabled);
-                        localStorage.setItem(
-                          "auto-select-target",
-                          String(enabled),
-                        );
+                        writeSetting("auto-select-target", String(enabled));
                       }}
                     />
                   </label>
@@ -479,13 +496,35 @@ export function App() {
               css={{
                 position: "absolute",
                 bottom: 20,
-                left: 30,
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "max-content",
+                maxWidth: "92%",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                borderRadius: 12,
+                boxShadow: "0 6px 20px var(--shadow-strong)",
+                border: "1px solid var(--hud-border)",
+                fontSize: 14,
+                button: { padding: "6px 12px" },
                 background: "var(--panel)",
                 padding: 16,
                 zIndex: 20,
               }}
             >
-              {copy(t, "records.error")}{" "}
+              <span>
+                {copy(t, `records.${error.kind}`)}
+                {error.full && <> · {copy(t, "records.full")}</>}
+              </span>
+              {error.backup && (
+                <Button
+                  type="button"
+                  onClick={() => error.backup && downloadSnapshot(error.backup)}
+                >
+                  {copy(t, "records.backupFile")}
+                </Button>
+              )}
               <Button type="button" onClick={dismiss}>
                 {copy(t, "records.close")}
               </Button>
