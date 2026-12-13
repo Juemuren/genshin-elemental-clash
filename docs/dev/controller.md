@@ -135,7 +135,7 @@ type BotController = (request: DecisionRequest) => Action | Promise<Action>;
 
 类型是对象 `Player`，表示本座位的角色信息。除 [#VisibleSeat](#visibleseat) 的字段外，还包含以下字段：
 
-- `hand` 是 `Card` 数组，包含本座位的手牌和装备牌上可使用的牌。详见 [#Card](#card)
+- `hand` 是 `Card` 数组，包含本座位的手牌。详见 [#Card](#card)
 
 手牌区的牌数取 `player.handCount`，可能小于 `player.hand.length`。
 

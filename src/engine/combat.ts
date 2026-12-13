@@ -1,5 +1,5 @@
 import { elementCodes } from "../../data/encoding";
-import { pass, playableCards, type Resolution, withPass } from "./core";
+import { pass, type Resolution, withPass } from "./core";
 import {
   cardAction,
   cardId,
@@ -42,9 +42,7 @@ function responseChoices(
   matches: (card: Card) => unknown,
 ): ResponseCard[] | undefined {
   const cards = [
-    ...playableCards(game.state, seat)
-      .filter(matches)
-      .map((card) => ({ card })),
+    ...game.state.fighters[seat].hand.filter(matches).map((card) => ({ card })),
     ...game.skillIds(seat).flatMap((skill) =>
       cardConversions(game, seat, skill, mode).flatMap(
         ({ cards, count, as }) =>

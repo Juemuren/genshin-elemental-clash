@@ -282,7 +282,6 @@ export interface State {
   nextEvent: number;
   distances?: Record<string, number>;
   restrictions?: RuleRestriction[];
-  storedCards?: Record<number, Card[]>;
   damageSerial?: number;
   damageDying?: Record<number, boolean>;
   endPhaseEffects?: EndPhaseEffect[];

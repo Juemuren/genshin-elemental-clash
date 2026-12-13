@@ -15,7 +15,7 @@ import {
   点数,
 } from "../../data/dsl";
 import { elementCodes, elementName, suitCodes } from "../../data/encoding";
-import { playableCards, type Resolution } from "./core";
+import type { Resolution } from "./core";
 import { interactiveOperations } from "./dsl-operations";
 import {
   cardConversions,
@@ -56,15 +56,6 @@ function zone(game: Resolution, name: Zone, seat?: Seat, pile = "角色牌上方
   if (seat === undefined) throw new Error(`牌区缺少角色：${name}`);
   const fighter = game.state.fighters[seat];
   if (name === "手牌区") return fighter.hand;
-  if (name === "装备牌上") {
-    const equipment = (fighter.piles.装备区 ?? []).find(
-      (card) => card.kind === pile,
-    );
-    if (!equipment) throw new Error(`装备区内没有该装备：${pile}`);
-    game.state.storedCards ??= {};
-    game.state.storedCards[equipment.id] ??= [];
-    return game.state.storedCards[equipment.id];
-  }
   const key = name === "角色牌上方" ? pile : name;
   fighter.piles[key] ??= [];
   return fighter.piles[key];
@@ -74,18 +65,14 @@ export function locations(game: Resolution) {
   return [
     { name: "牌堆", cards: game.state.deck },
     { name: "弃牌堆", cards: game.state.discard },
-    ...game.seatsFrom().flatMap((seat) => [
-      { seat, name: "手牌区", cards: game.state.fighters[seat].hand },
-      ...Object.entries(game.state.fighters[seat].piles).map(
-        ([name, cards]) => ({ seat, name, cards }),
-      ),
-      ...(game.state.fighters[seat].piles.装备区 ?? []).flatMap((card) => {
-        const cards = game.state.storedCards?.[card.id];
-        return cards
-          ? [{ seat, name: "装备牌上", equipment: card.kind, cards }]
-          : [];
-      }),
-    ]),
+    ...game
+      .seatsFrom()
+      .flatMap((seat) => [
+        { seat, name: "手牌区", cards: game.state.fighters[seat].hand },
+        ...Object.entries(game.state.fighters[seat].piles).map(
+          ([name, cards]) => ({ seat, name, cards }),
+        ),
+      ]),
   ];
 }
 
@@ -100,15 +87,13 @@ export function scoped(game: Resolution, scope: Scope) {
     const name =
       entry.name === "手牌区" ||
       entry.name === "装备区" ||
-      entry.name === "装备牌上" ||
       entry.name === "判定区"
         ? entry.name
         : "角色牌上方";
     return "seat" in entry &&
       entry.seat === seat &&
       scope.区域列表.includes(name) &&
-      (scope.名称 === undefined ||
-        ("equipment" in entry ? entry.equipment : entry.name) === scope.名称)
+      (scope.名称 === undefined || entry.name === scope.名称)
       ? entry.cards
       : [];
   });
@@ -632,10 +617,7 @@ export function effectContext(
       const actor = seat;
       for (const { cards, target, seat, 去向 } of changes) {
         const faces = cards.map(({ face }): Card => {
-          if (
-            去向.区域 === "角色牌上方" ||
-            (去向.区域 === "装备牌上" && 去向.朝向)
-          )
+          if (去向.区域 === "角色牌上方")
             return {
               ...face,
               faceDown: 去向.朝向 === "背面",
@@ -769,9 +751,7 @@ export function effectContext(
                 ? "top"
                 : "bottom"
               : undefined,
-          faceDown:
-            (zone.区域 === "角色牌上方" || zone.区域 === "装备牌上") &&
-            zone.朝向 === "背面",
+          faceDown: zone.区域 === "角色牌上方" && zone.朝向 === "背面",
         };
       },
     );
@@ -970,7 +950,7 @@ export function effectContext(
       const event = { 种类: "请求打出手牌", 角色, 来源: context.自己 } as const;
       if (!operations.checkpoint(() => game.canUseCards(target))) return false;
       const candidates = operations.checkpoint(() =>
-        playableCards(state, target)
+        state.fighters[target].hand
           .filter(
             (card) =>
               要求(context.获取卡牌信息(cardId(card))) &&
@@ -1037,7 +1017,7 @@ export function effectContext(
           );
           return;
         }
-        const card = playableCards(state, target).find(
+        const card = state.fighters[target].hand.find(
           (face) => cardId(face) === 选项,
         );
         if (!card) throw new Error("打出的牌已离开手牌");

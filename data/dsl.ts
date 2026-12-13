@@ -249,7 +249,6 @@ export type Zone =
   | "装备区"
   | "判定区"
   | "角色牌上方"
-  | "装备牌上"
   | "牌堆"
   | "弃牌堆";
 export interface Scope {

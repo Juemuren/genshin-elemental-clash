@@ -108,16 +108,6 @@ export function wingSlotCards(
   return [first ?? remaining.shift(), second ?? remaining.shift()];
 }
 
-export function playableCards(state: State, seat: Seat) {
-  const fighter = state.fighters[seat];
-  return [
-    ...fighter.hand,
-    ...(fighter.piles[equipmentZone] ?? []).flatMap(
-      (card) => state.storedCards?.[card.id] ?? [],
-    ),
-  ];
-}
-
 function ownedSkills(rules: Rulebook, fighter: Fighter) {
   const equipmentSkills = (fighter.piles[equipmentZone] ?? []).flatMap(
     (card) => {
@@ -224,11 +214,6 @@ export class Resolution {
     for (const card of cards) {
       const { faceDown: _faceDown, ...face } = card;
       this.state.discard.push(face);
-      const attached = this.state.storedCards?.[card.id];
-      if (attached && this.state.storedCards) {
-        delete this.state.storedCards[card.id];
-        this.discardCards(attached);
-      }
     }
   }
 
@@ -248,15 +233,6 @@ export class Resolution {
   removeForUse(seat: Seat, id: number) {
     const [fromHand] = this.remove(seat, [id]);
     if (fromHand) return fromHand;
-    for (const equipment of this.pile(seat, equipmentZone)) {
-      const stored = this.state.storedCards?.[equipment.id];
-      const index = stored?.findIndex((card) => card.id === id) ?? -1;
-      if (stored && index >= 0) {
-        const [card] = stored.splice(index, 1);
-        this.state.discard.push(card);
-        return card;
-      }
-    }
     throw new Error(`找不到使用或打出的牌：${id}`);
   }
 

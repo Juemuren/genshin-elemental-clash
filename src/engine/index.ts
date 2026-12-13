@@ -14,7 +14,6 @@ import {
 } from "./combat";
 import {
   isLegal,
-  playableCards,
   Resolution,
   selectCards,
   shuffle,
@@ -82,7 +81,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
   const living = game
     .seatsFrom()
     .filter((target) => !game.state.fighters[target].dead);
-  return playableCards(game.state, seat).flatMap((card) => {
+  return game.state.fighters[seat].hand.flatMap((card) => {
     const template = game.rules.cards[card.kind].template;
     if (template?.类型 === "装备牌") {
       return game.canEquip(seat, card)
@@ -174,16 +173,10 @@ function previewZones(
     const zone =
       entry.name === "手牌区" ||
       entry.name === "装备区" ||
-      entry.name === "判定区" ||
-      entry.name === "装备牌上"
+      entry.name === "判定区"
         ? entry.name
         : "角色牌上方";
-    const name =
-      "equipment" in entry && typeof entry.equipment === "string"
-        ? entry.equipment
-        : entry.name !== zone
-          ? entry.name
-          : undefined;
+    const name = entry.name !== zone ? entry.name : undefined;
     groups.push({ zone, owner: entry.seat, name, cards });
   }
   return groups;
@@ -709,7 +702,7 @@ function play(
   const { target, targets = [target], cost } = action;
   const card =
     conversion?.card ??
-    playableCards(game.state, seat).find((card) => card.id === action.card);
+    game.state.fighters[seat].hand.find((card) => card.id === action.card);
   if (!card) return;
   const use = cardAction(game, seat, card, "使用");
   if (conversion)
@@ -796,7 +789,7 @@ function resolveTrickTargets(
     for (let index = frame.cursor; index < seats.length; index++) {
       const responder = seats[index];
       if (!game.canUseCards(responder)) continue;
-      const choices = playableCards(state, responder).flatMap((face) => {
+      const choices = state.fighters[responder].hand.flatMap((face) => {
         const template = game.rules.cards[card.kind].template;
         if (
           !game.permits(seat, {

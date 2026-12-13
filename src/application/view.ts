@@ -1,6 +1,5 @@
 import type { createModeMatch } from "../content/mode-match";
 import type { PlayerState } from "../controllers/types";
-import { playableCards } from "../engine/core";
 import type { Card, State } from "../engine/types";
 
 type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
@@ -67,7 +66,7 @@ export function playerState(
     objective: match.objectiveAt(state, seat),
     seat,
     fighters,
-    player: { ...fighters[seat], hand: playableCards(state, seat) },
+    player: { ...fighters[seat], hand: state.fighters[seat].hand },
     turn: state.turn,
     round: state.round,
     phase: state.phase,

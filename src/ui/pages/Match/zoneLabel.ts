@@ -7,7 +7,6 @@ const zones = {
   装备区: "zone.equipment",
   判定区: "zone.judgment",
   角色牌上方: "zone.aboveCharacter",
-  装备牌上: "zone.onEquipment",
   牌堆: "zone.deck",
   弃牌堆: "zone.discard",
 } as const;
