@@ -89,8 +89,8 @@ export function FighterPanel({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const name = character ?? deputy ?? copy(t, "hiddenGeneral");
-  const seatName = copy(t, "seatNumber", { seat: seat + 1 });
+  const name = character ?? deputy ?? copy(t, "fighter.hiddenGeneral");
+  const seatName = copy(t, "fighter.seatNumber", { seat: seat + 1 });
   const aura = fighter.aura && entity(t, "elements", fighter.aura);
   const badges = [
     ...fighterBadges.flatMap(({ key, icon, count, hideZero }) => {
@@ -102,7 +102,7 @@ export function FighterPanel({
     ...(generals?.life
       ? [
           {
-            label: copy(t, "lifePoints", { count: generals.life }),
+            label: copy(t, "fighter.lifePoints", { count: generals.life }),
             icon: `+♥ ${generals.life}`,
           },
         ]
@@ -110,7 +110,7 @@ export function FighterPanel({
     ...(generals?.action
       ? [
           {
-            label: copy(t, "actionPoints", { count: generals.action }),
+            label: copy(t, "fighter.actionPoints", { count: generals.action }),
             icon: `+ϟ ${generals.action}`,
           },
         ]
@@ -122,7 +122,7 @@ export function FighterPanel({
   ];
   const statusText = [
     ...badges.map(({ label }) => label),
-    ...(aura ? [`${copy(t, "aura")} · ${aura}`] : []),
+    ...(aura ? [`${copy(t, "fighter.aura")} · ${aura}`] : []),
   ].join("\n");
   return (
     <S.FighterPosition data-focused={focused}>
@@ -158,25 +158,25 @@ export function FighterPanel({
             type="HP"
             value={fighter.hp}
             max={hp}
-            label={`${copy(t, "hpLabel", { character: name })} ${Math.max(0, fighter.hp)} / ${hp}`}
+            label={`${copy(t, "fighter.hpLabel", { character: name })} ${Math.max(0, fighter.hp)} / ${hp}`}
           />
           <Points
             type="AP"
             value={fighter.ap}
             max={ap}
-            label={copy(t, "ap", { current: fighter.ap, max: ap })}
+            label={copy(t, "fighter.ap", { current: fighter.ap, max: ap })}
           />
           <Points
             type="SP"
             value={fighter.sp}
-            label={copy(t, "sp", { count: fighter.sp })}
+            label={copy(t, "fighter.sp", { count: fighter.sp })}
           />
         </S.PointRows>
         {target && (
           <S.Target
             type="button"
             aria-pressed={target.selected}
-            aria-label={copy(t, "selectCardTarget", {
+            aria-label={copy(t, "action.selectCardTarget", {
               character: showSeat ? `${seat + 1} · ${name}` : name,
             })}
             onClick={target.select}
@@ -187,11 +187,11 @@ export function FighterPanel({
         <S.SeatLabel aria-label={seatName}>
           <b>{seat + 1}</b>
           {showSeat && (team || role) && <span>{team || role}</span>}
-          {fighter.dead && <span>{copy(t, "fallenSeat")}</span>}
+          {fighter.dead && <span>{copy(t, "fighter.fallenSeat")}</span>}
         </S.SeatLabel>
         {phase && (
-          <S.Phase aria-label={copy(t, "activeSeat")}>
-            {copy(t, "stage", { phase: entity(t, "phases", phase) })}
+          <S.Phase aria-label={copy(t, "fighter.activeSeat")}>
+            {copy(t, "match.stage", { phase: entity(t, "phases", phase) })}
           </S.Phase>
         )}
         <S.Badges

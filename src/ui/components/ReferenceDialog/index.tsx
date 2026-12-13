@@ -146,14 +146,14 @@ export default function ReferenceDialog({
       onClose={onClose}
     >
       <header css={header}>
-        <h2 id={titleId}>{copy(t, reference)}</h2>
+        <h2 id={titleId}>{copy(t, `menu.${reference}`)}</h2>
         <button type="button" onClick={() => dialog.current?.close()}>
-          {copy(t, "closeReference")}
+          {copy(t, "menu.closeReference")}
         </button>
       </header>
       <div css={layout}>
-        <nav css={[scrollArea, contents]} aria-label={copy(t, "contents")}>
-          <strong>{copy(t, "contents")}</strong>
+        <nav css={[scrollArea, contents]} aria-label={copy(t, "menu.contents")}>
+          <strong>{copy(t, "menu.contents")}</strong>
           <ol>
             {headings.map(({ id, title, level }) => (
               <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>

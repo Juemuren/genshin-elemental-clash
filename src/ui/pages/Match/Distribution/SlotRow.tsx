@@ -41,7 +41,7 @@ export function SlotRow({
         onClick={activate}
         aria-label={
           position === undefined
-            ? copy(t, "distributionAppend", { label })
+            ? copy(t, "distribution.append", { label })
             : `${label} · ${position}`
         }
       >

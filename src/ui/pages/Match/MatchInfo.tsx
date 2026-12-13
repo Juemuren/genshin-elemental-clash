@@ -46,7 +46,7 @@ type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 export function eventSeats(t: Parameters<typeof copy>[0], event: GameEvent) {
   return event.seats
-    ?.map((seat) => copy(t, "seatNumber", { seat: seat + 1 }))
+    ?.map((seat) => copy(t, "fighter.seatNumber", { seat: seat + 1 }))
     .join(" · ");
 }
 
@@ -95,26 +95,26 @@ export function MatchInfo({
             aria-pressed={tab === item}
             onClick={() => setTab(item)}
           >
-            {copy(t, item)}
+            {copy(t, `info.${item}`)}
           </button>
         ))}
       </S.Tabs>
       {tab === "matchLog" ? (
         <>
-          <S.Tabs aria-label={copy(t, "filterEvents")}>
+          <S.Tabs aria-label={copy(t, "info.filterEvents")}>
             <button
               type="button"
               aria-pressed={seat === undefined}
               onClick={() => setSeat(undefined)}
             >
-              {copy(t, "allSeats")}
+              {copy(t, "info.allSeats")}
             </button>
             {game.fighters.map(({ fighter }, index) => (
               <button
                 key={fighter.instanceId ?? index}
                 type="button"
                 aria-pressed={seat === index}
-                aria-label={copy(t, "seatNumber", { seat: index + 1 })}
+                aria-label={copy(t, "fighter.seatNumber", { seat: index + 1 })}
                 onClick={() => setSeat(index)}
               >
                 {seatDigits[index] ?? index + 1}
@@ -126,7 +126,7 @@ export function MatchInfo({
             role="log"
             tabIndex={0}
             aria-live="off"
-            aria-label={copy(t, "log")}
+            aria-label={copy(t, "info.log")}
           >
             {shown.map((event) => (
               <div key={event.id}>
@@ -141,12 +141,14 @@ export function MatchInfo({
           <S.Log
             ref={chat}
             role="log"
-            aria-label={copy(t, "chat")}
+            aria-label={copy(t, "info.chat")}
             tabIndex={0}
           >
             {messages.map(({ id, seat, text }) => (
               <div key={id}>
-                <small>{copy(t, "seatNumber", { seat: seat + 1 })}</small>
+                <small>
+                  {copy(t, "fighter.seatNumber", { seat: seat + 1 })}
+                </small>
                 {text}
               </div>
             ))}
@@ -164,14 +166,14 @@ export function MatchInfo({
             }}
           >
             <input
-              aria-label={copy(t, "chatInput")}
-              placeholder={copy(t, "chatInput")}
+              aria-label={copy(t, "info.chatInput")}
+              placeholder={copy(t, "info.chatInput")}
               value={draft}
               maxLength={300}
               onChange={(event) => setDraft(event.target.value)}
             />
             <button type="submit" disabled={!draft.trim()}>
-              {copy(t, "sendChat")}
+              {copy(t, "info.sendChat")}
             </button>
           </S.ChatForm>
         </>

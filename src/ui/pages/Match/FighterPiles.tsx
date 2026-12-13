@@ -41,9 +41,9 @@ export function FighterPiles({
         t,
         (
           {
-            judgment: "judgmentZone",
-            above: "aboveCharacter",
-            other: "equipmentZone",
+            judgment: "zone.judgment",
+            above: "zone.aboveCharacter",
+            other: "zone.equipment",
           } as const
         )[zone],
       )}
@@ -52,7 +52,7 @@ export function FighterPiles({
         const names = cards.map((card) =>
           card.kind
             ? entity(t, "cards", card.kind, "name")
-            : copy(t, "faceDownCard"),
+            : copy(t, "card.faceDownCard"),
         );
         const details =
           zone !== "above"

@@ -26,9 +26,9 @@ export function ModeHeading({ mode }: { mode: string }) {
         <>
           <S.RulesButton
             type="button"
-            aria-label={copy(t, "modeRules")}
+            aria-label={copy(t, "lobby.modeRules")}
             aria-haspopup="dialog"
-            title={copy(t, "modeRules")}
+            title={copy(t, "lobby.modeRules")}
             onClick={() => dialog.current?.showModal()}
           >
             ?
@@ -38,7 +38,7 @@ export function ModeHeading({ mode }: { mode: string }) {
               <h2 id={titleId}>{mode}</h2>
               <button
                 type="button"
-                aria-label={copy(t, "closeModeRules")}
+                aria-label={copy(t, "lobby.closeModeRules")}
                 onClick={() => dialog.current?.close()}
               >
                 ×

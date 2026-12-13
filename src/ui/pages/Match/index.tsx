@@ -144,7 +144,7 @@ export function MatchScreen({
             label: zoneLabel(t, game.seat, zone, owner, name),
             cards: preview.filter((card) => cards.includes(card.id)),
           }))
-        : [{ label: copy(t, "preview"), cards: preview }]
+        : [{ label: copy(t, "action.preview"), cards: preview }]
       : [];
   const orderedSelection =
     game.decision?.kind === "deckOrderPrompt" ||
@@ -186,17 +186,20 @@ export function MatchScreen({
         <S.MatchCounters
           as={game.trainingPiles ? "button" : "div"}
           aria-label={
-            game.trainingPiles ? copy(t, "pileManagement") : undefined
+            game.trainingPiles ? copy(t, "pile.management") : undefined
           }
           onClick={game.trainingPiles ? () => setPilesOpen(true) : undefined}
           data-guide="counters"
         >
-          <span>{copy(t, "round", { round: game.round })}</span>
+          <span>{copy(t, "match.round", { round: game.round })}</span>
           <span data-zone="deck">
-            <Trans i18nKey="ui.deck" values={{ count: game.deckCount }} />
+            <Trans i18nKey="ui.match.deck" values={{ count: game.deckCount }} />
           </span>
           <span data-zone="discard">
-            <Trans i18nKey="ui.discard" values={{ count: game.discardCount }} />
+            <Trans
+              i18nKey="ui.match.discard"
+              values={{ count: game.discardCount }}
+            />
           </span>
         </S.MatchCounters>
         {opponentSeats(game.fighters.length, game.seat).map(
@@ -237,7 +240,7 @@ export function MatchScreen({
       {game.result || distributing ? null : game.waitingFor !== undefined ? (
         <S.Controls data-guide="controls">
           <h2 aria-live="polite">
-            {copy(t, "waitingForSeat", { seat: game.waitingFor + 1 })}
+            {copy(t, "lobby.waitingForSeat", { seat: game.waitingFor + 1 })}
           </h2>
           {lastMessage && <p>{formatMessage(t, lastMessage)}</p>}
           {error && <p role="alert">{formatMessage(t, error)}</p>}
@@ -246,8 +249,8 @@ export function MatchScreen({
         <S.Controls data-guide="controls" inert={help}>
           <h2 aria-live="polite">
             {cardPlay.ready
-              ? copy(t, "confirmCardUse")
-              : copy(t, "chooseNamedCardTarget", {
+              ? copy(t, "action.confirmCardUse")
+              : copy(t, "action.chooseNamedCardTarget", {
                   card: entity(t, "cards", selectedKind ?? "", "name"),
                 })}
           </h2>
@@ -256,7 +259,7 @@ export function MatchScreen({
               selectedKind &&
               cards[selectedKind]?.template.类型 !== "装备牌" && (
                 <span aria-live="polite">
-                  {copy(t, "cardTargetCost", { cost: cardPlay.cost })}
+                  {copy(t, "card.targetCost", { cost: cardPlay.cost })}
                 </span>
               )}
             <Button
@@ -265,10 +268,10 @@ export function MatchScreen({
               disabled={!cardPlay.ready}
               onClick={cardPlay.confirm}
             >
-              {copy(t, "useSelectedCard")}
+              {copy(t, "action.useSelectedCard")}
             </Button>
             <button type="button" onClick={cardPlay.cancel}>
-              {copy(t, "cancel")}
+              {copy(t, "action.cancel")}
             </button>
           </S.Actions>
           {error && <p role="alert">{formatMessage(t, error)}</p>}
@@ -278,7 +281,7 @@ export function MatchScreen({
           inert={help}
           data-guide="controls"
           data-card-preview={hasPreview || undefined}
-          aria-label={hasPreview ? copy(t, "preview") : undefined}
+          aria-label={hasPreview ? copy(t, "action.preview") : undefined}
         >
           <h2 aria-live="polite">
             {response !== undefined
@@ -286,8 +289,8 @@ export function MatchScreen({
                   t,
                   game.decision?.kind === "guardPrompt" ||
                     game.decision?.kind === "useTrickResponse"
-                    ? "confirmUseResponse"
-                    : "confirmCardResponse",
+                    ? "action.confirmUseResponse"
+                    : "action.confirmCardResponse",
                   {
                     card: entity(
                       t,
@@ -298,11 +301,11 @@ export function MatchScreen({
                   },
                 )
               : selectedSkill
-                ? copy(t, "useSkill", {
+                ? copy(t, "skill.useSkill", {
                     skill: entity(t, "skills", selectedSkill, "name"),
                   })
                 : activation && available.length > 1
-                  ? copy(t, "chooseSkill")
+                  ? copy(t, "skill.chooseSkill")
                   : game.decision
                     ? formatMessage(t, game.decision)
                     : copy(t, phase.heading)}
@@ -317,21 +320,29 @@ export function MatchScreen({
                 : formatMessage(t, prompt)}
             </p>
           )}
-          {activation && !selectedSkill && <p>{copy(t, "selectSkill")}</p>}
+          {activation && !selectedSkill && (
+            <p>{copy(t, "skill.selectSkill")}</p>
+          )}
           {phase.help && !game.decision && !selectedSkill && (
             <p>{copy(t, phase.help)}</p>
           )}
           {(targetOffers.seats.length > 1 ||
             (targetOffers.seats.length === 1 &&
               targetOffers.selected.length === 0)) && (
-            <p>{copy(t, "pickSeat")}</p>
+            <p>{copy(t, "action.pickSeat")}</p>
           )}
           {selectable?.selection && (
             <p>
-              {copy(t, orderedSelection ? "orderedSelection" : "selected", {
-                count: picked.length,
-                total: selectable.selection.count,
-              })}
+              {copy(
+                t,
+                orderedSelection
+                  ? "action.orderedSelection"
+                  : "action.selected",
+                {
+                  count: picked.length,
+                  total: selectable.selection.count,
+                },
+              )}
             </p>
           )}
           {hasPreview && (
@@ -347,7 +358,10 @@ export function MatchScreen({
               {rows.map(({ label, cards }) => (
                 <S.PreviewZone key={label} aria-label={label}>
                   <strong>
-                    {copy(t, "previewZone", { label, count: cards.length })}
+                    {copy(t, "action.previewZone", {
+                      label,
+                      count: cards.length,
+                    })}
                   </strong>
                   <CardRow
                     cards={cards}
@@ -420,14 +434,14 @@ export function MatchScreen({
                     }}
                   >
                     {direct.choosing
-                      ? copy(t, "confirmSelection")
+                      ? copy(t, "action.confirmSelection")
                       : offer &&
                           (offer.label.kind === "card" ||
                             offer.label.kind === "playCard") &&
                           offer.label.face.kind !==
                             hand.find((c) => c.id === response)?.kind
-                        ? copy(t, "confirm", {
-                            action: copy(t, "skillConversion", {
+                        ? copy(t, "action.confirm", {
+                            action: copy(t, "skill.conversion", {
                               card: entity(
                                 t,
                                 "cards",
@@ -436,7 +450,7 @@ export function MatchScreen({
                               ),
                             }),
                           })
-                        : copy(t, "confirmSkill")}
+                        : copy(t, "skill.confirmSkill")}
                   </Button>
                 ),
               )}
@@ -445,12 +459,12 @@ export function MatchScreen({
                   const action = offer.action;
                   const labels = [
                     as &&
-                      copy(t, "skillConversion", {
+                      copy(t, "skill.conversion", {
                         card: entity(t, "cards", as, "name"),
                       }),
                     draft.choices.length > 1 &&
                       offer.selection &&
-                      copy(t, "skillCards", { count: offer.selection.count }),
+                      copy(t, "skill.cards", { count: offer.selection.count }),
                   ].filter(Boolean);
                   return (
                     <Button
@@ -464,10 +478,12 @@ export function MatchScreen({
                       }}
                     >
                       {labels.length
-                        ? copy(t, "confirm", { action: labels.join(" · ") })
+                        ? copy(t, "action.confirm", {
+                            action: labels.join(" · "),
+                          })
                         : ap !== undefined
-                          ? copy(t, "confirmSkill")
-                          : copy(t, "useSkill", {
+                          ? copy(t, "skill.confirmSkill")
+                          : copy(t, "skill.useSkill", {
                               skill: entity(t, "skills", selectedSkill, "name"),
                             })}
                     </Button>
@@ -502,15 +518,15 @@ export function MatchScreen({
                         !mandatory &&
                         offer.label.kind !== "confirmCardSelection" &&
                         offer.label.kind !== "confirmOrder"
-                          ? copy(t, "confirm", {
+                          ? copy(t, "action.confirm", {
                               action: formatMessage(t, offer.label),
                             })
                           : offer.label.kind === "targetOption"
-                            ? copy(t, "confirmTarget")
+                            ? copy(t, "action.confirmTarget")
                             : offerTargets(offer)?.length && targetMatch
-                              ? copy(t, "useSelectedCard")
+                              ? copy(t, "action.useSelectedCard")
                               : offer.label.kind === "skill"
-                                ? copy(t, "useSkill", {
+                                ? copy(t, "skill.useSkill", {
                                     skill: entity(
                                       t,
                                       "skills",
@@ -524,7 +540,7 @@ export function MatchScreen({
                   })}
             {(selectedSkill || (selectable && !mandatory)) && (
               <button type="button" onClick={() => selectSkill()}>
-                {copy(t, "cancel")}
+                {copy(t, "action.cancel")}
               </button>
             )}
           </S.Actions>
@@ -553,7 +569,7 @@ export function MatchScreen({
       />
       <S.Footer key={game.seat} inert={help || distributing}>
         <S.Equipment
-          aria-label={copy(t, "equipmentZone")}
+          aria-label={copy(t, "zone.equipment")}
           data-guide="equipment"
         >
           {(surrender || truce) && !game.result && (
@@ -568,15 +584,15 @@ export function MatchScreen({
                         choose(surrender);
                       }}
                     >
-                      {copy(t, "confirmSurrender")}
+                      {copy(t, "match.confirmSurrender")}
                     </button>
                     <button type="button" onClick={() => setLeaving(false)}>
-                      {copy(t, "cancel")}
+                      {copy(t, "action.cancel")}
                     </button>
                   </>
                 ) : (
                   <button type="button" onClick={() => setLeaving(true)}>
-                    {copy(t, "surrender")}
+                    {copy(t, "match.surrender")}
                   </button>
                 ))}
               {truce && !leaving && (
@@ -592,15 +608,15 @@ export function MatchScreen({
             inspect={details.bind}
           />
         </S.Equipment>
-        <S.HandArea aria-label={copy(t, "hand")}>
-          <S.Judgments data-guide="judge" aria-label={copy(t, "judgmentZone")}>
+        <S.HandArea aria-label={copy(t, "zone.handLabel")}>
+          <S.Judgments data-guide="judge" aria-label={copy(t, "zone.judgment")}>
             <FighterPiles
               piles={game.player.fighter.piles}
               zone="judgment"
               inspect={details.bind}
             />
           </S.Judgments>
-          {hand.length === 0 && <p>{copy(t, "emptyHand")}</p>}
+          {hand.length === 0 && <p>{copy(t, "zone.emptyHand")}</p>}
           <CardRow
             cards={hand}
             reorder

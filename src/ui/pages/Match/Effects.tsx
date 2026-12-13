@@ -166,14 +166,14 @@ export function Effects({
           float(seat, entity(t, "skills", m.skill, "name"));
           break;
         case "phase":
-          if (m.phase === "prepare") float(seat, copy(t, "turnStart"));
+          if (m.phase === "prepare") float(seat, copy(t, "match.turnStart"));
 
           float(
             seat,
-            copy(t, "stage", { phase: entity(t, "phases", m.phase) }),
+            copy(t, "match.stage", { phase: entity(t, "phases", m.phase) }),
             "#fff2c8",
           );
-          if (m.phase === "end") float(seat, copy(t, "turnEnd"));
+          if (m.phase === "end") float(seat, copy(t, "match.turnEnd"));
           break;
       }
     }

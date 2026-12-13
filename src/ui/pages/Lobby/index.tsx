@@ -19,7 +19,7 @@ export function Lobby({
   const { t } = useTranslation();
   return (
     <>
-      <S.Modes aria-label={copy(t, "chooseMode")}>
+      <S.Modes aria-label={copy(t, "lobby.chooseMode")}>
         {[...modeTemplates.values()]
           .sort(
             (a, b) =>

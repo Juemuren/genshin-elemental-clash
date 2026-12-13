@@ -67,7 +67,7 @@ export function ModeSetup({
           ))}
         {max > min && (
           <label>
-            {copy(t, "playerCount")}
+            {copy(t, "lobby.playerCount")}
             <select
               value={count}
               onChange={(event) => {
@@ -88,7 +88,7 @@ export function ModeSetup({
         )}
         {groups && (
           <label>
-            {copy(t, "controlledSeats")}
+            {copy(t, "lobby.controlledSeats")}
             <select
               value={group}
               onChange={(event) => setGroup(Number(event.target.value))}
@@ -109,7 +109,7 @@ export function ModeSetup({
           </label>
         )}
       </S.RoomControls>
-      <S.RoomSeats aria-label={copy(t, "roomSeats")}>
+      <S.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
         <RoomSeat number={1} occupant="player" />
         {opponents.map((bot, index) => {
           const seat = index + 2;
@@ -126,7 +126,7 @@ export function ModeSetup({
             >
               {bot ? (
                 <Button type="button" onClick={() => change()}>
-                  {copy(t, "removeBot")}
+                  {copy(t, "lobby.removeBot")}
                 </Button>
               ) : (
                 <BotPicker label="addBot" onPick={change} />
@@ -156,7 +156,7 @@ export function ModeSetup({
             if (full) enter(assignBots(draft, opponents, groups, group));
           }}
         >
-          {copy(t, "startMatch")}
+          {copy(t, "lobby.startMatch")}
         </Button>
       </S.RoomActions>
     </S.Setup>

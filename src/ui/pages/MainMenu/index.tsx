@@ -78,10 +78,10 @@ export function MainMenu({ onStart }: { onStart: () => void }) {
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
       >
-        <h1>{copy(t, "brand")}</h1>
-        <p>{copy(t, "brandEn")}</p>
+        <h1>{copy(t, "menu.brand")}</h1>
+        <p>{copy(t, "menu.brandEn")}</p>
         <motion.button type="button" onClick={onStart} whileHover={{ x: 6 }}>
-          {copy(t, "newMatch")}
+          {copy(t, "menu.newMatch")}
         </motion.button>
       </motion.div>
       <div css={orbit} aria-hidden="true">

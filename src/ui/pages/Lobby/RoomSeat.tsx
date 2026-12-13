@@ -19,15 +19,15 @@ export function RoomSeat({
   const title = useId();
   return (
     <S.RoomSeat aria-labelledby={title} data-occupant={occupant}>
-      <span id={title}>{copy(t, "seatNumber", { seat: number })}</span>
+      <span id={title}>{copy(t, "fighter.seatNumber", { seat: number })}</span>
       <strong>
         {copy(
           t,
           occupant === "player"
-            ? "localSeat"
+            ? "fighter.localSeat"
             : occupant === "bot"
-              ? bot
-              : "emptyRoomSeat",
+              ? `lobby.${bot}`
+              : "lobby.emptyRoomSeat",
         )}
       </strong>
       {children}

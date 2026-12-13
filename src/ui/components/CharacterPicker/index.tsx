@@ -11,7 +11,10 @@ import * as S from "./styles";
 
 type Slot = "character" | "deputy";
 type Choice = { character: string; deputy?: string };
-const slots = { character: "mainGeneral", deputy: "deputyGeneral" } as const;
+const slots = {
+  character: "character.mainGeneral",
+  deputy: "character.deputyGeneral",
+} as const;
 const dragType = "application/x-elemental-clash-general";
 
 export function CharacterPicker({
@@ -53,7 +56,7 @@ export function CharacterPicker({
   return (
     <S.Picker>
       <S.Choices>
-        <S.Cards aria-label={copy(t, "chooseCharacter")}>
+        <S.Cards aria-label={copy(t, "character.chooseCharacter")}>
           {candidates.map((name) => (
             <S.Card
               key={name}
@@ -118,7 +121,9 @@ export function CharacterPicker({
                     {name && (
                       <S.Remove
                         type="button"
-                        aria-label={copy(t, "removeGeneral", { slot: label })}
+                        aria-label={copy(t, "character.removeGeneral", {
+                          slot: label,
+                        })}
                         onClick={() => {
                           assign({ ...assigned, [slot]: undefined });
                           setInvalid(false);
@@ -132,7 +137,12 @@ export function CharacterPicker({
               })}
             </S.Slots>
             <p aria-live="polite">
-              {copy(t, invalid ? "generalFactionMismatch" : "assignGeneral")}
+              {copy(
+                t,
+                invalid
+                  ? "character.generalFactionMismatch"
+                  : "character.assignGeneral",
+              )}
             </p>
           </S.Assignment>
         )}
@@ -157,7 +167,7 @@ export function CharacterPicker({
               confirm({ character: main, deputy });
           }}
         >
-          {copy(t, "confirmCharacter")}
+          {copy(t, "character.confirmCharacter")}
         </Button>
       </S.Detail>
     </S.Picker>
@@ -173,7 +183,7 @@ function CharacterFace({ name, faction }: { name: string; faction: boolean }) {
       <strong>{entity(t, "characters", name, "name")}</strong>
       {faction && <span>{character.template.子势力}</span>}
       <span>
-        {copy(t, "characterLimits", { hp: character.hp, ap: character.ap })}
+        {copy(t, "character.limits", { hp: character.hp, ap: character.ap })}
       </span>
     </>
   );

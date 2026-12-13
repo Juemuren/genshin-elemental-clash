@@ -29,10 +29,10 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
     <S.Selection>
       <header>
         <p>
-          {draft.mode} · {copy(t, "seatNumber", { seat: index + 1 })}
+          {draft.mode} · {copy(t, "fighter.seatNumber", { seat: index + 1 })}
           {seat.label && ` · ${seat.label}`}
         </p>
-        <h1>{copy(t, "chooseCharacter")}</h1>
+        <h1>{copy(t, "character.chooseCharacter")}</h1>
       </header>
       <CharacterPicker
         key={index}

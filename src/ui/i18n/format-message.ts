@@ -24,7 +24,7 @@ const entityFields: Readonly<Partial<Record<string, EntityField>>> = {
 };
 
 function namedFace(t: TFunction, card: Card) {
-  return copy(t, "namedFace", {
+  return copy(t, "card.namedFace", {
     face: cardFace(t, card, true),
     name: entity(t, "cards", card.kind, "name"),
   });
@@ -32,8 +32,8 @@ function namedFace(t: TFunction, card: Card) {
 
 function damageType(t: TFunction, type: string) {
   return type === "physical"
-    ? copy(t, "physical")
-    : copy(t, "elemental", { element: entity(t, "elements", type) });
+    ? copy(t, "card.physical")
+    : copy(t, "card.elemental", { element: entity(t, "elements", type) });
 }
 
 export type MessageEntity = {

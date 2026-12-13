@@ -9,11 +9,11 @@ import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
 const slots = [
-  { type: "武器牌", icon: "⚔", label: "weaponSlot", index: 0 },
-  { type: "防具牌", icon: "⬡", label: "armorSlot", index: 0 },
-  { type: "翅膀牌", icon: "❯", label: "wingSlot", index: 0 },
-  { type: "翅膀牌", icon: "❯", label: "wingSlot", index: 1 },
-  { type: "宝物牌", icon: "✧", label: "treasureSlot", index: 0 },
+  { type: "武器牌", icon: "⚔", label: "slot.weapon", index: 0 },
+  { type: "防具牌", icon: "⬡", label: "slot.armor", index: 0 },
+  { type: "翅膀牌", icon: "❯", label: "slot.wing", index: 0 },
+  { type: "翅膀牌", icon: "❯", label: "slot.wing", index: 1 },
+  { type: "宝物牌", icon: "✧", label: "slot.treasure", index: 0 },
 ] as const;
 
 export function EquipmentSlots({
@@ -45,7 +45,7 @@ export function EquipmentSlots({
           return (
             <S.EmptySlot
               key={key}
-              aria-label={copy(t, "emptySlot", { slot })}
+              aria-label={copy(t, "slot.empty", { slot })}
               title={slot}
             >
               <span aria-hidden="true">{icon}</span>

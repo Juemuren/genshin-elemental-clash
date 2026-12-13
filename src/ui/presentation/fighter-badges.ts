@@ -9,15 +9,19 @@ interface FighterBadge {
   hideZero?: boolean;
 }
 export const fighterBadges: readonly FighterBadge[] = [
-  { key: "handCount", icon: "▤", count: (_fighter, handCount) => handCount },
   {
-    key: "limited",
+    key: "fighter.handCount",
+    icon: "▤",
+    count: (_fighter, handCount) => handCount,
+  },
+  {
+    key: "fighter.limited",
     icon: "✦",
     count: (fighter) => fighter.limited,
     hideZero: true,
   },
   {
-    key: "erosion",
+    key: "fighter.erosion",
     icon: "◈",
     count: (fighter) => fighter.counters.erosion ?? 0,
     hideZero: true,

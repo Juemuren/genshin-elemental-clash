@@ -5,13 +5,13 @@ interface PhasePresentation {
   heading: UiKey;
   help?: UiKey;
 }
-const play = { heading: "playHeading" } satisfies PhasePresentation;
+const play = { heading: "match.playHeading" } satisfies PhasePresentation;
 export const phasePresentation: Record<Phase, PhasePresentation> = {
   prepare: play,
   start: play,
   judgment: play,
-  draw: { heading: "drawHeading", help: "drawHelp" },
+  draw: { heading: "match.drawHeading", help: "match.drawHelp" },
   play,
-  discard: { heading: "discardHeading" },
+  discard: { heading: "match.discardHeading" },
   end: play,
 };

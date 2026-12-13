@@ -63,7 +63,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
           </AnimatedCard>
         ))}
         {cards.length > 4 && (
-          <span>{copy(t, "moreCards", { count: cards.length - 4 })}</span>
+          <span>{copy(t, "card.moreCards", { count: cards.length - 4 })}</span>
         )}
       </S.CenterCards>
     </S.Broadcast>

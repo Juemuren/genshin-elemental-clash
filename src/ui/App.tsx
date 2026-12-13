@@ -158,7 +158,7 @@ type Ratio = keyof typeof ratios;
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
-    document.title = copy(t, "title");
+    document.title = copy(t, "menu.title");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
   const [home, setHome] = useState(true);
@@ -213,8 +213,8 @@ export function App() {
           <header css={header} data-home={home}>
             {!home && (
               <>
-                <strong>✦ {copy(t, "brand")}</strong>
-                <small>{copy(t, "brandEn")}</small>
+                <strong>✦ {copy(t, "menu.brand")}</strong>
+                <small>{copy(t, "menu.brandEn")}</small>
               </>
             )}
             <div css={topActions}>
@@ -227,7 +227,7 @@ export function App() {
                     setHelp(!help);
                   }}
                 >
-                  {copy(t, "help")}
+                  {copy(t, "help.title")}
                 </button>
               )}
               {(["rules", "archives"] as const).map((item) => (
@@ -240,14 +240,14 @@ export function App() {
                     setReference(item);
                   }}
                 >
-                  {copy(t, item)}
+                  {copy(t, `menu.${item}`)}
                 </button>
               ))}
               <details css={settings}>
-                <summary>{copy(t, "settings")}</summary>
+                <summary>{copy(t, "menu.settings")}</summary>
                 <div>
                   <label>
-                    {copy(t, "aspectRatio")}
+                    {copy(t, "menu.aspectRatio")}
                     <select
                       value={ratio}
                       onChange={(event) => {
@@ -262,7 +262,7 @@ export function App() {
                     </select>
                   </label>
                   <label>
-                    {copy(t, "forceLandscape")}
+                    {copy(t, "menu.forceLandscape")}
                     <input
                       type="checkbox"
                       checked={landscape}
@@ -276,7 +276,7 @@ export function App() {
                     />
                   </label>
                   <label>
-                    {copy(t, "autoSelectTarget")}
+                    {copy(t, "menu.autoSelectTarget")}
                     <input
                       type="checkbox"
                       checked={autoSelectTarget}
@@ -294,7 +294,7 @@ export function App() {
               </details>
               {!home && !game && !draft && (
                 <button type="button" onClick={() => setHome(true)}>
-                  {copy(t, "mainMenu")}
+                  {copy(t, "menu.mainMenu")}
                 </button>
               )}
               {(game || draft) && (
@@ -308,26 +308,26 @@ export function App() {
                     else setBack(!back);
                   }}
                 >
-                  {copy(t, "back")}
+                  {copy(t, "menu.back")}
                 </button>
               )}
               {game && back && (
                 <div css={backPrompt}>
-                  <p>{copy(t, "leaveWarning")}</p>
+                  <p>{copy(t, "match.leaveWarning")}</p>
                   <div>
                     <Button
                       type="button"
                       variant="danger"
                       onClick={returnToLobby}
                     >
-                      {copy(t, "confirmLeave")}
+                      {copy(t, "match.confirmLeave")}
                     </Button>
                     <Button
                       type="button"
                       variant="primary"
                       onClick={() => setBack(false)}
                     >
-                      {copy(t, "continue")}
+                      {copy(t, "match.continue")}
                     </Button>
                   </div>
                 </div>

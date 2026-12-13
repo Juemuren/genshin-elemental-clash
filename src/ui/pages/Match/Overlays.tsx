@@ -7,14 +7,14 @@ import * as S from "./styles";
 import type { Detail } from "./useDetails";
 
 const regions = [
-  { id: "equipment", title: "equipmentZone", text: "helpEquipment" },
-  { id: "hand", title: "handZone", text: "helpHand" },
-  { id: "judge", title: "judgmentZone", text: "helpJudge" },
-  { id: "fighter", title: "characterCard", text: "helpFighter" },
-  { id: "log", title: "records", text: "helpLog" },
-  { id: "counters", title: "matchCounters", text: "helpCounters" },
-  { id: "center", title: "battlefield", text: "helpCenter" },
-  { id: "controls", title: "operations", text: "helpControls" },
+  { id: "equipment", title: "zone.equipment", text: "help.equipment" },
+  { id: "hand", title: "zone.hand", text: "help.hand" },
+  { id: "judge", title: "zone.judgment", text: "help.judge" },
+  { id: "fighter", title: "help.characterCard", text: "help.fighter" },
+  { id: "log", title: "help.records", text: "help.log" },
+  { id: "counters", title: "help.matchCounters", text: "help.counters" },
+  { id: "center", title: "help.battlefield", text: "help.center" },
+  { id: "controls", title: "help.operations", text: "help.controls" },
 ] as const;
 
 export function Help({ close }: { close: () => void }) {
@@ -64,7 +64,7 @@ export function Help({ close }: { close: () => void }) {
       ref={layer}
       role="dialog"
       aria-modal="true"
-      aria-label={copy(t, "help")}
+      aria-label={copy(t, "help.title")}
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
       }}
@@ -78,7 +78,7 @@ export function Help({ close }: { close: () => void }) {
         <S.CloseHelp
           ref={closeButton}
           type="button"
-          aria-label={copy(t, "dismissHelp")}
+          aria-label={copy(t, "help.dismissHelp")}
           onClick={close}
         >
           ×

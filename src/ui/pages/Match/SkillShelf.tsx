@@ -35,7 +35,7 @@ export function SkillShelf({ children }: { children: ReactNode }) {
         ref={view}
         onScroll={update}
         role="group"
-        aria-label={copy(t, "skills")}
+        aria-label={copy(t, "skill.skills")}
       >
         <S.Skills ref={content}>{children}</S.Skills>
       </S.SkillViewport>

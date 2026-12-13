@@ -207,7 +207,7 @@ export function Distribution({
     return (
       <S.Hint
         type="button"
-        aria-label={copy(t, "distributionHelpLabel", { label })}
+        aria-label={copy(t, "distribution.helpLabel", { label })}
         aria-description={text}
         {...inspect(text, true)}
       >
@@ -217,15 +217,15 @@ export function Distribution({
   }
   return (
     <S.Backdrop inert={inert}>
-      <S.Panel aria-label={copy(t, "preview")} data-guide="controls">
+      <S.Panel aria-label={copy(t, "action.preview")} data-guide="controls">
         <S.Heading>
           <h2>{title}</h2>
           {hint(
             title,
             [
-              copy(t, "distributionHelp"),
-              copy(t, "distributionArrange"),
-              canBrowse && copy(t, "distributionBrowse"),
+              copy(t, "distribution.help"),
+              copy(t, "distribution.arrange"),
+              canBrowse && copy(t, "distribution.browse"),
             ]
               .filter(Boolean)
               .join("\n"),
@@ -234,8 +234,11 @@ export function Distribution({
         <S.Body onScroll={clear}>
           {groupBy && (
             <strong>
-              {copy(t, "distributionGroup", {
-                property: copy(t, groupBy === "颜色" ? "color" : "suit"),
+              {copy(t, "distribution.group", {
+                property: copy(
+                  t,
+                  groupBy === "颜色" ? "card.color" : "card.suit",
+                ),
               })}
             </strong>
           )}
@@ -264,15 +267,15 @@ export function Distribution({
                 ? copy(
                     t,
                     order === "top"
-                      ? "distributionTopOrder"
-                      : "distributionBottomOrder",
+                      ? "distribution.topOrder"
+                      : "distribution.bottomOrder",
                   )
                 : owner === "other"
-                  ? copy(t, "distributionRecipient")
-                  : copy(t, "distributionZoneHelp", {
+                  ? copy(t, "distribution.recipient")
+                  : copy(t, "distribution.zoneHelp", {
                       zone:
                         zone === "手牌区" && owner === seat
-                          ? copy(t, "yourHandZone")
+                          ? copy(t, "zone.yourHand")
                           : label,
                     });
               const fixed = minimum[i] === limits[i];
@@ -299,11 +302,11 @@ export function Distribution({
                     {!fixed && (
                       <small>
                         {sizes[i].length === limits[i] - minimum[i] + 1
-                          ? copy(t, "distributionRange", {
+                          ? copy(t, "distribution.range", {
                               min: minimum[i],
                               max: limits[i],
                             })
-                          : copy(t, "distributionSizes", {
+                          : copy(t, "distribution.sizes", {
                               sizes: sizes[i].join(" / "),
                             })}
                       </small>
@@ -327,7 +330,7 @@ export function Distribution({
         <Actions>
           {pass && (
             <button type="button" onClick={() => submit(pass.action)}>
-              {copy(t, "skip")}
+              {copy(t, "action.skip")}
             </button>
           )}
           <button
@@ -342,7 +345,7 @@ export function Distribution({
               setActive(0);
             }}
           >
-            {copy(t, "distributionReset")}
+            {copy(t, "distribution.reset")}
           </button>
           <Button
             type="button"
@@ -353,7 +356,7 @@ export function Distribution({
                 submit({ ...match.action, cards: groups.flat() });
             }}
           >
-            {copy(t, "distributionConfirm")}
+            {copy(t, "distribution.confirm")}
           </Button>
         </Actions>
         {error && <p role="alert">{error}</p>}

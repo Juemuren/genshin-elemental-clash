@@ -23,7 +23,7 @@ export function TrainingSetup() {
   const heading = seat === "player" ? "choosePlayer" : "chooseBot";
   return (
     <Room.Setup>
-      <Room.RoomSeats aria-label={copy(t, "roomSeats")}>
+      <Room.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
         {(["player", "bot"] as const).map((occupant, index) => (
           <RoomSeat key={occupant} number={index + 1} occupant={occupant}>
             {picks[occupant] && (
@@ -37,7 +37,7 @@ export function TrainingSetup() {
                 dialog.current?.showModal();
               }}
             >
-              {copy(t, "chooseCharacter")}
+              {copy(t, "character.chooseCharacter")}
             </button>
           </RoomSeat>
         ))}
@@ -72,7 +72,7 @@ export function TrainingSetup() {
           <h2 id={title}>{t(heading, { ns: "training" })}</h2>
           <button
             type="button"
-            aria-label={copy(t, "cancel")}
+            aria-label={copy(t, "action.cancel")}
             onClick={() => dialog.current?.close()}
           >
             ×

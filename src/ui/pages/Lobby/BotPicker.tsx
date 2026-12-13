@@ -19,13 +19,13 @@ export function BotPicker({
   return (
     <>
       <Button type="button" disabled={disabled} popoverTarget={id}>
-        {copy(t, label)}
+        {copy(t, `lobby.${label}`)}
       </Button>
       <S.BotChoices
         popover="auto"
         id={id}
         role="group"
-        aria-label={copy(t, label)}
+        aria-label={copy(t, `lobby.${label}`)}
       >
         {botTypes.map((bot) => (
           <Button
@@ -35,7 +35,7 @@ export function BotPicker({
             popoverTargetAction="hide"
             onClick={() => onPick(bot)}
           >
-            {copy(t, bot)}
+            {copy(t, `lobby.${bot}`)}
           </Button>
         ))}
       </S.BotChoices>

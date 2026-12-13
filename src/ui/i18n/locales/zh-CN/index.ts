@@ -17,7 +17,7 @@ interface GameLocale {
   phases: Record<Phase, string>;
   results: Record<Result, string>;
   statuses: Record<keyof typeof statuses, string>;
-  ui: Record<string, string>;
+  ui: Record<string, Record<string, string>>;
   messages: Record<string, string>;
 }
 

@@ -4,7 +4,10 @@ import { suitAppearance } from "../presentation/suit-appearance";
 import type { zhCN } from "./locales/zh-CN";
 
 export type InterpolationValues = Record<string, string | number>;
-export type UiKey = keyof typeof zhCN.ui;
+type Ui = typeof zhCN.ui;
+export type UiKey = {
+  [Group in keyof Ui]: `${Group}.${keyof Ui[Group] & string}`;
+}[keyof Ui];
 export const copy = (
   t: TFunction,
   key: UiKey,
@@ -23,7 +26,7 @@ export function entity(
 }
 
 export function cardFace(t: TFunction, card: Card, compact = false) {
-  return copy(t, compact ? "compactFace" : "cardFace", {
+  return copy(t, compact ? "card.compactFace" : "card.face", {
     suit: suitAppearance(card.suit).symbol,
     rank: entity(t, "ranks", String(card.rank)),
   });

@@ -13,9 +13,9 @@ export function cardMetric(t: TFunction, kind: string, cost?: number) {
   const template = cards[kind]?.template;
   if (!template) return;
   if ("攻击范围" in template)
-    return copy(t, "cardRange", { range: template.攻击范围 });
+    return copy(t, "card.range", { range: template.攻击范围 });
   if ("费用" in template)
-    return copy(t, "cardCost", { cost: cost ?? template.费用 });
+    return copy(t, "card.cost", { cost: cost ?? template.费用 });
 }
 
 function CardCategory({ kind }: { kind: string }) {
@@ -35,7 +35,7 @@ export function cardDetails(
   card?: Card,
   cost?: number,
 ) {
-  if (!cards[kind]) return copy(t, "faceDownCard");
+  if (!cards[kind]) return copy(t, "card.faceDownCard");
   const metric = cardMetric(t, kind, cost);
   return {
     header: (
@@ -59,7 +59,7 @@ export function cardDetails(
 export function CardFace({ card, cost }: { card: Card; cost?: number }) {
   const { t } = useTranslation();
   if (!card.kind)
-    return <S.CardBack src={cardBack} alt={copy(t, "faceDownCard")} />;
+    return <S.CardBack src={cardBack} alt={copy(t, "card.faceDownCard")} />;
   const template = cards[card.kind]?.template;
   const metric = cardMetric(t, card.kind, cost);
   const appearance = suitAppearance(card.suit);

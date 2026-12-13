@@ -36,10 +36,10 @@ export function TrainingPiles({
     },
     (id, index) => move(zone, id, { kind: "insert", index }),
   );
-  const title = copy(t, "pileManagement");
+  const title = copy(t, "pile.management");
   const hint =
-    copy(t, zone === "deck" ? "deckOrderHint" : "discardOrderHint") +
-    copy(t, "pileHelp");
+    copy(t, zone === "deck" ? "pile.deckOrderHint" : "pile.discardOrderHint") +
+    copy(t, "pile.help");
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement;
@@ -65,7 +65,7 @@ export function TrainingPiles({
           <h2>{title}</h2>
           <D.Hint
             type="button"
-            aria-label={copy(t, "distributionHelpLabel", { label: title })}
+            aria-label={copy(t, "distribution.helpLabel", { label: title })}
             aria-description={hint}
             {...details.bind(hint, true)}
           >
@@ -82,7 +82,7 @@ export function TrainingPiles({
                 select(undefined);
               }}
             >
-              {copy(t, key === "deck" ? "deckZone" : "discardZone")} ·{" "}
+              {copy(t, key === "deck" ? "zone.deck" : "zone.discard")} ·{" "}
               {piles[key].length}
             </button>
           ))}
@@ -125,14 +125,14 @@ export function TrainingPiles({
             ))}
           </S.PileGrid>
         ) : (
-          <p>{copy(t, "pileEmpty")}</p>
+          <p>{copy(t, "pile.empty")}</p>
         )}
         <S.Actions>
           <button type="button" onClick={close}>
-            {copy(t, "closeReference")}
+            {copy(t, "menu.closeReference")}
           </button>
           {disabled ? (
-            copy(t, "pileLocked")
+            copy(t, "pile.locked")
           ) : (
             <Button
               type="button"
@@ -144,7 +144,7 @@ export function TrainingPiles({
                 select(undefined);
               }}
             >
-              {copy(t, "pileTake")}
+              {copy(t, "pile.take")}
             </Button>
           )}
         </S.Actions>
