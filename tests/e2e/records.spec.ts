@@ -36,7 +36,7 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
   await expect(page.getByRole("alert")).toBeVisible();
   await input.setInputFiles(await file.path());
   await manual.getByRole("button", { name: "读取" }).click();
-  await button("另存并继续").click();
+  await button("另存").click();
   await expect(prompt).toBeVisible();
   await button("跳过").click();
   await expect(button("跳过摸牌")).toBeVisible();
@@ -47,8 +47,18 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await button("开始训练").click();
-  await button("跳过摸牌").click();
+  await button("黎明").click();
+  await button("1 AP").click();
+  await button("确认").click();
+  const source = page
+    .getByRole("region", { name: "牌堆顶 · 待分配" })
+    .getByRole("button");
+  await source.first().click();
+  await source.first().click();
+  await button("确认分配").click();
   await button("结束出牌").click();
   await expect(page.getByRole("heading", { name: /等待 2/ })).toBeVisible();
   await button("暂停").click();
@@ -67,8 +77,16 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expect(slider).toHaveValue("0");
   await page.getByLabel("播放速度").selectOption("4");
   await button("播放").click();
+  await expect(slider).not.toHaveValue("0");
   await button("暂停").click();
-  await slider.press("End");
+  const box = await slider.boundingBox();
+  if (!box) throw new Error("未显示进度条");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width, box.y + box.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
   await expect(page.getByText("失败", { exact: true })).toBeVisible();
   await button("返回").click();
   await expect(button("查看回放")).toHaveCount(1);
@@ -76,6 +94,10 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expect(button("继续对局")).toHaveCount(0);
   await page.getByRole("button", { name: "对局记录" }).click();
   await expect(button("查看回放")).toHaveCount(1);
+  await button("查看回放").click();
+  await button("下一步").click();
+  await expect(slider).toHaveValue("1");
+  expect(errors).toEqual([]);
 });
 
 test("存储写入失败时保存退出保留当前对局", async ({ page }) => {
@@ -169,4 +191,29 @@ test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许�
   expect(
     await page.evaluate(() => localStorage.getItem("clash:records:auto")),
   ).toBe("old");
+});
+
+test("旧版误隔离的异步技能记录可重新校验并恢复", async ({ page }) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await button("开始训练").click();
+  await button("黎明").click();
+  await button("1 AP").click();
+  await button("确认").click();
+  await expect(button("确认分配")).toBeVisible();
+  await page.evaluate(() => {
+    const raw = localStorage.getItem("clash:records:auto");
+    if (!raw) throw new Error("缺少自动存档");
+    localStorage.setItem("clash:unreadable:auto:test", raw);
+    localStorage.removeItem("clash:records:auto");
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "对局记录" }).click();
+  await page.getByRole("button", { name: /异常记录/ }).click();
+  await button("尝试恢复").click();
+  await button("读取").click();
+  await expect(button("确认分配")).toBeVisible();
 });

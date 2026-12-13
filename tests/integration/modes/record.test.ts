@@ -24,9 +24,10 @@ function saved(): Snapshot {
   if (!snapshot) throw new Error("无快照");
   return JSON.parse(JSON.stringify(snapshot));
 }
-function checkReplay(snapshot: Snapshot) {
-  expect(decodeSave(JSON.stringify(snapshot))).toEqual(snapshot);
-  const frames = [...replay(snapshot.record)];
+async function checkReplay(snapshot: Snapshot) {
+  expect(await decodeSave(JSON.stringify(snapshot))).toEqual(snapshot);
+  const frames = [];
+  for await (const frame of replay(snapshot.record)) frames.push(frame);
   expect(frames).toHaveLength(snapshot.record.commands.length + 1);
   expect(frames.at(-1)?.state).toEqual(snapshot.state);
   expect(frames.flatMap((frame) => frame.events)).toEqual(snapshot.events);
@@ -52,7 +53,7 @@ test("固定种子与指定初始局面保留牌实例，牌堆操作和双方�
   await store().submit({ kind: "end" });
   const final = saved();
   expect(final.record.commands.map((c) => c.seat)).toEqual([0, 0, 0, 0, 1, 1]);
-  checkReplay(final);
+  await checkReplay(final);
 });
 test("等待亮将时 JSON 快照恢复后可继续同一结算", async () => {
   await store().start({
@@ -80,7 +81,7 @@ test("等待亮将时 JSON 快照恢复后可继续同一结算", async () => {
   store().restore(before);
   await store().submit(action);
   expect(saved()).toEqual(after);
-  checkReplay(after);
+  await checkReplay(after);
 });
 test("无牌堆管理权限的模式拒绝移动卡牌，非法初始局面不覆盖原局", async () => {
   await store().start({ ...config, mode: "单挑模式" });
@@ -102,18 +103,18 @@ test("导入时拒绝篡改的状态、非法指令及未知版本", async () =>
   const snapshot = saved();
   const parse = () => decodeSave(JSON.stringify(snapshot));
   snapshot.state.round++;
-  expect(parse).toThrow();
+  await expect(parse()).rejects.toThrow();
   snapshot.state.round--;
-  expect(() =>
+  await expect(
     decodeSave(JSON.stringify({ ...snapshot, version: 2 })),
-  ).toThrow();
+  ).rejects.toThrow();
   snapshot.record = {
     ...snapshot.record,
     commands: [
       { kind: "action", action: { kind: "draw", count: 999 }, seat: 0 },
     ],
   };
-  expect(parse).toThrow();
+  await expect(parse()).rejects.toThrow();
 });
 
 test("暂停期间不提交人机决策，恢复后仅执行一次，回放期间不能操作", async () => {
@@ -135,15 +136,71 @@ test("暂停期间不提交人机决策，恢复后仅执行一次，回放期�
     const after = saved();
     expect(after.record.commands).toHaveLength(2);
     store().leave();
-    store().watch(after);
+    await store().watch(after);
     await store().submit({ kind: "draw", count: 0 });
     expect(store().snapshot()).toBeUndefined();
     expect(store().playback?.index).toBe(0);
-    store().seek(2);
+    await store().seek(2);
     expect(store().events).toEqual(after.events);
-    store().seek(0);
+    await store().seek(0);
     expect(store().events).toEqual(before.events);
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("黎明的异步分配能重放、回退并重新读取", async () => {
+  await store().start(config);
+  await store().submit({ kind: "skill", skill: "黎明", cards: [], count: 1 });
+  const snapshot = saved();
+  expect(snapshot.state.decision?.preview).toHaveLength(2);
+  store().leave();
+  await store().watch(snapshot);
+  await store().seek(1);
+  expect(store().game?.preview).toEqual(snapshot.state.decision?.preview);
+  await store().seek(0);
+  expect(store().game?.preview).toHaveLength(0);
+  await store().seek(1);
+  expect(store().events).toEqual(snapshot.events);
+  await checkReplay(snapshot);
+});
+
+test("连续定位只发布最后一帧，退出后丢弃未完成的回放", async () => {
+  await store().start(config);
+  await store().submit({ kind: "skill", skill: "黎明", cards: [], count: 1 });
+  const snapshot = saved();
+  store().leave();
+  await store().watch(snapshot);
+  const first = store().seek(1);
+  await Promise.resolve();
+  await Promise.all([first, store().seek(0), store().seek(1), store().seek(0)]);
+  expect(store().playback?.index).toBe(0);
+  expect(store().game?.preview).toHaveLength(0);
+  const pending = store().seek(1);
+  await Promise.resolve();
+  store().leave();
+  await pending;
+  expect(store().game).toBeUndefined();
+  expect(store().playback).toBeUndefined();
+});
+test("指令无效时停在已发布的帧，仍能回退和再次定位", async () => {
+  await store().start(config);
+  await store().submit({ kind: "draw", count: 0 });
+  const snapshot = saved();
+  snapshot.record = {
+    ...snapshot.record,
+    commands: [
+      ...snapshot.record.commands,
+      { kind: "action", seat: 0, action: { kind: "draw", count: 999 } },
+    ],
+  };
+  store().leave();
+  await store().watch(snapshot);
+  await store().seek(1);
+  await store().seek(2);
+  expect(store().playback).toMatchObject({ index: 1, failedAt: 2 });
+  await store().seek(0);
+  await store().seek(1);
+  expect(store().playback?.failedAt).toBeUndefined();
+  expect(store().events).toEqual(snapshot.events);
 });

@@ -72,7 +72,7 @@ function canonical(value: unknown) {
   );
 }
 
-export function decodeSave(text: string): Snapshot {
+export async function decodeSave(text: string): Promise<Snapshot> {
   const data = JSON.parse(text);
   if (data?.version !== 1) throw new Error("不支持的存档版本");
   const record = recordSchema.parse(data.record);
@@ -94,7 +94,7 @@ export function decodeSave(text: string): Snapshot {
     throw new Error("座位配置无效");
   const events: Snapshot["events"] = [];
   let state: Snapshot["state"] | undefined;
-  for (const step of replay(record)) {
+  for await (const step of replay(record)) {
     state = step.state;
     events.push(...step.events);
   }
@@ -133,7 +133,7 @@ type Problem =
   | "isolateFailed";
 type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
 
-function load() {
+async function load() {
   const entries: Entry[] = [];
   const unreadable: Unreadable[] = [];
   let error: Issue | undefined;
@@ -149,7 +149,7 @@ function load() {
       const id = key.slice(prefix.length);
       try {
         const item = JSON.parse(raw);
-        const snapshot = decodeSave(JSON.stringify(item.snapshot));
+        const snapshot = await decodeSave(JSON.stringify(item.snapshot));
         if (!Number.isFinite(item.time)) throw new Error("存档时间无效");
         entries.push({
           id,
@@ -280,8 +280,8 @@ export function autoSave(snapshot: Snapshot) {
   return saves.save(snapshot) && saves.remove(auto);
 }
 
-export function trackMatches() {
-  useSaves.setState(load());
+export async function trackMatches() {
+  useSaves.setState(await load());
   return useMatch.subscribe((current, previous) => {
     if (
       !current.game ||

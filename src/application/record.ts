@@ -20,12 +20,18 @@ export interface Snapshot extends Step {
 }
 
 // 第一帧为开局结算后的状态，之后每条成功指令产生一帧。回放不调度控制器。
-export function* replay({ config, commands }: MatchRecord): Generator<Step> {
+export async function* replay({
+  config,
+  commands,
+}: MatchRecord): AsyncGenerator<Step> {
   const match = createExecution(config.mode, config.setup);
-  let step = match.engine.start(config.seed);
+  let step = await match.engine.startAsync(config.seed);
   yield step;
   for (const command of commands) {
-    const result = match.execute(step.state, command);
+    const result =
+      command.kind === "action"
+        ? await match.act(step.state, command.seat, command.action)
+        : match.execute(step.state, command);
     if (!result.ok) throw new Error("无法重放对局指令");
     step = { state: result.state, events: result.events };
     yield step;

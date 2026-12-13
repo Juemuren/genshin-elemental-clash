@@ -13,7 +13,7 @@ export function Playback() {
   useEffect(() => {
     if (!playing || !playback) return;
     const { index, total } = playback;
-    if (index >= total) {
+    if (index >= total || playback.failedAt !== undefined) {
       setPlaying(false);
       return;
     }
@@ -38,6 +38,11 @@ export function Playback() {
         input: { width: 110, accentColor: "var(--accent)" },
       }}
     >
+      {playback.failedAt !== undefined && (
+        <span role="alert">
+          {copy(t, "records.playbackError", { step: playback.failedAt })}
+        </span>
+      )}
       <Button
         type="button"
         onClick={() => {

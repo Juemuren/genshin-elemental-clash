@@ -5,5 +5,4 @@ import "./i18n/init";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing game root");
-trackMatches();
-createRoot(root).render(<App />);
+void trackMatches().then(() => createRoot(root).render(<App />));

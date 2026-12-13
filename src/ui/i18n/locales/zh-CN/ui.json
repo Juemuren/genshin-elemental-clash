@@ -17,6 +17,8 @@
     "pause": "暂停",
     "paused": "对局已暂停",
     "play": "播放",
+    "recover": "尝试恢复",
+    "playbackError": "无法重放第 {{step}} 步",
     "prev": "上一步",
     "next": "下一步",
     "restart": "从头播放",

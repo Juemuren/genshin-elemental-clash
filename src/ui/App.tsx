@@ -388,7 +388,7 @@ export function App() {
                   </label>
                 </div>
               </details>
-              {!home && !game && !draft && (
+              {!home && !game && !draft && !playback && (
                 <button
                   type="button"
                   onClick={() => {
@@ -399,7 +399,7 @@ export function App() {
                   {copy(t, "menu.mainMenu")}
                 </button>
               )}
-              {(game || draft) && (
+              {(game || draft || playback) && (
                 <button
                   type="button"
                   data-return
@@ -439,7 +439,9 @@ export function App() {
               }}
             />
           )}
-          {records && !game && !replace && <Records open={openEntry} />}
+          {records && !game && !playback && !replace && (
+            <Records open={openEntry} />
+          )}
           {replace && (
             <div
               css={{

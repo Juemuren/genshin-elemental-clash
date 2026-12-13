@@ -34,9 +34,9 @@ function openMatch(
 interface Match {
   paused: boolean;
   pause: (value: boolean) => void;
-  playback?: { index: number; total: number };
-  watch: (saved: Snapshot) => void;
-  seek: (index: number) => void;
+  playback?: { index: number; total: number; failedAt?: number };
+  watch: (saved: Snapshot) => Promise<void>;
+  seek: (index: number) => Promise<void>;
   restore: (snapshot: Snapshot) => void;
   game?: ReturnType<typeof view>;
   events: GameEvent[];
@@ -62,7 +62,7 @@ export const useMatch = create<Match>((set, get) => {
   let running: RunningMatch | undefined;
   let checkpoint: Snapshot | undefined;
   let unblock: (() => void) | undefined;
-  let playFrame: ((index: number) => void) | undefined;
+  let playFrame: ((index: number) => Promise<void>) | undefined;
 
   async function run(
     current: MatchRecord,
@@ -156,42 +156,71 @@ export const useMatch = create<Match>((set, get) => {
         unblock = undefined;
       }
     },
-    watch(saved) {
+    async watch(saved) {
       if (get().busy) return;
       const { record } = saved;
       const { mode, setup } = record.config;
+      const total = record.commands.length;
       const match = createMatch(mode, setup);
       let frames = replay(record);
       let cursor = -1;
       let events: GameEvent[] = [];
-      const total = record.commands.length;
-      playFrame = (index) => {
-        if (!Number.isInteger(index) || index < 0 || index > total) return;
-        if (index <= cursor) {
-          frames = replay(record);
-          cursor = -1;
-          events = [];
-        }
-        while (cursor < index) {
-          const frame = frames.next();
-          if (frame.done) throw new Error("回放已结束");
-          cursor++;
-          events.push(...frame.value.events);
-          if (cursor === index) {
-            const game = view(mode, match, frame.value.state);
-            set({
-              game: { ...game, offers: [], editablePiles: undefined },
-              events: [...events],
-              playback: { index, total },
-              error: undefined,
-            });
-          }
-        }
-      };
-      playFrame(0);
+      let revision = 0;
+      let pending = Promise.resolve();
+      // 拖动时串行推进同一个迭代器，只有最后一次定位可以更新画面。
+      function seek(index: number) {
+        if (!Number.isInteger(index) || index < 0 || index > total)
+          return Promise.resolve();
+        const request = ++revision;
+        const active = () => playFrame === seek && revision === request;
+        pending = pending
+          .then(async () => {
+            if (!active()) return;
+            if (index <= cursor) {
+              frames = replay(record);
+              cursor = -1;
+              events = [];
+            }
+            while (cursor < index) {
+              const frame = await frames.next();
+              if (frame.done) throw new Error("回放指令不完整");
+              cursor++;
+              events.push(...frame.value.events);
+              if (!active()) return;
+              if (cursor === index) {
+                const game = view(mode, match, frame.value.state);
+                set({
+                  game: { ...game, offers: [], editablePiles: undefined },
+                  events: [...events],
+                  playback: { index, total },
+                  error: undefined,
+                });
+              }
+            }
+          })
+          .catch(() => {
+            // 抛出异常的生成器已关闭，下次定位需要从开局重新执行。
+            const failedAt = cursor + 1;
+            frames = replay(record);
+            cursor = -1;
+            events = [];
+            if (active())
+              set({
+                playback: {
+                  index: get().playback?.index ?? 0,
+                  total,
+                  failedAt,
+                },
+              });
+          });
+        return pending;
+      }
+      playFrame = seek;
+      set({ playback: { index: 0, total } });
+      await seek(0);
     },
-    seek(index) {
-      playFrame?.(index);
+    async seek(index) {
+      await playFrame?.(index);
     },
     snapshot() {
       if (get().playback) return;

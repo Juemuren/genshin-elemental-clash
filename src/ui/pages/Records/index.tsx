@@ -106,12 +106,32 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
   const damaged = filter === "unreadable" ? unreadable : [];
   async function load(file: File) {
     try {
-      const snapshot = decodeSave(await file.text());
+      const snapshot = await decodeSave(await file.text());
       setInvalid(false);
       if (save(snapshot)) {
         select("all");
         setOldest(false);
       }
+    } catch {
+      setInvalid(true);
+    }
+  }
+  async function recover(key: string, raw: string) {
+    try {
+      const item = JSON.parse(raw);
+      const snapshot = await decodeSave(JSON.stringify(item.snapshot));
+      setInvalid(false);
+      if (
+        !save(
+          snapshot,
+          undefined,
+          typeof item.name === "string" ? item.name : undefined,
+        )
+      )
+        return;
+      discardUnreadable(key);
+      select(snapshot.state.result ? "replay" : "manual");
+      setOldest(false);
     } catch {
       setInvalid(true);
     }
@@ -207,6 +227,9 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
               {copy(t, "records.unavailable")} ·{" "}
               {Math.ceil(new Blob([raw]).size / 1024)} KB
             </div>
+            <Button type="button" onClick={() => void recover(key, raw)}>
+              {copy(t, "records.recover")}
+            </Button>
             <Button
               type="button"
               onClick={() => download(raw, `record-${i + 1}.json`)}
