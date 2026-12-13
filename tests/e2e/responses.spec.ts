@@ -1,6 +1,72 @@
 import { expect, test } from "@playwright/test";
 import { selectTrainingCharacters } from "./training-setup";
 
+test("弃牌可改选，满额后只能撤选，提交时收起投降确认", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const hand = page.locator('[data-zone="hand"] button');
+  await expect(hand.first()).toBeVisible();
+  for (const count of [1, 2]) {
+    await page.evaluate(async (count) => {
+      const path =
+        performance
+          .getEntriesByType("resource")
+          .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
+          ?.name ?? "/src/application/match.ts";
+      const { useMatch }: typeof import("../../src/application/match") =
+        await import(path);
+      const game = useMatch.getState().game;
+      if (!game) throw Error("未进入对局");
+      useMatch.setState({
+        game: {
+          ...game,
+          decision: undefined,
+          phase: "discard",
+          offers: [
+            {
+              key: "discard",
+              label: { kind: "confirmDiscard" },
+              action: { kind: "discard", cards: [] },
+              selection: { count, cards: game.player.hand.map((c) => c.id) },
+            },
+            {
+              key: "surrender",
+              label: { kind: "surrender" },
+              action: { kind: "surrender" },
+            },
+          ],
+        },
+        submit(action) {
+          document.body.dataset.action = JSON.stringify(action);
+        },
+      });
+    }, count);
+    await hand.first().click();
+    await hand.nth(1).click();
+    await expect(hand.first()).toHaveAttribute(
+      "aria-pressed",
+      String(count === 2),
+    );
+    if (count === 2) {
+      await expect(hand.nth(2)).toBeDisabled();
+      await hand.first().click();
+      await expect(hand.nth(2)).toBeEnabled();
+      await hand.nth(2).click();
+    }
+    await page.getByRole("button", { name: "投降", exact: true }).click();
+    await page.getByRole("button", { name: "确认弃牌" }).click();
+    await expect(
+      page.getByRole("button", { name: "投降", exact: true }),
+    ).toBeVisible();
+    const action = JSON.parse(
+      (await page.locator("body").getAttribute("data-action")) ?? "",
+    );
+    expect(action.cards).toHaveLength(count);
+  }
+});
+
 test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -63,11 +129,28 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                 }));
           document.body.dataset.submitted = "";
           useMatch.setState({
+            ...(kind === "selectCards"
+              ? {
+                  events: [
+                    {
+                      id: 1,
+                      message: {
+                        kind: "skillActivated" as const,
+                        character: "胡桃",
+                        skill: "血梅",
+                      },
+                    },
+                  ],
+                }
+              : {}),
             game: {
               ...game,
               player: { ...game.player, hand },
               preview: preview ? hand : [],
-              decision: { kind, amount: 1 },
+              decision:
+                kind === "selectCards"
+                  ? { kind, skill: "血梅" }
+                  : { kind, amount: 1 },
               offers: [
                 ...(available ? options : []),
                 { key: "pass", label: { kind: "pass" as const } },
@@ -95,6 +178,18 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
       );
       if (preview)
         await expect(hand.first()).toHaveAttribute("aria-disabled", "true");
+      if (kind === "selectCards") {
+        await expect(
+          controls.getByRole("heading", { name: "血梅", exact: true }),
+        ).toBeVisible();
+        if (!available) {
+          await page
+            .getByRole("log")
+            .getByText("【血梅】", { exact: true })
+            .hover();
+          await expect(page.getByRole("tooltip")).toContainText("点数相同");
+        }
+      }
       if (!available) continue;
       await cards.first().click();
       await expect(confirm).toBeEnabled();

@@ -84,7 +84,12 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await attack.click();
   await expect(target).toHaveAttribute("aria-pressed", "false");
   await expect(useCard).toBeDisabled();
+  const pendingColor = await useCard.evaluate(
+    (button) => getComputedStyle(button).backgroundColor,
+  );
   await target.click();
+  await expect(useCard).toBeEnabled();
+  await expect(useCard).not.toHaveCSS("background-color", pendingColor);
   await useCard.click();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
   await expect(page.getByRole("log")).toContainText("【莫娜】对【木桩】使用");
@@ -237,6 +242,13 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await expect(hand).toHaveText(placed);
   await expect(source).toHaveCount(3);
   const back = page.getByRole("button", { name: "返回", exact: true });
+  const point = await hand.first().boundingBox();
+  if (!point) throw Error("未找到已分配的牌");
+  await back.click();
+  await page.mouse.click(point.x + 10, point.y + 10);
+  await expect(page.getByRole("button", { name: "继续对局" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hand).toHaveText(placed);
   await back.click();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(hand).toHaveText(placed);
@@ -255,7 +267,7 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
   await page.getByRole("button", { name: "黎明", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "确认", exact: true }),
-  ).toHaveCount(0);
+  ).toBeDisabled();
   const oneAp = page.getByRole("button", { name: "1 AP", exact: true });
   await oneAp.click();
   await expect(oneAp).toHaveAttribute("aria-pressed", "true");
@@ -281,6 +293,8 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
   await expect(ordered).toHaveCount(1);
   await source.last().click();
   await expect(ordered).toHaveCount(2);
+  await source.first().dragTo(bottom, { targetPosition: { x: 5, y: 5 } });
+  await expect(source).toHaveCount(2);
   await ordered.first().dragTo(ordered.last());
   await expect(ordered.last()).toHaveText(`${first}2`);
   await source.first().click();

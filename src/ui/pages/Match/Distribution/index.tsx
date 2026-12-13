@@ -84,8 +84,8 @@ export function Distribution({
   );
   const current = available[active] ? active : available.indexOf(true);
 
-  function place(id: number, lane: number, index = -1) {
-    clear();
+  function previewDrop(id: number, lane: number, index = -1) {
+    if (lane < -1) return;
     const from = groups.findIndex((group) => group.includes(id));
     if (from === lane) {
       if (index < 0) return;
@@ -93,14 +93,14 @@ export function Distribution({
       const target = lane < 0 ? order.indexOf(remaining[index].id) : index;
       const next = order.filter((value) => value !== id);
       next.splice(target, 0, id);
-      if (lane < 0) setSourceOrder(next);
-      else setGroups(groups.map((group, i) => (i === lane ? next : group)));
-      return;
+      return lane < 0
+        ? { source: next }
+        : { groups: groups.map((group, i) => (i === lane ? next : group)) };
     }
+    const active = lane < 0 ? from : lane;
     if (groupBy) {
-      setGroups(placeGroup(plans, groups, id, lane));
-      setActive(lane < 0 ? from : lane);
-      return;
+      const next = placeGroup(plans, groups, id, lane);
+      return next === groups ? undefined : { groups: next, active };
     }
     const next = groups.map((group) => group.filter((value) => value !== id));
     if (lane >= 0) {
@@ -112,9 +112,21 @@ export function Distribution({
           next[from].splice(groups[from].indexOf(id), 0, displaced);
         target[index] = id;
       } else target.splice(index < 0 ? target.length : index, 0, id);
-      setActive(lane);
-    } else if (from >= 0) setActive(from);
-    if (plans.some((plan) => accepts(plan, next))) setGroups(next);
+    }
+    if (plans.some((plan) => accepts(plan, next)))
+      return { groups: next, active };
+  }
+
+  const hover =
+    drag && previewDrop(drag.id, drag.lane, drag.index) ? drag : undefined;
+
+  function place(id: number, lane: number, index = -1) {
+    clear();
+    const result = previewDrop(id, lane, index);
+    if (!result) return;
+    if (result.source) setSourceOrder(result.source);
+    if (result.groups) setGroups(result.groups);
+    if (result.active !== undefined) setActive(result.active);
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -151,7 +163,7 @@ export function Distribution({
         key={card.id}
         data-position={index}
         data-dragging={moving}
-        data-target={drag?.lane === lane && drag.index === index}
+        data-target={hover?.lane === lane && hover.index === index}
         style={
           moving
             ? { transform: `translate(${drag.x}px,${drag.y}px)` }
@@ -173,7 +185,7 @@ export function Distribution({
         onPointerMove={move}
         onPointerUp={(event) => {
           if (start.current?.pointer !== event.pointerId) return;
-          if (drag && drag.lane >= -1) place(card.id, drag.lane, drag.index);
+          if (drag) place(card.id, drag.lane, drag.index);
           start.current = null;
           setDrag(undefined);
         }}
@@ -245,7 +257,8 @@ export function Distribution({
           <S.Lane
             aria-label={labels.source}
             data-lane={-1}
-            data-over={drag?.lane === -1}
+            data-valid={drag && !!previewDrop(drag.id, -1)}
+            data-over={hover?.lane === -1}
           >
             <strong>
               {labels.source} · {remaining.length} / {cards.length}
@@ -287,7 +300,8 @@ export function Distribution({
                   aria-label={label}
                   data-lane={i}
                   data-active={selected}
-                  data-over={drag?.lane === i}
+                  data-valid={drag && !!previewDrop(drag.id, i)}
+                  data-over={hover?.lane === i}
                 >
                   <S.Heading>
                     <button

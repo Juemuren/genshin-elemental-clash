@@ -17,7 +17,7 @@ export type GameMessage =
   | { kind: "useTrickResponse" }
   | { kind: "playCardAtTarget"; face: Card; character: string }
   | { kind: "confirmDiscard" }
-  | { kind: "selectCards" }
+  | { kind: "selectCards"; skill?: string; card?: string }
   | { kind: "confirmCardSelection" }
   | {
       kind: "gainedCardsFrom";

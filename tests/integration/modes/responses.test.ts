@@ -84,8 +84,16 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
   const end = await engine.dispatchAsync(draw.state, { kind: "end" });
   expect(end.state.decision).toMatchObject({
     seat: 1,
-    title: { kind: "selectCards" },
+    title: { kind: "selectCards", skill: "血梅" },
   });
+  expect(end.events).toContainEqual(
+    expect.objectContaining({
+      message: expect.objectContaining({
+        kind: "skillActivated",
+        skill: "血梅",
+      }),
+    }),
+  );
   expect(end.state.decision?.options.map((o) => o.id)).toEqual(
     rank === 4 ? ["confirm", "pass"] : ["pass"],
   );
@@ -131,12 +139,12 @@ test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) 
   expect(store().events).toEqual([]);
 });
 
-async function play(kind: string, reply: string) {
+async function play(kind: string, ...replies: string[]) {
   const { state } = await match.startAsync(42);
   const attack = card(kind);
   for (const fighter of state.fighters) fighter.hand = [];
   state.fighters[0].hand = [attack];
-  state.fighters[1].hand = [card(reply, 1001)];
+  state.fighters[1].hand = replies.map((reply, i) => card(reply, 1001 + i));
   const draw = await match.dispatchAsync(state, { kind: "draw", count: 0 });
   const played = await match.dispatchAsync(draw.state, {
     kind: "play",
@@ -179,6 +187,16 @@ test.each(bots)("%s人机只能跳过时也等待一秒", async (_, controller) 
   expect(done).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   expect(done).toHaveBeenCalledWith(pass);
+});
+
+test("锦囊选牌时以当前牌名为标题", async () => {
+  let state = await play("寒天宣命", "普通攻击", "闪避", "格挡");
+  for (const seat of [0, 1, 2])
+    state = (await match.dispatchAsync(state, pass, seat)).state;
+  expect(state.decision?.title).toEqual({
+    kind: "selectCards",
+    card: "寒天宣命",
+  });
 });
 
 test.each(["格挡", "无懈可击"])("持有%s不改变锦囊响应顺序", async (reply) => {

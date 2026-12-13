@@ -531,7 +531,9 @@ export function effectContext(
       可放弃,
       预览: preview || external ? candidates : undefined,
       隐藏: hidden,
-      提示: { kind: "selectCards" },
+      提示: options.run.card
+        ? { kind: "selectCards", card: options.run.card.kind }
+        : { kind: "selectCards", skill: options.run.skill },
       选项: choices.map(({ key, cards }) => ({
         标识: key ?? "confirm",
         标签: { kind: "confirmCardSelection" },

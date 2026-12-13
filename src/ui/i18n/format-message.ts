@@ -97,5 +97,8 @@ export function formatMessage(
   message: GameMessage,
   render?: RenderEntity,
 ): string {
-  return t(messageKeys[message.kind], messageValues(t, message, render));
+  const values = messageValues(t, message, render);
+  if (message.kind === "selectCards" && (message.skill || message.card))
+    return String(values.skill ?? values.card);
+  return t(messageKeys[message.kind], values);
 }

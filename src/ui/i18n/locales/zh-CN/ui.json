@@ -235,6 +235,7 @@
   "info": {
     "log": "对局记录",
     "objective": "目标",
+    "newEvents": "有新记录",
     "matchLog": "对局",
     "filterEvents": "按座位筛选记录",
     "allSeats": "全",

@@ -50,7 +50,8 @@ export function MatchScreen({
   const error = useMatch((state) => state.error);
   const [pile, setPile] = useState<{ seat: Seat; name: string }>();
   const [pilesOpen, setPilesOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [pendingSurrender, setPendingSurrender] = useState<typeof game>();
+  const leaving = !!game && pendingSurrender === game;
   const [selectedSkill, setSelectedSkill] = useState<string>();
   const details = useDetails();
 
@@ -108,6 +109,7 @@ export function MatchScreen({
   const ordinaryTargets = useOfferTargets(actionable, autoSelectTarget);
   const targetOffers = drafting ? draft.targets : ordinaryTargets;
   function submitAction(action: Action) {
+    setPendingSurrender(undefined);
     draft.clear();
     ordinaryTargets.clear();
     setSelectedSkill(undefined);
@@ -272,7 +274,7 @@ export function MatchScreen({
               )}
             <Button
               type="button"
-              variant="primary"
+              variant={cardPlay.ready ? "primary" : undefined}
               disabled={!cardPlay.ready}
               onClick={cardPlay.confirm}
             >
@@ -462,6 +464,13 @@ export function MatchScreen({
                   </Button>
                 ),
               )}
+            {drafting &&
+              draft.apOptions.length > 0 &&
+              !draft.choices.length && (
+                <Button type="button" disabled>
+                  {copy(t, "skill.confirmSkill")}
+                </Button>
+              )}
             {drafting
               ? draft.choices.map(({ offer, ready, ap, as }) => {
                   const action = offer.action;
@@ -555,14 +564,14 @@ export function MatchScreen({
           {error && <p role="alert">{formatMessage(t, error)}</p>}
         </S.Controls>
       )}
-      {distributing && game.decision && "skill" in game.decision && (
+      {distributing && continuingSkill && (
         <Distribution
           inert={help}
           key={preview.map((card) => card.id).join("-")}
           seat={game.seat}
           cards={preview}
           offers={actions}
-          title={entity(t, "skills", game.decision.skill, "name")}
+          title={entity(t, "skills", continuingSkill, "name")}
           inspect={details.bind}
           clear={details.clear}
           submit={submitAction}
@@ -585,21 +594,21 @@ export function MatchScreen({
               {surrender &&
                 (leaving ? (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLeaving(false);
-                        choose(surrender);
-                      }}
-                    >
+                    <button type="button" onClick={() => choose(surrender)}>
                       {copy(t, "match.confirmSurrender")}
                     </button>
-                    <button type="button" onClick={() => setLeaving(false)}>
+                    <button
+                      type="button"
+                      onClick={() => setPendingSurrender(undefined)}
+                    >
                       {copy(t, "action.cancel")}
                     </button>
                   </>
                 ) : (
-                  <button type="button" onClick={() => setLeaving(true)}>
+                  <button
+                    type="button"
+                    onClick={() => setPendingSurrender(game)}
+                  >
                     {copy(t, "match.surrender")}
                   </button>
                 ))}

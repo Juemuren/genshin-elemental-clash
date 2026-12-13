@@ -15,6 +15,10 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   await page.getByRole("button", { name: "确认选角" }).click();
   const log = page.getByRole("log");
   await expect(log).toContainText("8 号位");
+  await log.evaluate((node) => {
+    node.parentElement?.style.setProperty("max-height", "300px");
+    node.scrollTop = node.scrollHeight;
+  });
   const scrollTop = await log.evaluate((element) => element.scrollTop);
   expect(scrollTop).toBeGreaterThan(0);
   await log.hover();
@@ -23,6 +27,39 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
     .poll(() => log.evaluate((element) => element.scrollTop))
     .toBeLessThan(scrollTop);
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await log.evaluate((node) => {
+    node.scrollTop = 40;
+  });
+  await page.getByRole("button", { name: "目标", exact: true }).click();
+  await page.evaluate(async () => {
+    const path =
+      performance
+        .getEntriesByType("resource")
+        .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
+        ?.name ?? "/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
+    const { events } = useMatch.getState();
+    useMatch.setState({
+      events: [
+        ...events,
+        { id: (events.at(-1)?.id ?? 0) + 1, message: { kind: "endPlay" } },
+      ],
+    });
+  });
+  await page.getByRole("button", { name: "对局", exact: true }).click();
+  const unread = page.getByRole("button", { name: /有新记录/ });
+  await expect(unread).toBeVisible();
+  expect(await log.evaluate((node) => node.scrollTop)).toBeCloseTo(40, 0);
+  await unread.click();
+  await expect(unread).toHaveCount(0);
+  await expect
+    .poll(() =>
+      log.evaluate(
+        (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
+      ),
+    )
+    .toBeLessThan(2);
   await page.getByRole("button", { name: "1 号位", exact: true }).click();
   await expect(log).toContainText("1 号位");
   await expect(log.getByText("8 号位", { exact: true })).toHaveCount(0);

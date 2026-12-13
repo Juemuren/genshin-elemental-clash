@@ -96,6 +96,10 @@ export const Lane = styled.section({
     borderColor: "var(--accent)",
     background: "var(--selection)",
   },
+  '&[data-valid="true"]': {
+    borderColor: "var(--accent)",
+    borderStyle: "dashed",
+  },
   '&[data-over="true"]': { boxShadow: "inset 0 0 0 2px var(--accent)" },
 });
 export const Row = styled.div({

@@ -118,20 +118,18 @@ export function PausePanel({
     if (editing) field.current?.focus();
     else primary.current?.focus();
   }, [editing]);
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (editing) setEditing(false);
+      else resume();
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [editing, resume]);
   return (
     <div css={overlay}>
-      <dialog
-        open
-        css={panel}
-        aria-modal="true"
-        aria-labelledby={title}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            if (editing) setEditing(false);
-            else resume();
-          }
-        }}
-      >
+      <dialog open css={panel} aria-modal="true" aria-labelledby={title}>
         <h2 id={title}>
           {copy(t, editing ? "records.manual" : "records.paused")}
         </h2>

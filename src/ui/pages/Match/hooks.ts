@@ -249,13 +249,16 @@ export function useOfferSelection(
   }
 
   function toggle(id: number) {
-    if (!selectable?.selection) return;
+    const selection = selectable?.selection;
+    if (!selection?.cards.includes(id)) return;
     setPicked((previous) =>
       previous.includes(id)
         ? previous.filter((value) => value !== id)
-        : previous.length < (selectable.selection?.count ?? 0)
-          ? [...previous, id]
-          : previous,
+        : selection.count === 1
+          ? [id]
+          : previous.length < selection.count
+            ? [...previous, id]
+            : previous,
     );
   }
 
@@ -264,7 +267,15 @@ export function useOfferSelection(
   return {
     actions,
     surrender,
-    selectable,
+    selectable:
+      selectable?.selection &&
+      selectable.selection.count > 1 &&
+      picked.length >= selectable.selection.count
+        ? {
+            ...selectable,
+            selection: { ...selectable.selection, cards: picked },
+          }
+        : selectable,
     picked,
     mandatory,
     choose,

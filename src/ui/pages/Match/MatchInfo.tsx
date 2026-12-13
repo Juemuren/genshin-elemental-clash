@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { GameEvent, Seat } from "../../../engine/types";
@@ -77,10 +84,31 @@ export function MatchInfo({
         : events.filter((event) => event.seats?.includes(seat)),
     [events, seat],
   );
-  useEffect(() => {
-    if (tab === "matchLog" && shown.length && log.current)
-      log.current.scrollTop = log.current.scrollHeight;
-  }, [tab, shown]);
+  const position = useRef({
+    seat,
+    top: 0,
+    follow: true,
+    last: shown.at(-1)?.id,
+  });
+  const [unread, setUnread] = useState(false);
+  const followLog = useCallback(() => {
+    position.current.follow = true;
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    setUnread(false);
+  }, []);
+  const last = shown.at(-1)?.id;
+  useLayoutEffect(() => {
+    const previous = position.current;
+    if (previous.seat !== seat || last === undefined || previous.follow)
+      followLog();
+    else {
+      if (last !== previous.last) setUnread(true);
+      if (tab === "matchLog" && log.current)
+        log.current.scrollTop = previous.top;
+    }
+    previous.last = last;
+    previous.seat = seat;
+  }, [tab, seat, last, followLog]);
   useEffect(() => {
     if (tab === "chat" && messages.length && chat.current)
       chat.current.scrollTop = chat.current.scrollHeight;
@@ -123,6 +151,12 @@ export function MatchInfo({
           </S.Tabs>
           <S.Log
             ref={log}
+            onScroll={({ currentTarget: node }) => {
+              position.current.top = node.scrollTop;
+              position.current.follow =
+                node.scrollHeight - node.scrollTop - node.clientHeight <= 24;
+              if (position.current.follow) setUnread(false);
+            }}
             role="log"
             tabIndex={0}
             aria-live="off"
@@ -135,6 +169,11 @@ export function MatchInfo({
               </div>
             ))}
           </S.Log>
+          {unread && (
+            <button type="button" onClick={followLog}>
+              {copy(t, "info.newEvents")}
+            </button>
+          )}
         </>
       ) : tab === "chat" ? (
         <>
