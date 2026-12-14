@@ -11,6 +11,14 @@ import { panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
 const sources = { rules, archives };
+const illustrations = import.meta.glob<string>(
+  "/assets/cards/examples/**/*.svg",
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+);
 export type Reference = keyof typeof sources;
 
 const markdown = new MarkdownIt({ html: false });
@@ -36,6 +44,13 @@ function renderReference(reference: Reference) {
   });
   for (const token of body) {
     for (const child of token.children ?? []) {
+      if (child.type === "image") {
+        const path = decodeURI(String(child.attrGet("src") ?? "")).replace(
+          /^\.\.\/\.\.\//,
+          "/",
+        );
+        if (illustrations[path]) child.attrSet("src", illustrations[path]);
+      }
       const href = child.attrGet("href");
       if (
         child.type === "link_open" &&

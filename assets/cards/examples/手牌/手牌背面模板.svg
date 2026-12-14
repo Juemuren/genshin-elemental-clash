@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="99mm" viewBox="0 0 70 99" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+<rect width="100%" height="100%" fill="#fff4de"/>
+  <g transform="translate(35 38.61) scale(19.6)" fill="none" stroke="#b78a42" stroke-width=".035">
+    <circle r=".79"/>
+    <path d="M0 -1L.25 -.25 1 0 .25 .25 0 1 -.25 .25 -1 0 -.25 -.25Z M-.5 -.5L.5 .5M-.5 .5L.5 -.5"/>
+  </g>
+  <g fill="#15354a" font-weight="bold">
+    <text x="50%" y="72%" font-size="6">原 神 杀</text>
+    <text x="50%" y="83%" font-size="3.8">手牌</text>
+  </g>
+</svg>

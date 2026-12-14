@@ -139,66 +139,66 @@ title: 原神杀规则
 
 ##### 角色牌模板
 
-![角色牌模板](/images/cards/模板/角色牌模板.png)
+![角色牌模板](../../assets/cards/examples/角色牌/角色牌模板.svg)
 
 ##### 角色牌背面模板
 
-![角色牌背面模板](/images/cards/模板/角色牌背面模板.png)
+![角色牌背面模板](../../assets/cards/examples/角色牌/角色牌背面模板.svg)
 
 #### 点数牌类型
 
 ##### HP牌模板
 
-![HP-5](/images/cards/点数牌/HP/HP-5.png)
-![HP-4](/images/cards/点数牌/HP/HP-4.png)
-![HP-3](/images/cards/点数牌/HP/HP-3.png)
-![HP-2](/images/cards/点数牌/HP/HP-2.png)
-![HP-1](/images/cards/点数牌/HP/HP-1.png)
+![HP-5](../../assets/cards/examples/点数牌/HP/HP-5.svg)
+![HP-4](../../assets/cards/examples/点数牌/HP/HP-4.svg)
+![HP-3](../../assets/cards/examples/点数牌/HP/HP-3.svg)
+![HP-2](../../assets/cards/examples/点数牌/HP/HP-2.svg)
+![HP-1](../../assets/cards/examples/点数牌/HP/HP-1.svg)
 
 ##### AP牌模板
 
-![AP-5](/images/cards/点数牌/AP/AP-5.png)
-![AP-4](/images/cards/点数牌/AP/AP-4.png)
-![AP-3](/images/cards/点数牌/AP/AP-3.png)
-![AP-2](/images/cards/点数牌/AP/AP-2.png)
-![AP-1](/images/cards/点数牌/AP/AP-1.png)
+![AP-5](../../assets/cards/examples/点数牌/AP/AP-5.svg)
+![AP-4](../../assets/cards/examples/点数牌/AP/AP-4.svg)
+![AP-3](../../assets/cards/examples/点数牌/AP/AP-3.svg)
+![AP-2](../../assets/cards/examples/点数牌/AP/AP-2.svg)
+![AP-1](../../assets/cards/examples/点数牌/AP/AP-1.svg)
 
 ##### SP牌模板
 
-![SP-5](/images/cards/点数牌/SP/SP-5.png)
-![SP-3](/images/cards/点数牌/SP/SP-4.png)
-![SP-4](/images/cards/点数牌/SP/SP-3.png)
-![SP-2](/images/cards/点数牌/SP/SP-2.png)
-![SP-1](/images/cards/点数牌/SP/SP-1.png)
+![SP-5](../../assets/cards/examples/点数牌/SP/SP-5.svg)
+![SP-4](../../assets/cards/examples/点数牌/SP/SP-4.svg)
+![SP-3](../../assets/cards/examples/点数牌/SP/SP-3.svg)
+![SP-2](../../assets/cards/examples/点数牌/SP/SP-2.svg)
+![SP-1](../../assets/cards/examples/点数牌/SP/SP-1.svg)
 
 #### 标记牌类型
 
 ##### 元素牌模板
 
-![火](/images/cards/标记牌/元素牌/火.png)
-![水](/images/cards/标记牌/元素牌/水.png)
-![风](/images/cards/标记牌/元素牌/风.png)
-![雷](/images/cards/标记牌/元素牌/雷.png)
-![草](/images/cards/标记牌/元素牌/草.png)
-![冰](/images/cards/标记牌/元素牌/冰.png)
-![岩](/images/cards/标记牌/元素牌/岩.png)
+![火](../../assets/cards/examples/标记牌/元素牌/火.svg)
+![水](../../assets/cards/examples/标记牌/元素牌/水.svg)
+![风](../../assets/cards/examples/标记牌/元素牌/风.svg)
+![雷](../../assets/cards/examples/标记牌/元素牌/雷.svg)
+![草](../../assets/cards/examples/标记牌/元素牌/草.svg)
+![冰](../../assets/cards/examples/标记牌/元素牌/冰.svg)
+![岩](../../assets/cards/examples/标记牌/元素牌/岩.svg)
 
 ##### 积分牌模板
 
-![限定](/images/cards/标记牌/积分牌/限定.png)
-![磨损](/images/cards/标记牌/积分牌/磨损.png)
-![生命](/images/cards/标记牌/积分牌/生命.png)
-![行动](/images/cards/标记牌/积分牌/行动.png)
+![限定](../../assets/cards/examples/标记牌/积分牌/限定.svg)
+![磨损](../../assets/cards/examples/标记牌/积分牌/磨损.svg)
+![生命](../../assets/cards/examples/标记牌/积分牌/生命.svg)
+![行动](../../assets/cards/examples/标记牌/积分牌/行动.svg)
 
 ##### 状态牌模板
 
-![濒死](/images/cards/标记牌/状态牌/濒死.png)
-![连环](/images/cards/标记牌/状态牌/连环.png)
-![燃烧](/images/cards/标记牌/状态牌/燃烧.png)
-![石化](/images/cards/标记牌/状态牌/石化.png)
-![休眠](/images/cards/标记牌/状态牌/休眠.png)
-![冻结](/images/cards/标记牌/状态牌/冻结.png)
-![激发](/images/cards/标记牌/状态牌/激发.png)
+![濒死](../../assets/cards/examples/标记牌/状态牌/濒死.svg)
+![连环](../../assets/cards/examples/标记牌/状态牌/连环.svg)
+![燃烧](../../assets/cards/examples/标记牌/状态牌/燃烧.svg)
+![石化](../../assets/cards/examples/标记牌/状态牌/石化.svg)
+![休眠](../../assets/cards/examples/标记牌/状态牌/休眠.svg)
+![冻结](../../assets/cards/examples/标记牌/状态牌/冻结.svg)
+![激发](../../assets/cards/examples/标记牌/状态牌/激发.svg)
 
 #### 手牌类型
 
@@ -210,19 +210,19 @@ title: 原神杀规则
 
 ##### 手牌模板1
 
-![手牌模板1](/images/cards/模板/手牌模板1.png)
+![手牌模板1](../../assets/cards/examples/手牌/手牌模板1.svg)
 
 ##### 手牌模板2
 
-![手牌模板2](/images/cards/模板/手牌模板2.png)
+![手牌模板2](../../assets/cards/examples/手牌/手牌模板2.svg)
 
 ##### 手牌模板3
 
-![手牌模板3](/images/cards/模板/手牌模板3.png)
+![手牌模板3](../../assets/cards/examples/手牌/手牌模板3.svg)
 
 ##### 手牌背面模板
 
-![手牌背面模板](/images/cards/模板/手牌背面模板.png)
+![手牌背面模板](../../assets/cards/examples/手牌/手牌背面模板.svg)
 
 ### 卡牌的用法
 

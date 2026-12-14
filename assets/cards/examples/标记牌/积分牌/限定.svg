@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="21mm" height="24.75mm" viewBox="0 0 21 24.75" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+<rect width="100%" height="100%" fill="#88552f"/>
+  <path d="M0 16L10.5 17.5 21 16V24.75H0Z" fill="#000" opacity=".18"/>
+  <g fill="white" font-weight="bold">
+    <text x="10.5" y="11.3" font-size="6">限定</text>
+    <text x="10.5" y="22.3" font-size="3.4">积分牌</text>
+  </g>
+</svg>

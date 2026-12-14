@@ -7,6 +7,17 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
   await rules.click();
   const rulesDialog = page.getByRole("dialog", { name: "规则", exact: true });
   const rulesContents = rulesDialog.getByRole("navigation", { name: "目录" });
+  const images = rulesDialog.locator("article img");
+  await expect(images.first()).toBeAttached();
+  await expect
+    .poll(() =>
+      images.evaluateAll((nodes) =>
+        nodes.every(
+          (node) => node instanceof HTMLImageElement && node.naturalWidth > 0,
+        ),
+      ),
+    )
+    .toBe(true);
   await expect(rulesDialog.locator("article > :first-child")).toHaveText(
     "通用规则",
   );
