@@ -40,6 +40,7 @@ export type MessageEntity = {
   group: "characters" | "skills" | "cards";
   id: string;
   face?: Card;
+  general?: "main" | "deputy";
 };
 type RenderEntity = (item: MessageEntity) => string;
 
@@ -50,15 +51,31 @@ function messageValues(
 ): InterpolationValues {
   const { kind: _kind, ...context } = message;
   const values: InterpolationValues = {};
+  function character(id: string, general?: MessageEntity["general"]) {
+    return render
+      ? render({ group: "characters", id, general })
+      : entity(t, "characters", id, "name");
+  }
+
+  function characterName(value: string) {
+    const [main, deputy] = value.split(" / ");
+    return deputy
+      ? [character(main, "main"), character(deputy, "deputy")].join(" | ")
+      : character(main);
+  }
+
   for (const [key, value] of Object.entries(context)) {
     if (key === "skill" && message.kind === "judged" && message.delayed)
       continue;
     const field = entityFields[key];
     if (typeof value === "string") {
       const group = field?.[0];
+      if (group === "characters") {
+        values[key] = characterName(value);
+        continue;
+      }
       values[key] =
-        render &&
-        (group === "characters" || group === "skills" || group === "cards")
+        render && (group === "skills" || group === "cards")
           ? render({ group, id: value })
           : field
             ? entity(t, field[0], value, field[1])
@@ -81,12 +98,8 @@ function messageValues(
     values.reason = formatMessage(t, message.reason, render);
   if ("characters" in message)
     values.characters = message.characters
-      .map((character) =>
-        render
-          ? render({ group: "characters", id: character })
-          : entity(t, "characters", character, "name"),
-      )
-      .join("、");
+      .map(characterName)
+      .join(render && message.kind === "played" ? "" : "、");
   if ("damageType" in message)
     values.damageType = damageType(t, message.damageType);
   return values;

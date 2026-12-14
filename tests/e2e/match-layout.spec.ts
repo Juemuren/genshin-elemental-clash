@@ -156,6 +156,50 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   );
 });
 
+test("多目标按座位分别显示，国战双将可独立查看详情", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const log = page.getByRole("log");
+  await expect(log).toBeVisible();
+  await page.evaluate(async () => {
+    const path =
+      performance
+        .getEntriesByType("resource")
+        .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
+        ?.name ?? "/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
+    const { events } = useMatch.getState();
+    useMatch.setState({
+      events: [
+        ...events,
+        {
+          id: (events.at(-1)?.id ?? 0) + 1,
+          message: {
+            kind: "played",
+            character: "珊瑚宫心海",
+            characters: ["琴", "莫娜 / 迪卢克", "可莉"],
+            face: { id: 1000, kind: "净化重置", suit: "diamond", rank: 1 },
+          },
+        },
+      ],
+    });
+  });
+  await expect(log).toContainText(
+    "【珊瑚宫心海】对【琴】【莫娜 | 迪卢克】【可莉】使用【净化重置】",
+  );
+  for (const name of ["琴", "莫娜", "迪卢克", "可莉"]) {
+    await log.locator("span").filter({ hasText: name }).last().hover();
+    await expect(
+      page.getByRole("tooltip").locator("strong").first(),
+    ).toHaveText(name);
+    await expect(page.getByRole("tooltip")).toContainText("HP");
+    await expect(page.getByRole("tooltip").locator("p").first()).toBeVisible();
+  }
+});
+
 test("拖动手牌调整顺序", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();

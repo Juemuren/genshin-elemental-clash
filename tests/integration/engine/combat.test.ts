@@ -188,6 +188,11 @@ test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () =>
   expect(resolved.ok).toBe(true);
   expect(resolved.state.fighters[0].ap).toBe(state.fighters[0].ap - 2);
   expect(
+    resolved.events.find(({ message }) => message.kind === "played")?.message,
+  ).toMatchObject({
+    characters: state.fighters.map(({ character }) => character),
+  });
+  expect(
     resolved.state.fighters.every(({ statuses }) => statuses.includes("连环")),
   ).toBe(true);
 });

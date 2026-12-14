@@ -162,7 +162,7 @@ test.each(["普通攻击", "闪避"])(
     expect(game.decision?.kind).toBe("dodgePrompt");
     expect(game.responseContext).toMatchObject({
       face: { kind: "普通攻击" },
-      target: "迪卢克",
+      characters: ["迪卢克"],
     });
     expect(match.actionsAt(state, 0).prompt).toBeUndefined();
     expect(state.decision?.options.map((o) => o.id)).toEqual(

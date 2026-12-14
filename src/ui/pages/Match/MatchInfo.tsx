@@ -34,7 +34,7 @@ function LogMessage({
     if (index % 2 === 0) return part;
     const item = items[Number(part)];
     if (!item) return part;
-    const { group, id, face } = item;
+    const { group, id, face, general } = item;
     const detail =
       group === "cards"
         ? cardDetails(t, id, face)
@@ -43,7 +43,9 @@ function LogMessage({
           : skillDetails(t, id);
     return (
       <S.LogEntity key={part} {...inspect(detail)}>
-        【{entity(t, group, id, "name")}】
+        {general !== "deputy" && "【"}
+        {entity(t, group, id, "name")}
+        {general !== "main" && "】"}
       </S.LogEntity>
     );
   });

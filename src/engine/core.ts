@@ -572,7 +572,7 @@ export class Resolution {
     return {
       kind: "played",
       character: this.characterId(source),
-      target: targets.map((seat) => this.characterId(seat)).join("、"),
+      characters: targets.map((seat) => this.characterId(seat)),
       face,
     };
   }

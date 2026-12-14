@@ -719,7 +719,7 @@ function play(
   else game.removeForUse(seat, action.card);
   const template = game.rules.cards[card.kind].template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.log(game.played(seat, [target], card), [...new Set([seat, ...targets])]);
+  game.log(game.played(seat, targets, card), [seat, ...targets]);
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     const matching = game

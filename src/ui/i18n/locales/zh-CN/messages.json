@@ -12,7 +12,7 @@
   "autoDiscard": "{{character}}自动弃置 {{count}} 张牌",
   "duel": "拼点 · {{first}} 对 {{second}}",
   "judged": "{{skill}}的判定牌为{{face}}",
-  "played": "{{character}}对{{target}}使用{{face}}",
+  "played": "{{character}}对{{characters}}使用{{face}}",
   "started": "对局开始",
   "illegalAction": "当前无法执行此操作",
   "surrendered": "{{character}}投降",
