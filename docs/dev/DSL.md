@@ -1,6 +1,6 @@
 # DSL
 
-规则应以 [游戏规则](../user/rules.md) 为准，卡牌和角色应以 [游戏图鉴](../user/archives.md) 为准。
+通用规则以 [游戏规则](../user/rules.md) 为准。卡牌、角色和技能以 [DSL 模板](../../data/templates) 为准。修改模板后运行 `pnpm generate:docs` 更新[游戏图鉴](../user/archives.md)和规则插图，详见[实体卡牌与图鉴](publication.md)。
 
 ## 角色
 

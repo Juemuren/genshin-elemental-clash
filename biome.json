@@ -8,6 +8,7 @@
   "files": {
     "includes": [
       "data/**",
+      "publication/**",
       "src/**",
       "tests/**",
       "index.html",

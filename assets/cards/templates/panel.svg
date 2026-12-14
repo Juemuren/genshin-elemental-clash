@@ -1,0 +1,5 @@
+<g transform="translate(0 {{top}})" font-family="{{font}}" font-kerning="none">
+  <rect x="{{x}}" width="{{width}}" height="{{height}}" fill="{{tint}}" fill-opacity="{{opacity}}"/>
+  <path d="M{{x}} 0h{{width}}" stroke="{{gold}}" stroke-width=".55"/>
+  {{content}}
+</g>

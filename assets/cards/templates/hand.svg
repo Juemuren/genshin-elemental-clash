@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{width}}mm" height="{{height}}mm" viewBox="0 0 {{width}} {{height}}" font-family="{{font}}" text-anchor="middle">
+<rect width="100%" height="100%" fill="{{color}}"/>
+  <svg x="2.5" y="13" width="65" height="76" viewBox="0 0 65 76" overflow="hidden">{{art}}</svg>
+  <path d="M2.5 13H67.5V89H2.5Z" fill="none" stroke="#efcf91" stroke-width=".45"/>
+  <path d="M2 0H14V19L8 22 2 19Z" fill="#fff6df" stroke="#e3c086" stroke-width=".35"/>
+  <g font-weight="bold">
+    <text x="8" y="8" fill="{{suitColor}}" font-size="6.5" font-family="Georgia,serif">{{rank}}</text>
+    <text x="8" y="17.6" fill="{{suitColor}}" font-size="9" font-family="Segoe UI Symbol,serif">{{suit}}</text>
+    <text x="41" y="9.2" fill="#fff7e0" font-size="{{nameSize}}" font-family="KaiTi,serif">{{name}}</text>
+    <text x="4" y="95.6" text-anchor="start" fill="#fff7e0" font-size="3.6">{{type}} · {{group}}</text>
+    <text x="66" y="95.6" text-anchor="end" fill="#f9db91" font-size="3.7">{{stat}}</text>
+  </g>
+  {{effects}}
+</svg>

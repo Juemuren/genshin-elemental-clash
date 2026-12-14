@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{width}}mm" height="{{height}}mm" viewBox="0 0 {{width}} {{height}}" font-family="{{font}}" text-anchor="middle">
+<rect width="100%" height="100%" fill="{{color}}"/>
+  <path d="M0 0L10.5 23 21 0" fill="#fff" opacity=".08"/>
+  {{icon}}
+  <text x="10.5" y="22" fill="white" font-weight="bold" font-size="4.2">{{name}}</text>
+</svg>

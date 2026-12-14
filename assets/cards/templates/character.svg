@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{width}}mm" height="{{height}}mm" viewBox="0 0 {{width}} {{height}}" font-family="{{font}}" text-anchor="middle">
+<rect width="100%" height="100%" fill="{{color}}"/>
+  <svg x="15" y="10" width="87" height="129" viewBox="0 0 87 129" overflow="hidden">
+    {{art}}
+  </svg>
+  <path d="M15 10H102V139H15Z M2 0V148.5" stroke="{{gold}}" stroke-width=".48" fill="none"/>
+  <path d="M15 21V10H26L22 13H18V17ZM102 21V10H91L95 13H99V17Z" fill="{{gold}}"/>
+  <g fill="#fffaf0" font-weight="bold">
+    <text x="14" y="7" font-size="4.5" letter-spacing="1.1">{{faction}}</text>
+    <text x="91" y="7" font-size="4.5" letter-spacing="1.1">{{region}}</text>
+    <path fill="{{gold}}" d="M24 5L27 3 30 5 27 7Z M75 5L78 3 81 5 78 7Z"/>
+    {{element}}
+    <text x="8.4" y="26" font-size="4">{{vision}}</text>
+    <text x="52.5" y="7.5" font-family="KaiTi, STKaiti, serif" letter-spacing="1.2" font-size="6.5">{{name}}</text>
+    <text x="28" y="145.8" font-size="4.4">HP　{{hp}}</text>
+    <text x="77" y="145.8" font-size="4.4">AP　{{ap}}</text>
+    <path d="M44 143.4H61M51 143.4L52.5 142 54 143.4 52.5 144.8Z" stroke="{{gold}}" fill="{{gold}}" stroke-width=".35"/>
+  </g>
+  <g data-slot="skills">{{skills}}</g>
+</svg>
+

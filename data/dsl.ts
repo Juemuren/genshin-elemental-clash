@@ -464,9 +464,15 @@ export const 本回合发动次数 = (context: Context) =>
       })
     : 0;
 
-export const 定义手牌 = (value: CardTemplate) => cardSchema.parse(value);
-export const 定义角色 = (value: CharacterTemplate) =>
-  characterSchema.parse(value);
+// 保留名称和分类的字面量，供图鉴在编译时检查条目归属。
+export function 定义手牌<const T extends CardTemplate>(value: T) {
+  return cardSchema.parse(value) as CardTemplate &
+    Pick<T, "名称" | "类型" | "子类型">;
+}
+export function 定义角色<const T extends CharacterTemplate>(value: T) {
+  return characterSchema.parse(value) as CharacterTemplate &
+    Pick<T, "名称" | "势力" | "子势力">;
+}
 export function 定义技能(value: 行动技能模板): 行动技能模板;
 export function 定义技能(value: 持续技能模板): 持续技能模板;
 export function 定义技能(value: SkillTemplate): SkillTemplate {

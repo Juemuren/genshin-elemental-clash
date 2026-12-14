@@ -1,0 +1,141 @@
+import GithubSlugger from "github-slugger";
+import {
+  cardTemplates,
+  characterTemplates,
+  skillTemplates,
+} from "../data/templates";
+import { order } from "./order";
+
+function skills(names: readonly string[]) {
+  return names.map((name) => {
+    const skill = skillTemplates.get(name);
+    if (!skill?.描述) throw new Error(`缺少技能描述 ${name}`);
+    return `【${name}】：${skill.描述}`;
+  });
+}
+
+export interface Entry {
+  name: string;
+  type: string;
+  group: string;
+  stats: string[];
+  effects: string[];
+  variants: string[];
+}
+
+export const characters: Entry[] = Array.from(
+  characterTemplates.values(),
+  (c) => ({
+    name: c.名称,
+    type: c.势力,
+    group: c.子势力,
+    stats: [
+      `HP：${c.生命点数上限}`,
+      `AP：${c.行动点数上限}`,
+      `属性：${[c.神之眼属性].flat().join("/")}`,
+    ],
+    effects: skills(c.技能),
+    variants: [],
+  }),
+);
+
+export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => ({
+  name: c.名称,
+  type: c.类型,
+  group: c.子类型,
+  stats:
+    "费用" in c
+      ? [`Cost：${c.费用}`]
+      : "攻击范围" in c
+        ? [`Range：${c.攻击范围}`]
+        : [],
+  effects:
+    "技能" in c
+      ? skills(c.技能)
+      : (["打出", "使用"] as const).flatMap((key) => {
+          const action = c[key];
+          if (!action) return [];
+          if (!action.描述) return [];
+          return (
+            c.使用?.描述 && c.打出?.描述
+              ? `·${key}：${action.描述}`
+              : action.描述
+          ).split("\n\n");
+        }),
+  variants: c.变体.map((v) => v.花色 + v.点数),
+}));
+
+function groups(entries: Entry[], key: "type" | "group", preferred: string[]) {
+  const map = new Map<string, Entry[]>();
+  for (const item of preferred) map.set(item, []);
+  for (const entry of entries) {
+    const values = map.get(entry[key]) ?? [];
+    values.push(entry);
+    map.set(entry[key], values);
+  }
+  return map;
+}
+function ordered(entries: Entry[], names: readonly string[]) {
+  const pending = new Map(entries.map((entry) => [entry.name, entry]));
+  const result = names.map((name) => {
+    const item = pending.get(name);
+    if (!item) throw new Error(`图鉴条目重复、缺失或分类不符：${name}`);
+    pending.delete(name);
+    return item;
+  });
+  return [...result, ...pending.values()];
+}
+export function archive() {
+  const toc: string[] = [],
+    body: string[] = [];
+  const slugger = new GithubSlugger();
+  function heading(level: number, name: string) {
+    toc.push(`${"  ".repeat(level - 1)}- [${name}](#${slugger.slug(name)})`);
+    body.push(`${"#".repeat(level)} ${name}`);
+  }
+  for (const [section, items] of [
+    ["手牌", hands],
+    ["角色", characters],
+  ] as const) {
+    heading(1, section);
+    const branch: Record<string, Record<string, readonly string[]>> = order[
+      section
+    ];
+    for (const [type, entries] of groups(items, "type", Object.keys(branch))) {
+      const subgroups = branch[type] ?? {};
+      const empty: string[] = [];
+      heading(2, type);
+      for (const [group, list] of groups(
+        entries,
+        "group",
+        Object.keys(subgroups),
+      )) {
+        if (!list.length && !subgroups[group]?.length) {
+          empty.push(group);
+          continue;
+        }
+        heading(3, group);
+        for (const entry of ordered(list, subgroups[group] ?? [])) {
+          heading(4, entry.name);
+          body.push(...entry.stats, ...entry.effects);
+          if (entry.variants.length)
+            body.push(
+              `${entry.variants.length} 张（${entry.variants.join("，")}）`,
+            );
+        }
+      }
+      // 保留图鉴中的编辑占位，已有角色的地区自动转入正文。
+      if (type === "原神") {
+        if (empty.length)
+          body.push(
+            "<!--",
+            ...empty.map(
+              (group) => `### ${group}\n\n#### 待定\n\nHP：\n\nAP：\n\n属性：`,
+            ),
+            "-->",
+          );
+      }
+    }
+  }
+  return `${["---\ntitle: 原神杀图鉴\n---", toc.join("\n"), ...body].join("\n\n")}\n`;
+}

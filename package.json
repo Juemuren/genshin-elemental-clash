@@ -5,6 +5,12 @@
   "type": "module",
   "packageManager": "pnpm@12.29.0",
   "scripts": {
+    "generate": "node publication/run.mjs all",
+    "generate:preview": "node publication/run.mjs preview",
+    "generate:docs": "node publication/run.mjs docs",
+    "generate:cards": "node publication/run.mjs cards",
+    "generate:pdf": "node publication/run.mjs pdf",
+    "generate:check": "node publication/run.mjs check",
     "dev": "vite",
     "preview": "vite preview",
     "build": "tsc --noEmit && vite build",
