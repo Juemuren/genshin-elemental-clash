@@ -1,4 +1,14 @@
+# Editor
+.vscode/*
+!.vscode/settings.example.json
+!.vscode/extensions.json
+
+# Dependencies
 node_modules/
+
+# Build
 dist/
+
+# Test
 playwright-report/
 test-results/
