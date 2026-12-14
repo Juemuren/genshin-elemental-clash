@@ -134,8 +134,22 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   await page.getByRole("button", { name: "确认选角" }).click();
   await expect(
     page.getByRole("heading", { name: "暗将", exact: true }),
-  ).toHaveCount(3);
+  ).toHaveCount(8);
   const reveal = await waitForAction(page, "亮出双将");
+  const halves = page.locator("footer [data-general]");
+  const tip = page.getByRole("tooltip");
+  await halves.first().hover();
+  await expect(tip).toContainText("HP");
+  const main = (await tip.locator("strong").first().textContent()) ?? "";
+  await halves.last().hover();
+  await expect(tip.locator("strong").first()).not.toHaveText(main);
+  const deputy = (await tip.locator("strong").first().textContent()) ?? "";
+  await page.locator("[data-seat] [data-general]").first().hover();
+  await expect(tip).toHaveText("暗将");
   await reveal.click();
+  await expect(page.locator("footer [data-fighter] h2")).toHaveText([
+    main,
+    deputy,
+  ]);
   await expect(page.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
 });

@@ -47,7 +47,6 @@ export const SeatSlot = styled.div({
   width: 94,
   transform: "translateX(-50%)",
   zIndex: matchLayers.content,
-  "&:focus-within, &:hover": { zIndex: matchLayers.status },
 });
 export const FighterPosition = styled.div({
   position: "relative",
@@ -107,6 +106,25 @@ export const FighterName = styled.div({
   },
   span: { fontSize: typography.size.tiny, color: "var(--text-muted)" },
 });
+export const GeneralNames = styled.div({
+  display: "grid",
+  gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+  textAlign: "center",
+  "& > div + div": { borderLeft: "1px solid var(--card-border)" },
+  small: { fontSize: typography.size.micro, color: "var(--text-muted)" },
+  h2: {
+    fontSize: typography.size.caption,
+    lineHeight: 1.15,
+    overflowWrap: "anywhere",
+  },
+});
+export const GeneralAreas = styled.span({
+  position: "absolute",
+  inset: 0,
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr",
+  zIndex: cardLayers.target,
+});
 export const Target = styled.button({
   position: "absolute",
   inset: 0,
@@ -121,6 +139,21 @@ export const FighterExtras = styled.div({
   flexDirection: "column",
   gap: 2,
   whiteSpace: "nowrap",
+  "[data-seat] &": {
+    width: 124,
+    marginInline: -15,
+    flexFlow: "row wrap",
+    justifyContent: "center",
+    columnGap: spacing.xs,
+    paddingTop: 3,
+    lineHeight: 1.2,
+    "& > *": {
+      flexShrink: 0,
+      maxWidth: "100%",
+      flexWrap: "wrap",
+      justifyContent: "center",
+    },
+  },
   '[data-focused="true"] &': {
     gridArea: "meta",
     minWidth: 0,
@@ -144,11 +177,6 @@ export const Phase = styled.span({
   color: "var(--info)",
   lineHeight: 1.2,
   fontSize: typography.size.tiny,
-  position: "absolute",
-  left: "calc(100% + 6px)",
-  top: 4,
-  '[data-right-edge="true"] &': { left: "auto", right: "calc(100% + 6px)" },
-  '[data-focused="true"] &': { position: "static" },
 });
 export const PointRows = styled.div({ display: "grid", gap: spacing.xs });
 export const Points = styled.div({
@@ -171,6 +199,7 @@ export const Points = styled.div({
   },
 });
 export const Badges = styled.button({
+  "[data-seat] &": { flexBasis: "100%", columnGap: 3 },
   display: "flex",
   alignItems: "center",
   whiteSpace: "nowrap",
@@ -181,6 +210,12 @@ export const Badges = styled.button({
   img: { width: 13, height: 13 },
 });
 export const Zone = styled.div({
+  "[data-seat] &": {
+    flexBasis: "100%",
+    gap: 2,
+    fontSize: typography.size.tiny,
+    "& button": { padding: "1px", minWidth: 16 },
+  },
   display: "flex",
   flexWrap: "wrap",
   gap: spacing.xs,
@@ -197,7 +232,7 @@ export const Controls = styled.section({
   gridColumn: "1 / 2",
   gridRow: "1 / 2",
   position: "absolute",
-  inset: "auto 2% 8px",
+  inset: "auto 20% 8px",
   zIndex: matchLayers.controls,
   display: "grid",
   justifyItems: "center",
@@ -542,8 +577,8 @@ export const Log = styled.div(panelScrollbar, {
 const arrive = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 export const Center = styled.div({
   position: "absolute",
-  inset: "36% 24% 18%",
-  paddingBottom: "min(7%, 65px)",
+  inset: "210px 20% 100px",
+  zIndex: matchLayers.status,
   display: "grid",
   alignContent: "center",
   justifyItems: "center",
@@ -552,6 +587,7 @@ export const Center = styled.div({
   pointerEvents: "none",
 });
 export const Broadcast = styled.div({
+  maxWidth: "100%",
   padding: "6px 14px",
   color: "var(--accent)",
   textShadow: shadow.text,
@@ -562,6 +598,7 @@ export const Broadcast = styled.div({
 export const CenterCards = styled.div({
   display: "flex",
   gap: 5,
+  justifyContent: "center",
   "& > div": { width: 70, height: 96 },
 });
 export const CardDetailHeader = styled.div({

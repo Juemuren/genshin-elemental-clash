@@ -91,7 +91,30 @@ export function FighterPanel({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const name = character ?? deputy ?? copy(t, "fighter.hiddenGeneral");
+  const dark = copy(t, "fighter.hiddenGeneral");
+  const pair =
+    generals &&
+    [character, deputy].map((id, index) => ({
+      id,
+      label: index
+        ? copy(t, "character.deputyGeneral")
+        : copy(t, "character.mainGeneral"),
+      name: id && generals.shown & (1 << index) ? id : dark,
+    }));
+  const name = pair
+    ? pair.map((part) => part.name).join(" / ")
+    : (character ?? dark);
+  const areas = pair && (
+    <S.GeneralAreas>
+      {pair.map(({ id, label }) => (
+        <span
+          key={label}
+          data-general={label}
+          {...inspect(id ? characterDetails(t, id) : dark)}
+        />
+      ))}
+    </S.GeneralAreas>
+  );
   const seatName = copy(t, "fighter.seatNumber", { seat: seat + 1 });
   const aura = fighter.aura && entity(t, "elements", fighter.aura);
   const badges = [
@@ -130,31 +153,34 @@ export function FighterPanel({
     <S.FighterPosition data-focused={focused}>
       <S.Fighter
         data-fighter={seat}
-        {...(character || deputy
-          ? inspect(
-              characterDetails(
-                t,
-                character ?? deputy ?? "",
-                character ? deputy : undefined,
-              ),
-            )
-          : {})}
+        {...(!pair && character ? inspect(characterDetails(t, character)) : {})}
         data-active={Boolean(phase)}
-        data-hidden={hidden}
+        data-hidden={hidden && !pair}
         data-dead={fighter.dead}
         data-dimmed={dimmed}
         data-selected={target?.selected}
         style={elementAppearance(hidden ? undefined : fighter.element).style}
       >
-        {!hidden && fighter.element && (
+        {!pair && !hidden && fighter.element && (
           <S.FighterMark aria-hidden="true">
             <ElementIcon element={fighter.element} />
           </S.FighterMark>
         )}
-        <S.FighterName>
-          <h2>{name}</h2>
-          {character && deputy && <span>{deputy}</span>}
-        </S.FighterName>
+        {pair ? (
+          <S.GeneralNames>
+            {pair.map(({ label, name }) => (
+              <div key={label}>
+                <small>{label}</small>
+                <h2>{name}</h2>
+              </div>
+            ))}
+          </S.GeneralNames>
+        ) : (
+          <S.FighterName>
+            <h2>{name}</h2>
+          </S.FighterName>
+        )}
+        {!target && areas}
         <S.PointRows>
           <Points
             type="HP"
@@ -182,7 +208,9 @@ export function FighterPanel({
               character: showSeat ? `${seat + 1} · ${name}` : name,
             })}
             onClick={target.select}
-          />
+          >
+            {areas}
+          </S.Target>
         )}
       </S.Fighter>
       <S.FighterExtras>

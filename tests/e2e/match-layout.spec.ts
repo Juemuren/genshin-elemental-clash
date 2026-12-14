@@ -1,8 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { assignGenerals } from "./general-selection";
 import { selectTrainingCharacters } from "./training-setup";
 
-test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {
+async function startEightPlayerMatch(page: Page) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -13,6 +13,89 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await assignGenerals(page);
   await page.getByRole("button", { name: "确认选角" }).click();
+}
+
+test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一排", async ({ page }) => {
+  await startEightPlayerMatch(page);
+  await page.locator("footer [data-fighter]").waitFor();
+  await page.evaluate(async () => {
+    const path =
+      performance
+        .getEntriesByType("resource")
+        .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
+        ?.name ?? "/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
+    const { game } = useMatch.getState();
+    if (!game) throw new Error("对局未开始");
+    const cards = Array.from({ length: 8 }, (_, id) => ({
+      ...game.player.hand[0],
+      id: id + 1000,
+      kind: "狼的末路",
+    }));
+    useMatch.setState({
+      game: {
+        ...game,
+        turn: (game.seat + 2) % 8,
+        fighters: game.fighters.map((entry, index) =>
+          index === game.seat
+            ? entry
+            : {
+                ...entry,
+                team: "蒙德",
+                fighter: {
+                  ...entry.fighter,
+                  limited: 2,
+                  counters: { ...entry.fighter.counters, erosion: 1 },
+                  piles: {
+                    装备区: cards.slice(0, 5),
+                    判定区: cards.slice(5, 7),
+                    蓄力: cards.slice(7),
+                  },
+                },
+              },
+        ),
+      },
+    });
+  });
+  const status = page.locator("[data-seat] [data-fighter] + div");
+  await expect(status.first().getByRole("button")).toHaveCount(9);
+  expect(
+    await status.evaluateAll((nodes) =>
+      nodes.every(
+        (node) =>
+          node.scrollHeight <= node.clientHeight &&
+          node.scrollWidth <= node.clientWidth,
+      ),
+    ),
+  ).toBe(true);
+  const seats = page.locator("[data-seat]");
+  await expect(seats).toHaveCount(7);
+  const boxes = await seats.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { left, top, bottom } = node.getBoundingClientRect();
+      return {
+        left,
+        top,
+        bottom,
+        seat: Number(node.getAttribute("data-seat")),
+      };
+    }),
+  );
+  const local = Number(
+    await page.locator("footer [data-fighter]").getAttribute("data-fighter"),
+  );
+  const distance = (seat: number) => (seat - 1 - local + 8) % 8;
+  const order = boxes.sort((a, b) => distance(a.seat) - distance(b.seat));
+  expect(order[0].left).toBeGreaterThan(order[6].left);
+  expect(order[1].bottom).toBeLessThan(order[0].top);
+  expect(order[5].bottom).toBeLessThan(order[6].top);
+  expect(order[2].left).toBeGreaterThan(order[3].left);
+  expect(order[3].left).toBeGreaterThan(order[4].left);
+});
+
+test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {
+  await startEightPlayerMatch(page);
   const log = page.getByRole("log");
   await expect(log).toContainText("8 号位");
   await log.evaluate((node) => {

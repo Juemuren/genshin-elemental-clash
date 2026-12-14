@@ -43,7 +43,9 @@ export function FighterPiles({
             aria-label={name}
             {...inspect(cardDetails(t, card.kind, card))}
           >
-            {icon === "◇" ? `◇${name.slice(0, 1)}` : icon}
+            {icon === "◇"
+              ? `${zone === "judgment" ? icon : ""}${name.slice(0, 1)}`
+              : icon}
           </S.ZoneCard>
         );
       })}

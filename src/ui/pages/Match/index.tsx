@@ -218,12 +218,7 @@ export function MatchScreen({
         </S.MatchCounters>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
-            <S.SeatSlot
-              key={seat}
-              style={position}
-              data-seat={seat + 1}
-              data-right-edge={position.left === "89%"}
-            >
+            <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
               <FighterPanel
                 {...game.fighters[seat]}
                 openPile={(name) => setPile({ seat, name })}
@@ -328,12 +323,8 @@ export function MatchScreen({
           {game.responseContext && (
             <p>{formatMessage(t, game.responseContext)}</p>
           )}
-          {selectedSkill && (prompt || (drafting && selectable)) && (
-            <p>
-              {!prompt || prompt.kind === "skill"
-                ? entity(t, "skills", selectedSkill, "description")
-                : formatMessage(t, prompt)}
-            </p>
+          {selectedSkill && prompt && prompt.kind !== "skill" && (
+            <p>{formatMessage(t, prompt)}</p>
           )}
           {activation && !selectedSkill && (
             <p>{copy(t, "skill.selectSkill")}</p>
