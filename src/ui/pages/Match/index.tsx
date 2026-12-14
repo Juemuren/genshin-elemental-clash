@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { cards } from "../../../content/cards";
@@ -46,6 +46,11 @@ export function MatchScreen({
   const game = useMatch((state) => state.game);
   const locked = useMatch((state) => state.paused || !!state.playback);
   const events = useMatch((state) => state.events);
+  const restoredEventCount = useMatch((state) => state.restoredEventCount);
+  const liveEvents = useMemo(
+    () => (restoredEventCount ? events.slice(restoredEventCount) : events),
+    [events, restoredEventCount],
+  );
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
   const [pile, setPile] = useState<{ seat: Seat; name: string }>();
@@ -190,7 +195,7 @@ export function MatchScreen({
       inert={locked || pilesOpen || !!pileCards?.length}
       {...details.handlers}
     >
-      <Effects game={game} events={events} />
+      <Effects game={game} events={liveEvents} />
       <S.Arena inert={help || distributing}>
         <S.MatchCounters
           as={game.editablePiles ? "button" : "div"}
@@ -243,7 +248,7 @@ export function MatchScreen({
               )}
             </S.Result>
           ) : (
-            <Broadcast events={events} />
+            <Broadcast events={liveEvents} />
           )}
         </S.Center>
       </S.Arena>

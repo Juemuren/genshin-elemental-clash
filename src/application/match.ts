@@ -40,6 +40,7 @@ interface Match {
   restore: (snapshot: Snapshot) => void;
   game?: ReturnType<typeof view>;
   events: GameEvent[];
+  restoredEventCount: number;
   error?: GameMessage;
   busy: boolean;
   snapshot: () => Snapshot | undefined;
@@ -90,6 +91,7 @@ export const useMatch = create<Match>((set, get) => {
       };
       set({
         game: view(mode, match, step.state),
+        restoredEventCount: action || resume ? get().restoredEventCount : 0,
         events: [...prior, ...step.events],
       });
     }
@@ -145,6 +147,7 @@ export const useMatch = create<Match>((set, get) => {
 
   return {
     events: [],
+    restoredEventCount: 0,
     busy: false,
 
     paused: false,
@@ -192,6 +195,7 @@ export const useMatch = create<Match>((set, get) => {
                 set({
                   game: { ...game, offers: [], editablePiles: undefined },
                   events: [...events],
+                  restoredEventCount: 0,
                   playback: { index, total },
                   error: undefined,
                 });
@@ -245,7 +249,12 @@ export const useMatch = create<Match>((set, get) => {
       running = match;
       state = saved.state;
       record = saved.record;
-      set({ game, events: saved.events, error: undefined });
+      set({
+        game,
+        events: saved.events,
+        restoredEventCount: saved.events.length,
+        error: undefined,
+      });
       if (game.waitingFor !== undefined)
         void run(record, match, undefined, state);
     },
@@ -315,6 +324,7 @@ export const useMatch = create<Match>((set, get) => {
       set({
         game: undefined,
         events: [],
+        restoredEventCount: 0,
         error: undefined,
         busy: false,
         paused: false,

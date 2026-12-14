@@ -59,6 +59,14 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await source.first().click();
   await source.first().click();
   await button("确认分配").click();
+  await expect(button("结束出牌")).toBeVisible();
+  await page.reload();
+  await button("继续对局").click();
+  await expect(button("结束出牌")).toBeVisible();
+  expect(await page.locator('[data-guide="center"] [aria-live]').count()).toBe(
+    0,
+  );
+  expect(await page.locator("span[data-back]").count()).toBe(0);
   await button("结束出牌").click();
   await expect(page.getByRole("heading", { name: /等待 2/ })).toBeVisible();
   await button("暂停").click();
