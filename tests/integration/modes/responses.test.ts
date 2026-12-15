@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { useMatch } from "../../../src/application/match";
 import { createMatch } from "../../../src/application/session";
-import { view } from "../../../src/application/view";
+import { playerState, view } from "../../../src/application/view";
 import { createModeMatch } from "../../../src/content/mode-match";
-import { basic, decideIdle, idle } from "../../../src/controllers";
+import { basic, decideBasic, decideIdle, idle } from "../../../src/controllers";
 import { card } from "../../fixtures/training";
 
 const bot = { character: "琴", local: false };
@@ -225,3 +225,34 @@ test.each(["格挡", "无懈可击"])("持有%s不改变锦囊响应顺序", asy
     amount: 2,
   });
 });
+
+test.each([
+  { amount: 5, option: "pass", hp: 4, logged: true },
+  { amount: 2, option: "1000", hp: 5, logged: false },
+])(
+  "雨帘剑下人机只在闪避有收益时使用，预估不触发日志（伤害 $amount）",
+  async ({ amount, option, hp, logged }) => {
+    const setup = { 座位: [player, { ...bot, character: "刻晴" }] };
+    const engine = createModeMatch("单挑模式", setup);
+    const session = createMatch("单挑模式", setup);
+    const { state } = await engine.startAsync(42);
+    state.fighters[1].piles.装备区 = [card("雨帘剑", 1001, "diamond", 13)];
+    state.fighters[1].hand = [card("闪避", 1000, "heart")];
+    state.stack.push({ kind: "hit", hit: { source: 0, target: 1, amount } });
+    const guard = await engine.dispatchAsync(state, { kind: "draw", count: 0 });
+    const options = engine.actionsAt(guard.state, 1);
+    if (!options.prompt) throw new Error("缺少防御询问");
+    const action = decideBasic({
+      ...options,
+      state: playerState("单挑模式", session, guard.state, 1),
+    });
+    expect(action).toMatchObject({ kind: "answer", option });
+    const result = await engine.dispatchAsync(guard.state, action, 1);
+    expect(result.state.fighters[1].hp).toBe(hp);
+    const activations = [...guard.events, ...result.events].filter(
+      ({ message }) =>
+        message.kind === "skillActivated" && message.skill === "雨帘",
+    );
+    expect(activations).toHaveLength(logged ? 1 : 0);
+  },
+);

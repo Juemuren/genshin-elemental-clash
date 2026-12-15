@@ -253,6 +253,7 @@ export type ActionPrompt =
       activationSkill?: string;
       preview: Card[];
       options: AnswerOptions;
+      damageByReduction?: number[];
     };
 
 export interface GameEvent {

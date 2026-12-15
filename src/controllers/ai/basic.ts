@@ -147,9 +147,14 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
       return 4;
     case "guardPrompt": {
       const { hp, sp } = state.player.fighter;
-      const prevented = Math.min(title.amount, kind === "闪避" ? 2 : 1);
-      const lethal =
-        title.amount >= hp + sp && title.amount - prevented < hp + sp;
+      const reduction = kind === "闪避" ? 2 : 1;
+      const before = prompt.damageByReduction?.[0] ?? title.amount;
+      const after =
+        prompt.damageByReduction?.[reduction] ??
+        Math.max(0, title.amount - reduction);
+      const prevented = before - after;
+      if (prevented <= 0) return -1;
+      const lethal = before >= hp + sp && after < hp + sp;
       return prevented * 3 + (lethal ? 10 : 0) - fee(kind) * 0.3;
     }
     case "playResponse":

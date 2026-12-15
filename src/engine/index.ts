@@ -1,5 +1,6 @@
 import type { SkillTemplate } from "../../data/dsl";
 import {
+  adjustedDamage,
   afterAttachment,
   applyAttachment,
   applyHit,
@@ -269,6 +270,8 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
     };
 
     const [first, ...others] = decision.options;
+    const hit =
+      decision.handler.kind === "guard" ? decision.handler.hit : undefined;
     const offers = withRequiredOffer(extra, answer(first));
     offers.push(...others.map(answer));
     return {
@@ -276,6 +279,14 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
       prompt: {
         kind: "answer",
         title: decision.title,
+        damageByReduction:
+          hit && others.length
+            ? [0, 1, 2].map(
+                (reduction) =>
+                  adjustedDamage(game, hit, Math.max(0, hit.amount - reduction))
+                    .amount,
+              )
+            : undefined,
         activationSkill: decision.activationSkill,
         preview: decision.preview ?? [],
         options: decision.options,
