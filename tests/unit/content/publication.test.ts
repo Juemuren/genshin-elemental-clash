@@ -8,7 +8,11 @@ import {
   hands,
 } from "../../../publication/content/catalog";
 import { deck, examples, rulesWithImages } from "../../../publication/deck";
-import { inventory, reverseColumns } from "../../../publication/print/print";
+import {
+  inventory,
+  reverseColumns,
+  sheets,
+} from "../../../publication/print/print";
 
 const fullWidth = () => 1;
 const cards = deck(fullWidth);
@@ -73,6 +77,32 @@ test("模板示意图不依赖角色和手牌条目的排序", () => {
   expect(files.get("手牌/手牌模板2")).toContain("Range");
   expect(files.get("手牌/手牌模板3")).toContain("♣");
 });
+test.each([
+  ["点数", 4, 16],
+  ["标记", 8, 8],
+] as const)(
+  "%s牌双面同图，末行空位和裁切线随长边翻转对齐",
+  (kind, cols, rows) => {
+    const sample = cards
+      .filter((c) => c.kind === kind)
+      .slice(0, 2)
+      .map((c, i) => ({ ...c, copies: 1, svg: String(i) }));
+    const [front, back] = sheets(sample);
+    const cells = (page: string) =>
+      Array.from(
+        page.matchAll(/<div class="cut">(.*?)<\/div>/g),
+        (match) => match[1],
+      );
+    const empty = Array<string>(cols * rows - 2).fill("");
+    expect(cells(front)).toEqual(["0", "1", ...empty]);
+    expect(cells(back)).toEqual([
+      ...empty.slice(0, cols - 2),
+      "1",
+      "0",
+      ...empty.slice(cols - 2),
+    ]);
+  },
+);
 test("长边翻转时空位与对应的背面一起按行反序", () => {
   expect(reverseColumns(["A", "B", "C", "D", "", ""], 3)).toEqual([
     "C",

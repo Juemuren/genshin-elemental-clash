@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import MarkdownIt from "markdown-it";
-import { sizes } from "../card/svg";
+import type { Kind } from "../card/svg";
 import { backs, type Card } from "../deck";
 import coverTemplate from "./cover.html?raw";
 import printStyles from "./print.css?raw";
@@ -9,37 +9,39 @@ export function reverseColumns<T>(slots: T[], columns: number) {
   return slots.map((_, i) => slots[i + columns - 1 - 2 * (i % columns)]);
 }
 
+const grids: Record<Kind, [number, number]> = {
+  角色: [2, 2],
+  手牌: [4, 4],
+  身份: [4, 4],
+  点数: [4, 16],
+  标记: [8, 8],
+};
+
+export function sheetGrid(kind: Kind, slots: string[]) {
+  const [cols, rows] = grids[kind];
+  const cells = slots.map((s) => `<div class="cut">${s}</div>`).join("");
+  return `<div data-kind="${kind}" style="display:grid;grid-template-columns:repeat(${cols},${210 / cols}mm);grid-auto-rows:${297 / rows}mm">${cells}</div>`;
+}
+
 export function sheets(cards: Card[]) {
   const pages: string[] = [];
-  for (const [kind, [w, h]] of Object.entries(sizes)) {
-    const cols = Math.round(210 / w),
-      rows = Math.round(297 / h),
-      count = cols * rows;
+  for (const kind of Object.keys(grids) as Kind[]) {
+    const [cols, rows] = grids[kind];
+    const count = cols * rows;
     const copies = cards
       .filter((c) => c.kind === kind)
       .flatMap((c) => Array<Card>(c.copies).fill(c));
-    function sheet(slots: string[], front: boolean) {
-      const cells = slots
-        .map((s) => `<div class="${front ? "cut" : ""}">${s}</div>`)
-        .join("");
-      pages.push(
-        `<section><div style="display:grid;grid-template-columns:repeat(${cols},${w}mm);grid-auto-rows:${h}mm">${cells}</div></section>`,
-      );
+    function sheet(slots: string[]) {
+      pages.push(`<section>${sheetGrid(kind, slots)}</section>`);
     }
     for (let i = 0; i < copies.length; i += count) {
       const slots = Array.from({ length: count }, (_, j) => copies[i + j]);
+      sheet(slots.map((c) => c?.svg ?? ""));
       sheet(
-        slots.map((c) => c?.svg ?? ""),
-        true,
-      );
-      sheet(
-        reverseColumns(
-          slots.map((c) =>
-            c && c.kind !== "点数" && c.kind !== "标记" ? backs[c.kind] : "",
-          ),
-          cols,
-        ),
-        false,
+        reverseColumns(slots, cols).map((c) => {
+          if (!c) return "";
+          return c.kind === "点数" || c.kind === "标记" ? c.svg : backs[c.kind];
+        }),
       );
     }
   }
@@ -121,13 +123,16 @@ ${html}`,
         .filter((t) => {
           if (!t.textContent) return false;
           const b = t.getBoundingClientRect(),
-            box = t.closest("svg")?.getBoundingClientRect();
+            svg = t.closest("svg"),
+            box = svg?.getBoundingClientRect();
+          if (!svg || !box) return false;
+          // 以模板坐标检查留白，随印刷比例缩放。
+          const margin = (1.6 * box.width) / svg.viewBox.baseVal.width;
           return (
-            box &&
-            (b.left < box.left + 6 ||
-              b.right > box.right - 6 ||
-              b.top < box.top + 6 ||
-              b.bottom > box.bottom - 6)
+            b.left < box.left + margin ||
+            b.right > box.right - margin ||
+            b.top < box.top + margin ||
+            b.bottom > box.bottom - margin
           );
         })
         .map((t) => t.textContent);
