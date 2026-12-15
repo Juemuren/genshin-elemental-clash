@@ -8,6 +8,7 @@ import {
   hands,
 } from "../../../publication/content/catalog";
 import { deck, examples, rulesWithImages } from "../../../publication/deck";
+import { archiveBook, rulesBook } from "../../../publication/print/book";
 import {
   inventory,
   reverseColumns,
@@ -142,4 +143,25 @@ test("组件清单按实体副本数分列各类点数牌和标记牌", () => {
   expect(rows.reduce((sum, row) => sum + row.count, 0)).toBe(
     cards.reduce((sum, c) => sum + c.copies, 0),
   );
+});
+
+test("阅读版内嵌牌面和规则插图，目录指向正文并忽略编辑占位", () => {
+  const rules = rulesBook(
+    readFileSync("docs/user/rules.md", "utf8"),
+    examples(),
+  );
+  const catalog = archiveBook(archive(), cards);
+  for (const html of [rules, catalog]) {
+    expect(html).toContain("<img ");
+    expect(html).toContain('src="data:image/svg+xml;base64,');
+    expect(html).not.toContain("待定");
+    const links = [...html.matchAll(/href="#([^"]+)"/g)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const [, id] of links)
+      expect(html.includes(`id="${decodeURIComponent(id)}"`)).toBe(true);
+  }
+  expect(catalog.match(/<img /g)).toHaveLength(
+    hands.length + characters.length,
+  );
+  expect(rules.match(/<img /g)).toHaveLength(examples().size);
 });

@@ -53,15 +53,6 @@ h5 {
 p {
   margin: 2mm 0;
 }
-article {
-  margin: 0 16mm;
-}
-@page rules {
-  margin: 15mm 0;
-}
-article {
-  page: rules;
-}
 aside {
   border-top: 0.25mm solid;
   width: 50mm;
@@ -100,4 +91,78 @@ header tfoot > tr > * {
 header tfoot > tr > * {
   font-weight: bold;
   border-bottom: none;
+}
+small {
+  font-size: 10pt;
+  font-weight: normal;
+  color: #53747c;
+}
+@page book {
+  margin: 16mm;
+  @bottom-center {
+    content: counter(page);
+    color: #53747c;
+    font-size: 9pt;
+  }
+}
+article {
+  page: book;
+  margin: 0;
+}
+nav {
+  padding-top: 20mm;
+}
+nav h1 {
+  font-size: 26pt;
+  border-bottom: 1mm solid #22586a;
+  padding-bottom: 6mm;
+}
+article a {
+  color: #22586a;
+}
+nav a {
+  display: block;
+  padding: 1.5mm 5mm;
+  text-decoration: none;
+}
+nav .h1 {
+  background: #edf4f4;
+  font-size: 15pt;
+  font-weight: bold;
+  margin: 6mm 0 2mm;
+}
+article > h1 {
+  break-before: page;
+}
+article h2 {
+  border-bottom: 0.3mm solid #bcc9ce;
+}
+article h4,
+article h5 {
+  margin: 4mm 0 1mm;
+  font-size: 11pt;
+}
+article img {
+  max-width: 54mm;
+  max-height: 56mm;
+  vertical-align: middle;
+}
+article p:has(img) {
+  break-inside: avoid;
+}
+.entry {
+  display: grid;
+  grid-template-columns: 43mm 1fr;
+  gap: 6mm;
+  padding: 4mm 0;
+  border-top: 0.2mm solid #bcc9ce;
+  break-inside: avoid;
+}
+.entry img {
+  width: 100%;
+  max-height: none;
+}
+.entry h4 {
+  margin: 0;
+  font-size: 14pt;
 }

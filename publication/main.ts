@@ -4,8 +4,9 @@ import { measure } from "./card/layout";
 import { archive, characters, hands } from "./content/catalog";
 import { portraits } from "./content/portraits";
 import { backs, deck, examples, rulesWithImages } from "./deck";
+import { archiveBook, rulesBook } from "./print/book";
 import { preview } from "./print/preview";
-import { print } from "./print/print";
+import { print, render } from "./print/print";
 
 function artwork(only?: string[]) {
   const art: Record<string, string> = {};
@@ -48,14 +49,15 @@ export async function generate(mode: string, local: boolean) {
   const files = examples();
   const source = "docs/user/rules.md";
   const rules = rulesWithImages(read(source), files);
+  const archives = archive();
   const docs = new Map([
     ["publication/content/registry.generated.d.ts", registry()],
     [source, rules],
-    ["docs/user/archives.md", archive()],
+    ["docs/user/archives.md", archives],
   ]);
   for (const [name, svg] of files)
     docs.set(`assets/cards/examples/${name}.svg`, svg);
-  if (!local && mode !== "pdf") {
+  if (!local && ["all", "cards", "docs", "check"].includes(mode)) {
     for (const [file, text] of docs) {
       if (mode === "check") {
         if (!existsSync(file) || read(file) !== text)
@@ -64,11 +66,20 @@ export async function generate(mode: string, local: boolean) {
     }
   }
   if (mode === "check" || mode === "docs") return;
+  const dir = local ? "artifacts/print-local" : "artifacts/print";
+  const all = mode === "all" || mode === "pdf";
+  if (all || mode === "rules") {
+    await render(rulesBook(rules, files), `${dir}/rules.pdf`);
+    if (!all) return;
+  }
   const advance = await measure(
     [...characters, ...hands].flatMap((e) => e.effects),
   );
   const cards = deck(advance, local ? artwork() : {});
-  const dir = local ? "artifacts/print-local" : "artifacts/print";
+  if (all || mode === "archives") {
+    await render(archiveBook(archives, cards), `${dir}/archives.pdf`);
+    if (!all) return;
+  }
   for (const c of cards) write(`${dir}/cards/${c.path}.svg`, c.svg);
   for (const [kind, svg] of Object.entries(backs))
     write(`${dir}/cards/牌背/${kind === "手牌" ? "手" : kind}牌.svg`, svg);
@@ -83,6 +94,5 @@ export async function generate(mode: string, local: boolean) {
       2,
     ),
   );
-  if (mode !== "cards")
-    await print(cards, rules, `${dir}/原神杀-实体完整版.pdf`);
+  if (mode !== "cards") await print(cards, `${dir}/deck.pdf`);
 }

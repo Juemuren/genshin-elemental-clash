@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-import MarkdownIt from "markdown-it";
+import { version } from "../../package.json";
 import type { Kind } from "../card/svg";
 import { backs, type Card } from "../deck";
 import coverTemplate from "./cover.html?raw";
@@ -76,7 +76,7 @@ export function inventory(cards: Card[]) {
   });
 }
 
-export async function print(cards: Card[], rules: string, path: string) {
+export async function print(cards: Card[], path: string) {
   const pages = sheets(cards);
   const totals = inventory(cards);
   const rows = totals
@@ -86,23 +86,15 @@ export async function print(cards: Card[], rules: string, path: string) {
     )
     .join("");
   const cover = coverTemplate
+    .replaceAll("{{version}}", version)
     .replaceAll("{{lastCardPage}}", String(pages.length + 2))
     .replaceAll(
       "{{totalCopies}}",
       String(totals.reduce((sum, row) => sum + row.count, 0)),
     )
     .replaceAll("{{totals}}", rows);
-  const md = new MarkdownIt();
-  const body = rules
-    .slice(rules.indexOf("# 通用规则\n"))
-    .replace(/^##### .*模板\d*\n\n(?:!\[.*\n)+/gm, "");
   // 首页背面留白，卡牌正面从第 3 页开始。
-  await render(
-    `${cover}
- <section></section>
- ${pages.join("")}<article>${md.render(body)}</article>`,
-    path,
-  );
+  await render(`${cover}<section></section>${pages.join("")}`, path);
 }
 export async function render(html: string, path: string, image?: string) {
   const browser = await chromium.launch();
@@ -140,7 +132,13 @@ ${html}`,
     if (errors.length)
       throw new Error(`牌面文字越界 ${[...new Set(errors)].join("、")}`);
     if (image) await page.screenshot({ path: image });
-    await page.pdf({ path, preferCSSPageSize: true, printBackground: true });
+    await page.pdf({
+      path,
+      outline: true,
+      tagged: true,
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
   } finally {
     await browser.close();
   }

@@ -1,0 +1,70 @@
+import GithubSlugger from "github-slugger";
+import MarkdownIt from "markdown-it";
+import { version } from "../../package.json";
+import type { Card } from "../deck";
+
+function illustration(svg: string) {
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
+function book(
+  title: string,
+  source: string,
+  pictures?: Map<string, string>,
+  examples?: Map<string, string>,
+) {
+  const md = new MarkdownIt();
+  md.renderer.rules.image = (tokens, i) => {
+    const token = tokens[i];
+    const src = decodeURIComponent(String(token.attrGet("src") ?? ""));
+    const name = src
+      .replace("../../assets/cards/examples/", "")
+      .replace(/\.svg$/, "");
+    const svg = examples?.get(name);
+    if (!svg) throw new Error(`规则缺少插图 ${name}`);
+    return `<img alt="${md.utils.escapeHtml(token.content)}" src="${illustration(svg)}">`;
+  };
+  const slugger = new GithubSlugger();
+  const toc: string[] = [];
+  const start = source.search(/^# /m);
+  if (start < 0) throw new Error(`${title}缺少一级标题`);
+  const tokens = md.parse(
+    source.slice(start).replace(/<!--[\s\S]*?-->/g, ""),
+    {},
+  );
+  let entry = false;
+  md.renderer.rules.heading_open = (tokens, i, options, _env, renderer) => {
+    const heading = tokens[i];
+    const name = tokens[i + 1].content;
+    const id = slugger.slug(name);
+    heading.attrSet("id", id);
+    if (heading.tag === "h1" || heading.tag === "h2")
+      toc.push(
+        `<a class="${heading.tag}" href="#${id}">${md.utils.escapeHtml(name)}</a>`,
+      );
+    let prefix = entry ? "</div></div>" : "";
+    entry = !!pictures && heading.tag === "h4";
+    if (entry) {
+      const svg = pictures?.get(name);
+      if (!svg) throw new Error(`图鉴缺少牌面 ${name}`);
+      prefix += `<div class="entry"><img alt="${md.utils.escapeHtml(name)}" src="${illustration(svg)}"><div>`;
+    }
+    return prefix + renderer.renderToken(tokens, i, options);
+  };
+  const body = md.renderer.render(tokens, md.options, {});
+  return `<article><nav><h1>原神杀 · ${title} <small>v${version}</small></h1>${toc.join("")}</nav>${body}${entry ? "</div></div>" : ""}</article>`;
+}
+
+export function archiveBook(source: string, cards: Card[]) {
+  const pictures = new Map<string, string>();
+  for (const card of cards) {
+    if (card.kind !== "角色" && card.kind !== "手牌") continue;
+    const name = card.path.split("/")[1];
+    if (!pictures.has(name)) pictures.set(name, card.svg);
+  }
+  return book("游戏图鉴", source, pictures);
+}
+
+export function rulesBook(source: string, files: Map<string, string>) {
+  return book("游戏规则", source, undefined, files);
+}

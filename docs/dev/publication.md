@@ -19,6 +19,12 @@ artifacts/                    # 印刷产物
 
 如果需要修改游戏内容，那么请只改对应的 DSL 文件，再生成游戏图鉴和实体卡牌。
 
+运行以下命令，同时更新图鉴、规则中的插图，并生成全部 PDF：
+
+```sh
+pnpm generate
+```
+
 ## 数据流
 
 ```mermaid
@@ -33,8 +39,13 @@ flowchart TD
     SVG[生成单张牌面<br>svg.ts]
     Sheet[样张]
     Manifest[印刷清单]
-    Print[双面拼版<br>print.ts]
-    PDF[整套可打印文档]
+    Print[实体卡拼版<br>print.ts]
+    Book[图鉴排版<br>book.ts]
+    Rules[规则与示例插图]
+    RulesLayout[规则排版<br>book.ts]
+    Archives[游戏图鉴<br>archives.pdf]
+    RulesPDF[游戏规则<br>rules.pdf]
+    DeckPDF[实体卡套装<br>deck.pdf]
 
     DSL --> Catalog
     Catalog --> Deck
@@ -48,7 +59,12 @@ flowchart TD
     Deck --> Manifest
     SVG --> Print
     Manifest --> Print
-    Print --> PDF
+    Print --> DeckPDF
+    Catalog --> Book
+    SVG --> Book
+    Book --> Archives
+    Rules --> RulesLayout
+    RulesLayout --> RulesPDF
 ```
 
 ### 提取牌面内容
@@ -224,19 +240,27 @@ flowchart TD
 
 构建时加 `--art`，生成器会从 `assets/cards/characters/` 读取对应图片并嵌入牌面。
 
-### 文档首页
+### 图鉴与规则排版
+
+[book.ts](../../publication/print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
+
+- 图鉴在每个条目旁展示一张代表牌面。手牌有多个变体时，选用第一个变体。
+- 规则在正文中嵌入示例插图，离线阅读时无需另附图片文件。
+
+### 实体卡套装首页
 
 在 [cover.html](../../publication/print/cover.html) 中编辑首页文字和布局。
 
 生成时自动填入以下字段：
 
+- `{{version}}`：项目版本号
 - `{{lastCardPage}}`：最后一页卡牌的页码
 - `{{totals}}`：各类卡牌的张数和数量明细
 - `{{totalCopies}}`：整套卡牌的总张数
 
 ### 打印样式
 
-[print.css](../../publication/print/print.css) 控制 A4 纸张、裁切分界线及规则页样式。
+[print.css](../../publication/print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。
 
 ## 构建与产物
 
@@ -282,23 +306,26 @@ pnpm generate:cards --art
 
 不加 `--art` 时，此命令还会更新图鉴和规则插图。
 
-### 整套可打印文档
-
-生成完成双面拼版的整套 PDF，同时输出单张牌面和印刷清单：
+### 完整出版物
 
 ```sh
-# 不含角色立绘
-pnpm generate:pdf
-# 包含角色立绘
-pnpm generate:pdf --art
+pnpm generate:pdf            # 生成全部 PDF
+pnpm generate:pdf:archives   # archives.pdf 游戏图鉴
+pnpm generate:pdf:rules      # rules.pdf 游戏规则
+pnpm generate:pdf:deck       # deck.pdf 实体卡套装
 ```
+
+在命令后追加 `--art`，可在实体卡套装和图鉴中使用本地角色立绘，规则中的模板插图保持不变。
 
 产物位于：
 
-- 不含角色立绘：`artifacts/print/原神杀-实体完整版.pdf`
-- 包含角色立绘：`artifacts/print-local/原神杀-实体完整版.pdf`
+- 不含角色立绘：`artifacts/print/`
+- 包含角色立绘：`artifacts/print-local/`
 
-这两条命令都保留现有文档。若需同时更新图鉴和规则插图，可运行 `pnpm generate`，生成不含角色立绘的整套打印文件。单页样张需单独生成。
+注意事项：
+
+- 生成实体卡套装时也会输出单张牌面和印刷清单
+- 生成 PDF 的命令均不修改现有的 Markdown 文档。修改 Markdown 文档的方式请参考 [#唯一权威源](#唯一权威源)
 
 ## 制作方式
 
