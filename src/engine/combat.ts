@@ -329,14 +329,31 @@ export function defend(game: Resolution, hit: Hit) {
   } else game.state.stack.push({ kind: "applyHit", hit });
 }
 
-export function applyHit(game: Resolution, hit: Hit) {
-  const { adjustment, override } = game.modifiers(hit.target, {
+export function adjustedDamage(game: Resolution, hit: Hit, amount: number) {
+  const { adjustment, override, sources } = game.modifiers(hit.target, {
     种类: "计算伤害",
     角色: characterId(game, hit.target),
     来源: hit.source === undefined ? undefined : characterId(game, hit.source),
-    点数: hit.amount,
+    点数: amount,
   });
-  hit.amount = Math.max(0, override ?? hit.amount + adjustment);
+  return { amount: Math.max(0, override ?? amount + adjustment), sources };
+}
+
+export function applyHit(game: Resolution, hit: Hit) {
+  const { amount, sources } = adjustedDamage(game, hit, hit.amount);
+  if (amount !== hit.amount) {
+    for (const { owner, skill } of sources)
+      game.log(
+        {
+          kind: "skillActivated",
+          damageModifier: true,
+          character: game.characterId(owner),
+          skill,
+        },
+        [owner],
+      );
+  }
+  hit.amount = amount;
   if (hit.amount <= 0 || game.blocked(hit.target, "damage")) return;
   const seat = hit.target;
   for (const { id, rule } of game.statuses(seat)) {

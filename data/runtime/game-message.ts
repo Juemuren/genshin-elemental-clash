@@ -68,7 +68,12 @@ export type GameMessage =
   | { kind: "distanceSet"; skill: string; distance: number; character: string }
   | { kind: "placedAbove"; skill: string; face: Card; pile: string }
   | { kind: "placedAboveHidden"; skill: string; pile: string }
-  | { kind: "skillActivated"; skill: string; character: string }
+  | {
+      kind: "skillActivated";
+      damageModifier?: true;
+      skill: string;
+      character: string;
+    }
   | { kind: "deckOrderPrompt"; skill: string }
   | { kind: "orderCards"; skill: string; count: number }
   | { kind: "chooseSkillTarget"; skill: string }

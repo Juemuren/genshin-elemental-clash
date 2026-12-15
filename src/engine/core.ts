@@ -314,6 +314,7 @@ export class Resolution {
   modifiers(seat: Seat, event: NumericEvent, target?: Seat) {
     let adjustment = 0;
     let override: number | undefined;
+    const sources: { owner: Seat; skill: string }[] = [];
     for (const owner of this.seatsFrom(seat)) {
       if (this.state.fighters[owner].dead) continue;
       for (const skill of this.activeSkillIds(owner)) {
@@ -326,9 +327,21 @@ export class Resolution {
         );
         if (result && "增减" in result) adjustment += result.增减;
         if (result && "设为" in result) override = result.设为;
+        if (event.种类 === "计算伤害" && result) {
+          if ("设为" in result) {
+            sources.length = 0;
+            sources.push({ owner, skill });
+          } else if (
+            "增减" in result &&
+            result.增减 &&
+            override === undefined
+          ) {
+            sources.push({ owner, skill });
+          }
+        }
       }
     }
-    return { adjustment, override };
+    return { adjustment, override, sources };
   }
 
   extraTargetDistance(seat: Seat, card: Card) {
