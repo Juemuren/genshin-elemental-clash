@@ -18,10 +18,11 @@ export const backs = {
   身份: back("身份"),
 };
 const identities = identity.阵营.划分.身份表;
-export function deck(advance: Advance, art: Record<string, string> = {}) {
+export function deck(advance: Advance, art?: (image?: string) => string) {
   const cards: Card[] = [];
   for (const entry of hands) {
     if (!entry.variants.length) throw new Error(`缺少变体 ${entry.name}`);
+    const image = art?.(entry.image);
     for (const v of new Set(entry.variants))
       cards.push({
         kind: "手牌",
@@ -29,7 +30,7 @@ export function deck(advance: Advance, art: Record<string, string> = {}) {
         item: entry.type,
         path: `手牌/${entry.name}/${v}`,
         copies: entry.variants.filter((x) => x === v).length,
-        svg: face(advance, entry, v),
+        svg: face(advance, entry, v, image),
       });
   }
   for (const entry of characters)
@@ -39,7 +40,7 @@ export function deck(advance: Advance, art: Record<string, string> = {}) {
       item: entry.name,
       path: `角色牌/${entry.name}`,
       copies: 2,
-      svg: face(advance, entry, "", art[entry.name]),
+      svg: face(advance, entry, "", art?.(entry.image)),
     });
   return [...cards, ...components()];
 }

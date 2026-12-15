@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { wrap } from "../../../publication/card/layout";
 import { face, marker, sizes } from "../../../publication/card/svg";
+import { artwork } from "../../../publication/content/artwork";
 import {
   archive,
   characters,
@@ -17,6 +18,21 @@ import {
 
 const fullWidth = () => 1;
 const cards = deck(fullWidth);
+test("本地插图允许留空或缺失", () => {
+  expect(artwork()).toBe("");
+  expect(artwork("")).toBe("");
+  expect(artwork("测试/不存在的插图.png")).toBe("");
+});
+test("手牌和角色牌按各自的 DSL 路径加载插图", () => {
+  const illustrated = deck(fullWidth, (path) => (path ? "test-image" : ""));
+  for (const kind of ["手牌", "角色"]) {
+    expect(
+      illustrated.some(
+        (c) => c.kind === kind && c.svg.includes('href="test-image"'),
+      ),
+    ).toBe(true);
+  }
+});
 test("提交的文档及插图与当前模板同步", () => {
   const read = (name: string) =>
     readFileSync(name, "utf8").replaceAll("\r\n", "\n");

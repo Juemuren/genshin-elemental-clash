@@ -5,7 +5,7 @@ import { render } from "./render";
 import { sheetGrid } from "./sheets";
 
 // 单张 A4 样张，上半页两张角色，下半页四张手牌及两排辅助牌。
-export async function preview(dir: string, art: Record<string, string>) {
+export async function preview(dir: string, art?: (image?: string) => string) {
   const advance = await measure(
     [...characters, ...hands].flatMap((e) => e.effects),
   );
@@ -13,12 +13,12 @@ export async function preview(dir: string, art: Record<string, string>) {
     ["甘雨", "巴尔泽布"].map((name) => {
       const entry = characters.find((c) => c.name === name);
       if (!entry) throw new Error(`找不到样张角色 ${name}`);
-      return face(advance, entry, "", art[name]);
+      return face(advance, entry, "", art?.(entry.image));
     }),
     ["元素攻击", "阿莫斯之弓", "玉璋护盾", "七天神像"].map((name) => {
       const entry = hands.find((c) => c.name === name);
       if (!entry) throw new Error(`找不到样张手牌 ${name}`);
-      return face(advance, entry, entry.variants[0]);
+      return face(advance, entry, entry.variants[0], art?.(entry.image));
     }),
     [
       marker("点数", "HP", "4"),

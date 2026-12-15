@@ -3,6 +3,7 @@ import { element, named, skills } from "./shared";
 
 export const characterSchema = z.strictObject({
   ...named,
+  图片: z.string().optional(),
   ...skills,
   势力: z.enum(["原神", "魔神"]),
   子势力: z.string().min(1),

@@ -4,6 +4,7 @@ import { action, named, skills, target } from "./shared";
 
 const card = {
   ...named,
+  图片: z.string().optional(),
   变体: z
     .array(z.strictObject({ 花色: z.enum(花色), 点数: z.enum(点数) }))
     .min(1),

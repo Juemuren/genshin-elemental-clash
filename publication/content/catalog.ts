@@ -16,6 +16,7 @@ function skills(names: readonly string[]) {
 
 export interface Entry {
   name: string;
+  image?: string;
   type: string;
   group: string;
   stats: string[];
@@ -27,6 +28,7 @@ export const characters: Entry[] = Array.from(
   characterTemplates.values(),
   (c) => ({
     name: c.名称,
+    image: c.图片,
     type: c.势力,
     group: c.子势力,
     stats: [
@@ -41,6 +43,7 @@ export const characters: Entry[] = Array.from(
 
 export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => ({
   name: c.名称,
+  image: c.图片,
   type: c.类型,
   group: c.子类型,
   stats:

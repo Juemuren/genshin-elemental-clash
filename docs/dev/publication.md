@@ -34,7 +34,7 @@ flowchart TD
     DSL[游戏内容<br>data/templates/]
     RulesSource[规则正文<br>rules.md]
     Templates[牌面模板<br>templates.ts]
-    Portraits[可选角色立绘]
+    Artwork[可选本地插图]
     Catalog[提取游戏内容<br>catalog.ts]
     Deck[展开变体与统计副本<br>deck.ts]
     Layout[测量文字与换行<br>layout.ts]
@@ -57,7 +57,7 @@ flowchart TD
     Deck --> Faces
     Layout --> Faces
     Templates --> Faces
-    Portraits --> Faces
+    Artwork --> Faces
     Templates --> Examples
     Faces --> Preview
     Preview --> PreviewPDF
@@ -243,11 +243,16 @@ flowchart TD
 
 游戏标题的字号由 `backStyle.size` 控制。徽章位置和大小由 `backStyle.center` 和 `backStyle.radius` 控制。同类牌的背面保持一致，身份牌背面不显示具体身份。
 
-### 本地立绘
+### 本地插图
 
-[portraits.ts](../../publication/content/portraits.ts) 将角色名称映射到本地立绘文件名，省略 `.png` 扩展名。
+角色和手牌 DSL 可填写 `图片`，路径相对于 `assets/resources/`。例如：
 
-构建时加 `--art`，生成器会从 `assets/cards/characters/` 读取对应图片并嵌入牌面。
+- 甘雨：`图片: "角色牌/甘雨.png"`
+- 风鹰剑：`图片: "手牌/装备牌/武器牌/风鹰剑.png"`
+
+构建时如果添加 `--art`，则 [artwork.ts](../../publication/content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
+
+由于插图来自原神公开的解包数据，考虑到版权风险，`assets/resources/` 不提交到 Git 仓库，仅供本地使用。
 
 ### 图鉴与规则排版
 
@@ -290,32 +295,32 @@ pnpm exec playwright install chromium
 生成 `原神杀-实体卡样张.pdf` 和 `原神杀-实体卡样张.png`，用于预览印刷效果：
 
 ```sh
-# 不含角色立绘
+# 不含本地插图
 pnpm generate:preview
-# 包含角色立绘
+# 包含本地插图
 pnpm generate:preview --art
 ```
 
 产物位于：
 
-- 不含角色立绘：`artifacts/preview/`
-- 包含角色立绘：`artifacts/preview-local/`
+- 不含本地插图：`artifacts/preview/`
+- 包含本地插图：`artifacts/preview-local/`
 
 ### 单张牌面与印刷清单
 
 生成单张牌面和记录各牌面印刷数量的清单：
 
 ```sh
-# 不含角色立绘
+# 不含本地插图
 pnpm generate:cards
-# 包含角色立绘
+# 包含本地插图
 pnpm generate:cards --art
 ```
 
 产物位于：
 
-- 不含角色立绘：`artifacts/print/cards/` 和 `artifacts/print/manifest.json`
-- 包含角色立绘：`artifacts/print-local/cards/` 和 `artifacts/print-local/manifest.json`
+- 不含本地插图：`artifacts/print/cards/` 和 `artifacts/print/manifest.json`
+- 包含本地插图：`artifacts/print-local/cards/` 和 `artifacts/print-local/manifest.json`
 
 不加 `--art` 时，此命令还会更新图鉴和规则插图。
 
@@ -328,12 +333,12 @@ pnpm generate:pdf:rules      # 原神杀-游戏规则.pdf
 pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 ```
 
-在命令后追加 `--art`，可在实体卡套装和图鉴中使用本地角色立绘，规则中的模板插图保持不变。
+在命令后追加 `--art`，可在实体卡套装和图鉴中使用本地插图，规则中的模板插图保持不变。
 
 产物位于：
 
-- 不含角色立绘：`artifacts/print/`
-- 包含角色立绘：`artifacts/print-local/`
+- 不含本地插图：`artifacts/print/`
+- 包含本地插图：`artifacts/print-local/`
 
 注意事项：
 

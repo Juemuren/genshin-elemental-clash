@@ -1,27 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { measure } from "./card/layout";
+import { artwork } from "./content/artwork";
 import { archive, characters, hands } from "./content/catalog";
-import { portraits } from "./content/portraits";
 import { backs, deck, examples, rulesWithImages } from "./deck";
 import { archiveBook, rulesBook } from "./print/book";
 import { preview } from "./print/preview";
 import { render } from "./print/render";
 import { printDeck } from "./print/sheets";
 
-function artwork(only?: string[]) {
-  const art: Record<string, string> = {};
-  const files = new Map(Object.entries(portraits));
-  for (const { name } of characters) {
-    if (only && !only.includes(name)) continue;
-    const base = files.get(name);
-    const file = `assets/cards/characters/${base}.png`;
-    if (base && existsSync(file))
-      art[name] = `data:image/png;base64,${readFileSync(file, "base64")}`;
-    else console.warn("使用无立绘布局", name);
-  }
-  return art;
-}
 function read(file: string) {
   return readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 }
@@ -45,7 +32,7 @@ export async function generate(mode: string, local: boolean) {
   if (mode === "preview") {
     const dir = local ? "artifacts/preview-local" : "artifacts/preview";
     mkdirSync(dir, { recursive: true });
-    return preview(dir, local ? artwork(["甘雨", "巴尔泽布"]) : {});
+    return preview(dir, local ? artwork : undefined);
   }
   const files = examples();
   const source = "docs/user/rules.md";
@@ -76,7 +63,7 @@ export async function generate(mode: string, local: boolean) {
   const advance = await measure(
     [...characters, ...hands].flatMap((e) => e.effects),
   );
-  const cards = deck(advance, local ? artwork() : {});
+  const cards = deck(advance, local ? artwork : undefined);
   if (all || mode === "archives") {
     await render(archiveBook(archives, cards), `${dir}/原神杀-游戏图鉴.pdf`);
     if (!all) return;
