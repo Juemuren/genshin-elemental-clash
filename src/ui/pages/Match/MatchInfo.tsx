@@ -131,7 +131,7 @@ export function MatchInfo({
       </S.Tabs>
       {tab === "matchLog" ? (
         <>
-          <S.Tabs aria-label={copy(t, "info.filterEvents")}>
+          <S.SeatFilters aria-label={copy(t, "info.filterEvents")}>
             <button
               type="button"
               aria-pressed={seat === undefined}
@@ -150,7 +150,7 @@ export function MatchInfo({
                 {seatDigits[index] ?? index + 1}
               </button>
             ))}
-          </S.Tabs>
+          </S.SeatFilters>
           <S.Log
             ref={log}
             onScroll={({ currentTarget: node }) => {

@@ -563,6 +563,13 @@ export const Tabs = styled.div({
     boxShadow: "inset 0 -1px var(--accent)",
   },
 });
+export const SeatFilters = styled(Tabs)({
+  display: "grid",
+  gridAutoFlow: "column",
+  gridAutoColumns: "minmax(0, 1fr)",
+  gap: 0,
+  button: { paddingInline: 0 },
+});
 export const ChatForm = styled.form({
   display: "flex",
   gap: 5,
