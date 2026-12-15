@@ -13,7 +13,7 @@ import {
   inventory,
   reverseColumns,
   sheets,
-} from "../../../publication/print/print";
+} from "../../../publication/print/sheets";
 
 const fullWidth = () => 1;
 const cards = deck(fullWidth);

@@ -6,7 +6,8 @@ import { portraits } from "./content/portraits";
 import { backs, deck, examples, rulesWithImages } from "./deck";
 import { archiveBook, rulesBook } from "./print/book";
 import { preview } from "./print/preview";
-import { print, render } from "./print/print";
+import { render } from "./print/render";
+import { printDeck } from "./print/sheets";
 
 function artwork(only?: string[]) {
   const art: Record<string, string> = {};
@@ -69,7 +70,7 @@ export async function generate(mode: string, local: boolean) {
   const dir = local ? "artifacts/print-local" : "artifacts/print";
   const all = mode === "all" || mode === "pdf";
   if (all || mode === "rules") {
-    await render(rulesBook(rules, files), `${dir}/rules.pdf`);
+    await render(rulesBook(rules, files), `${dir}/原神杀-游戏规则.pdf`);
     if (!all) return;
   }
   const advance = await measure(
@@ -77,7 +78,7 @@ export async function generate(mode: string, local: boolean) {
   );
   const cards = deck(advance, local ? artwork() : {});
   if (all || mode === "archives") {
-    await render(archiveBook(archives, cards), `${dir}/archives.pdf`);
+    await render(archiveBook(archives, cards), `${dir}/原神杀-游戏图鉴.pdf`);
     if (!all) return;
   }
   for (const c of cards) write(`${dir}/cards/${c.path}.svg`, c.svg);
@@ -94,5 +95,5 @@ export async function generate(mode: string, local: boolean) {
       2,
     ),
   );
-  if (mode !== "cards") await print(cards, `${dir}/deck.pdf`);
+  if (mode !== "cards") await printDeck(cards, `${dir}/原神杀-实体卡套装.pdf`);
 }

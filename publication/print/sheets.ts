@@ -1,9 +1,8 @@
-import { chromium } from "@playwright/test";
 import { version } from "../../package.json";
 import type { Kind } from "../card/svg";
 import { backs, type Card } from "../deck";
-import coverTemplate from "./cover.html?raw";
-import printStyles from "./print.css?raw";
+import coverTemplate from "./deck-cover.html?raw";
+import { render } from "./render";
 
 export function reverseColumns<T>(slots: T[], columns: number) {
   return slots.map((_, i) => slots[i + columns - 1 - 2 * (i % columns)]);
@@ -76,7 +75,7 @@ export function inventory(cards: Card[]) {
   });
 }
 
-export async function print(cards: Card[], path: string) {
+export async function printDeck(cards: Card[], path: string) {
   const pages = sheets(cards);
   const totals = inventory(cards);
   const rows = totals
@@ -95,51 +94,4 @@ export async function print(cards: Card[], path: string) {
     .replaceAll("{{totals}}", rows);
   // 首页背面留白，卡牌正面从第 3 页开始。
   await render(`${cover}<section></section>${pages.join("")}`, path);
-}
-export async function render(html: string, path: string, image?: string) {
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage({
-      viewport: { width: 794, height: 1123 },
-      deviceScaleFactor: 2,
-    });
-    await page.emulateMedia({ media: "print" });
-    await page.setContent(
-      `<!doctype html><meta charset="utf-8"><style>${printStyles}</style>
-${html}`,
-      { waitUntil: "load" },
-    );
-    const errors = await page.evaluate(async () => {
-      await document.fonts.ready;
-      return Array.from(document.querySelectorAll("svg text"))
-        .filter((t) => {
-          if (!t.textContent) return false;
-          const b = t.getBoundingClientRect(),
-            svg = t.closest("svg"),
-            box = svg?.getBoundingClientRect();
-          if (!svg || !box) return false;
-          // 以模板坐标检查留白，随印刷比例缩放。
-          const margin = (1.6 * box.width) / svg.viewBox.baseVal.width;
-          return (
-            b.left < box.left + margin ||
-            b.right > box.right - margin ||
-            b.top < box.top + margin ||
-            b.bottom > box.bottom - margin
-          );
-        })
-        .map((t) => t.textContent);
-    });
-    if (errors.length)
-      throw new Error(`牌面文字越界 ${[...new Set(errors)].join("、")}`);
-    if (image) await page.screenshot({ path: image });
-    await page.pdf({
-      path,
-      outline: true,
-      tagged: true,
-      preferCSSPageSize: true,
-      printBackground: true,
-    });
-  } finally {
-    await browser.close();
-  }
 }

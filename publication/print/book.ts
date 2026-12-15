@@ -2,6 +2,7 @@ import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
 import { version } from "../../package.json";
 import type { Card } from "../deck";
+import coverTemplate from "./book-cover.html?raw";
 
 function illustration(svg: string) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
@@ -40,7 +41,7 @@ function book(
     heading.attrSet("id", id);
     if (heading.tag === "h1" || heading.tag === "h2")
       toc.push(
-        `<a class="${heading.tag}" href="#${id}">${md.utils.escapeHtml(name)}</a>`,
+        `<a class="${heading.tag}" href="#${id}">${md.utils.escapeHtml(name)}<span class="page-number"></span></a>`,
       );
     let prefix = entry ? "</div></div>" : "";
     entry = !!pictures && heading.tag === "h4";
@@ -52,7 +53,11 @@ function book(
     return prefix + renderer.renderToken(tokens, i, options);
   };
   const body = md.renderer.render(tokens, md.options, {});
-  return `<article><nav><h1>原神杀 · ${title} <small>v${version}</small></h1>${toc.join("")}</nav>${body}${entry ? "</div></div>" : ""}</article>`;
+  const cover = coverTemplate
+    .replaceAll("{{title}}", title)
+    .replaceAll("{{version}}", version)
+    .replaceAll("{{toc}}", toc.join(""));
+  return `<article>${cover}${body}${entry ? "</div></div>" : ""}</article>`;
 }
 
 export function archiveBook(source: string, cards: Card[]) {

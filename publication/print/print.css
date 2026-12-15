@@ -120,8 +120,14 @@ nav h1 {
 article a {
   color: #22586a;
 }
+nav .page-number {
+  width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 nav a {
-  display: block;
+  display: flex;
+  justify-content: space-between;
   padding: 1.5mm 5mm;
   text-decoration: none;
 }

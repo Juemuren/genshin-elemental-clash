@@ -1,7 +1,8 @@
 import { measure } from "../card/layout";
 import { face, marker } from "../card/svg";
 import { characters, hands } from "../content/catalog";
-import { render, sheetGrid } from "./print";
+import { render } from "./render";
+import { sheetGrid } from "./sheets";
 
 // 单张 A4 样张，上半页两张角色，下半页四张手牌及两排辅助牌。
 export async function preview(dir: string, art: Record<string, string>) {
@@ -35,5 +36,9 @@ export async function preview(dir: string, art: Record<string, string>) {
   const page = (["角色", "手牌", "点数", "标记"] as const)
     .map((kind, i) => sheetGrid(kind, rows[i]))
     .join("");
-  await render(`<main>${page}</main>`, `${dir}/样张.pdf`, `${dir}/样张.png`);
+  await render(
+    `<main>${page}</main>`,
+    `${dir}/原神杀-实体卡样张.pdf`,
+    `${dir}/原神杀-实体卡样张.png`,
+  );
 }
