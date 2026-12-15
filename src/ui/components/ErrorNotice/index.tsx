@@ -1,5 +1,3 @@
-/** @jsxImportSource @emotion/react */
-
 import { css } from "@emotion/react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";

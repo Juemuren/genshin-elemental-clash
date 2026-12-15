@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { History, Play, Swords } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";

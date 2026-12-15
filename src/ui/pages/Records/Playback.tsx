@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-react";
 
 import { useEffect, useState } from "react";

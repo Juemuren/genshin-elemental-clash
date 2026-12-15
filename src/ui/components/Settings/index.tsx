@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";

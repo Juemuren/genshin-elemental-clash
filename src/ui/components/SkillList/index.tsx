@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { css, keyframes } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 import { characterSkills } from "../../../content/characters";

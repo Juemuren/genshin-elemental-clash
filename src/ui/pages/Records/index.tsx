@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { Download, Pencil, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";

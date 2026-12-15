@@ -1,4 +1,3 @@
-/** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
