@@ -3,8 +3,8 @@ import { spacing } from "../../styles/tokens";
 import { RulesDialog } from "./styles";
 
 export const Picker = styled(RulesDialog)({
-  width: "min(1050px, calc(100vw - 2rem))",
-  height: "min(560px, 85dvh)",
+  width: "min(1050px, calc(var(--dialog-width, 100vw) - 2rem))",
+  height: "min(560px, calc(var(--dialog-height, 100dvh) * 0.85))",
 });
 
 export const PickerBody = styled.div({

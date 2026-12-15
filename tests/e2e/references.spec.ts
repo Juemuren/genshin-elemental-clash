@@ -49,3 +49,24 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
     page.getByRole("button", { name: "暂停", exact: true }),
   ).toBeVisible();
 });
+
+test.describe("移动端横屏弹窗", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("规则、图鉴和模式说明随游戏旋转并保持在屏幕内", async ({ page }) => {
+    await page.goto("/");
+    for (const name of ["规则", "图鉴", "模式规则"]) {
+      if (name === "模式规则") {
+        await page.getByRole("button", { name: "新建对局" }).tap();
+      }
+      await page.getByRole("button", { name, exact: true }).tap();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toBeInViewport({ ratio: 0.99 });
+      const header = await dialog.locator("header").first().boundingBox();
+      expect(header?.height).toBeGreaterThan(600);
+      await dialog.getByRole("button").first().tap();
+      await expect(dialog).toBeHidden();
+    }
+  });
+});

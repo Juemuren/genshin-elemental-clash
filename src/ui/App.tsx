@@ -35,6 +35,17 @@ const stage = css({
   top: "50%",
   left: "50%",
   height: 720,
+  // 原生模态框位于浏览器顶层，不随舞台的 transform 旋转。
+  '&[data-rotated="true"]': {
+    "--dialog-width": "100dvh",
+    "--dialog-height": "100vw",
+    "& dialog": {
+      inset: "50% auto auto 50%",
+      margin: 0,
+      maxWidth: "none",
+      transform: "translate(-50%, -50%) rotate(90deg)",
+    },
+  },
   background: "var(--canvas)",
   display: "grid",
   gridTemplateRows: "46px minmax(0, 1fr)",
@@ -200,17 +211,17 @@ export function App() {
           ) : scene === "selection" && draft ? (
             <CharacterSelection draft={draft} />
           ) : null}
+          <Suspense fallback={null}>
+            {reference && (
+              <ReferenceDialog
+                key={reference}
+                reference={reference}
+                onClose={() => setReference(undefined)}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
-      <Suspense fallback={null}>
-        {reference && (
-          <ReferenceDialog
-            key={reference}
-            reference={reference}
-            onClose={() => setReference(undefined)}
-          />
-        )}
-      </Suspense>
     </MotionConfig>
   );
 }

@@ -38,8 +38,8 @@ export const RulesButton = styled.button({
 });
 
 export const RulesDialog = styled.dialog({
-  width: "min(680px, calc(100vw - 2rem))",
-  maxHeight: "min(560px, 85dvh)",
+  width: "min(680px, calc(var(--dialog-width, 100vw) - 2rem))",
+  maxHeight: "min(560px, calc(var(--dialog-height, 100dvh) * 0.85))",
   padding: 0,
   overflow: "hidden",
   color: "var(--text)",

@@ -69,8 +69,8 @@ function renderReference(reference: Reference) {
 }
 
 const dialogStyle = css({
-  width: "min(960px, calc(100vw - 24px))",
-  height: "min(720px, calc(100dvh - 24px))",
+  width: "min(960px, calc(var(--dialog-width, 100vw) - 24px))",
+  height: "min(720px, calc(var(--dialog-height, 100dvh) - 24px))",
   maxHeight: "none",
   padding: 0,
   overflow: "hidden",
