@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 import MarkdownIt from "markdown-it";
-import { backs, type Card, identities } from "./deck";
+import coverTemplate from "./cover.html?raw";
+import { backs, type Card } from "./deck";
 import printStyles from "./print.css?raw";
 import { sizes } from "./svg";
 
@@ -45,37 +46,58 @@ export function sheets(cards: Card[]) {
   return pages;
 }
 
+const inventoryUnits: Record<string, string> = {
+  角色牌: "个角色",
+  "HP 牌": "种面值",
+  "AP 牌": "种面值",
+  "SP 牌": "种面值",
+  元素牌: "种元素",
+  积分牌: "种积分",
+  状态牌: "种状态",
+};
+export function inventory(cards: Card[]) {
+  const groups = new Map<string, Map<string, number>>();
+  for (const { component, item, copies } of cards) {
+    const items = groups.get(component) ?? new Map<string, number>();
+    items.set(item, (items.get(item) ?? 0) + copies);
+    groups.set(component, items);
+  }
+  return [...groups].map(([label, items]) => {
+    const counts = [...items.values()];
+    const count = counts.reduce((sum, n) => sum + n, 0);
+    const unit = inventoryUnits[label];
+    const detail =
+      unit && counts.every((n) => n === counts[0])
+        ? `${items.size} ${unit}，每${unit} ${counts[0]} 张`
+        : [...items].map(([name, n]) => `${name} ${n} 张`).join("　");
+    return { label, count, detail };
+  });
+}
+
 export async function print(cards: Card[], rules: string, path: string) {
   const pages = sheets(cards);
-  const totals = Object.keys(sizes).map(
-    (kind) =>
-      (kind === "手牌" ? "手牌 " : `${kind}牌 `) +
-      cards.filter((c) => c.kind === kind).reduce((n, c) => n + c.copies, 0) +
-      " 张",
-  );
-  const table = Object.entries(identities)
+  const totals = inventory(cards);
+  const rows = totals
     .map(
-      ([n, row]) =>
-        `<p>${n} 人　${Object.entries(row)
-          .map(([role, count]) => `${role} × ${count}`)
-          .join("　")}</p>`,
+      ({ label, count, detail }) =>
+        `<tr><th scope="row">${label}</th><td>${count} 张</td><td>${detail}</td></tr>`,
     )
     .join("");
+  const cover = coverTemplate
+    .replaceAll("{{lastCardPage}}", String(pages.length + 2))
+    .replaceAll(
+      "{{totalCopies}}",
+      String(totals.reduce((sum, row) => sum + row.count, 0)),
+    )
+    .replaceAll("{{totals}}", rows);
   const md = new MarkdownIt();
   const body = rules
     .slice(rules.indexOf("# 通用规则\n"))
     .replace(/^##### .*模板\d*\n\n(?:!\[.*\n)+/gm, "");
+  // 首页背面留白，卡牌正面从第 3 页开始。
   await render(
-    ` <section><header><h1>原神杀　/　实体套装</h1>
- <p>A4 无边距纵向 · 实际大小 100% · 双面长边翻转 · 保留空白页</p>
- <p>先试印第 1–2 页，量取下方校准线。第 3–${pages.length + 2} 页沿正面分界线裁切，空格丢弃。末尾规则页整页保留。</p>
- <h2>组件清点</h2><p>${totals.join("　")}</p>
- <p>手牌全部混洗。每种角色两张，通常只取一张，另一张供同名对局备用。点数牌和标记牌按八人分配，每人每种各一张。</p>
- <p>HP 和 AP 按上限取牌，用角色牌遮住已消耗的图标。SP 按当前值换牌，零点不放牌。超过 5 点时组合使用，例如 8 点取 5 和 3。特殊上限和叠加积分在背页记录。</p>
- <h2>身份模式</h2>${table}
- <p>身份模式人数较多时，建议依次选角，每人选完后将其余候选放回并洗匀。国战目前仅蒙德、璃月、稻妻可组成双将，无法按四势力完整开局。</p>
- <aside>50 mm</aside></header></section>
- <section><header><h1>积分与点数记录</h1>${Array.from({ length: 8 }, (_, i) => `<div style="height:26mm;border-bottom:1px solid">${i + 1} 号</div>`).join("")}</header></section>
+    `${cover}
+ <section></section>
  ${pages.join("")}<article>${md.render(body)}</article>`,
     path,
   );

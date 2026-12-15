@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { archive, characters, hands } from "../../../publication/catalog";
 import { deck, examples, rulesWithImages } from "../../../publication/deck";
 import { wrap } from "../../../publication/layout";
-import { reverseColumns } from "../../../publication/print";
+import { inventory, reverseColumns } from "../../../publication/print";
 import { face, marker, sizes } from "../../../publication/svg";
 
 const fullWidth = () => 1;
@@ -85,4 +85,27 @@ test("窄字符按字宽计，中文术语可跨行，标点不落行首", () =>
   expect(wrap("恢复 HP 一点", 4.5, width)).toEqual(["恢复 HP 一", "点"]);
   expect(wrap("获得【磨损积分】", 5, width)).toEqual(["获得【磨损", "积分】"]);
   expect(wrap("受到伤害，摸牌", 4, width)).toEqual(["受到伤", "害，摸牌"]);
+});
+test("组件清单按实体副本数分列各类点数牌和标记牌", () => {
+  const rows = inventory(cards);
+  const counts = new Map(rows.map((row) => [row.label, row]));
+  expect(counts.get("角色牌")).toMatchObject({
+    count: characters.length * 2,
+    detail: `${characters.length} 个角色，每个角色 2 张`,
+  });
+  for (const group of ["HP 牌", "AP 牌", "SP 牌"])
+    expect(counts.get(group)).toMatchObject({
+      count: 40,
+      detail: "5 种面值，每种面值 8 张",
+    });
+  expect(counts.get("元素牌")?.count).toBe(56);
+  expect(counts.get("积分牌")?.count).toBe(32);
+  expect(counts.get("状态牌")).toMatchObject({
+    count: 56,
+    detail: "7 种状态，每种状态 8 张",
+  });
+  expect(counts.get("身份牌")?.detail).toContain("反贼 4 张");
+  expect(rows.reduce((sum, row) => sum + row.count, 0)).toBe(
+    cards.reduce((sum, c) => sum + c.copies, 0),
+  );
 });

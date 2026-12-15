@@ -6,6 +6,8 @@ import { back, face, handFace, type Kind, marker } from "./svg";
 
 export interface Card {
   kind: Kind;
+  component: string;
+  item: string;
   path: string;
   copies: number;
   svg: string;
@@ -15,7 +17,7 @@ export const backs = {
   角色: back("角色"),
   身份: back("身份"),
 };
-export const identities = identity.阵营.划分.身份表;
+const identities = identity.阵营.划分.身份表;
 export function deck(advance: Advance, art: Record<string, string> = {}) {
   const cards: Card[] = [];
   for (const entry of hands) {
@@ -23,6 +25,8 @@ export function deck(advance: Advance, art: Record<string, string> = {}) {
     for (const v of new Set(entry.variants))
       cards.push({
         kind: "手牌",
+        component: "手牌",
+        item: entry.type,
         path: `手牌/${entry.name}/${v}`,
         copies: entry.variants.filter((x) => x === v).length,
         svg: face(advance, entry, v),
@@ -31,6 +35,8 @@ export function deck(advance: Advance, art: Record<string, string> = {}) {
   for (const entry of characters)
     cards.push({
       kind: "角色",
+      component: "角色牌",
+      item: entry.name,
       path: `角色牌/${entry.name}`,
       copies: 2,
       svg: face(advance, entry, "", art[entry.name]),
@@ -50,6 +56,8 @@ function components() {
     );
     cards.push({
       kind: "身份",
+      component: "身份牌",
+      item: role,
       path: `身份牌/${role}`,
       copies,
       svg: marker("身份", "身份牌", role),
@@ -59,6 +67,8 @@ function components() {
     for (const n of [5, 4, 3, 2, 1]) {
       cards.push({
         kind: "点数",
+        component: `${group} 牌`,
+        item: String(n),
         path: `点数牌/${group}/${group}-${n}`,
         copies: players,
         svg: marker("点数", group, String(n)),
@@ -72,6 +82,8 @@ function components() {
     for (const name of names)
       cards.push({
         kind: "标记",
+        component: group,
+        item: name,
         path: `标记牌/${group}/${name}`,
         copies: players,
         svg: marker("标记", group, name),

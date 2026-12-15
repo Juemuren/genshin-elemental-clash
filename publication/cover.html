@@ -1,0 +1,37 @@
+<section>
+  <header>
+    <h1>原神杀 · 实体套装</h1>
+    <ol>
+      <li>按<a href="#打印设置">打印设置</a>配置打印机</li>
+      <li>打印前 4 页进行<a href="#试印检查">试印检查</a>，合格后从第 5 页续印</li>
+      <li>沿正面分界线裁切第 3–{{lastCardPage}} 页的卡牌，保留首页和后续的规则页</li>
+      <li>对照<a href="#卡牌数量">卡牌数量</a>清点各类卡牌</li>
+    </ol>
+    <h2 id="打印设置">打印设置</h2>
+    <ul>
+      <li>纸张：A4，纵向，无边距</li>
+      <li>缩放：实际大小（100%）</li>
+      <li>打印方式：双面打印</li>
+      <li>翻转方式：沿长边翻转</li>
+      <li>空白页：保留</li>
+    </ul>
+    <h2 id="试印检查">试印检查</h2>
+    <ul>
+      <li>第一张纸（第 1–2 页）：量取下方的校准线，确认长度是否为 50 毫米</li>
+      <li>第二张纸（第 3–4 页）：检查纸边有无缺印，对光检查正反面是否对齐</li>
+    </ul>
+    <aside>50 mm</aside>
+    <h2 id="卡牌数量">卡牌数量</h2>
+    <table>
+      <thead>
+        <tr><th>类别</th><th>总张数</th><th>数量明细</th></tr>
+      </thead>
+      <tbody>
+        {{totals}}
+      </tbody>
+      <tfoot>
+        <tr><th>合计</th><td>{{totalCopies}} 张</td><td></td></tr>
+      </tfoot>
+    </table>
+  </header>
+</section>

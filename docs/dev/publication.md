@@ -1,4 +1,4 @@
-# 实体卡印刷
+# 实体卡制作
 
 ## 目录结构
 
@@ -221,6 +221,16 @@ flowchart TD
 
 构建时加 `--art`，生成器会从 `assets/cards/characters/` 读取对应图片并嵌入牌面。
 
+### 文档首页
+
+在 [cover.html](../../publication/cover.html) 中编辑首页文字和布局。
+
+生成时自动填入以下字段：
+
+- `{{lastCardPage}}`：最后一页卡牌的页码
+- `{{totals}}`：各类卡牌的张数和数量明细
+- `{{totalCopies}}`：整套卡牌的总张数
+
 ### 打印样式
 
 [print.css](../../publication/print.css) 控制 A4 纸张、裁切分界线及规则页样式。
@@ -287,6 +297,6 @@ pnpm generate:pdf --art
 
 这两条命令都保留现有文档。若需同时更新图鉴和规则插图，可运行 `pnpm generate`，生成不含角色立绘的整套打印文件。单页样张需单独生成。
 
-## 打印须知
+## 制作方式
 
-选择 A4 无边距、实际大小和双面长边翻转，关闭自动放大及跳过空白页。先量取整套 PDF 首页的校准线，再检查四角对位。沿相邻牌面共用的实线裁切。不支持无边距打印的设备可能截去纸边内容。
+详见 [cover.html](../../publication/cover.html)。

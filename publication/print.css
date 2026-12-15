@@ -56,5 +56,39 @@ article {
 aside {
   border-top: 0.25mm solid;
   width: 50mm;
-  margin-top: 12mm;
+  margin-top: 6mm;
+}
+header a {
+  color: #22586a;
+  text-underline-offset: 0.15em;
+}
+header table {
+  width: 100%;
+  border-collapse: collapse;
+}
+header th,
+header td {
+  padding: 1mm 2mm;
+  border-bottom: 0.2mm solid #bcc9ce;
+}
+header th {
+  text-align: left;
+  font-weight: normal;
+}
+header :is(th, td):nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+header :is(th, td):nth-child(3) {
+  padding-left: 10mm;
+}
+header thead th,
+header tfoot > tr > * {
+  color: #22586a;
+  background: #edf4f4;
+  font-weight: bold;
+}
+header tfoot > tr > * {
+  font-weight: bold;
+  border-bottom: none;
 }
