@@ -1,0 +1,185 @@
+/** @jsxImportSource @emotion/react */
+import { css } from "@emotion/react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CircleQuestionMark,
+  House,
+  LibraryBig,
+  Pause,
+  RotateCw,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import type { SettingsState } from "../../hooks/useSettings";
+import { copy } from "../../i18n";
+import { Playback } from "../../pages/Records/Playback";
+import type { Scene } from "../../presentation/scene";
+import { spacing } from "../../styles/tokens";
+import { ButtonIcon, IconButton } from "../Button";
+import type { Reference } from "../ReferenceDialog";
+import { Settings } from "../Settings";
+
+const header = css({
+  position: "relative",
+  display: "flex",
+  alignItems: "center",
+  gap: spacing.md,
+  padding: "0 18px",
+  background: "var(--header)",
+  zIndex: 6,
+  "&[data-home=true]": {
+    background: "transparent",
+    padding: "24px 4%",
+    alignSelf: "start",
+  },
+  strong: { color: "var(--accent)" },
+  small: { color: "var(--text-muted)", letterSpacing: "0.16em" },
+});
+const topActions = css({
+  marginLeft: "auto",
+  display: "flex",
+  alignItems: "center",
+  gap: spacing.md,
+  "& > button": { background: "transparent", border: 0, padding: "5px 7px" },
+  "button[data-pause]": {
+    color: "var(--text-inverse)",
+    background: "var(--accent)",
+    "&:hover": { background: "var(--accent-hover)" },
+  },
+  "button[data-return]": {
+    color: "var(--danger)",
+    background: "var(--danger-surface)",
+    border: "1px solid var(--danger-border)",
+    "&:hover": {
+      background: "var(--danger-hover)",
+      borderColor: "var(--danger-border)",
+    },
+  },
+});
+
+interface NavigationProps {
+  scene: Scene;
+  onHome: () => void;
+  onBack: () => void;
+  onPause: () => void;
+}
+function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
+  const { t } = useTranslation();
+  switch (scene) {
+    case "home":
+      return null;
+    case "lobby":
+    case "records":
+      return (
+        <button type="button" onClick={onHome}>
+          <ButtonIcon icon={House} />
+          {copy(t, "menu.mainMenu")}
+        </button>
+      );
+    case "match":
+      return (
+        <IconButton
+          icon={Pause}
+          label={copy(t, "records.pause")}
+          type="button"
+          data-pause
+          onClick={onPause}
+        />
+      );
+    case "selection":
+    case "result":
+    case "playback":
+      return (
+        <IconButton
+          icon={ArrowLeft}
+          label={copy(t, "menu.back")}
+          type="button"
+          data-return
+          onClick={onBack}
+        />
+      );
+  }
+}
+interface HeaderProps extends NavigationProps {
+  settings: SettingsState;
+  paused: boolean;
+  protecting: boolean;
+  help: boolean;
+  onHelp: () => void;
+  onReference: (item: Reference) => void;
+  onRestart: () => void;
+  onWatch: () => void;
+}
+export function AppHeader({
+  settings,
+  paused,
+  protecting,
+  help,
+  onHelp,
+  onReference,
+  onRestart,
+  onWatch,
+  ...navigation
+}: HeaderProps) {
+  const { scene, onHome } = navigation;
+  const { t } = useTranslation();
+  return (
+    <header
+      css={header}
+      data-home={scene === "home"}
+      inert={protecting || paused}
+    >
+      {scene === "playback" ? (
+        <Playback />
+      ) : (
+        scene !== "home" && (
+          <>
+            <strong>✦ {copy(t, "menu.brand")}</strong>
+            <small>{copy(t, "menu.brandEn")}</small>
+          </>
+        )
+      )}
+      <div css={topActions}>
+        {scene === "result" && (
+          <>
+            <button type="button" onClick={onRestart}>
+              <ButtonIcon icon={RotateCw} />
+              {copy(t, "records.again")}
+            </button>
+            <button type="button" onClick={onWatch}>
+              {copy(t, "records.watch")}
+            </button>
+            <button type="button" onClick={onHome}>
+              <ButtonIcon icon={House} />
+              {copy(t, "records.home")}
+            </button>
+          </>
+        )}
+        {(scene === "match" || scene === "result") && !paused && (
+          <button type="button" aria-expanded={help} onClick={onHelp}>
+            <ButtonIcon icon={CircleQuestionMark} />
+            {copy(t, "help.title")}
+          </button>
+        )}
+
+        {scene !== "playback" &&
+          (["rules", "archives"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                onReference(item);
+              }}
+            >
+              <ButtonIcon icon={item === "rules" ? BookOpen : LibraryBig} />
+              {copy(t, `menu.${item}`)}
+            </button>
+          ))}
+
+        <Settings {...settings} />
+        <Navigation {...navigation} />
+      </div>
+    </header>
+  );
+}

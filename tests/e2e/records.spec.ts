@@ -96,6 +96,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   });
   await page.mouse.up();
   await expect(page.getByText("失败", { exact: true })).toBeVisible();
+  await expect(button("再来一局")).toHaveCount(0);
   await button("返回").click();
   await expect(button("查看回放")).toHaveCount(1);
   await page.reload();

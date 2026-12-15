@@ -33,6 +33,12 @@ ui/
 - 在 `pages/Name/` 下组合游戏场景
 - 复杂场景将其子场景拆分到 `pages/Father/Child` 中
 
+### 场景与导航
+
+`App.tsx` 记录基础页面（主菜单、大厅或对局记录）。`presentation/scene.ts` 中的 `currentScene` 按回放、对局或结算、选角、基础页面的优先级判断当前场景。回放到最后一帧仍属于回放，开局后保留的选角草稿也不会让界面退回选角。
+
+`components/AppHeader` 中的 `Navigation` 根据场景选择最右侧的操作。对局中显示暂停，选角、结算和回放显示返回。回放控制栏中的暂停只控制播放进度。
+
 ## 样式
 
 使用 Emotion 管理样式。不允许直接编写 CSS 文件，不允许定义 CSS 类名。

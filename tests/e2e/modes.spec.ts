@@ -116,9 +116,17 @@ test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
+  const back = page.getByRole("button", { name: "返回", exact: true });
+  const pause = page.getByRole("button", { name: "暂停", exact: true });
+  await expect(back).toBeVisible();
+  await expect(pause).toHaveCount(0);
+  await back.click();
+  await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await picker.getByRole("button").first().click();
   await page.getByRole("button", { name: "确认选角" }).click();
   const draw = await waitForAction(page, "跳过摸牌");
+  await expect(pause).toBeVisible();
+  await expect(back).toHaveCount(0);
   await draw.click();
   await waitForAction(page, "结束出牌");
 });
