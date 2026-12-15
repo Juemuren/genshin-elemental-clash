@@ -16,6 +16,13 @@ const slots = [
   { type: "宝物牌", icon: "✧", label: "slot.treasure", index: 0 },
 ] as const;
 
+export function equipmentIcon(kind: string) {
+  return (
+    slots.find((slot) => slot.type === cards[kind]?.template.子类型)?.icon ??
+    "✧"
+  );
+}
+
 export function EquipmentSlots({
   equipment,
   inspect,

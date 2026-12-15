@@ -60,6 +60,9 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
   });
   const status = page.locator("[data-seat] [data-fighter] + div");
   await expect(status.first().getByRole("button")).toHaveCount(9);
+  await expect(
+    status.first().locator('[data-zone="equipment"]').first(),
+  ).toContainText("狼的末路");
   expect(
     await status.evaluateAll((nodes) =>
       nodes.every(

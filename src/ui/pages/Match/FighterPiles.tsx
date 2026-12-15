@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../engine/types";
 import { copy, entity } from "../../i18n";
 import { cardDetails } from "./CardButton";
+import { equipmentIcon } from "./EquipmentSlots";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -22,7 +23,7 @@ export function FighterPiles({
       icon: "◇",
     })),
     other: [
-      ...equipment.map((card) => ({ card, icon: "⚔" })),
+      ...equipment.map((card) => ({ card, icon: equipmentIcon(card.kind) })),
       ...judgments.map((card) => ({ card, icon: "◇" })),
     ],
   };
@@ -40,12 +41,12 @@ export function FighterPiles({
           <S.ZoneCard
             type="button"
             key={card.id}
+            data-zone={icon === "◇" ? "judgment" : "equipment"}
             aria-label={name}
             {...inspect(cardDetails(t, card.kind, card))}
           >
-            {icon === "◇"
-              ? `${zone === "judgment" ? icon : ""}${name.slice(0, 1)}`
-              : icon}
+            <span aria-hidden="true">{icon}</span>
+            {zone === "judgment" ? name.slice(0, 1) : name}
           </S.ZoneCard>
         );
       })}
