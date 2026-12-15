@@ -1,8 +1,8 @@
 import { 元素 } from "../data/domain";
 import identity from "../data/modes/身份模式";
-import { characters, hands } from "./catalog";
-import type { Advance } from "./layout";
-import { back, face, handFace, type Kind, marker } from "./svg";
+import type { Advance } from "./card/layout";
+import { back, face, handFace, type Kind, marker } from "./card/svg";
+import { characters, hands } from "./content/catalog";
 
 export interface Card {
   kind: Kind;

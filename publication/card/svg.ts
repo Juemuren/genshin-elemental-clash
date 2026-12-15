@@ -1,4 +1,4 @@
-import type { Entry } from "./catalog";
+import type { Entry } from "../content/catalog";
 
 import { type Advance, wrap } from "./layout";
 import {

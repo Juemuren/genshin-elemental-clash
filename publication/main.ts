@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { archive, characters, hands } from "./catalog";
+import { measure } from "./card/layout";
+import { archive, characters, hands } from "./content/catalog";
+import { portraits } from "./content/portraits";
 import { backs, deck, examples, rulesWithImages } from "./deck";
-import { measure } from "./layout";
-import { portraits } from "./portraits";
-import { preview } from "./preview";
-import { print } from "./print";
+import { preview } from "./print/preview";
+import { print } from "./print/print";
 
 function artwork(only?: string[]) {
   const art: Record<string, string> = {};
@@ -35,7 +35,7 @@ function registry() {
   const union = (name: string, folder: string) =>
     `export type ${name} =\n${paths
       .filter((p) => p.includes(`/${folder}/`))
-      .map((p) => `  | typeof import("${p.slice(0, -3)}").default`)
+      .map((p) => `  | typeof import("../${p.slice(0, -3)}").default`)
       .join("\n")};\n`;
   return `// pnpm generate:docs\n${union("Cards", "cards")}${union("Characters", "characters")}`;
 }
@@ -49,7 +49,7 @@ export async function generate(mode: string, local: boolean) {
   const source = "docs/user/rules.md";
   const rules = rulesWithImages(read(source), files);
   const docs = new Map([
-    ["publication/registry.generated.d.ts", registry()],
+    ["publication/content/registry.generated.d.ts", registry()],
     [source, rules],
     ["docs/user/archives.md", archive()],
   ]);

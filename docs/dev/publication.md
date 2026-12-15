@@ -7,6 +7,9 @@ data/templates/               # 游戏内容
 docs/user/archives.md         # 游戏图鉴
 assets/                       # 美术资源
 publication/                  # 印刷系统
+├── content/                    # 内容提取与配置
+├── card/                       # 单张牌面绘制
+└── print/                      # 样张与印刷排版
 artifacts/                    # 印刷产物
 ```
 
@@ -50,7 +53,7 @@ flowchart TD
 
 ### 提取牌面内容
 
-[catalog.ts](../../publication/catalog.ts) 从 DSL 提取名称、属性、费用和效果文本，并按技能列表的顺序取出角色和装备的完整技能描述。
+[catalog.ts](../../publication/content/catalog.ts) 从 DSL 提取名称、属性、费用和效果文本，并按技能列表的顺序取出角色和装备的完整技能描述。
 
 ### 展开变体并统计副本
 
@@ -58,25 +61,25 @@ flowchart TD
 
 ### 选取试印条目
 
-[preview.ts](../../publication/preview.ts) 选取角色牌、手牌、点数牌和标记牌，排成一张 A4 样张。调整版式时可在这里替换试印条目，检查长文本或特殊牌面。
+[preview.ts](../../publication/print/preview.ts) 选取角色牌、手牌、点数牌和标记牌，排成一张 A4 样张。调整版式时可在这里替换试印条目，检查长文本或特殊牌面。
 
 ### 测量与换行
 
-[layout.ts](../../publication/layout.ts) 用 Chromium Canvas 测量正文各字符在指定字体下的宽度，按可用宽度断行。中文术语可跨行，尽量避免标点出现在行首、开括号落在行尾。
+[layout.ts](../../publication/card/layout.ts) 用 Chromium Canvas 测量正文各字符在指定字体下的宽度，按可用宽度断行。中文术语可跨行，尽量避免标点出现在行首、开括号落在行尾。
 
 ### 生成单张牌面
 
-[svg.ts](../../publication/svg.ts) 通过字距对齐非末行，段末行保持自然宽度。说明区从底部向上展开，使用最小字号仍放不下时报告牌名并停止生成。
+[svg.ts](../../publication/card/svg.ts) 通过字距对齐非末行，段末行保持自然宽度。说明区从底部向上展开，使用最小字号仍放不下时报告牌名并停止生成。
 
 ### 双面拼版
 
-[print.ts](../../publication/print.ts) 按牌组和尺寸排列副本。每个正面页紧跟对应背页。长边翻转时，每行的背面位置连同末尾空位一起反序，牌背图案保持正向。点数牌和标记牌保留空白背页。
+[print.ts](../../publication/print/print.ts) 按牌组和尺寸排列副本。每个正面页紧跟对应背页。长边翻转时，每行的背面位置连同末尾空位一起反序，牌背图案保持正向。点数牌和标记牌保留空白背页。
 
 ## 样式与模板
 
 ### 设计变量
 
-[templates.ts](../../publication/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
+[templates.ts](../../publication/card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
 
 目前的设计变量包含：
 
@@ -217,13 +220,13 @@ flowchart TD
 
 ### 本地立绘
 
-[portraits.ts](../../publication/portraits.ts) 将角色名称映射到本地立绘文件名，省略 `.png` 扩展名。
+[portraits.ts](../../publication/content/portraits.ts) 将角色名称映射到本地立绘文件名，省略 `.png` 扩展名。
 
 构建时加 `--art`，生成器会从 `assets/cards/characters/` 读取对应图片并嵌入牌面。
 
 ### 文档首页
 
-在 [cover.html](../../publication/cover.html) 中编辑首页文字和布局。
+在 [cover.html](../../publication/print/cover.html) 中编辑首页文字和布局。
 
 生成时自动填入以下字段：
 
@@ -233,7 +236,7 @@ flowchart TD
 
 ### 打印样式
 
-[print.css](../../publication/print.css) 控制 A4 纸张、裁切分界线及规则页样式。
+[print.css](../../publication/print/print.css) 控制 A4 纸张、裁切分界线及规则页样式。
 
 ## 构建与产物
 
@@ -299,4 +302,4 @@ pnpm generate:pdf --art
 
 ## 制作方式
 
-详见 [cover.html](../../publication/cover.html)。
+详见 [cover.html](../../publication/print/cover.html)。

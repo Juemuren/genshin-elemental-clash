@@ -3,7 +3,7 @@ import {
   cardTemplates,
   characterTemplates,
   skillTemplates,
-} from "../data/templates";
+} from "../../data/templates";
 import { order } from "./order";
 
 function skills(names: readonly string[]) {

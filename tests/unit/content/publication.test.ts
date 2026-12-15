@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { archive, characters, hands } from "../../../publication/catalog";
+import { wrap } from "../../../publication/card/layout";
+import { face, marker, sizes } from "../../../publication/card/svg";
+import {
+  archive,
+  characters,
+  hands,
+} from "../../../publication/content/catalog";
 import { deck, examples, rulesWithImages } from "../../../publication/deck";
-import { wrap } from "../../../publication/layout";
-import { inventory, reverseColumns } from "../../../publication/print";
-import { face, marker, sizes } from "../../../publication/svg";
+import { inventory, reverseColumns } from "../../../publication/print/print";
 
 const fullWidth = () => 1;
 const cards = deck(fullWidth);

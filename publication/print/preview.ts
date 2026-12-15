@@ -1,8 +1,8 @@
-import { 元素 } from "../data/domain";
-import { characters, hands } from "./catalog";
-import { measure } from "./layout";
+import { 元素 } from "../../data/domain";
+import { measure } from "../card/layout";
+import { face, marker } from "../card/svg";
+import { characters, hands } from "../content/catalog";
 import { render } from "./print";
-import { face, marker } from "./svg";
 
 // 单张 A4 样张，上半页两张角色，下半页三张手牌及两排辅助牌。
 export async function preview(dir: string, art: Record<string, string>) {

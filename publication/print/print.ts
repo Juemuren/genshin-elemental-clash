@@ -1,9 +1,9 @@
 import { chromium } from "@playwright/test";
 import MarkdownIt from "markdown-it";
+import { sizes } from "../card/svg";
+import { backs, type Card } from "../deck";
 import coverTemplate from "./cover.html?raw";
-import { backs, type Card } from "./deck";
 import printStyles from "./print.css?raw";
-import { sizes } from "./svg";
 
 export function reverseColumns<T>(slots: T[], columns: number) {
   return slots.map((_, i) => slots[i + columns - 1 - 2 * (i % columns)]);
