@@ -188,7 +188,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         },
         {
           id: (events.at(-1)?.id ?? 0) + 2,
-          message: { kind: "reacted", reaction: "freeze" },
+          message: { kind: "reacted", reaction: "冻结反应" },
         },
         {
           id: (events.at(-1)?.id ?? 0) + 3,

@@ -54,6 +54,55 @@ test.each([
   },
 );
 
+test.each([
+  ["pyro", "hydro", "蒸发反应"],
+  ["hydro", "pyro", "蒸发反应"],
+  ["cryo", "pyro", "融化反应"],
+  ["pyro", "cryo", "融化反应"],
+] as const)(
+  "%s 后直接附着 %s 触发%s，只造成一次无附着伤害",
+  async (aura, element, name) => {
+    const { state } = startTraining("迪卢克", 73);
+    state.fighters[0].aura = aura;
+    state.stack.push({ kind: "attach", target: 0, element });
+    const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+    expect(
+      result.events
+        .map((e) => e.message)
+        .filter((m) => m.kind === "reacted" || m.kind === "damaged"),
+    ).toEqual([
+      { kind: "reacted", reaction: name },
+      expect.objectContaining({
+        kind: "damaged",
+        damageType: element,
+        amount: 1,
+      }),
+    ]);
+    expect(result.state.fighters[0].aura).toBeUndefined();
+    expect(result.state.fighters[0].hp).toBe(state.fighters[0].hp - 1);
+  },
+);
+
+test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async () => {
+  const { state } = startTraining("枫原万叶", 73);
+  state.fighters[0].aura = "hydro";
+  state.stack.push({ kind: "attach", target: 0, element: "ameno" });
+  const pending = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(pending.state.decision?.activationSkill).toBe("枫刃");
+  expect(pending.state.fighters[1].aura).toBeUndefined();
+  const resumed = await dispatchAsync(
+    JSON.parse(JSON.stringify(pending.state)),
+    { kind: "answer", option: "pass", cards: [] },
+  );
+  expect(resumed.ok).toBe(true);
+  expect(resumed.state.fighters[1].aura).toBe("hydro");
+  expect(
+    [...pending.events, ...resumed.events]
+      .filter((e) => e.message.kind === "reacted")
+      .map((e) => e.message),
+  ).toEqual([{ kind: "reacted", reaction: "扩散反应" }]);
+});
+
 test("连环仅在元素伤害后解除，传递到下一名角色后不会回传", async () => {
   const { state } = startTraining("迪卢克", 73);
   for (const fighter of state.fighters) fighter.statuses = ["连环状态"];

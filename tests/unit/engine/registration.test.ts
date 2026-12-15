@@ -70,7 +70,7 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
     effects: { charge },
     reaction: (previous, incoming) =>
       previous === "signal" && incoming === "pulse"
-        ? { id: "resonance", bonus: { pulse: 1 } }
+        ? { name: "resonance", bonus: { pulse: 1 } }
         : undefined,
     makeDeck: () => [{ id: 1, kind: "pulse", rank: 1, suit: "synthetic" }],
     mode: {

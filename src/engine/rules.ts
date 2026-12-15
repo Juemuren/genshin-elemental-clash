@@ -84,7 +84,7 @@ export interface StatusRule {
 }
 
 export interface ReactionRule {
-  id: string;
+  name: string;
   bonus?: Readonly<Record<string, number>>;
   resolve?: (
     game: Resolution,

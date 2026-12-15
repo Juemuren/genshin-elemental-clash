@@ -496,8 +496,10 @@ export function 定义状态<const N extends string>(
 ) {
   return { ...statusSchema.parse(value), 名称: value.名称 };
 }
-export function 定义元素反应(value: ReactionTemplate): ReactionTemplate {
-  return reactionSchema.parse(value);
+export function 定义元素反应<const N extends string>(
+  value: ReactionTemplate & { 名称: N },
+) {
+  return { ...reactionSchema.parse(value), 名称: value.名称 };
 }
 export function 定义积分<const N extends string>(
   value: PointTemplate & { 名称: N },

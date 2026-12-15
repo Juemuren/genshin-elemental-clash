@@ -208,7 +208,7 @@ export function applyAttachment(
   }
   delete fighter.aura;
   game.log(
-    { kind: "reacted", reaction: reaction.id },
+    { kind: "reacted", reaction: reaction.name },
     hit.source === undefined ? [seat] : [seat, hit.source],
   );
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
@@ -232,7 +232,7 @@ export function applyAttachment(
     {
       种类: "发生元素反应后",
       角色: characterId(game, seat),
-      反应: reaction.id === "swirl" ? "扩散" : reaction.id,
+      反应: reaction.name,
     },
     game.seatsFrom(seat),
   );
