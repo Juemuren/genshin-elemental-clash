@@ -9,7 +9,7 @@ export interface CharacterInstance {
   element: ElementName;
   attachedElement?: ElementName;
   status: string[];
-  points: number;
+  points: Record<string, number>;
   handIds: string[];
   judgeIds: string[];
   equipmentIds: string[];
@@ -33,7 +33,7 @@ export function loadCharacters(
           ? template.神之眼属性
           : template.神之眼属性[0],
       status: [],
-      points: 0,
+      points: {},
       handIds: [],
       judgeIds: [],
       equipmentIds: [],
