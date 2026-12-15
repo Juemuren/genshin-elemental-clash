@@ -148,6 +148,16 @@ article h5 {
   margin: 4mm 0 1mm;
   font-size: 11pt;
 }
+article table {
+  margin-inline: auto;
+  border-collapse: collapse;
+}
+article :is(th, td) {
+  border: 0.2mm solid #849da7;
+  padding: 0.6mm 3mm;
+  text-align: center;
+  vertical-align: middle;
+}
 article img {
   max-width: 54mm;
   max-height: 56mm;

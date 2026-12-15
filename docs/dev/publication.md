@@ -343,7 +343,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 注意事项：
 
 - 生成实体卡套装时也会输出单张牌面和印刷清单
-- 生成 PDF 的命令均不修改现有的 Markdown 文档。修改 Markdown 文档的方式请参考 [#唯一权威源](#唯一权威源)
+- 生成 PDF 的命令均不修改现有的 Markdown 文档；更新图鉴和规则中的插图需运行 `pnpm generate:docs`
 
 ## 实体卡制作方式
 

@@ -71,5 +71,7 @@ export function archiveBook(source: string, cards: Card[]) {
 }
 
 export function rulesBook(source: string, files: Map<string, string>) {
-  return book("游戏规则", source, undefined, files);
+  // 独立印刷的规则保留图鉴条目名称，去掉指向 Markdown 文件的链接。
+  const printable = source.replace(/\[([^\]]+)\]\(archives\.md#[^)]+\)/g, "$1");
+  return book("游戏规则", printable, undefined, files);
 }

@@ -119,19 +119,29 @@ const article = css({
   },
   h1: { fontSize: "1.55rem", lineHeight: typography.lineHeight.reading },
   p: { marginBottom: "0.75em" },
+  table: { marginInline: "auto", borderCollapse: "collapse" },
+  "th, td": {
+    border: "1px solid var(--border)",
+    padding: "0.25em 0.75em",
+    textAlign: "center",
+    verticalAlign: "middle",
+  },
   img: { maxWidth: "100%", height: "auto" },
   "& > :first-child": { marginTop: 0 },
 });
 
 export default function ReferenceDialog({
   reference,
+  section,
   onClose,
 }: {
   reference: Reference;
+  section?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const [archiveSection, setArchiveSection] = useState<string>();
   const dialog = useRef<HTMLDialogElement>(null);
   const [{ headings, markup }] = useState(() => renderReference(reference));
 
@@ -140,9 +150,16 @@ export default function ReferenceDialog({
     if (!element) return;
     function followSection(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
-      const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+      const link = event.target.closest<HTMLAnchorElement>(
+        'a[href^="#"], a[href^="archives.md#"]',
+      );
       if (!link) return;
       const id = decodeURIComponent(link.hash.slice(1));
+      if (link.getAttribute("href")?.startsWith("archives.md#")) {
+        event.preventDefault();
+        setArchiveSection(id);
+        return;
+      }
       const heading = document.getElementById(id);
       if (!heading || !element?.contains(heading)) return;
       event.preventDefault();
@@ -150,40 +167,62 @@ export default function ReferenceDialog({
       heading.scrollIntoView({ block: "start" });
     }
     element.showModal();
+    if (section) {
+      const target = document.getElementById(
+        `reference-${reference}-${section}`,
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    }
     element.addEventListener("click", followSection);
     return () => element.removeEventListener("click", followSection);
-  }, []);
+  }, [reference, section]);
 
   return (
-    <dialog
-      ref={dialog}
-      css={dialogStyle}
-      aria-labelledby={titleId}
-      onClose={onClose}
-    >
-      <header css={header}>
-        <h2 id={titleId}>{copy(t, `menu.${reference}`)}</h2>
-        <IconButton
-          icon={X}
-          label={copy(t, "menu.closeReference")}
-          type="button"
-          onClick={() => dialog.current?.close()}
+    <>
+      <dialog
+        ref={dialog}
+        css={dialogStyle}
+        aria-labelledby={titleId}
+        onClose={onClose}
+      >
+        <header css={header}>
+          <h2 id={titleId}>{copy(t, `menu.${reference}`)}</h2>
+          <IconButton
+            icon={X}
+            label={copy(t, "menu.closeReference")}
+            type="button"
+            onClick={() => dialog.current?.close()}
+          />
+        </header>
+        <div css={layout}>
+          <nav
+            css={[scrollArea, contents]}
+            aria-label={copy(t, "menu.contents")}
+          >
+            <strong>{copy(t, "menu.contents")}</strong>
+            <ol>
+              {headings.map(({ id, title, level }) => (
+                <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>
+                  <a href={`#${id}`}>{title}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <article
+            css={[scrollArea, article]}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled.
+            dangerouslySetInnerHTML={markup}
+          />
+        </div>
+      </dialog>
+      {archiveSection && (
+        <ReferenceDialog
+          reference="archives"
+          section={archiveSection}
+          onClose={() => setArchiveSection(undefined)}
         />
-      </header>
-      <div css={layout}>
-        <nav css={[scrollArea, contents]} aria-label={copy(t, "menu.contents")}>
-          <strong>{copy(t, "menu.contents")}</strong>
-          <ol>
-            {headings.map(({ id, title, level }) => (
-              <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>
-                <a href={`#${id}`}>{title}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled. */}
-        <article css={[scrollArea, article]} dangerouslySetInnerHTML={markup} />
-      </div>
-    </dialog>
+      )}
+    </>
   );
 }

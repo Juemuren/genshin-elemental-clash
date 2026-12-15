@@ -21,6 +21,15 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
   await expect(rulesDialog.locator("article > :first-child")).toHaveText(
     "通用规则",
   );
+  await rulesDialog
+    .getByRole("link", { name: "冻结反应", exact: true })
+    .click();
+  const detail = page.getByRole("dialog", { name: "图鉴", exact: true });
+  await expect(
+    detail.getByRole("heading", { name: "冻结反应", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
   await rulesContents
     .getByRole("link", { name: "国战模式结束", exact: true })
     .click();

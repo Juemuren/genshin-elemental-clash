@@ -4,6 +4,9 @@ import {
   characterTemplates,
   skillTemplates,
 } from "../../data/templates";
+import { pointTemplates } from "../../data/templates/points";
+import { reactionTemplates } from "../../data/templates/reactions";
+import { statusTemplates } from "../../data/templates/statuses";
 import { order } from "./order";
 
 function skills(names: readonly string[]) {
@@ -137,6 +140,20 @@ export function archive() {
             ),
             "-->",
           );
+      }
+    }
+  }
+  for (const [section, templates] of [
+    ["元素反应", reactionTemplates],
+    ["状态", statusTemplates],
+    ["积分", pointTemplates],
+  ] as const) {
+    heading(1, section);
+    for (const { 名称, 描述 } of Object.values(templates)) {
+      heading(2, 名称);
+      for (const paragraph of 描述.split("\n\n")) {
+        if (/^.+反应情况\d+$/.test(paragraph)) heading(3, paragraph);
+        else body.push(paragraph);
       }
     }
   }
