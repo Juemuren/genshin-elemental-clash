@@ -259,6 +259,39 @@ test.describe("触屏", () => {
     isMobile: true,
   });
 
+  test("竖屏旋转后沿对局记录滑动可查看较早消息", async ({ page }) => {
+    await startEightPlayerMatch(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const log = page.getByRole("log");
+    await expect(log).toContainText("8 号位");
+    await expect(page.locator('[data-rotated="true"]')).toBeVisible();
+    const { x, y, top } = await log.evaluate((node) => {
+      node.parentElement?.style.setProperty("max-height", "300px");
+      node.scrollTop = node.scrollHeight;
+      const rect = node.getBoundingClientRect();
+      return {
+        x: rect.right - 12,
+        y: rect.top + rect.height / 2,
+        top: node.scrollTop,
+      };
+    });
+    expect(top).toBeGreaterThan(0);
+    const client = await page.context().newCDPSession(page);
+    for (let i = 0; i <= 6; i++) {
+      await client.send("Input.dispatchTouchEvent", {
+        type: i ? "touchMove" : "touchStart",
+        touchPoints: [{ x: x - i * 10, y }],
+      });
+    }
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(() => log.evaluate((node) => node.scrollTop))
+      .toBeLessThan(top);
+  });
+
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
     await page.goto("/");
     await page.getByText("设置", { exact: true }).tap();

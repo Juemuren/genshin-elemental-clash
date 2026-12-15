@@ -1,4 +1,5 @@
 import {
+  type PointerEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -13,6 +14,7 @@ import { copy, entity, formatMessage } from "../../i18n";
 import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
+import { localPointer } from "./localPointer";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -79,6 +81,41 @@ export function MatchInfo({
   const chat = useRef<HTMLDivElement>(null);
   const [seat, setSeat] = useState<Seat>();
   const log = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    top: number;
+    left: number;
+  } | null>(null);
+  const scrollHandlers = {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      const node = event.currentTarget;
+      if (
+        event.pointerType !== "touch" ||
+        !event.isPrimary ||
+        !node.closest('[data-rotated="true"]')
+      )
+        return;
+      node.setPointerCapture(event.pointerId);
+      drag.current = {
+        id: event.pointerId,
+        ...localPointer(event, node),
+        top: node.scrollTop,
+        left: node.scrollLeft,
+      };
+    },
+    onPointerMove(event: PointerEvent<HTMLDivElement>) {
+      const start = drag.current;
+      if (start?.id !== event.pointerId) return;
+      const node = event.currentTarget;
+      const { x, y } = localPointer(event, node);
+      node.scrollTo(start.left + start.x - x, start.top + start.y - y);
+    },
+    onLostPointerCapture(event: PointerEvent<HTMLDivElement>) {
+      if (drag.current?.id === event.pointerId) drag.current = null;
+    },
+  };
   const shown = useMemo(
     () =>
       seat === undefined
@@ -152,6 +189,7 @@ export function MatchInfo({
             ))}
           </S.SeatFilters>
           <S.Log
+            {...scrollHandlers}
             ref={log}
             onScroll={({ currentTarget: node }) => {
               position.current.top = node.scrollTop;
@@ -180,6 +218,7 @@ export function MatchInfo({
       ) : tab === "chat" ? (
         <>
           <S.Log
+            {...scrollHandlers}
             ref={chat}
             role="log"
             aria-label={copy(t, "info.chat")}

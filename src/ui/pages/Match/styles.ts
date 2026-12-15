@@ -586,6 +586,7 @@ export const ChatForm = styled.form({
   button: { whiteSpace: "nowrap" },
 });
 export const Log = styled.div(panelScrollbar, {
+  '[data-rotated="true"] &': { touchAction: "none" },
   flex: 1,
   minHeight: 0,
   overflow: "auto",
