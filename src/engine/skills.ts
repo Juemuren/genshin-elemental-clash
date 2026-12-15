@@ -5,13 +5,19 @@ export function registerSkills(
   rules: Rulebook,
   templates: Iterable<SkillTemplate>,
 ): Rulebook {
+  const costs = new Map<string, string>();
+  for (const [name, rule] of Object.entries(rules.points)) {
+    if (!rule.skillType) continue;
+    if (costs.has(rule.skillType)) throw new Error("同类技能不能绑定多种积分");
+    costs.set(rule.skillType, name);
+  }
   const skills = { ...rules.skills };
   for (const template of templates) {
     const name = template.名称;
     if (Object.hasOwn(skills, name)) throw new Error(`重复的技能名称：${name}`);
     Object.defineProperty(skills, name, {
       enumerable: true,
-      value: { template, limited: template.类型 === "限定技" },
+      value: { template, pointCost: costs.get(template.类型) },
     });
   }
   for (const [name, character] of Object.entries(rules.characters)) {

@@ -202,7 +202,7 @@ test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许�
   ).toBe("old");
 });
 
-test("旧版误隔离的异步技能记录可重新校验并恢复", async ({ page }) => {
+test("误隔离的当前版本异步技能记录可重新校验并恢复", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page.goto("/");

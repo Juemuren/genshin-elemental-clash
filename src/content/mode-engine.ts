@@ -7,7 +7,8 @@ import type { Seat, State } from "../engine/types";
 import { cards, createDeck } from "./cards";
 import { characters } from "./characters";
 import { reactionRule } from "./elements";
-import { resolveEndPhaseCounters, statuses } from "./statuses";
+import { points } from "./points";
+import { rescueStatus, statuses } from "./statuses";
 
 export function createModeEngine(
   mode: Mode,
@@ -22,7 +23,8 @@ export function createModeEngine(
       effects: {},
       reaction: reactionRule,
       makeDeck: createDeck,
-      onEndPhase: resolveEndPhaseCounters,
+      points,
+      rescueStatus,
       mode,
     },
     skillTemplates.values(),

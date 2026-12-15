@@ -4,7 +4,7 @@ import { modeTemplates } from "../../data/modes";
 import { characters } from "../content/characters";
 import { actionSchema } from "../engine/types";
 import { useMatch } from "./match";
-import { replay, type Snapshot } from "./record";
+import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
 
 const index = z.int().nonnegative();
@@ -74,7 +74,7 @@ function canonical(value: unknown) {
 
 export async function decodeSave(text: string): Promise<Snapshot> {
   const data = JSON.parse(text);
-  if (data?.version !== 1) throw new Error("不支持的存档版本");
+  if (data?.version !== snapshotVersion) throw new Error("不支持的存档版本");
   const record = recordSchema.parse(data.record);
   const { mode, setup, bots } = record.config;
   const definition = modeTemplates.get(mode);
@@ -99,22 +99,9 @@ export async function decodeSave(text: string): Promise<Snapshot> {
     events.push(...step.events);
   }
   if (!state) throw new Error("存档与指令不一致");
-  const saved = canonical([data.state, data.events]);
-  if (canonical([state, events]) !== saved) {
-    // 旧版未记录伤害修正技能。仅剔除新增日志并还原连续编号，仍逐项校验旧存档。
-    const legacy = events
-      .filter(
-        ({ message }) =>
-          message.kind !== "skillActivated" || !message.damageModifier,
-      )
-      .map((event, index) => ({ ...event, id: index + 1 }));
-    if (
-      legacy.length === events.length ||
-      canonical([{ ...state, nextEvent: legacy.length + 1 }, legacy]) !== saved
-    )
-      throw new Error("存档与指令不一致");
-  }
-  return { version: 1, record, state, events };
+  if (canonical([state, events]) !== canonical([data.state, data.events]))
+    throw new Error("存档与指令不一致");
+  return { version: snapshotVersion, record, state, events };
 }
 
 export interface Entry {

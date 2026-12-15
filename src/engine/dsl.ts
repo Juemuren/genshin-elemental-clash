@@ -233,7 +233,7 @@ export function readContext(
         护盾点数: fighter.sp,
         附着元素: fighter.aura ? elementName(fighter.aura) : undefined,
         状态: [...fighter.statuses],
-        积分: { 磨损: fighter.counters.erosion ?? 0, 限定: fighter.limited },
+        积分: { ...fighter.points },
         神之眼属性: elementName(visionElement(game, target)),
       };
     },
@@ -936,8 +936,8 @@ export function effectContext(
       once(() => {
         game.clearStatus(seatOf(game, who), status);
       }),
-    修改积分: async (who, _name, change) =>
-      once(() => game.erosion(seatOf(game, who), change)),
+    修改积分: async (who, name, change) =>
+      once(() => game.changePoints(seatOf(game, who), name, change)),
     摸取牌: async (who, amount) =>
       once(() => {
         if (options.skill)
@@ -1197,5 +1197,9 @@ export function dodgeEvent(game: Resolution, hit: Hit): Event {
   };
 }
 export function rescueEvent(game: Resolution, target: Seat): Event {
-  return { 种类: "进入状态", 角色: characterId(game, target), 状态: "濒死" };
+  return {
+    种类: "进入状态",
+    角色: characterId(game, target),
+    状态: game.rules.rescueStatus,
+  };
 }

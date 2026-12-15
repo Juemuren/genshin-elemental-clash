@@ -56,7 +56,7 @@ export interface CharacterRule {
 
 export interface SkillRule {
   template?: SkillTemplate;
-  limited?: boolean;
+  pointCost?: string;
   offers?: (game: Resolution, seat: Seat) => Offer[];
   activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
   onStart?: (game: Resolution, seat: Seat) => void;
@@ -79,6 +79,7 @@ export interface StatusRule {
   boostDamage?: number;
   beforeTurn?: (game: Resolution, seat: Seat) => "skip" | "resume" | undefined;
   afterTurn?: (game: Resolution, seat: Seat) => void;
+  afterElementalDamage?: (game: Resolution, hit: Hit) => void;
   afterUse?: (game: Resolution, seat: Seat) => void;
 }
 
@@ -100,6 +101,11 @@ export interface Mode {
   prepare?: (game: Resolution, seat: Seat) => boolean;
   offers?: (game: Resolution, seat: Seat) => Offer[];
   choose?: (game: Resolution, seat: Seat, option: string) => void;
+  grantsPointOnReveal?: (
+    game: Resolution,
+    seat: Seat,
+    skill: string,
+  ) => boolean;
   revealSkill?: (game: Resolution, seat: Seat, skill: string) => void;
   mandatorySkill?: (game: Resolution, seat: Seat, skill: string) => boolean;
   displayName?: (game: Resolution, seat: Seat) => string;
@@ -137,7 +143,15 @@ export function defineEffect<T extends EffectFrame["data"]>(
   };
 }
 
+export interface PointRule {
+  skillType?: SkillTemplate["类型"];
+  use?: { cost: number; apply: (game: Resolution, seat: Seat) => void };
+  endPhase?: { cost: number; apply: (game: Resolution, seat: Seat) => void };
+}
+
 export interface Rulebook {
+  rescueStatus: string;
+  points: Readonly<Record<string, PointRule>>;
   cards: Readonly<Record<string, CardRule>>;
   characters: Readonly<Record<string, CharacterRule>>;
   skills: Readonly<Record<string, SkillRule>>;
@@ -145,6 +159,5 @@ export interface Rulebook {
   effects: Readonly<Record<string, { run: EffectRunner }>>;
   reaction: (previous: string, incoming: string) => ReactionRule | undefined;
   makeDeck: () => Card[];
-  onEndPhase?: (game: Resolution, seat: Seat) => void;
   mode: Mode;
 }

@@ -82,7 +82,7 @@ export function FighterPanel({
   showSeat: boolean;
   hidden: boolean;
   team?: string;
-  generals?: { shown: number; life: number; action: number };
+  generals?: { shown: number };
   dimmed?: boolean;
   openPile: (name: string) => void;
   inspect: DetailBinding;
@@ -124,22 +124,6 @@ export function FighterPanel({
         ? []
         : [{ label: copy(t, key, { count: value }), icon: `${icon} ${value}` }];
     }),
-    ...(generals?.life
-      ? [
-          {
-            label: copy(t, "fighter.lifePoints", { count: generals.life }),
-            icon: `+♥ ${generals.life}`,
-          },
-        ]
-      : []),
-    ...(generals?.action
-      ? [
-          {
-            label: copy(t, "fighter.actionPoints", { count: generals.action }),
-            icon: `+ϟ ${generals.action}`,
-          },
-        ]
-      : []),
     ...fighter.statuses.map((status) => ({
       label: entity(t, "statuses", status, "name"),
       icon: `◆${entity(t, "statuses", status, "name").slice(0, 1)}`,

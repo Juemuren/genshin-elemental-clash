@@ -52,8 +52,10 @@ export function pairedSeats(
       faction,
       main,
       second,
-      extraLife: hp % 2,
-      extraAction: ap % 2,
+      bonus: {
+        [rule.亮出双将后半点积分.体力]: hp % 2,
+        [rule.亮出双将后半点积分.行动]: ap % 2,
+      },
     };
   });
 
@@ -77,35 +79,28 @@ export function pairedSeats(
     if (!generals || (generals.shown & mask) === mask) return;
     const previouslyShown = generals.shown;
     const wasHidden = previouslyShown === 0;
-    const limited = (skills: readonly string[]) =>
-      skills.filter((skill) => game.rules.skills[skill]?.limited);
     const pair = pairs[seat];
-    const before = new Set([
-      ...(previouslyShown & 1 ? limited(pair.main.skills) : []),
-      ...(previouslyShown & 2 ? limited(pair.second.skills) : []),
-    ]);
     generals.shown |= mask;
     game.state.fighters[seat].element =
       generals.shown & 1 ? pair.main.element : pair.second.element;
-    const after = new Set([
-      ...(generals.shown & 1 ? limited(pair.main.skills) : []),
-      ...(generals.shown & 2 ? limited(pair.second.skills) : []),
-    ]);
-    game.state.fighters[seat].limited += after.size - before.size;
     if (wasHidden) {
       game.state.revealedSeats ??= [];
       game.state.revealedSeats.push(seat);
     }
-    if (generals.shown === 3) {
-      generals.life = pairs[seat].extraLife;
-      generals.action = pairs[seat].extraAction;
-    }
     game.log({ kind: "revealed", character: game.characterId(seat) }, [seat]);
-    game.logPoints(seat, "limited", after.size - before.size);
-    if (generals.shown === 3) {
-      game.logPoints(seat, "life", generals.life);
-      game.logPoints(seat, "action", generals.action);
+    const skills = (shown: number) =>
+      new Set([
+        ...(shown & 1 ? pair.main.skills : []),
+        ...(shown & 2 ? pair.second.skills : []),
+      ]);
+    const before = skills(previouslyShown);
+    for (const skill of skills(generals.shown)) {
+      const point = game.rules.skills[skill].pointCost;
+      if (point && !before.has(skill)) game.changePoints(seat, point, 1);
     }
+    if (generals.shown === 3)
+      for (const [name, count] of Object.entries(pair.bonus))
+        game.changePoints(seat, name, count);
     if (wasHidden && game.state.revealedSeats?.length === 1)
       game.draw(seat, definition.进行?.首次亮将摸牌 ?? 0);
     if (wasHidden && !game.state.result) {
@@ -122,8 +117,6 @@ export function pairedSeats(
     main: "亮出主将",
     deputy: "亮出副将",
     both: "亮出双将",
-    life: "使用生命积分",
-    action: "使用行动积分",
   };
   const option = (id: string) => ({
     id,
@@ -147,15 +140,16 @@ export function pairedSeats(
 
   const hooks = {
     initialize(game) {
-      game.state.generals = pairs.map((pair, seat) => ({
-        shown: revealOrder?.includes(seat) ? 3 : 0,
-        life: revealOrder?.includes(seat) ? pair.extraLife : 0,
-        action: revealOrder?.includes(seat) ? pair.extraAction : 0,
-      }));
+      game.state.generals = pairs.map((pair, seat) => {
+        const shown = revealOrder?.includes(seat) ? 3 : 0;
+        const { points } = game.state.fighters[seat];
+        if (shown) Object.assign(points, pair.bonus);
+        else
+          for (const [name, rule] of Object.entries(game.rules.points))
+            if (rule.skillType) points[name] = 0;
+        return { shown };
+      });
       game.state.revealedSeats = [...(revealOrder ?? [])];
-      for (const seat of game.seatsFrom()) {
-        if (!revealOrder?.includes(seat)) game.state.fighters[seat].limited = 0;
-      }
     },
     displayName(game, seat) {
       const shown = game.state.generals?.[seat].shown ?? 0;
@@ -186,10 +180,6 @@ export function pairedSeats(
     },
     offers(game, seat) {
       if (game.state.phase !== "play") return [];
-      const { life, action } = game.state.generals?.[seat] ?? {
-        life: 0,
-        action: 0,
-      };
       const eligible = (skills: readonly string[]) =>
         skills.some(
           (skill) => game.rules.skills[skill]?.template?.类型 === "锁定技",
@@ -203,8 +193,6 @@ export function pairedSeats(
             ? deputyLock
             : mainLock && deputyLock,
       );
-      if (life) choices.push("life");
-      if (action) choices.push("action");
       return choices.map(
         (id): Offer => ({
           key: id,
@@ -216,18 +204,13 @@ export function pairedSeats(
     choose(game, seat, id) {
       if (id === "main" || id === "deputy" || id === "both")
         reveal(game, seat, id === "main" ? 1 : id === "deputy" ? 2 : 3);
-      const generals = game.state.generals?.[seat];
-      if (!generals) return;
-      if (id === "life" && generals.life > 0) {
-        generals.life--;
-        game.logPoints(seat, "life", -1);
-        game.heal(seat, rule.亮出双将后半点积分.体力.恢复);
-      }
-      if (id === "action" && generals.action > 0) {
-        generals.action--;
-        game.logPoints(seat, "action", -1);
-        game.state.fighters[seat].ap += rule.亮出双将后半点积分.行动.恢复;
-      }
+    },
+    grantsPointOnReveal(game, seat, skill) {
+      return (
+        (pairs[seat].main.skills.includes(skill) ||
+          pairs[seat].second.skills.includes(skill)) &&
+        !isRevealed(game.state, seat, skill)
+      );
     },
     revealSkill(game, seat, skill) {
       const isMain = pairs[seat].main.skills.includes(skill);

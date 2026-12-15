@@ -54,6 +54,37 @@ test.each([
   },
 );
 
+test("连环仅在元素伤害后解除，传递到下一名角色后不会回传", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  for (const fighter of state.fighters) fighter.statuses = ["连环状态"];
+  state.stack.push(
+    { kind: "hit", hit: { target: 0, amount: 1, element: "pyro" } },
+    { kind: "hit", hit: { target: 0, amount: 1 } },
+  );
+  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(result.state.fighters.map((f) => f.hp)).toEqual([
+    state.fighters[0].hp - 2,
+    state.fighters[1].hp - 1,
+  ]);
+  expect(result.state.fighters.map((f) => f.statuses)).toEqual([[], []]);
+  expect(
+    result.events.flatMap(({ message }) =>
+      message.kind === "damaged" ? [message.damageType] : [],
+    ),
+  ).toEqual(["physical", "pyro", "pyro"]);
+});
+
+test("限定积分不足时不可发动限定技", () => {
+  const state = playing("琴");
+  const available = () =>
+    legalActions(state).some(
+      ({ action }) => action.kind === "skill" && action.skill === "公英",
+    );
+  expect(available()).toBe(true);
+  state.fighters[0].points.限定积分 = 0;
+  expect(available()).toBe(false);
+});
+
 test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力", async () => {
   const { state } = startTraining("迪卢克", 73);
   const player = state.fighters[0];
@@ -62,12 +93,17 @@ test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力",
   player.hand = [];
   state.stack.push({ kind: "attach", target: 0, element: "ameno" });
   const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
-  expect(drawn.state.fighters[0].counters.erosion).toBe(3);
+  expect(drawn.state.fighters[0].points.磨损积分).toBe(3);
   const ended = await dispatchAsync(drawn.state, { kind: "end" });
+  expect(
+    ended.events
+      .filter(({ message }) => message.kind === "pointsLost")
+      .map((e) => e.message),
+  ).toEqual([expect.objectContaining({ point: "磨损积分", count: 1 })]);
   expect(ended.state.fighters[0]).toMatchObject({
     hp: player.hp - 1,
     sp: 3,
-    counters: { erosion: 2 },
+    points: { 磨损积分: 2 },
   });
 });
 
@@ -79,10 +115,10 @@ test("冻结在伤害输出后生效，回合结束时解除并造成不附着�
     hit: { target: 0, amount: 2, element: "cryo" },
   });
   const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
-  expect(drawn.state.fighters[0].statuses).toContain("freeze");
+  expect(drawn.state.fighters[0].statuses).toContain("冻结状态");
   const ended = await dispatchAsync(drawn.state, { kind: "end" });
   const player = ended.state.fighters[0];
-  expect(player.statuses).not.toContain("freeze");
+  expect(player.statuses).not.toContain("冻结状态");
   expect(player.hp).toBe(state.fighters[0].hp - 3);
   expect(player.aura).toBeUndefined();
 });
@@ -170,11 +206,7 @@ test.each([
       expect(neighbor.aura).toBe("cryo");
       break;
     default:
-      expect(after.statuses).toContain(
-        { 石化: "petrify", 休眠: "dormant", 激发: "quicken", 燃烧: "burning" }[
-          reaction
-        ],
-      );
+      expect(after.statuses).toContain(`${reaction}状态`);
   }
 });
 

@@ -89,6 +89,13 @@ export function modifiedDamageElement(
 function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   const template = game.rules.skills[id].template;
   if (!template?.触发) return;
+  const cost = game.rules.skills[id].pointCost;
+  if (
+    cost &&
+    !(game.state.fighters[seat].points[cost] > 0) &&
+    !game.rules.mode.grantsPointOnReveal?.(game, seat, id)
+  )
+    return;
   const context = readContext(game, seat, event, undefined, id);
   if (
     game.state.restrictions?.some(
@@ -437,7 +444,7 @@ export function activateSkill(
   }
   const available = activation(game, seat, id, event);
   if (!available) return;
-  const { template: activated } = available;
+  const pointCost = game.rules.skills[id].pointCost;
   const matching = available.variants.find(
     (variant) =>
       (count === undefined ? !variant.chooseAP : variant.ap === count) &&
@@ -452,6 +459,7 @@ export function activateSkill(
   if (!matching || new Set(selected).size !== selected.length) return;
   const amount = matching.ap;
   if (!prepareSkill(game, seat, id)) return;
+  if (pointCost && !game.spendPoints(seat, pointCost, 1)) return;
   const cards = selected.flatMap((id) =>
     matching.cards.filter((card) => card.id === id).map(cardId),
   );
@@ -463,7 +471,6 @@ export function activateSkill(
       : []),
     { 种类: "减少行动点数", 角色: characterId(game, seat), 点数: amount },
   );
-  if (activated.类型 === "限定技") game.spendLimited(seat);
   game.recordActivation(seat, id, undefined, cards);
   startSkillRun(game, {
     seat,

@@ -45,8 +45,7 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
                 team: "蒙德",
                 fighter: {
                   ...entry.fighter,
-                  limited: 2,
-                  counters: { ...entry.fighter.counters, erosion: 1 },
+                  points: { ...entry.fighter.points, 限定积分: 2, 磨损积分: 1 },
                   piles: {
                     装备区: cards.slice(0, 5),
                     判定区: cards.slice(5, 7),
@@ -196,7 +195,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
           message: {
             kind: "statusApplied",
             character: "珊瑚宫心海",
-            status: "freeze",
+            status: "冻结状态",
           },
         },
         {
@@ -204,7 +203,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
           message: {
             kind: "pointsLost",
             character: "珊瑚宫心海",
-            point: "life",
+            point: "生命积分",
             count: 1,
           },
         },

@@ -65,6 +65,8 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
       },
     },
     statuses: {},
+    points: {},
+    rescueStatus: "濒死状态",
     effects: { charge },
     reaction: (previous, incoming) =>
       previous === "signal" && incoming === "pulse"

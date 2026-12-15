@@ -1,5 +1,5 @@
 import type { reactionTemplates } from "../../data/templates/reactions";
-import type { statusTemplates } from "../../data/templates/statuses";
+import type { StatusName } from "../../data/templates/statuses";
 import type { Resolution } from "../engine/core";
 import type { ReactionRule as EngineReactionRule } from "../engine/rules";
 import type { Seat } from "../engine/types";
@@ -30,11 +30,9 @@ export function elementalDamage(
   });
 }
 
-const status = (
-  id: ReactionId & keyof typeof statusTemplates,
-): ReactionRule => ({
+const status = (id: ReactionId, name: StatusName): ReactionRule => ({
   id,
-  resolve: (game, target) => game.status(target, id),
+  resolve: (game, target) => game.status(target, name),
 });
 const bonus = (
   id: ReactionId,
@@ -67,7 +65,7 @@ const petrify: ReactionRule = {
   id: "petrify",
   resolve(game, target, previous, incoming) {
     game.state.fighters[target].aura = incoming === "geo" ? previous : incoming;
-    game.status(target, "petrify");
+    game.status(target, "石化状态");
   },
 };
 
@@ -92,7 +90,7 @@ const reactions: Partial<Record<string, ReactionRule>> = {
       game.discardEquipment(target);
     },
   },
-  "cryo+hydro": status("freeze"),
+  "cryo+hydro": status("freeze", "冻结状态"),
   "dendro+hydro": {
     id: "bloom",
     resolve(game, target) {
@@ -104,13 +102,13 @@ const reactions: Partial<Record<string, ReactionRule>> = {
       );
     },
   },
-  "cryo+dendro": status("dormant"),
-  "dendro+electro": status("quicken"),
-  "dendro+pyro": status("burning"),
+  "cryo+dendro": status("dormant", "休眠状态"),
+  "dendro+electro": status("quicken", "激发状态"),
+  "dendro+pyro": status("burning", "燃烧状态"),
   "ameno+geo": {
     id: "erosion",
     resolve(game, target) {
-      game.erosion(target, 3);
+      game.changePoints(target, "磨损积分", 3);
     },
   },
 };

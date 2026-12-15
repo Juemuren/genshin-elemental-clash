@@ -223,7 +223,7 @@ test("回合结束从下家起依座次逐个解除冻结并结算伤害", async
   const match = createMatch("弑神模式", { 座位: [god, player, qiqi, mona] });
   const { state } = await match.startAsync(42);
   const drawn = await match.dispatchAsync(state, { kind: "draw", count: 0 }, 1);
-  for (const fighter of drawn.state.fighters) fighter.statuses = ["freeze"];
+  for (const fighter of drawn.state.fighters) fighter.statuses = ["冻结状态"];
   const ended = await match.dispatchAsync(drawn.state, { kind: "end" }, 1);
   const events = ended.events.flatMap(({ message, seats }) =>
     message.kind === "statusCleared" || message.kind === "damaged"
@@ -314,9 +314,50 @@ test("弑神阵营仍有队友时不可投降，最后一名人阵营角色阵�
   expect(lost.state.result).toBe("defeat");
 });
 
+test("暗将发动限定技时先亮将再消耗积分，未亮双将不授予半点补偿", async () => {
+  const match = createMatch("国战模式", { 座位: pairs });
+  const { state } = await match.startAsync(42);
+  const hidden = await match.dispatchAsync(state, {
+    kind: "answer",
+    option: "pass",
+    cards: [],
+  });
+  const drawn = await match.dispatchAsync(hidden.state, {
+    kind: "draw",
+    count: 0,
+  });
+  const skill = match
+    .legalActions(drawn.state)
+    .find(({ action }) => action.kind === "skill" && action.skill === "公英");
+  if (!skill) throw new Error("暗将无法发动公英");
+  const result = await match.dispatchAsync(drawn.state, skill.action);
+  expect(result.ok).toBe(true);
+  expect(result.state.generals?.[0].shown).toBe(2);
+  expect(
+    result.events.flatMap(({ message }) =>
+      message.kind === "pointsGained" || message.kind === "pointsLost"
+        ? [[message.kind, message.point, message.count]]
+        : [],
+    ),
+  ).toEqual([
+    ["pointsGained", "限定积分", 1],
+    ["pointsLost", "限定积分", 1],
+  ]);
+  expect(result.state.fighters[0].points).toMatchObject({
+    限定积分: 0,
+    生命积分: 0,
+    行动积分: 0,
+  });
+});
+
 test("国战双将亮出后各获得一次半点补偿，消耗后无法重复使用", () => {
   const match = createMatch("国战模式", { 座位: pairs });
   const { state } = match.start(42);
+  expect(state.fighters[0].points).toMatchObject({
+    限定积分: 0,
+    生命积分: 0,
+    行动积分: 0,
+  });
   const revealed = match.dispatch(state, {
     kind: "answer",
     option: "both",
@@ -324,16 +365,24 @@ test("国战双将亮出后各获得一次半点补偿，消耗后无法重复�
   });
   const drawn = match.dispatch(revealed.state, { kind: "draw", count: 2 });
   const player = drawn.state.fighters[0];
+  expect(player.points).toMatchObject({
+    限定积分: 1,
+    生命积分: 1,
+    行动积分: 1,
+  });
   player.hp--;
-  const healed = match.dispatch(drawn.state, { kind: "mode", option: "life" });
+  const healed = match.dispatch(drawn.state, {
+    kind: "point",
+    point: "生命积分",
+  });
   expect(healed.state.fighters[0].hp).toBe(player.hp + 1);
   const restored = match.dispatch(healed.state, {
-    kind: "mode",
-    option: "action",
+    kind: "point",
+    point: "行动积分",
   });
   expect(restored.state.fighters[0].ap).toBe(player.ap + 2);
-  for (const option of ["life", "action"])
-    expect(match.dispatch(restored.state, { kind: "mode", option }).ok).toBe(
+  for (const point of ["生命积分", "行动积分"])
+    expect(match.dispatch(restored.state, { kind: "point", point }).ok).toBe(
       false,
     );
 });

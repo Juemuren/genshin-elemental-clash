@@ -346,7 +346,6 @@ export function applyHit(game: Resolution, hit: Hit) {
       game.log(
         {
           kind: "skillActivated",
-          damageModifier: true,
           character: game.characterId(owner),
           skill,
         },
@@ -394,18 +393,9 @@ export function applyHit(game: Resolution, hit: Hit) {
     },
     hit.source === undefined ? [seat] : [seat, hit.source],
   );
-  if (hit.element && game.clearStatus(seat, "连环")) {
-    const next = game
-      .seatsFrom(seat)
-      .find(
-        (position) =>
-          position !== seat &&
-          !game.state.fighters[position].dead &&
-          game.state.fighters[position].statuses.includes("连环"),
-      );
-    if (next !== undefined)
-      game.damage({ ...hit, receipt: undefined, target: next });
-  }
+  if (hit.element)
+    for (const { rule } of game.statuses(seat))
+      rule?.afterElementalDamage?.(game, hit);
   queueSkillTriggers(
     game,
     {
@@ -428,7 +418,11 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
     if (rule?.clearOnDying) game.clearStatus(seat, id);
   }
   game.log(
-    { kind: "dying", status: "dying", character: game.characterId(seat) },
+    {
+      kind: "dying",
+      status: game.rules.rescueStatus,
+      character: game.characterId(seat),
+    },
     source === undefined ? [seat] : [seat, source],
   );
   if (game.skills(seat).some((skill) => skill.onDying?.(game, seat))) return;

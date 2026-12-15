@@ -17,13 +17,25 @@ export const fighterBadges: readonly FighterBadge[] = [
   {
     key: "fighter.limited",
     icon: "✦",
-    count: (fighter) => fighter.limited,
+    count: (fighter) => fighter.points.限定积分 ?? 0,
     hideZero: true,
   },
   {
     key: "fighter.erosion",
     icon: "◈",
-    count: (fighter) => fighter.counters.erosion ?? 0,
+    count: (fighter) => fighter.points.磨损积分 ?? 0,
+    hideZero: true,
+  },
+  {
+    key: "fighter.lifePoints",
+    icon: "+♥",
+    count: (fighter) => fighter.points.生命积分 ?? 0,
+    hideZero: true,
+  },
+  {
+    key: "fighter.actionPoints",
+    icon: "+ϟ",
+    count: (fighter) => fighter.points.行动积分 ?? 0,
     hideZero: true,
   },
 ];

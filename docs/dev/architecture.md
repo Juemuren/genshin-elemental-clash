@@ -54,12 +54,7 @@ src/            源代码
     core/           核心规则
     systems/        子系统
     effects/        原子效果
-  content/        游戏内容定义
-    cards/          卡牌定义
-    characters/     角色定义
-    skills/         技能定义
-    elements/       元素反应定义
-    statuses/       状态与积分定义
+  content/        游戏内容
   controllers/    玩家控制器
   application/    对局管理
   ui/             用户界面
@@ -74,5 +69,6 @@ tests/            测试
 更详细的目录结构见：
 
 - 玩家控制器 [controller.md](controller.md)
+- 游戏内容 [content.md](content.md)
 - 用户界面 [ui.md](ui.md)
 - 测试 [quality.md](quality.md)

@@ -54,8 +54,7 @@ export interface Fighter {
   wingSlots?: [number | null, number | null];
   aura?: string;
   statuses: string[];
-  counters: Record<string, number>;
-  limited: number;
+  points: Record<string, number>;
   dead: boolean;
 }
 
@@ -219,6 +218,7 @@ export const actionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("discard"), cards: cardIds }),
   z.object({ kind: z.literal("end") }),
   z.object({ kind: z.literal("surrender") }),
+  z.object({ kind: z.literal("point"), point: z.string() }),
   z.object({ kind: z.literal("mode"), option: z.string() }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
@@ -264,7 +264,7 @@ export interface GameEvent {
 }
 export interface State {
   fighters: Fighter[];
-  generals?: { shown: number; life: number; action: number }[];
+  generals?: { shown: number }[];
   revealedSeats?: Seat[];
   revealTurn?: number;
   seed: number;

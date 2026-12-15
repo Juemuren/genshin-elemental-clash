@@ -296,6 +296,15 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   if (state.turn !== seat) return { offers: extra };
   const prompt = turnPrompt(game);
   extra.push(...(rules.mode.offers?.(game, seat) ?? []));
+  if (state.phase === "play")
+    for (const [point, { use }] of Object.entries(rules.points)) {
+      if (use && (state.fighters[seat].points[point] ?? 0) >= use.cost)
+        extra.push({
+          key: point,
+          label: { kind: "usePoint", point },
+          action: { kind: "point", point },
+        });
+    }
   let offers: [Offer, ...Offer[]];
   if (!prompt) return { offers: extra };
   switch (prompt.kind) {
@@ -448,7 +457,10 @@ function advance(game: Resolution) {
             fighter.sp = Math.min(8, fighter.sp + effect.增加护盾点数);
         }
         delete state.endPhaseEffects;
-        rules.onEndPhase?.(game, seat);
+        for (const [point, { endPhase }] of Object.entries(rules.points)) {
+          if (endPhase && game.spendPoints(seat, point, endPhase.cost))
+            endPhase.apply(game, seat);
+        }
       }
       break;
     case "end":
@@ -893,8 +905,12 @@ export function createEngine(
       hand: [],
       piles: {},
       statuses: [],
-      counters: {},
-      limited: skills.filter((id) => rules.skills[id].limited).length,
+      points: Object.fromEntries(
+        Object.keys(rules.points).map((point) => [
+          point,
+          skills.filter((id) => rules.skills[id].pointCost === point).length,
+        ]),
+      ),
       dead: false,
     };
   }
@@ -979,6 +995,12 @@ export function createEngine(
           },
         );
         break;
+      case "point": {
+        const use = rules.points[action.point].use;
+        if (use && game.spendPoints(seat, action.point, use.cost))
+          use.apply(game, seat);
+        break;
+      }
       case "mode":
         rules.mode.choose?.(game, seat, action.option);
         break;

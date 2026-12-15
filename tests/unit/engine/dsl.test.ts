@@ -46,6 +46,8 @@ const rules = {
   characters: { a: { hp: 4, ap: 3, element: "pyro", skills: [] } },
   skills: {},
   statuses: {},
+  points: {},
+  rescueStatus: "濒死状态",
   effects: {},
   reaction: () => undefined,
   makeDeck: () =>

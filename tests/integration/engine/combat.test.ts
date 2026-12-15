@@ -193,7 +193,9 @@ test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () =>
     characters: state.fighters.map(({ character }) => character),
   });
   expect(
-    resolved.state.fighters.every(({ statuses }) => statuses.includes("连环")),
+    resolved.state.fighters.every(({ statuses }) =>
+      statuses.includes("连环状态"),
+    ),
   ).toBe(true);
 });
 

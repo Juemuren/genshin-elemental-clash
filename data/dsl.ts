@@ -10,6 +10,8 @@ import {
   type 行动技能模板,
 } from "./schemas/skills";
 import { type StatusTemplate, statusSchema } from "./schemas/statuses";
+import type { PointName } from "./templates/points";
+import type { StatusName } from "./templates/statuses";
 
 export * from "./domain";
 export type {
@@ -342,9 +344,9 @@ export interface EffectContext extends Context {
   修改点数: (修改: PointChange) => Promise<void>;
   附着元素: (who: string, element: ElementName) => Promise<void>;
   褪去元素: (who: string, element: ElementName) => Promise<void>;
-  进入状态: (who: string, status: string) => Promise<void>;
+  进入状态: (who: string, status: StatusName) => Promise<void>;
   脱离状态: (who: string, status: string) => Promise<void>;
-  修改积分: (角色: string, 名称: "磨损", 增减: number) => Promise<void>;
+  修改积分: (角色: string, 名称: PointName, 增减: number) => Promise<void>;
   摸取牌: Amount;
   请求打出: (
     角色: string,
@@ -489,12 +491,16 @@ export function 定义技能(value: SkillTemplate): SkillTemplate {
   return skillSchema.parse(value);
 }
 
-export function 定义状态(value: StatusTemplate): StatusTemplate {
-  return statusSchema.parse(value);
+export function 定义状态<const N extends string>(
+  value: StatusTemplate & { 名称: N },
+) {
+  return { ...statusSchema.parse(value), 名称: value.名称 };
 }
 export function 定义元素反应(value: ReactionTemplate): ReactionTemplate {
   return reactionSchema.parse(value);
 }
-export function 定义积分(value: PointTemplate): PointTemplate {
-  return pointSchema.parse(value);
+export function 定义积分<const N extends string>(
+  value: PointTemplate & { 名称: N },
+) {
+  return { ...pointSchema.parse(value), 名称: value.名称 };
 }

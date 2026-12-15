@@ -19,7 +19,7 @@ export interface VisibleSeat {
   hp: number;
   ap: number;
   skills: string[];
-  generals?: { shown: number; life: number; action: number };
+  generals?: { shown: number };
 }
 
 export interface Player extends VisibleSeat {

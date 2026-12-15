@@ -14,8 +14,9 @@ export interface MatchRecord {
   config: MatchConfig;
   commands: readonly MatchCommand[];
 }
+export const snapshotVersion = 2;
 export interface Snapshot extends Step {
-  version: 1;
+  version: typeof snapshotVersion;
   record: MatchRecord;
 }
 

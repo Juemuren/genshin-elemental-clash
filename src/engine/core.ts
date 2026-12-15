@@ -20,7 +20,6 @@ import type {
   Selection,
   State,
 } from "./types";
-import type { PointId } from "./types/game-message";
 
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
 export function withPass(
@@ -446,7 +445,7 @@ export class Resolution {
     return this.state.previous;
   }
 
-  fighter(seat: Seat): Readonly<Pick<Fighter, "hp" | "ap" | "limited">> & {
+  fighter(seat: Seat): Readonly<Pick<Fighter, "hp" | "ap">> & {
     readonly hand: readonly Card[];
   } {
     return this.state.fighters[seat];
@@ -492,11 +491,6 @@ export class Resolution {
   payForCard(seat: Seat, card: Card, cost?: number) {
     if (this.state.freeCards?.[seat]) this.state.freeCards[seat]--;
     else this.spendAP(seat, cost ?? this.cost(seat, card));
-  }
-
-  spendLimited(seat: Seat) {
-    this.state.fighters[seat].limited--;
-    this.logPoints(seat, "limited", -1);
   }
 
   giveCards(seat: Seat, cards: readonly Card[]) {
@@ -704,8 +698,17 @@ export class Resolution {
       : (fighter.apLimit ?? this.character(seat).ap);
   }
 
-  logPoints(seat: Seat, point: PointId, change: number) {
+  changePoints(seat: Seat, point: string, amount: number) {
+    const { points } = this.state.fighters[seat];
+    if (
+      !Object.hasOwn(this.rules.points, point) ||
+      !Number.isSafeInteger(amount)
+    )
+      throw new Error("无效的积分变动");
+    const previous = points[point] ?? 0;
+    const change = Math.max(-previous, amount);
     if (!change) return;
+    points[point] = previous + change;
     this.log(
       {
         kind: change > 0 ? "pointsGained" : "pointsLost",
@@ -715,27 +718,31 @@ export class Resolution {
       },
       [seat],
     );
-  }
-
-  erosion(seat: Seat, amount: number) {
-    const counters = this.state.fighters[seat].counters;
-    const previous = counters.erosion ?? 0;
-    counters.erosion = Math.max(0, previous + amount);
-    this.logPoints(seat, "erosion", counters.erosion - previous);
-    if (counters.erosion < previous)
+    if (change < 0)
       queueSkillTriggers(
         this,
         {
           种类: "失去积分",
           角色: instanceId(this, seat),
-          名称: "磨损",
-          数量: previous - counters.erosion,
+          名称: point,
+          数量: -change,
         },
         [seat],
       );
   }
 
+  spendPoints(seat: Seat, point: string, cost: number) {
+    if ((this.state.fighters[seat].points[point] ?? 0) < cost) return false;
+    this.changePoints(seat, point, -cost);
+    return true;
+  }
+
   status(seat: Seat, status: string) {
+    if (
+      !Object.hasOwn(this.rules.statuses, status) ||
+      status === this.rules.rescueStatus
+    )
+      throw new Error(`不能直接进入状态：${status}`);
     const fighter = this.state.fighters[seat];
     if (fighter.statuses.includes(status)) return;
     fighter.statuses.push(status);

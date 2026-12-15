@@ -5,7 +5,6 @@ import { statusTemplates } from "../../../../../data/templates/statuses";
 import { cardText } from "../../../../content/cards";
 import { characterText } from "../../../../content/characters";
 import type { Element } from "../../../../content/elements";
-import type { statuses } from "../../../../content/statuses";
 import type { Phase, Result } from "../../../../engine/types";
 import messages from "./messages.json";
 import rules from "./rules.json";
@@ -21,7 +20,7 @@ interface GameLocale {
   points: Record<string, NamedContent>;
   phases: Record<Phase, string>;
   results: Record<Result, string>;
-  statuses: Record<keyof typeof statuses, NamedContent>;
+  statuses: Record<string, NamedContent>;
   ui: Record<string, Record<string, string>>;
   messages: Record<string, string>;
 }

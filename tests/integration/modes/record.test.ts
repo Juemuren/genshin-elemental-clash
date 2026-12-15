@@ -106,7 +106,7 @@ test("导入时拒绝篡改的状态、非法指令及未知版本", async () =>
   await expect(parse()).rejects.toThrow();
   snapshot.state.round--;
   await expect(
-    decodeSave(JSON.stringify({ ...snapshot, version: 2 })),
+    decodeSave(JSON.stringify({ ...snapshot, version: 1 })),
   ).rejects.toThrow();
   snapshot.record = {
     ...snapshot.record,

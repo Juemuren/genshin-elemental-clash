@@ -7,6 +7,7 @@ import {
   type MatchRecord,
   replay,
   type Snapshot,
+  snapshotVersion,
 } from "./record";
 import { controllers } from "./room";
 import { createMatch, type Step } from "./session";
@@ -81,7 +82,7 @@ export const useMatch = create<Match>((set, get) => {
     const isActive = () => running === match;
     function publish(step: Step) {
       checkpoint = {
-        version: 1,
+        version: snapshotVersion,
         state: step.state,
         events: [...prior, ...step.events],
         record: {
@@ -231,7 +232,7 @@ export const useMatch = create<Match>((set, get) => {
       if (get().busy && get().paused) return structuredClone(checkpoint);
       if (!state || !record || get().busy) return;
       return structuredClone({
-        version: 1 as const,
+        version: snapshotVersion,
         state,
         record,
         events: get().events,
@@ -240,7 +241,8 @@ export const useMatch = create<Match>((set, get) => {
     // 只接收应用内部生成的稳定快照。外部文件需要先经过导入校验。
     restore(snapshot) {
       if (get().busy || get().playback || get().paused) return;
-      if (snapshot.version !== 1) throw new Error("不支持的快照版本");
+      if (snapshot.version !== snapshotVersion)
+        throw new Error("不支持的快照版本");
       const saved = structuredClone(snapshot);
       const config = saved.record.config;
       const match = openMatch(config);
