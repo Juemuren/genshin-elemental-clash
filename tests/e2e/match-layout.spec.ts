@@ -223,11 +223,11 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
     await expect(page.getByRole("tooltip").locator("p").first()).toBeVisible();
   }
   await log.getByText("【冻结反应】", { exact: true }).hover();
-  await expect(page.getByRole("tooltip")).toContainText("水与冰");
+  await expect(page.getByRole("tooltip")).toContainText("水元素和冰元素");
   await log.getByText("【冻结状态】", { exact: true }).hover();
   await expect(page.getByRole("tooltip")).toContainText("无法使用");
   await log.getByText("【生命积分】", { exact: true }).hover();
-  await expect(page.getByRole("tooltip")).toContainText("回复 1 点 HP");
+  await expect(page.getByRole("tooltip")).toContainText("HP 增加 1 点");
 });
 
 test("拖动手牌调整顺序", async ({ page }) => {

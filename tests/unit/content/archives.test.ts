@@ -5,11 +5,55 @@ import {
   characterTemplates,
   skillTemplates,
 } from "../../../data/templates";
+import { pointTemplates } from "../../../data/templates/points";
+import { reactionTemplates } from "../../../data/templates/reactions";
+import { statusTemplates } from "../../../data/templates/statuses";
 
 const archive = readFileSync(
   new URL("../../../docs/user/archives.md", import.meta.url),
   "utf8",
 ).replaceAll("\r", "");
+const rules = readFileSync(
+  new URL("../../../docs/user/rules.md", import.meta.url),
+  "utf8",
+).replaceAll("\r", "");
+
+const definitions = Array.from(
+  `${archive}\n${rules}`.matchAll(/^【([^】]+(?:状态|积分))】：(.+)$/gm),
+  ([, name, description]) => ({ name, description }),
+);
+const reactions = rules
+  .split(/^### 元素反应$/m)[1]
+  .split(/^#{1,3} /m)[0]
+  .split(/^#### /m)
+  .slice(1)
+  .map((section) => {
+    const [name, ...body] = section.split("\n");
+    // 保留情况标题和段落，单独校验反应后附列的状态或积分定义。
+    const description = body
+      .join("\n")
+      .split(/^【[^】]+】：/m)[0]
+      .replace(/^##### /gm, "")
+      .replace(/^\n+|\n+$/g, "");
+    return { name: `${name}反应`, description };
+  });
+const templates = [
+  ...Object.values(statusTemplates),
+  ...Object.values(pointTemplates),
+  ...Object.values(reactionTemplates),
+];
+const documented = [...definitions, ...reactions];
+
+test("状态、积分和元素反应与图鉴及规则中的条目一一对应", () => {
+  expect(templates.map((item) => item.名称).sort()).toEqual(
+    documented.map((item) => item.name).sort(),
+  );
+});
+
+test.each(documented)("$name 描述与原文逐字一致", ({ name, description }) => {
+  expect(templates.find((item) => item.名称 === name)?.描述).toBe(description);
+});
+
 const entries = archive
   .split(/^#### /m)
   .slice(1)
