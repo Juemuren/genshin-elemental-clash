@@ -1,3 +1,4 @@
+import type { statusTemplates } from "../../data/templates/statuses";
 import { dying } from "../engine/combat";
 import type { Resolution } from "../engine/core";
 import type { StatusRule } from "../engine/rules";
@@ -42,13 +43,16 @@ export const statuses = {
       return "resume";
     },
   },
-} satisfies Record<string, StatusRule>;
+} satisfies Partial<Record<keyof typeof statusTemplates, StatusRule>>;
 
 export function resolveEndPhaseCounters(game: Resolution, seat: Seat) {
   const fighter = game.state.fighters[seat];
   if (!fighter.counters.erosion) return;
   game.erosion(seat, -1);
   fighter.hp--;
-  game.log({ kind: "eroded", character: game.characterId(seat) }, [seat]);
+  game.log(
+    { kind: "eroded", point: "erosion", character: game.characterId(seat) },
+    [seat],
+  );
   dying(game, seat);
 }

@@ -1,6 +1,11 @@
+import type { reactionTemplates } from "../../data/templates/reactions";
+import type { statusTemplates } from "../../data/templates/statuses";
 import type { Resolution } from "../engine/core";
-import type { ReactionRule } from "../engine/rules";
+import type { ReactionRule as EngineReactionRule } from "../engine/rules";
 import type { Seat } from "../engine/types";
+
+type ReactionId = keyof typeof reactionTemplates;
+type ReactionRule = EngineReactionRule & { id: ReactionId };
 
 export const elements = [
   "pyro",
@@ -25,11 +30,16 @@ export function elementalDamage(
   });
 }
 
-const status = (id: string): ReactionRule => ({
+const status = (
+  id: ReactionId & keyof typeof statusTemplates,
+): ReactionRule => ({
   id,
   resolve: (game, target) => game.status(target, id),
 });
-const bonus = (id: string, amounts: Record<string, number>): ReactionRule => ({
+const bonus = (
+  id: ReactionId,
+  amounts: Record<string, number>,
+): ReactionRule => ({
   id,
   bonus: amounts,
   resolve: (game, target, _previous, incoming) =>
@@ -100,8 +110,7 @@ const reactions: Partial<Record<string, ReactionRule>> = {
   "ameno+geo": {
     id: "erosion",
     resolve(game, target) {
-      const { counters } = game.state.fighters[target];
-      counters.erosion = (counters.erosion ?? 0) + 3;
+      game.erosion(target, 3);
     },
   },
 };

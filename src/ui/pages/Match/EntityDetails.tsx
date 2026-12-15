@@ -5,14 +5,18 @@ import { entity } from "../../i18n";
 import { SuitText } from "./SuitText";
 import * as S from "./styles";
 
-export function skillDetails(t: TFunction, id: string) {
+export function ruleDetails(
+  t: TFunction,
+  id: string,
+  group: "skills" | "statuses" | "reactions" | "points",
+) {
   return {
     header: (
       <S.CardDetailHeader>
-        <strong>{entity(t, "skills", id, "name")}</strong>
+        <strong>{entity(t, group, id, "name")}</strong>
       </S.CardDetailHeader>
     ),
-    text: entity(t, "skills", id, "description"),
+    text: entity(t, group, id, "description"),
   };
 }
 

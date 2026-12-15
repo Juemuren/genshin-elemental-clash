@@ -20,6 +20,7 @@ import type {
   Selection,
   State,
 } from "./types";
+import type { PointId } from "./types/game-message";
 
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
 export function withPass(
@@ -495,6 +496,7 @@ export class Resolution {
 
   spendLimited(seat: Seat) {
     this.state.fighters[seat].limited--;
+    this.logPoints(seat, "limited", -1);
   }
 
   giveCards(seat: Seat, cards: readonly Card[]) {
@@ -702,10 +704,24 @@ export class Resolution {
       : (fighter.apLimit ?? this.character(seat).ap);
   }
 
+  logPoints(seat: Seat, point: PointId, change: number) {
+    if (!change) return;
+    this.log(
+      {
+        kind: change > 0 ? "pointsGained" : "pointsLost",
+        character: this.characterId(seat),
+        point,
+        count: Math.abs(change),
+      },
+      [seat],
+    );
+  }
+
   erosion(seat: Seat, amount: number) {
     const counters = this.state.fighters[seat].counters;
     const previous = counters.erosion ?? 0;
     counters.erosion = Math.max(0, previous + amount);
+    this.logPoints(seat, "erosion", counters.erosion - previous);
     if (counters.erosion < previous)
       queueSkillTriggers(
         this,

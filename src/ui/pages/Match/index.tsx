@@ -12,7 +12,7 @@ import { CardRow, rowWidth } from "./CardRow";
 import { CharacterPileDialog } from "./CharacterPileDialog";
 import { Distribution } from "./Distribution";
 import { Effects } from "./Effects";
-import { skillDetails } from "./EntityDetails";
+import { ruleDetails } from "./EntityDetails";
 import { EquipmentSlots } from "./EquipmentSlots";
 import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
@@ -692,7 +692,7 @@ export function MatchScreen({
             <SkillShelf>
               {game.player.skills.map((skill) => {
                 const name = entity(t, "skills", skill, "name");
-                const text = skillDetails(t, skill);
+                const text = ruleDetails(t, skill, "skills");
                 return (
                   <button
                     key={skill}

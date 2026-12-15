@@ -159,7 +159,7 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   );
 });
 
-test("多目标按座位分别显示，国战双将可独立查看详情", async ({ page }) => {
+test("日志中双将、元素反应和状态、积分可独立查看详情", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
@@ -187,6 +187,27 @@ test("多目标按座位分别显示，国战双将可独立查看详情", async
             face: { id: 1000, kind: "净化重置", suit: "diamond", rank: 1 },
           },
         },
+        {
+          id: (events.at(-1)?.id ?? 0) + 2,
+          message: { kind: "reacted", reaction: "freeze" },
+        },
+        {
+          id: (events.at(-1)?.id ?? 0) + 3,
+          message: {
+            kind: "statusApplied",
+            character: "珊瑚宫心海",
+            status: "freeze",
+          },
+        },
+        {
+          id: (events.at(-1)?.id ?? 0) + 4,
+          message: {
+            kind: "pointsLost",
+            character: "珊瑚宫心海",
+            point: "life",
+            count: 1,
+          },
+        },
       ],
     });
   });
@@ -201,6 +222,12 @@ test("多目标按座位分别显示，国战双将可独立查看详情", async
     await expect(page.getByRole("tooltip")).toContainText("HP");
     await expect(page.getByRole("tooltip").locator("p").first()).toBeVisible();
   }
+  await log.getByText("【冻结反应】", { exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("水与冰");
+  await log.getByText("【冻结状态】", { exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("无法使用");
+  await log.getByText("【生命积分】", { exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("回复 1 点 HP");
 });
 
 test("拖动手牌调整顺序", async ({ page }) => {

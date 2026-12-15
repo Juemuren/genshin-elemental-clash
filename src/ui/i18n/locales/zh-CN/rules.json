@@ -27,28 +27,6 @@
     "defeat": "失败",
     "draw": "平局"
   },
-  "statuses": {
-    "freeze": "冻结",
-    "dormant": "休眠",
-    "quicken": "激发",
-    "burning": "燃烧",
-    "petrify": "石化"
-  },
-  "reactions": {
-    "freeze": "冻结",
-    "dormant": "休眠",
-    "quicken": "激发",
-    "burning": "燃烧",
-    "petrify": "石化",
-    "swirl": "扩散",
-    "vaporize": "蒸发",
-    "melt": "融化",
-    "electroCharged": "感电",
-    "overload": "超载",
-    "superconduct": "超导",
-    "bloom": "生长",
-    "erosion": "侵蚀"
-  },
   "elements": {
     "pyro": "火",
     "hydro": "水",

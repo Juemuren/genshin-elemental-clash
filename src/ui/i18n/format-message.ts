@@ -18,9 +18,10 @@ const entityFields: Readonly<Partial<Record<string, EntityField>>> = {
   card: ["cards", "name"],
   phase: ["phases"],
   result: ["results"],
-  status: ["statuses"],
+  status: ["statuses", "name"],
   element: ["elements"],
-  reaction: ["reactions"],
+  reaction: ["reactions", "name"],
+  point: ["points", "name"],
 };
 
 function namedFace(t: TFunction, card: Card) {
@@ -37,7 +38,13 @@ function damageType(t: TFunction, type: string) {
 }
 
 export type MessageEntity = {
-  group: "characters" | "skills" | "cards";
+  group:
+    | "characters"
+    | "skills"
+    | "cards"
+    | "statuses"
+    | "reactions"
+    | "points";
   id: string;
   face?: Card;
   general?: "main" | "deputy";
@@ -75,7 +82,12 @@ function messageValues(
         continue;
       }
       values[key] =
-        render && (group === "skills" || group === "cards")
+        render &&
+        (group === "skills" ||
+          group === "cards" ||
+          group === "statuses" ||
+          group === "reactions" ||
+          group === "points")
           ? render({ group, id: value })
           : field
             ? entity(t, field[0], value, field[1])

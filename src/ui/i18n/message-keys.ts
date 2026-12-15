@@ -47,6 +47,8 @@ export const messageKeys = {
   guarded: "messages.guarded",
   rescued: "messages.rescued",
   card: "messages.card",
+  pointsGained: "messages.pointsGained",
+  pointsLost: "messages.pointsLost",
   eroded: "messages.eroded",
   skillCardsGained: "messages.skillCardsGained",
   skillApOption: "messages.skillApOption",

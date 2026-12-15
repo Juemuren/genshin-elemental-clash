@@ -1,5 +1,7 @@
+import type { pointTemplates } from "../templates/points";
 import type { Card, Phase, Result } from "./game";
 
+export type PointId = keyof typeof pointTemplates;
 export type GameMessage =
   | { kind: "surrender" }
   | { kind: "modeOption"; option: string }
@@ -50,13 +52,19 @@ export type GameMessage =
   | { kind: "reacted"; reaction: string }
   | { kind: "guardPrompt"; amount: number }
   | { kind: "damaged"; character: string; amount: number; damageType: string }
-  | { kind: "dying"; character: string }
+  | { kind: "dying"; character: string; status: "dying" }
   | { kind: "rescuePrompt"; character: string }
   | { kind: "dodged"; character: string; card: string }
   | { kind: "guarded"; character: string; card: string }
   | { kind: "rescued"; character: string; card: string }
   | { kind: "card"; face: Card }
-  | { kind: "eroded"; character: string }
+  | { kind: "eroded"; character: string; point: "erosion" }
+  | {
+      kind: "pointsGained" | "pointsLost";
+      character: string;
+      point: PointId;
+      count: number;
+    }
   | { kind: "skillCardsGained"; skill: string; count: number }
   | { kind: "skillApOption"; skill: string; count: number }
   | { kind: "skillCardCount"; skill: string; count: number }

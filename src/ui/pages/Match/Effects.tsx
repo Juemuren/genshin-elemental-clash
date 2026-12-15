@@ -153,14 +153,18 @@ export function Effects({
           float(
             seat,
             (m.kind === "statusApplied" ? "+ " : "− ") +
-              entity(t, "statuses", m.status),
+              entity(t, "statuses", m.status, "name"),
           );
           break;
         case "attached":
           float(seat, `✦ ${entity(t, "elements", m.element)}`, "#99eaff");
           break;
         case "reacted":
-          float(seat, `✧ ${entity(t, "reactions", m.reaction)} ✧`, "#ffb779");
+          float(
+            seat,
+            `✧ ${entity(t, "reactions", m.reaction, "name")} ✧`,
+            "#ffb779",
+          );
           break;
         case "skillActivated":
           float(seat, entity(t, "skills", m.skill, "name"));

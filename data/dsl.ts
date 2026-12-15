@@ -1,15 +1,25 @@
 import type { ElementName, PhaseName, 点数, 花色 } from "./domain";
 import { type CardTemplate, cardSchema } from "./schemas/cards";
 import { type CharacterTemplate, characterSchema } from "./schemas/characters";
+import { type PointTemplate, pointSchema } from "./schemas/points";
+import { type ReactionTemplate, reactionSchema } from "./schemas/reactions";
 import {
   type SkillTemplate,
   skillSchema,
   type 持续技能模板,
   type 行动技能模板,
 } from "./schemas/skills";
+import { type StatusTemplate, statusSchema } from "./schemas/statuses";
 
 export * from "./domain";
-export type { CardTemplate, CharacterTemplate, SkillTemplate };
+export type {
+  CardTemplate,
+  CharacterTemplate,
+  PointTemplate,
+  ReactionTemplate,
+  SkillTemplate,
+  StatusTemplate,
+};
 
 export type 规则事件 =
   | {
@@ -477,4 +487,14 @@ export function 定义技能(value: 行动技能模板): 行动技能模板;
 export function 定义技能(value: 持续技能模板): 持续技能模板;
 export function 定义技能(value: SkillTemplate): SkillTemplate {
   return skillSchema.parse(value);
+}
+
+export function 定义状态(value: StatusTemplate): StatusTemplate {
+  return statusSchema.parse(value);
+}
+export function 定义元素反应(value: ReactionTemplate): ReactionTemplate {
+  return reactionSchema.parse(value);
+}
+export function 定义积分(value: PointTemplate): PointTemplate {
+  return pointSchema.parse(value);
 }

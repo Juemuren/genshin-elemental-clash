@@ -101,6 +101,11 @@ export function pairedSeats(
       generals.action = pairs[seat].extraAction;
     }
     game.log({ kind: "revealed", character: game.characterId(seat) }, [seat]);
+    game.logPoints(seat, "limited", after.size - before.size);
+    if (generals.shown === 3) {
+      game.logPoints(seat, "life", generals.life);
+      game.logPoints(seat, "action", generals.action);
+    }
     if (wasHidden && game.state.revealedSeats?.length === 1)
       game.draw(seat, definition.进行?.首次亮将摸牌 ?? 0);
     if (wasHidden && !game.state.result) {
@@ -215,10 +220,12 @@ export function pairedSeats(
       if (!generals) return;
       if (id === "life" && generals.life > 0) {
         generals.life--;
+        game.logPoints(seat, "life", -1);
         game.heal(seat, rule.亮出双将后半点积分.体力.恢复);
       }
       if (id === "action" && generals.action > 0) {
         generals.action--;
+        game.logPoints(seat, "action", -1);
         game.state.fighters[seat].ap += rule.亮出双将后半点积分.行动.恢复;
       }
     },

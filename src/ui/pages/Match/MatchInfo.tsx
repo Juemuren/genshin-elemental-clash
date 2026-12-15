@@ -12,7 +12,7 @@ import type { GameEvent, Seat } from "../../../engine/types";
 import { copy, entity, formatMessage } from "../../i18n";
 import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
-import { characterDetails, skillDetails } from "./EntityDetails";
+import { characterDetails, ruleDetails } from "./EntityDetails";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
@@ -40,7 +40,7 @@ function LogMessage({
         ? cardDetails(t, id, face)
         : group === "characters"
           ? characterDetails(t, id)
-          : skillDetails(t, id);
+          : ruleDetails(t, id, group);
     return (
       <S.LogEntity key={part} {...inspect(detail)}>
         {general !== "deputy" && "【"}

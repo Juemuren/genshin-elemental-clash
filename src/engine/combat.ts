@@ -428,7 +428,7 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
     if (rule?.clearOnDying) game.clearStatus(seat, id);
   }
   game.log(
-    { kind: "dying", character: game.characterId(seat) },
+    { kind: "dying", status: "dying", character: game.characterId(seat) },
     source === undefined ? [seat] : [seat, source],
   );
   if (game.skills(seat).some((skill) => skill.onDying?.(game, seat))) return;
