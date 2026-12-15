@@ -7,12 +7,15 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
   await selectTrainingCharacters(page);
   const start = page.getByRole("button", { name: "开始训练" });
   await start.click();
-  const back = page.getByRole("button", { name: "返回", exact: true });
+  const pause = page.getByRole("button", { name: "暂停", exact: true });
+  await expect(
+    page.getByRole("button", { name: "返回", exact: true }),
+  ).toHaveCount(0);
   const confirm = page.getByRole("button", { name: "放弃本局" });
-  await back.click();
+  await pause.click();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(confirm).toHaveCount(0);
-  await back.click();
+  await pause.click();
   await confirm.click();
   await expect(start).toBeVisible();
 });
@@ -241,19 +244,19 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await expect(page.getByRole("log")).toContainText("黎明");
   await expect(hand).toHaveText(placed);
   await expect(source).toHaveCount(3);
-  const back = page.getByRole("button", { name: "返回", exact: true });
+  const pause = page.getByRole("button", { name: "暂停", exact: true });
   const point = await hand.first().boundingBox();
   if (!point) throw Error("未找到已分配的牌");
-  await back.click();
+  await pause.click();
   await page.mouse.click(point.x + 10, point.y + 10);
   await expect(page.getByRole("button", { name: "继续对局" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(hand).toHaveText(placed);
-  await back.click();
+  await pause.click();
   await page.getByRole("button", { name: "继续对局" }).click();
   await expect(hand).toHaveText(placed);
   await expect(source).toHaveCount(3);
-  await back.click();
+  await pause.click();
   await page.getByRole("button", { name: "放弃本局" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
 });

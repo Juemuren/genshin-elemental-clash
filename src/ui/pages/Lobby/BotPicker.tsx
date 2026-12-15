@@ -1,7 +1,8 @@
+import { Bot, Users } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { type BotType, botTypes } from "../../../application/room";
-import { Button } from "../../components/Button";
+import { Button, ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -19,6 +20,7 @@ export function BotPicker({
   return (
     <>
       <Button type="button" disabled={disabled} popoverTarget={id}>
+        <ButtonIcon icon={label === "fillBots" ? Users : Bot} />
         {copy(t, `lobby.${label}`)}
       </Button>
       <S.BotChoices

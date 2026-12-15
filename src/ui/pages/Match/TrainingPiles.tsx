@@ -1,8 +1,9 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { Card } from "../../../engine/types";
-import { Button } from "../../components/Button";
+import { Button, IconButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { CardButton } from "./CardButton";
 import * as D from "./Distribution/styles";
@@ -128,9 +129,12 @@ export function TrainingPiles({
           <p>{copy(t, "pile.empty")}</p>
         )}
         <S.Actions>
-          <button type="button" onClick={close}>
-            {copy(t, "menu.closeReference")}
-          </button>
+          <IconButton
+            icon={X}
+            label={copy(t, "menu.closeReference")}
+            type="button"
+            onClick={close}
+          />
           {disabled ? (
             copy(t, "pile.locked")
           ) : (

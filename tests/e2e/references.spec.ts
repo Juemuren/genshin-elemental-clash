@@ -46,6 +46,6 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
   await archives.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(archives).toBeHidden();
   await expect(
-    page.getByRole("button", { name: "返回", exact: true }),
+    page.getByRole("button", { name: "暂停", exact: true }),
   ).toBeVisible();
 });

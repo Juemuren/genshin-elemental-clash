@@ -1,3 +1,4 @@
+import { UserRoundMinus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { modeTemplates } from "../../../../data/modes";
@@ -10,7 +11,7 @@ import {
   availableFactions,
   draftLocalMatch,
 } from "../../../content/mode-setup";
-import { Button } from "../../components/Button";
+import { Button, ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
@@ -126,6 +127,7 @@ export function ModeSetup({
             >
               {bot ? (
                 <Button type="button" onClick={() => change()}>
+                  <ButtonIcon icon={UserRoundMinus} />
                   {copy(t, "lobby.removeBot")}
                 </Button>
               ) : (

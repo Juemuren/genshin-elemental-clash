@@ -1,6 +1,8 @@
+import { X } from "lucide-react";
 import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import rules from "../../../../docs/user/rules.md?raw";
+import { ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -41,7 +43,7 @@ export function ModeHeading({ mode }: { mode: string }) {
                 aria-label={copy(t, "lobby.closeModeRules")}
                 onClick={() => dialog.current?.close()}
               >
-                ×
+                <ButtonIcon icon={X} size="control" />
               </button>
             </S.RulesHeader>
             <S.RulesBody>

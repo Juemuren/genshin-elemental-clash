@@ -1,5 +1,7 @@
+import { X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import { localBox } from "./overlay-position";
 import { SuitText } from "./SuitText";
@@ -81,7 +83,7 @@ export function Help({ close }: { close: () => void }) {
           aria-label={copy(t, "help.dismissHelp")}
           onClick={close}
         >
-          ×
+          <ButtonIcon icon={X} size="control" />
         </S.CloseHelp>
         <h2>{copy(t, region.title)}</h2>
         <p>{copy(t, region.text)}</p>

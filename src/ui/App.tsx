@@ -1,12 +1,23 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
+import {
+  ArrowLeft,
+  BookOpen,
+  CircleQuestionMark,
+  House,
+  LibraryBig,
+  Pause,
+  RotateCw,
+  Settings,
+  X,
+} from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../application/match";
 import type { RoomDraft } from "../application/room";
 import { autoSave, type Entry, useSaves } from "../application/saves";
-import { Button } from "./components/Button";
+import { Button, ButtonIcon, IconButton } from "./components/Button";
 import type { Reference } from "./components/ReferenceDialog";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
@@ -56,7 +67,7 @@ const header = css({
 });
 const settings = css({
   position: "relative",
-  summary: { cursor: "pointer", padding: 6 },
+  summary: { display: "block", cursor: "pointer", padding: 6 },
   div: {
     position: "absolute",
     right: 0,
@@ -122,6 +133,11 @@ const topActions = css({
   alignItems: "center",
   gap: spacing.md,
   "& > button": { background: "transparent", border: 0, padding: "5px 7px" },
+  "button[data-pause]": {
+    color: "var(--text-inverse)",
+    background: "var(--accent)",
+    "&:hover": { background: "var(--accent-hover)" },
+  },
   "button[data-return]": {
     color: "var(--danger)",
     background: "var(--danger-surface)",
@@ -188,8 +204,8 @@ export function App() {
   const game = useMatch((state) => state.game);
   const leave = useMatch((state) => state.leave);
   const [help, setHelp] = useState(false);
-  const back = useMatch((s) => s.paused);
-  const setBack = useMatch((s) => s.pause);
+  const paused = useMatch((s) => s.paused);
+  const setPaused = useMatch((s) => s.pause);
   const playback = useMatch((s) => s.playback);
   const [records, setRecords] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -255,7 +271,7 @@ export function App() {
             transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
           }}
         >
-          <header css={header} data-home={home} inert={!!replace || back}>
+          <header css={header} data-home={home} inert={!!replace || paused}>
             {playback ? (
               <Playback />
             ) : (
@@ -280,6 +296,7 @@ export function App() {
                       }
                     }}
                   >
+                    <ButtonIcon icon={RotateCw} />
                     {copy(t, "records.again")}
                   </button>
                   <button
@@ -302,23 +319,12 @@ export function App() {
                       setHome(true);
                     }}
                   >
+                    <ButtonIcon icon={House} />
                     {copy(t, "records.home")}
                   </button>
                 </>
               )}
-              {game && !playback && !game.result && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHelp(false);
-                    setSaved(false);
-                    setBack(!back);
-                  }}
-                >
-                  {copy(t, "records.pause")}
-                </button>
-              )}
-              {game && !playback && !back && (
+              {game && !playback && !paused && (
                 <button
                   type="button"
                   aria-expanded={help}
@@ -326,6 +332,7 @@ export function App() {
                     setHelp(!help);
                   }}
                 >
+                  <ButtonIcon icon={CircleQuestionMark} />
                   {copy(t, "help.title")}
                 </button>
               )}
@@ -339,11 +346,17 @@ export function App() {
                       setReference(item);
                     }}
                   >
+                    <ButtonIcon
+                      icon={item === "rules" ? BookOpen : LibraryBig}
+                    />
                     {copy(t, `menu.${item}`)}
                   </button>
                 ))}
               <details css={settings}>
-                <summary>{copy(t, "menu.settings")}</summary>
+                <summary>
+                  <ButtonIcon icon={Settings} />
+                  {copy(t, "menu.settings")}
+                </summary>
                 <div>
                   <label>
                     {copy(t, "menu.aspectRatio")}
@@ -396,32 +409,40 @@ export function App() {
                     setHome(true);
                   }}
                 >
+                  <ButtonIcon icon={House} />
                   {copy(t, "menu.mainMenu")}
                 </button>
               )}
-              {(game || draft || playback) && (
-                <button
+              {game && !playback && !game.result && (
+                <IconButton
+                  icon={Pause}
+                  label={copy(t, "records.pause")}
                   type="button"
-                  data-return
-                  aria-expanded={back}
+                  data-pause
                   onClick={() => {
                     setHelp(false);
                     setSaved(false);
-                    if (!game || game.result || playback) returnToLobby();
-                    else setBack(!back);
+                    setPaused(true);
                   }}
-                >
-                  {copy(t, "menu.back")}
-                </button>
+                />
+              )}
+              {(playback || game?.result || (!game && draft)) && (
+                <IconButton
+                  icon={ArrowLeft}
+                  label={copy(t, "menu.back")}
+                  type="button"
+                  data-return
+                  onClick={returnToLobby}
+                />
               )}
             </div>
           </header>
-          {game && back && (
+          {game && paused && (
             <PausePanel
               mode={game.mode}
               round={game.round}
               saved={saved}
-              resume={() => setBack(false)}
+              resume={() => setPaused(false)}
               save={saveProgress}
               abandon={() => {
                 if (remove("auto")) returnToLobby();
@@ -527,9 +548,12 @@ export function App() {
                   {copy(t, "records.backupFile")}
                 </Button>
               )}
-              <Button type="button" onClick={dismiss}>
-                {copy(t, "records.close")}
-              </Button>
+              <IconButton
+                icon={X}
+                label={copy(t, "records.close")}
+                type="button"
+                onClick={dismiss}
+              />
             </div>
           )}
           <section

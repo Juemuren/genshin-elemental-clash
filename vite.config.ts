@@ -9,7 +9,9 @@ export default defineConfig({
         if (
           level === "warn" &&
           log.code === "MODULE_LEVEL_DIRECTIVE" &&
-          /[\\/]node_modules[\\/]framer-motion[\\/]/.test(log.id ?? "") &&
+          /[\\/]node_modules[\\/](?:framer-motion|lucide-react)[\\/]/.test(
+            log.id ?? "",
+          ) &&
           log.message.includes('"use client"')
         ) {
           return;

@@ -1,10 +1,11 @@
+import { UserRound, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import training from "../../../../data/modes/训练模式";
 import { useMatch } from "../../../application/match";
 import type { BotType } from "../../../application/room";
 import { characterPool } from "../../../content/mode-setup";
-import { Button } from "../../components/Button";
+import { Button, ButtonIcon } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { copy, entity, formatMessage } from "../../i18n";
 import { BotPicker } from "./BotPicker";
@@ -42,7 +43,7 @@ export function TrainingSetup() {
             {picks[occupant] && (
               <div>{entity(t, "characters", picks[occupant], "name")}</div>
             )}
-            <button
+            <Button
               type="button"
               aria-haspopup="dialog"
               onClick={() => {
@@ -50,8 +51,9 @@ export function TrainingSetup() {
                 dialog.current?.showModal();
               }}
             >
+              <ButtonIcon icon={UserRound} />
               {copy(t, "character.chooseCharacter")}
-            </button>
+            </Button>
           </RoomSeat>
         ))}
       </Room.RoomSeats>
@@ -92,7 +94,7 @@ export function TrainingSetup() {
             aria-label={copy(t, "action.cancel")}
             onClick={() => dialog.current?.close()}
           >
-            ×
+            <ButtonIcon icon={X} size="control" />
           </button>
         </Room.RulesHeader>
         <S.PickerBody>

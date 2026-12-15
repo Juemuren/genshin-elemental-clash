@@ -1,8 +1,10 @@
 /** @jsxImportSource @emotion/react */
+import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
-import { Button } from "../../components/Button";
+import { IconButton } from "../../components/Button";
 import { copy } from "../../i18n";
 export function Playback() {
   const { t } = useTranslation();
@@ -43,33 +45,37 @@ export function Playback() {
           {copy(t, "records.playbackError", { step: playback.failedAt })}
         </span>
       )}
-      <Button
+      <IconButton
+        icon={RotateCcw}
+        label={copy(t, "records.restart")}
         type="button"
         onClick={() => {
           seek(0);
           setPlaying(true);
         }}
-      >
-        {copy(t, "records.restart")}
-      </Button>
-      <Button type="button" disabled={!index} onClick={() => step(index - 1)}>
-        {copy(t, "records.prev")}
-      </Button>
-      <Button
+      />
+      <IconButton
+        icon={StepBack}
+        label={copy(t, "records.prev")}
+        type="button"
+        disabled={!index}
+        onClick={() => step(index - 1)}
+      />
+      <IconButton
+        icon={playing ? Pause : Play}
+        label={copy(t, playing ? "records.pause" : "records.play")}
         type="button"
         variant="primary"
         disabled={index === total}
         onClick={() => setPlaying(!playing)}
-      >
-        {copy(t, playing ? "records.pause" : "records.play")}
-      </Button>
-      <Button
+      />
+      <IconButton
+        icon={StepForward}
+        label={copy(t, "records.next")}
         type="button"
         disabled={index === total}
         onClick={() => step(index + 1)}
-      >
-        {copy(t, "records.next")}
-      </Button>
+      />
       <input
         type="range"
         min={0}

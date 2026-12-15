@@ -1,10 +1,11 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
+import { Download, Pencil, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Snapshot } from "../../../application/record";
 import { decodeSave, type Entry, useSaves } from "../../../application/saves";
-import { Button } from "../../components/Button";
+import { Button, ButtonIcon, IconButton } from "../../components/Button";
 import { copy, entity } from "../../i18n";
 
 const page = css({
@@ -153,15 +154,15 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
         </Button>
       </>
     ) : (
-      <Button
+      <IconButton
+        icon={Trash2}
+        label={copy(t, "records.remove")}
         type="button"
         onClick={() => {
           setEditing(undefined);
           setDeleting(key);
         }}
-      >
-        {copy(t, "records.remove")}
-      </Button>
+      />
     );
   }
   return (
@@ -185,6 +186,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
           }}
         />
         <Button type="button" onClick={() => input.current?.click()}>
+          <ButtonIcon icon={Upload} />
           {copy(t, "records.import")}
         </Button>
       </header>
@@ -234,6 +236,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
               type="button"
               onClick={() => download(raw, `record-${i + 1}.json`)}
             >
+              <ButtonIcon icon={Download} />
               {copy(t, "records.export")}
             </Button>
             {deletion(key, () => {
@@ -296,21 +299,22 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
                     )}
                   </Button>
                   {kind === "manual" && (
-                    <Button
+                    <IconButton
+                      icon={Pencil}
+                      label={copy(t, "records.rename")}
                       type="button"
                       onClick={() => {
                         setDeleting(undefined);
                         setName(entry.name ?? "");
                         setEditing(id);
                       }}
-                    >
-                      {copy(t, "records.rename")}
-                    </Button>
+                    />
                   )}
                   <Button
                     type="button"
                     onClick={() => downloadSnapshot(snapshot, time)}
                   >
+                    <ButtonIcon icon={Download} />
                     {copy(t, "records.export")}
                   </Button>
                   {deletion(id, () => remove(id))}

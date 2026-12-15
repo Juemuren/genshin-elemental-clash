@@ -1,6 +1,8 @@
+import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Card } from "../../../engine/types";
+import { IconButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { CardFace, cardDetails } from "./CardButton";
 import { CardRow, rowWidth } from "./CardRow";
@@ -62,9 +64,12 @@ export function CharacterPileDialog({
           )}
         />
         <S.Actions>
-          <button type="button" onClick={close}>
-            {copy(t, "menu.closeReference")}
-          </button>
+          <IconButton
+            icon={X}
+            label={copy(t, "menu.closeReference")}
+            type="button"
+            onClick={close}
+          />
         </S.Actions>
       </D.Panel>
       {details.detail && <FloatingDetails detail={details.detail} />}

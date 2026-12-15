@@ -1,6 +1,9 @@
+/** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
 import styled from "@emotion/styled";
-import { typography } from "../../styles/tokens";
+import type { LucideIcon } from "lucide-react";
+import type { ComponentProps } from "react";
+import { iconSize, iconStroke, typography } from "../../styles/tokens";
 
 const primary = css({
   background: "var(--accent)",
@@ -22,3 +25,51 @@ const danger = css({
 export const Button = styled.button<{ variant?: "primary" | "danger" }>(
   ({ variant }) => variant && { primary, danger }[variant],
 );
+
+export function ButtonIcon({
+  icon: Icon,
+  size = "inline",
+}: {
+  icon: LucideIcon;
+  size?: keyof typeof iconSize;
+}) {
+  return (
+    <Icon
+      aria-hidden="true"
+      size={iconSize[size]}
+      strokeWidth={size === "menu" ? iconStroke.menu : iconStroke.regular}
+      css={{
+        verticalAlign: "middle",
+        marginRight: size === "menu" ? 12 : size === "inline" ? 6 : 0,
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+export function IconButton({
+  icon,
+  label,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "children" | "aria-label" | "title"> & {
+  icon: LucideIcon;
+  label: string;
+}) {
+  return (
+    <Button
+      {...props}
+      aria-label={label}
+      title={label}
+      css={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: 36,
+        minHeight: 36,
+        padding: 6,
+        flexShrink: 0,
+      }}
+    >
+      <ButtonIcon icon={icon} size="control" />
+    </Button>
+  );
+}

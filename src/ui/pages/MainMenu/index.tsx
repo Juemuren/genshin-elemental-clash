@@ -1,9 +1,11 @@
 /** @jsxImportSource @emotion/react */
 import { css } from "@emotion/react";
+import { History, Play, Swords } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import type { Snapshot } from "../../../application/record";
+import { ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import { Summary } from "../Records";
 
@@ -49,7 +51,7 @@ const scene = css({
     background: "var(--accent)",
     color: "var(--text-inverse)",
     border: 0,
-    "&::before": { content: '"✦"', marginRight: 18 },
+
     "&:hover, &:focus-visible": { background: "var(--accent-hover)" },
   },
 });
@@ -113,6 +115,7 @@ export function MainMenu({
             onClick={resume}
             whileHover={{ x: 6 }}
           >
+            <ButtonIcon icon={Play} size="menu" />
             {copy(t, "match.continue")}
             <small>
               <Summary snapshot={auto} />
@@ -125,6 +128,7 @@ export function MainMenu({
           onClick={onStart}
           whileHover={{ x: 6 }}
         >
+          <ButtonIcon icon={Swords} size="menu" />
           {copy(t, "menu.newMatch")}
         </motion.button>
         <motion.button
@@ -133,6 +137,7 @@ export function MainMenu({
           onClick={records}
           whileHover={{ x: 6 }}
         >
+          <ButtonIcon icon={History} size="menu" />
           {copy(t, "records.title")}
         </motion.button>
       </motion.div>

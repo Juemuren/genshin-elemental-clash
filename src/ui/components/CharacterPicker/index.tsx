@@ -1,10 +1,11 @@
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { characters } from "../../../content/characters";
 import { deputiesFor } from "../../../content/mode-setup";
 import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
-import { Button } from "../Button";
+import { Button, ButtonIcon } from "../Button";
 import { ElementIcon } from "../ElementIcon";
 import { SkillList } from "../SkillList";
 import * as S from "./styles";
@@ -129,7 +130,7 @@ export function CharacterPicker({
                           setInvalid(false);
                         }}
                       >
-                        ×
+                        <ButtonIcon icon={X} size="control" />
                       </S.Remove>
                     )}
                   </S.Slot>
