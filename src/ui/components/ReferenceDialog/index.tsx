@@ -1,6 +1,5 @@
 import { css } from "@emotion/react";
 import GithubSlugger from "github-slugger";
-import { X } from "lucide-react";
 import MarkdownIt from "markdown-it";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +8,7 @@ import rules from "../../../../docs/user/rules.md?raw";
 import { copy } from "../../i18n";
 import { panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
-import { IconButton } from "../Button";
+import { CloseButton } from "../Button";
 
 const sources = { rules, archives };
 const illustrations = import.meta.glob<string>(
@@ -189,10 +188,8 @@ export default function ReferenceDialog({
       >
         <header css={header}>
           <h2 id={titleId}>{copy(t, `menu.${reference}`)}</h2>
-          <IconButton
-            icon={X}
+          <CloseButton
             label={copy(t, "menu.closeReference")}
-            type="button"
             onClick={() => dialog.current?.close()}
           />
         </header>

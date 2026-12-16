@@ -1,9 +1,8 @@
-import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { Card } from "../../../engine/types";
-import { Button, IconButton } from "../../components/Button";
+import { Button, CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { CardButton } from "./CardButton";
 import * as D from "./Distribution/styles";
@@ -62,32 +61,35 @@ export function TrainingPiles({
       }}
     >
       <D.Panel style={{ height: "100%" }}>
-        <D.Heading>
-          <h2>{title}</h2>
-          <D.Hint
-            type="button"
-            aria-label={copy(t, "distribution.helpLabel", { label: title })}
-            aria-description={hint}
-            {...details.bind(hint, true)}
-          >
-            ?
-          </D.Hint>
-          {(["deck", "discard"] as const).map((key) => (
-            <button
+        <S.PanelHeader>
+          <D.Heading>
+            <h2>{title}</h2>
+            <D.Hint
               type="button"
-              key={key}
-              aria-pressed={zone === key}
-              onClick={() => {
-                details.clear();
-                setZone(key);
-                select(undefined);
-              }}
+              aria-label={copy(t, "distribution.helpLabel", { label: title })}
+              aria-description={hint}
+              {...details.bind(hint, true)}
             >
-              {copy(t, key === "deck" ? "zone.deck" : "zone.discard")} ·{" "}
-              {piles[key].length}
-            </button>
-          ))}
-        </D.Heading>
+              ?
+            </D.Hint>
+            {(["deck", "discard"] as const).map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={zone === key}
+                onClick={() => {
+                  details.clear();
+                  setZone(key);
+                  select(undefined);
+                }}
+              >
+                {copy(t, key === "deck" ? "zone.deck" : "zone.discard")} ·{" "}
+                {piles[key].length}
+              </button>
+            ))}
+          </D.Heading>
+          <CloseButton label={copy(t, "menu.closeReference")} onClick={close} />
+        </S.PanelHeader>
         {cards.length ? (
           <S.PileGrid key={zone} data-pile-grid="" onScroll={details.clear}>
             {cards.map((card, i) => (
@@ -129,12 +131,6 @@ export function TrainingPiles({
           <p>{copy(t, "pile.empty")}</p>
         )}
         <S.Actions>
-          <IconButton
-            icon={X}
-            label={copy(t, "menu.closeReference")}
-            type="button"
-            onClick={close}
-          />
           {disabled ? (
             copy(t, "pile.locked")
           ) : (

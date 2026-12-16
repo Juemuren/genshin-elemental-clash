@@ -1,8 +1,7 @@
-import { X } from "lucide-react";
 import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import rules from "../../../../docs/user/rules.md?raw";
-import { ButtonIcon } from "../../components/Button";
+import { CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -38,13 +37,10 @@ export function ModeHeading({ mode }: { mode: string }) {
           <S.RulesDialog ref={dialog} aria-labelledby={titleId} key={mode}>
             <S.RulesHeader>
               <h2 id={titleId}>{mode}</h2>
-              <button
-                type="button"
-                aria-label={copy(t, "lobby.closeModeRules")}
+              <CloseButton
+                label={copy(t, "lobby.closeModeRules")}
                 onClick={() => dialog.current?.close()}
-              >
-                <ButtonIcon icon={X} size="control" />
-              </button>
+              />
             </S.RulesHeader>
             <S.RulesBody>
               {blocks.map((block) =>

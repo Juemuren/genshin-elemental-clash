@@ -1,6 +1,6 @@
 import { css } from "@emotion/react";
 import styled from "@emotion/styled";
-import type { LucideIcon } from "lucide-react";
+import { type LucideIcon, X } from "lucide-react";
 import type { ComponentProps } from "react";
 import { iconSize, iconStroke, typography } from "../../styles/tokens";
 
@@ -71,4 +71,16 @@ export function IconButton({
       <ButtonIcon icon={icon} size="control" />
     </Button>
   );
+}
+
+const closeStyle = css({
+  background: "transparent",
+  border: 0,
+  "&:hover": { color: "var(--accent)" },
+});
+
+export function CloseButton(
+  props: Pick<ComponentProps<typeof IconButton>, "label" | "onClick" | "ref">,
+) {
+  return <IconButton type="button" icon={X} css={closeStyle} {...props} />;
 }

@@ -905,15 +905,12 @@ export const HelpNote = styled.section({
     marginBottom: 8,
   },
 });
-export const CloseHelp = styled.button({
-  position: "absolute",
-  right: 6,
-  top: 4,
-  fontSize: 22,
-  lineHeight: typography.lineHeight.single,
-  background: "transparent",
-  border: 0,
-  color: "var(--text-muted)",
+export const PanelHeader = styled.header({
+  width: "100%",
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "flex-start",
+  gap: spacing.sm,
 });
 
 export const DisplayCard = styled.div({

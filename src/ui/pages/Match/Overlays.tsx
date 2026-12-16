@@ -1,7 +1,6 @@
-import { X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ButtonIcon } from "../../components/Button";
+import { CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { localBox } from "./overlay-position";
 import { SuitText } from "./SuitText";
@@ -77,15 +76,14 @@ export function Help({ close }: { close: () => void }) {
         <S.HelpShade />
       )}
       <S.HelpNote>
-        <S.CloseHelp
-          ref={closeButton}
-          type="button"
-          aria-label={copy(t, "help.dismissHelp")}
-          onClick={close}
-        >
-          <ButtonIcon icon={X} size="control" />
-        </S.CloseHelp>
-        <h2>{copy(t, region.title)}</h2>
+        <S.PanelHeader>
+          <h2>{copy(t, region.title)}</h2>
+          <CloseButton
+            ref={closeButton}
+            label={copy(t, "help.dismissHelp")}
+            onClick={close}
+          />
+        </S.PanelHeader>
         <p>{copy(t, region.text)}</p>
         <S.Tabs>
           {regions.map(({ id, title }) => (

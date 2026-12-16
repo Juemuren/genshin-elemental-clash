@@ -1,11 +1,11 @@
-import { UserRound, X } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import training from "../../../../data/modes/训练模式";
 import { useMatch } from "../../../application/match";
 import type { BotType } from "../../../application/room";
 import { characterPool } from "../../../content/mode-setup";
-import { Button, ButtonIcon } from "../../components/Button";
+import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { copy, entity, formatMessage } from "../../i18n";
 import { BotPicker } from "./BotPicker";
@@ -89,13 +89,10 @@ export function TrainingSetup() {
       >
         <Room.RulesHeader>
           <h2 id={title}>{t(heading, { ns: "training" })}</h2>
-          <button
-            type="button"
-            aria-label={copy(t, "action.cancel")}
+          <CloseButton
+            label={copy(t, "action.cancel")}
             onClick={() => dialog.current?.close()}
-          >
-            <ButtonIcon icon={X} size="control" />
-          </button>
+          />
         </Room.RulesHeader>
         <S.PickerBody>
           {seat && (
