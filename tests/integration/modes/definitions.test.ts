@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { createMatch } from "../../../src/application/session";
 import { card } from "../../fixtures/training";
 
@@ -23,7 +23,7 @@ describe("mode declarations", () => {
       const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
       expect(drawn.ok).toBe(true);
       const ended = await match.dispatch(drawn.state, { kind: "end" });
-      expect(ended.ok).toBe(true);
+      assert(ended.ok);
       state = ended.state;
     }
     expect(state.turn).toBe(0);

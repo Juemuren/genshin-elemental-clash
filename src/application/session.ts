@@ -5,12 +5,13 @@ import {
   decideIdle,
   human,
 } from "../controllers";
+import type { SettledState } from "../engine/control";
 import type { Action, GameEvent, State } from "../engine/types";
 import type { MatchCommand } from "./commands";
 import { createExecution } from "./execution";
 import { playerState } from "./view";
 
-export type Step = { state: State; events: GameEvent[] };
+export type Step = { state: SettledState; events: GameEvent[] };
 export interface BotProgress {
   record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
@@ -105,7 +106,7 @@ export function createMatch(
       engine.seats[seat] && engine.isLocal(state, seat)
         ? engine.legalActions(state, seat)
         : [],
-    resume: (state: State, progress: BotProgress) =>
+    resume: (state: SettledState, progress: BotProgress) =>
       advance({ state, events: [] }, progress),
     start: async (seed: number, progress?: BotProgress) =>
       advance(await engine.start(seed), progress),

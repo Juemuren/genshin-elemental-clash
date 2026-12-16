@@ -1,6 +1,7 @@
-import { expect, test } from "vitest";
+import { assert, expect, test } from "vitest";
 import { createMatch } from "../../../src/application/session";
 import type { Action, State } from "../../../src/engine/types";
+import { queueFrames } from "../../fixtures/frames";
 
 const player = { character: "迪卢克", local: true };
 const jean = { character: "琴", local: false };
@@ -130,7 +131,7 @@ test.each([
     const seat = state.decision?.seat ?? state.turn;
     const action = nextAction(match, state, seat, targets);
     const result = await match.dispatch(state, action, seat);
-    expect(result.ok, JSON.stringify(action)).toBe(true);
+    assert(result.ok, JSON.stringify(action));
     state = result.state;
   }
   expect(state.result).toBe("victory");
@@ -146,8 +147,11 @@ test("单挑第三轮可以议和，无为人机拒绝后仍可投降", async ()
   for (let round = 1; round < 3; round++) {
     expect((await match.dispatch(state, offer)).ok).toBe(false);
     expect((await match.dispatch(state, { kind: "surrender" })).ok).toBe(false);
-    state = (await match.dispatch(state, { kind: "draw", count: 0 })).state;
-    state = (await match.dispatch(state, { kind: "end" })).state;
+    const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
+    assert(drawn.ok);
+    const ended = await match.dispatch(drawn.state, { kind: "end" });
+    assert(ended.ok);
+    state = ended.state;
   }
   const refused = await match.dispatch(state, offer);
   expect(refused.ok).toBe(true);
@@ -190,7 +194,7 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   const { state } = await match.start(42);
   state.fighters[1].hp = 1;
   state.fighters[1].hand = [];
-  state.stack.push({ kind: "hit", hit: { target: 1, amount: 1 } });
+  queueFrames(state, { kind: "hit", hit: { target: 1, amount: 1 } });
   const hit = await declineRescue(match, state, { kind: "draw", count: 0 }, 1);
   expect(hit.ok).toBe(true);
   expect(hit.state.fighters[1].dead).toBe(true);
@@ -200,7 +204,7 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   expect(match.legalActions(hit.state, 2).length).toBeGreaterThan(0);
   hit.state.fighters[2].hand = [];
   hit.state.fighters[2].hp = 1;
-  hit.state.stack.push({ kind: "hit", hit: { target: 2, amount: 1 } });
+  queueFrames(hit.state, { kind: "hit", hit: { target: 2, amount: 1 } });
   const second = await declineRescue(
     match,
     hit.state,
@@ -209,7 +213,7 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   );
   expect(second.state.fighters[3].hand).toHaveLength(7);
   expect(match.isLocal(second.state, 3)).toBe(true);
-  second.state.stack.push({ kind: "hit", hit: { target: 0, amount: 20 } });
+  queueFrames(second.state, { kind: "hit", hit: { target: 0, amount: 20 } });
   const won = await declineRescue(
     match,
     second.state,
@@ -283,14 +287,14 @@ test("主公误杀忠臣清空装备与手牌，击杀反贼摸三张并公开�
     { id: 1000, kind: "阿莫斯之弓", suit: "heart", rank: 13 },
   ];
   state.fighters[1].hp = 1;
-  state.stack.push({ kind: "hit", hit: { source: 0, target: 1, amount: 1 } });
+  queueFrames(state, { kind: "hit", hit: { source: 0, target: 1, amount: 1 } });
   const first = await declineRescue(match, state, { kind: "draw", count: 0 });
   expect(first.state.fighters[1].dead).toBe(true);
   expect(first.state.fighters[0].hand).toEqual([]);
   expect(first.state.fighters[0].piles.装备区).toEqual([]);
   expect(match.roleVisible(first.state, 2)).toBe(false);
   first.state.fighters[2].hp = 1;
-  first.state.stack.push({
+  queueFrames(first.state, {
     kind: "hit",
     hit: { source: 0, target: 2, amount: 1 },
   });
@@ -311,7 +315,7 @@ test("弑神阵营仍有队友时不可投降，最后一名人阵营角色阵�
   state.fighters[2].dead = true;
   state.fighters[3].dead = true;
   state.fighters[1].hand = [];
-  state.stack.push({ kind: "hit", hit: { target: 1, amount: 20 } });
+  queueFrames(state, { kind: "hit", hit: { target: 1, amount: 20 } });
   const lost = await declineRescue(match, state, { kind: "draw", count: 0 }, 1);
   expect(lost.state.result).toBe("defeat");
 });

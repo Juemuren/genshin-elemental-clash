@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 import { playing, send } from "../../fixtures/training";
 import {
   type Action,
@@ -71,7 +71,7 @@ describe("训练模式", () => {
       expect(state.fighters[1].hand).toHaveLength(0);
       for (let step = 0; step < 2500 && !state.result; step++) {
         const result = await dispatch(state, trainingAction(state));
-        expect(result.ok).toBe(true);
+        assert(result.ok);
         state = result.state;
       }
       expect(state.result).toBe("victory");

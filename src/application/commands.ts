@@ -1,4 +1,5 @@
-import type { Action, State } from "../engine/types";
+import type { SettledState as State } from "../engine/control";
+import type { Action } from "../engine/types";
 export type PileCommand = {
   kind: "moveCard";
   seat: number;

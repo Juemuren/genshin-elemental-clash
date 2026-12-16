@@ -337,38 +337,37 @@ function probeEffect(
 ) {
   const template = game.rules.skills[skill].template;
   if (!template?.效果) return;
-  const finish = (error: unknown) => {
-    if (error !== operationRequested) throw error;
-    onMatch();
-  };
-  try {
-    const context = guardedEffectContext(game, seat, event, skill, () => {
-      throw operationRequested;
-    });
-    const pending =
-      typeof template.效果 === "function"
-        ? template.效果(context, { 目标: [], 牌: [], 行动点数: 0 })
-        : eventEffect(template.效果, context);
-    if (pending instanceof Promise)
-      game.runDsl(
-        () =>
-          pending.then((result) => {
-            if (result) onMatch();
-          }, finish),
-        effectContext(game, seat),
-      );
-    else if (
-      pending &&
-      ("取消" in pending ||
-        "本回合禁止" in pending ||
-        "元素" in pending ||
-        "伤害增加" in pending ||
-        "禁止响应" in pending)
-    )
+  const effect = template.效果;
+  game.schedule(() => {
+    const finish = (error: unknown) => {
+      if (error !== operationRequested) throw error;
       onMatch();
-  } catch (error) {
-    finish(error);
-  }
+    };
+    try {
+      const context = guardedEffectContext(game, seat, event, skill, () => {
+        throw operationRequested;
+      });
+      const pending =
+        typeof effect === "function"
+          ? effect(context, { 目标: [], 牌: [], 行动点数: 0 })
+          : eventEffect(effect, context);
+      if (pending instanceof Promise)
+        return pending.then((result) => {
+          if (result) onMatch();
+        }, finish);
+      if (
+        pending &&
+        ("取消" in pending ||
+          "本回合禁止" in pending ||
+          "元素" in pending ||
+          "伤害增加" in pending ||
+          "禁止响应" in pending)
+      )
+        onMatch();
+    } catch (error) {
+      finish(error);
+    }
+  });
 }
 
 function prepareSkill(game: Resolution, seat: Seat, id: string) {
@@ -488,6 +487,10 @@ export function activateSkill(
 }
 
 export function runDslSkill(game: Resolution, run: DslRun) {
+  game.schedule(() => executeSkill(game, run));
+}
+
+function executeSkill(game: Resolution, run: DslRun) {
   const { seat, skill, card, event, selected, targets } = run;
   const template = card
     ? game.rules.cards[card.kind].template
@@ -624,9 +627,8 @@ export function runDslSkill(game: Resolution, run: DslRun) {
       }
       completed();
     };
-    if (pending instanceof Promise)
-      game.runDsl(() => pending.then(apply, failed), context);
-    else apply(pending);
+    if (pending instanceof Promise) return pending.then(apply, failed);
+    apply(pending);
   } catch (error) {
     failed(error);
   }

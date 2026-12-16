@@ -16,6 +16,7 @@ import {
 import {
   controlOf,
   excessHand,
+  snapshotOf,
   type Transition,
   transitionFor,
 } from "./control";
@@ -673,18 +674,13 @@ function resolveFrame(game: Resolution, frame: Frame) {
 async function settle(game: Resolution) {
   for (;;) {
     // 同一帧产生的异步工作要先完成，之后才能观察决策或终局。
-    if (game.pending) {
-      const pending = game.pending;
-      game.pending = undefined;
-      await pending;
-      continue;
-    }
+    if (game.hasWork) await game.drain();
     const control = controlOf(game, "settling");
     switch (control.kind) {
       case "finished":
       case "waiting":
       case "turn":
-        return;
+        return { state: snapshotOf(game.state, control), events: game.events };
       case "resolving":
         game.state.stack.pop();
         resolveFrame(game, control.frame);
@@ -766,11 +762,7 @@ function play(
   } else if (use) {
     game.runDsl(use.效果, effectContext(game, seat, { card, targets }));
   } else game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
-  if (game.pending)
-    game.pending = game.pending.then(() => {
-      afterPlay(game, seat, card);
-    });
-  else afterPlay(game, seat, card);
+  game.schedule(() => afterPlay(game, seat, card));
 }
 
 function resolveTrickTargets(
@@ -930,10 +922,24 @@ export function createEngine(
     return game;
   }
 
-  async function start(characters: readonly string[], seed: number) {
-    const game = begin(characters, seed);
-    await settle(game);
-    return { state: game.state, events: game.events };
+  type Command =
+    | { kind: "start"; characters: readonly string[]; seed: number }
+    | { kind: "submit"; state: State; transition: Transition; seat: Seat };
+
+  // 规则只解释指令数据，对外不泄漏草稿和运行中的异步任务。
+  async function interpret(command: Command) {
+    switch (command.kind) {
+      case "start":
+        return settle(begin(command.characters, command.seed));
+      case "submit":
+        return settle(
+          applyAction(command.state, command.transition, command.seat),
+        );
+    }
+  }
+
+  function start(characters: readonly string[], seed: number) {
+    return interpret({ kind: "start", characters, seed });
   }
 
   function actionsAt(state: State, seat: Seat) {
@@ -1049,9 +1055,8 @@ export function createEngine(
         error: { kind: "illegalAction" } as const,
       };
     }
-    const game = applyAction(state, transition, seat);
-    await settle(game);
-    return { ok: true as const, state: game.state, events: game.events };
+    const step = await interpret({ kind: "submit", state, transition, seat });
+    return { ok: true as const, ...step };
   }
 
   return {

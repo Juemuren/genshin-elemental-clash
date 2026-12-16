@@ -703,7 +703,7 @@ export function reply(game: Resolution, action: Answer) {
             effectContext(game, seat, { event, card }),
           );
         else game.heal(handler.target, rule.respond?.rescue?.amount ?? 0);
-        if (game.pending || state.fighters[handler.target].hp <= 0)
+        if (game.hasWork || state.fighters[handler.target].hp <= 0)
           state.stack.push(handler);
       }
       break;

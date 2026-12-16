@@ -3,7 +3,11 @@ import type { createMatch } from "../../src/application/session";
 import type { createTeamMatch } from "../../src/content/mode-engine";
 import type { createModeMatch } from "../../src/content/mode-match";
 import type { createEngine } from "../../src/engine";
-import type { Control, Transition } from "../../src/engine/control";
+import type {
+  Control,
+  SettledState,
+  Transition,
+} from "../../src/engine/control";
 import type { Action, ActionPrompt } from "../../src/engine/types";
 
 type Execution = ReturnType<typeof createExecution>;
@@ -36,6 +40,8 @@ type Input<P extends ActionPrompt["kind"], A extends Action["kind"]> = {
 type RequireValid<T extends Transition> = T;
 
 export type ControlContract = [
+  RequireAbsent<Extract<SettledState, { result: string; decision: object }>>,
+  RequireAbsent<Extract<SettledState, { result: string }>["stack"][number]>,
   RequireAbsent<Exclude<Action, Transition["action"]>>,
   RequireAbsent<Extract<Input<"draw", "play">, Transition>>,
   RequireAbsent<Extract<Input<"answer", "draw">, Transition>>,

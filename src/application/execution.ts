@@ -1,5 +1,6 @@
 import type { 模式开局 } from "../../data/types/modes";
 import { createModeMatch } from "../content/mode-match";
+import type { SettledState } from "../engine/control";
 import type { Action, State } from "../engine/types";
 import { moveCard, type PileCommand } from "./commands";
 
@@ -36,7 +37,7 @@ export function createExecution(mode: string, setup: 模式开局) {
     return result;
   }
 
-  function movePileCard(state: State, command: PileCommand) {
+  function movePileCard(state: SettledState, command: PileCommand) {
     const { seat } = command;
 
     const updated =

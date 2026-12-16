@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { queueFrames } from "../../fixtures/frames";
 import { card, playing } from "../../fixtures/training";
 import {
   dispatch,
@@ -13,7 +14,7 @@ test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌",
   player.sp = 3;
   const equipment = [card("阿莫斯之弓"), card("降临之翼", 1001)];
   player.piles.装备区 = equipment;
-  state.stack.push({
+  queueFrames(state, {
     kind: "hit",
     hit: { target: 0, amount: 1, element: "electro" },
   });
@@ -40,7 +41,7 @@ test.each([
     const player = state.fighters[0];
     player.aura = aura;
     player.sp = 1;
-    state.stack.push({ kind: "hit", hit: { target: 0, amount: 1, element } });
+    queueFrames(state, { kind: "hit", hit: { target: 0, amount: 1, element } });
     const result = await dispatch(state, { kind: "draw", count: 0 });
     const events = result.events
       .map((e) => e.message.kind)
@@ -64,7 +65,7 @@ test.each([
   async (aura, element, name) => {
     const { state } = await startTraining("迪卢克", 73);
     state.fighters[0].aura = aura;
-    state.stack.push({ kind: "attach", target: 0, element });
+    queueFrames(state, { kind: "attach", target: 0, element });
     const result = await dispatch(state, { kind: "draw", count: 0 });
     expect(
       result.events
@@ -86,7 +87,7 @@ test.each([
 test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async () => {
   const { state } = await startTraining("枫原万叶", 73);
   state.fighters[0].aura = "hydro";
-  state.stack.push({ kind: "attach", target: 0, element: "ameno" });
+  queueFrames(state, { kind: "attach", target: 0, element: "ameno" });
   const pending = await dispatch(state, { kind: "draw", count: 0 });
   expect(pending.state.decision?.activationSkill).toBe("枫刃");
   expect(pending.state.fighters[1].aura).toBeUndefined();
@@ -107,7 +108,8 @@ test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async
 test("连环仅在元素伤害后解除，传递到下一名角色后不会回传", async () => {
   const { state } = await startTraining("迪卢克", 73);
   for (const fighter of state.fighters) fighter.statuses = ["连环状态"];
-  state.stack.push(
+  queueFrames(
+    state,
     { kind: "hit", hit: { target: 0, amount: 1, element: "pyro" } },
     { kind: "hit", hit: { target: 0, amount: 1 } },
   );
@@ -141,7 +143,7 @@ test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力",
   player.aura = "geo";
   player.sp = 3;
   player.hand = [];
-  state.stack.push({ kind: "attach", target: 0, element: "ameno" });
+  queueFrames(state, { kind: "attach", target: 0, element: "ameno" });
   const drawn = await dispatch(state, { kind: "draw", count: 0 });
   expect(drawn.state.fighters[0].points.磨损积分).toBe(3);
   const ended = await dispatch(drawn.state, { kind: "end" });
@@ -160,7 +162,7 @@ test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力",
 test("冻结在伤害输出后生效，回合结束时解除并造成不附着的冰伤", async () => {
   const { state } = await startTraining("迪卢克", 73);
   state.fighters[0].aura = "hydro";
-  state.stack.push({
+  queueFrames(state, {
     kind: "hit",
     hit: { target: 0, amount: 2, element: "cryo" },
   });
@@ -234,7 +236,7 @@ test.each([
   const { state } = await startTraining("迪卢克", 73);
   const [player, dummy] = state.fighters;
   player.aura = aura;
-  state.stack.push({ kind: "attach", target: 0, element });
+  queueFrames(state, { kind: "attach", target: 0, element });
   const result = await dispatch(state, { kind: "draw", count: 0 });
   expect(result.ok).toBe(true);
   const [after, neighbor] = result.state.fighters;
@@ -289,7 +291,7 @@ test("附着响应指明元素，打出净化重置后恢复结算", async () =>
   const { state } = await startTraining("迪卢克", 73);
   const reset = card("净化重置");
   state.fighters[0].hand = [reset];
-  state.stack.push({
+  queueFrames(state, {
     kind: "hit",
     hit: { target: 0, amount: 1, element: "pyro" },
   });

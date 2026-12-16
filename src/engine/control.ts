@@ -1,6 +1,13 @@
 import { type Resolution, selectCards } from "./core";
 import { characterId } from "./dsl";
-import type { Action, ActionPrompt, Decision, Frame, Result } from "./types";
+import type {
+  Action,
+  ActionPrompt,
+  Decision,
+  Frame,
+  Result,
+  State,
+} from "./types";
 
 type TurnPrompt = Exclude<ActionPrompt, { kind: "answer" }>;
 
@@ -10,6 +17,37 @@ export type Control =
   | { readonly kind: "waiting"; readonly decision: Decision }
   | { readonly kind: "turn"; readonly prompt: TurnPrompt }
   | { readonly kind: "resolving"; readonly frame: Frame };
+
+// 引擎草稿可带未执行帧，只有下列三种边界可以交给玩家或持久化。
+export type SettledState = Omit<
+  State,
+  "stack" | "decision" | "result" | "phase"
+> &
+  (
+    | { phase: State["phase"]; result: Result; decision?: never; stack: [] }
+    | {
+        phase: State["phase"];
+        result?: never;
+        decision: Decision;
+        stack: Frame[];
+      }
+    | { phase: TurnPrompt["kind"]; result?: never; decision?: never; stack: [] }
+  );
+
+export function snapshotOf(
+  state: State,
+  control: Exclude<Control, { kind: "resolving" }>,
+): SettledState {
+  const { stack, phase, decision: _, result: __, ...board } = state;
+  switch (control.kind) {
+    case "finished":
+      return { ...board, phase, result: control.result, stack: [] };
+    case "waiting":
+      return { ...board, phase, decision: control.decision, stack };
+    case "turn":
+      return { ...board, phase: control.prompt.kind, stack: [] };
+  }
+}
 
 export function excessHand(game: Resolution) {
   const { state } = game;

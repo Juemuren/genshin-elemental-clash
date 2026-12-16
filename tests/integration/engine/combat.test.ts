@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { queueFrames } from "../../fixtures/frames";
 import { card, playing, send } from "../../fixtures/training";
 import {
   dispatch,
@@ -29,7 +30,7 @@ describe("防御与救援", () => {
     const state = (await startTraining("迪卢克", 73)).state;
     state.fighters[0].hand = [card("闪避"), card("格挡", 1001)];
     state.fighters[0].sp = 1;
-    state.stack.push({
+    queueFrames(state, {
       kind: "attack",
       hit: { source: 1, target: 0, amount: 3 },
     });
@@ -73,7 +74,7 @@ describe("防御与救援", () => {
       const state = (await startTraining("迪卢克", 73)).state;
       state.fighters[0].ap = ap;
       state.fighters[0].hand = [card("闪避")];
-      state.stack.push({
+      queueFrames(state, {
         kind: "attack",
         hit: { source: 1, target: 0, amount: 3 },
       });
@@ -101,7 +102,8 @@ describe("元素相关的技能触发", () => {
     const player = state.fighters[0];
     player.aura = "pyro";
     player.hand = [];
-    state.stack.push(
+    queueFrames(
+      state,
       { kind: "attach", target: 0, element: "ameno" },
       { kind: "hit", hit: { target: 0, element: "ameno", amount: 2 } },
     );
@@ -136,7 +138,7 @@ test("濒死仍通过进入状态事件发动僵尸", async () => {
   const fighter = state.fighters[0];
   fighter.hp = 1;
   fighter.hand = [];
-  state.stack.push({ kind: "hit", hit: { target: 0, amount: 2 } });
+  queueFrames(state, { kind: "hit", hit: { target: 0, amount: 2 } });
 
   const resolved = await send(state, { kind: "draw", count: 0 });
   expect(resolved.fighters[0].hp).toBe(1);

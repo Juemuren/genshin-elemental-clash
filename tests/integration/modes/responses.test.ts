@@ -4,6 +4,7 @@ import { createMatch } from "../../../src/application/session";
 import { playerState, view } from "../../../src/application/view";
 import { createModeMatch } from "../../../src/content/mode-match";
 import { basic, decideBasic, decideIdle, idle } from "../../../src/controllers";
+import { queueFrames } from "../../fixtures/frames";
 import { card } from "../../fixtures/training";
 
 const bot = { character: "琴", local: false };
@@ -247,7 +248,7 @@ test.each([
     const { state } = await engine.start(42);
     state.fighters[1].piles.装备区 = [card("雨帘剑", 1001, "diamond", 13)];
     state.fighters[1].hand = [card("闪避", 1000, "heart")];
-    state.stack.push({ kind: "hit", hit: { source: 0, target: 1, amount } });
+    queueFrames(state, { kind: "hit", hit: { source: 0, target: 1, amount } });
     const guard = await engine.dispatch(state, { kind: "draw", count: 0 });
     const options = engine.actionsAt(guard.state, 1);
     if (!options.prompt) throw new Error("缺少防御询问");

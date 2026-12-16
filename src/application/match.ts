@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { BotController } from "../controllers";
-import type { Action, GameEvent, GameMessage, State } from "../engine/types";
+import type { SettledState as State } from "../engine/control";
+import type { Action, GameEvent, GameMessage } from "../engine/types";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
   type MatchConfig,

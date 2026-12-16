@@ -66,6 +66,28 @@ const rules = {
   },
 } satisfies Rulebook;
 
+test("同一帧提交的异步操作依次读取上一步的结果，全部完成才交出开局", async () => {
+  const engine = createEngine({
+    ...rules,
+    mode: {
+      ...rules.mode,
+      initialize(game) {
+        game.schedule(async () => {
+          await Promise.resolve();
+          game.state.fighters[0].hp = 2;
+        });
+        game.schedule(async () => {
+          const current = game.state.fighters[0].hp;
+          await Promise.resolve();
+          game.state.fighters[0].hp = current + 1;
+        });
+      },
+    },
+  });
+  const { state } = await engine.start(["a", "a"], 12);
+  expect(state.fighters[0].hp).toBe(3);
+});
+
 test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", async () => {
   const mandatory = 定义技能({
     名称: "测试锁定",
