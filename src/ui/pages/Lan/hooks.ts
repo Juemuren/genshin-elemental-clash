@@ -137,8 +137,8 @@ export function useRoom(host: boolean) {
     setModal,
     invalid,
     output,
-    canOverride,
-    address,
+    canOverride: canOverride || (!host && !code),
+    address: code && !canOverride ? "" : address,
     updateAddress: (value: string) => {
       setAddress(value);
       setCopied(false);
