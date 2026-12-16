@@ -359,6 +359,14 @@ export const Actions = styled.div({
   flexWrap: "wrap",
   gap: 5,
 });
+export const DrawButton = styled.button({
+  "&&": {
+    width: 36,
+    height: 36,
+    padding: 0,
+    fontVariantNumeric: typography.numeric,
+  },
+});
 export const Footer = styled.footer({
   zIndex: matchLayers.content,
   gridColumn: "1 / -1",

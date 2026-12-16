@@ -178,6 +178,8 @@
     "drawHeading": "摸牌阶段",
     "discardHeading": "弃牌阶段",
     "playHeading": "出牌阶段",
+    "drawCount": "摸牌张数",
+    "drawPreview": "摸 {{count}} 张，剩余 {{remaining}} AP",
     "drawHelp": "每消耗 1 点 AP 摸一张牌。",
     "leaveWarning": "将清除自动存档",
     "confirmSurrender": "确认投降",

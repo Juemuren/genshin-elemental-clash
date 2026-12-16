@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { cards } from "../../../content/cards";
@@ -463,6 +463,27 @@ export function MatchScreen({
               .map((offer) => {
                 const targetMatch = targetOffers.matches(offer);
                 if (!targetMatch) return null;
+                if (offer.label.kind === "draw") {
+                  const { count } = offer.label;
+                  return (
+                    <Fragment key={offer.key}>
+                      {count === 1 && <span>{copy(t, "match.drawCount")}</span>}
+                      <S.DrawButton
+                        type="button"
+                        aria-label={formatMessage(t, offer.label)}
+                        {...details.bind(
+                          copy(t, "match.drawPreview", {
+                            count,
+                            remaining: game.player.fighter.ap - count,
+                          }),
+                        )}
+                        onClick={() => choose(offer)}
+                      >
+                        {count}
+                      </S.DrawButton>
+                    </Fragment>
+                  );
+                }
                 return (
                   <Button
                     type="button"

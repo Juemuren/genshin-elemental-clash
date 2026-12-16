@@ -437,3 +437,31 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   await skill.hover();
   await expect(tip).toContainText("如狼");
 });
+
+test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page, "摩拉克斯");
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const controls = page.locator('[data-guide="controls"]');
+  const options = controls.getByRole("button", {
+    name: /^(跳过摸牌|摸 [1-8] 张)$/,
+  });
+  await expect(options).toHaveCount(9);
+  const centers = await options.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { top, height } = node.getBoundingClientRect();
+      return top + height / 2;
+    }),
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+  const draw = controls.getByRole("button", { name: "摸 3 张" });
+  await expect(draw).toHaveText("3");
+  await draw.hover();
+  await expect(page.getByRole("tooltip")).toContainText("摸 3 张，剩余 5 AP");
+  const hand = page.locator('[data-zone="hand"] button');
+  const before = await hand.count();
+  await draw.click();
+  await expect(hand).toHaveCount(before + 3);
+});
