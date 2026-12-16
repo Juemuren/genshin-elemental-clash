@@ -1,30 +1,33 @@
 # 持续集成
 
-通过 GitHub Actions 执行自动化测试及构建，并部署至 GitHub Pages。
+通过 GitHub Actions 运行测试、构建并部署到 GitHub Pages。
 
 ## 安装依赖
 
-使用 pnpm 作为包管理器：
-
 ```sh
-pnpm ci
+pnpm install --frozen-lockfile
 ```
 
-## 构建
+## 检查与测试
 
-通过 Vite 构建静态资源：
+```sh
+pnpm check
+pnpm test:unit
+pnpm test:integration
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+各项检查和测试的范围见 [quality.md](quality.md)。
+
+## 构建
 
 ```sh
 pnpm build
 ```
 
-产物目录为 `dist/`。
+Vite 将静态文件输出到 `dist/`，并生成 PWA 应用清单、Service Worker 和预缓存清单。
 
-## 测试
+## 部署
 
-使用 Playwright 进行测试：
-
-```sh
-pnpm exec playwright install chromium
-pnpm test:e2e
-```
+将 `dist/` 下的全部文件发布到支持 HTTPS 的静态站点。更新时沿用原部署路径。

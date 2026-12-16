@@ -25,3 +25,4 @@ pnpm dev
 - 计划 [plan.md](docs/dev/plan.md)
 - 架构 [architecture.md](docs/dev/architecture.md)
 - 技术栈 [techstack.md](docs/dev/techstack.md)
+- 持续集成 [ci.md](docs/dev/ci.md)
