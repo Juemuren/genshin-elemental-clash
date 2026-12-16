@@ -219,12 +219,24 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
             card: "净化重置",
           },
         },
+        {
+          id: (events.at(-1)?.id ?? 0) + 6,
+          seats: [1],
+          message: { kind: "discarded", character: "琴", count: 2 },
+          cards: [
+            { id: 1002, kind: "普通攻击", suit: "club", rank: 5 },
+            { id: 1003, kind: "普通攻击", suit: "heart", rank: 12 },
+          ],
+        },
       ],
     });
   });
   const played =
     "【一号位 · 珊瑚宫心海 | 暗降】对【二号位 · 暗降 | 琴】【三号位 · 莫娜 | 迪卢克】【四号位 · 暗降 | 暗降】使用【♦ A · 净化重置】";
   await expect(log).toContainText(played);
+  await expect(log).toContainText(
+    "【二号位 · 琴】弃置 2 张牌【♣ 5 · 普通攻击】【♥ Q · 普通攻击】",
+  );
   await expect(
     page.locator('[aria-live="polite"]').filter({ hasText: played }).first(),
   ).toBeVisible();

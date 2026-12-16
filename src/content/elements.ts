@@ -106,10 +106,7 @@ function loadEffect(
           game.discardEquipment(target);
           break;
         case "手牌":
-          game.remove(
-            target,
-            fighter.hand.map((card) => card.id),
-          );
+          game.discardCards(target, fighter.hand.splice(0));
           break;
       }
     }

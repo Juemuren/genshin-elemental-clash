@@ -178,7 +178,9 @@ test("无为人机按弃牌请求取足候选牌，结算后交还控制权", ()
   const remaining = ended.state.fighters[1].hand;
   expect(remaining.length).toBeLessThan(original.length);
   expect(remaining).toEqual(original.slice(original.length - remaining.length));
-  expect(ended.events.some((e) => e.message.kind === "autoDiscard")).toBe(true);
+  expect(
+    ended.events.find((e) => e.message.kind === "autoDiscard")?.cards,
+  ).toEqual(original.slice(0, original.length - remaining.length));
 });
 
 test("询问仅向回答座位提供标题、关联技能和展示牌", () => {

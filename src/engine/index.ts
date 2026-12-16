@@ -1051,7 +1051,11 @@ export function createEngine(
         break;
       case "discard":
         game.log(
-          { kind: "discarded", count: action.cards.length },
+          {
+            kind: "discarded",
+            character: game.characterId(seat),
+            count: action.cards.length,
+          },
           [seat],
           game.remove(seat, action.cards),
         );

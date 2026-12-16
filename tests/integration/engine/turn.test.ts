@@ -12,7 +12,16 @@ describe("回合结算", () => {
     for (const cards of [ids.slice(0, 2), [ids[0], ids[0], ids[0]]]) {
       expect(dispatch(discard, { kind: "discard", cards }).ok).toBe(false);
     }
-    const next = send(discard, { kind: "discard", cards: ids.slice(0, 3) });
-    expect(next.fighters[0].hand).toHaveLength(1);
+    const next = dispatch(discard, { kind: "discard", cards: ids.slice(0, 3) });
+    expect(next.state.fighters[0].hand).toHaveLength(1);
+    expect(
+      next.events.filter((e) => e.message.kind === "discarded"),
+    ).toMatchObject([
+      {
+        seats: [0],
+        message: { character: discard.fighters[0].character, count: 3 },
+        cards: discard.fighters[0].hand.slice(0, 3),
+      },
+    ]);
   });
 });

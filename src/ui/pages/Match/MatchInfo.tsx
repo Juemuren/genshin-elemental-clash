@@ -28,11 +28,17 @@ export function EventMessage({
 }) {
   const { t } = useTranslation();
   const items: MessageEntity[] = [];
-  const text = formatMessage(
-    t,
-    event.message,
-    (item) => `\uE000${items.push(item) - 1}\uE001`,
-  );
+  const token = (item: MessageEntity) => `\uE000${items.push(item) - 1}\uE001`;
+  let text = formatMessage(t, event.message, token);
+  if (
+    inspect &&
+    event.cards?.length &&
+    (event.message.kind === "discarded" || event.message.kind === "autoDiscard")
+  ) {
+    text += event.cards
+      .map((face) => token({ group: "cards", id: face.kind, face }))
+      .join("");
+  }
   let position = 0;
   const parts = text.split(/\uE000(\d+)\uE001/).map((part, index) => {
     if (index % 2 === 0) return part;

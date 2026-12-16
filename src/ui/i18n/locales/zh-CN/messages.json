@@ -16,7 +16,7 @@
   "started": "对局开始",
   "illegalAction": "当前无法执行此操作",
   "surrendered": "{{character}}投降",
-  "discarded": "弃置 {{count}} 张牌",
+  "discarded": "{{character}}弃置 {{count}} 张牌",
   "pass": "跳过",
   "phase": "{{character}}进入{{phase}}阶段",
   "finished": "{{result}} · {{reason}}",

@@ -27,16 +27,14 @@ export function createExecution(mode: string, setup: 模式开局) {
   function finish(
     state: State,
     seat: number,
+    action: Action | undefined,
     result: ReturnType<typeof engine.dispatch>,
   ) {
-    if (!result.ok || isLocal(state, seat)) return result;
+    if (!result.ok || action?.kind !== "discard" || isLocal(state, seat))
+      return result;
     const first = result.events[0];
     if (first?.message.kind === "discarded") {
-      first.message = {
-        kind: "autoDiscard",
-        count: first.message.count,
-        character: engine.displayNameAt(state, seat),
-      };
+      first.message = { ...first.message, kind: "autoDiscard" };
     }
 
     return result;
@@ -60,11 +58,21 @@ export function createExecution(mode: string, setup: 模式开局) {
             error: { kind: "illegalAction" as const },
           };
     }
-    return finish(state, seat, engine.dispatch(state, command.action, seat));
+    return finish(
+      state,
+      seat,
+      command.action,
+      engine.dispatch(state, command.action, seat),
+    );
   }
 
   async function act(state: State, seat: number, action: Action | undefined) {
-    return finish(state, seat, await engine.dispatchAsync(state, action, seat));
+    return finish(
+      state,
+      seat,
+      action,
+      await engine.dispatchAsync(state, action, seat),
+    );
   }
   return { engine, actionsAt, execute, act };
 }

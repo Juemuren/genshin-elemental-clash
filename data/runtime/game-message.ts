@@ -35,7 +35,7 @@ export type GameMessage =
   | { kind: "started" }
   | { kind: "illegalAction" }
   | { kind: "surrendered"; character: string }
-  | { kind: "discarded"; count: number }
+  | { kind: "discarded"; character: string; count: number }
   | { kind: "pass" }
   | { kind: "phase"; character: string; phase: Phase }
   | { kind: "finished"; result: Result; reason: GameMessage }

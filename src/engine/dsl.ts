@@ -332,11 +332,7 @@ export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
       entry.cards.findIndex((card) => cardId(card) === id),
       1,
     );
-    game.discardCards([face]);
-    game.log(
-      { kind: "discardedCard", character: game.characterId(seat), face },
-      [seat],
-    );
+    game.discardCards(seat, [face]);
     if ("seat" in entry && entry.name === "装备区")
       game.equipmentChanged(entry.seat, face, "失去装备");
   }
@@ -446,15 +442,7 @@ export function effectContext(
         location.cards.findIndex((card) => cardId(card) === id),
         1,
       );
-      game.discardCards([card]);
-      game.log(
-        {
-          kind: "discardedCard",
-          character: game.characterId(location.seat),
-          face: card,
-        },
-        [location.seat, seat],
-      );
+      game.discardCards(location.seat, [card], seat);
       if (location.name === "装备区")
         game.equipmentChanged(location.seat, card, "失去装备");
       count++;
@@ -631,9 +619,9 @@ export function effectContext(
         if (去向.区域 === "装备区" && seat !== undefined) {
           for (const face of faces) {
             if (game.canEquip(seat, face)) game.equip(seat, face);
-            else game.discardCards([face]);
+            else game.discardCards(actor, [face]);
           }
-        } else if (去向.区域 === "弃牌堆") game.discardCards(faces);
+        } else if (去向.区域 === "弃牌堆") game.discardCards(actor, faces);
         else if (去向.位置 === "顶") target.unshift(...faces);
         else target.push(...faces);
         if (去向.区域 === "手牌区" && seat !== undefined) {

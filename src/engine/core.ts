@@ -203,18 +203,27 @@ export class Resolution {
     }
     if (replaced) {
       equipment.splice(equipment.indexOf(replaced), 1);
-      this.discardCards([replaced]);
+      this.discardCards(seat, [replaced]);
     }
     equipment.push(card);
     this.equipmentChanged(seat, card, "装备后");
     if (replaced) this.equipmentChanged(seat, replaced, "失去装备");
   }
 
-  discardCards(cards: readonly Card[]) {
-    for (const card of cards) {
-      const { faceDown: _faceDown, ...face } = card;
-      this.state.discard.push(face);
-    }
+  discardCards(seat: Seat, cards: readonly Card[], actor = seat) {
+    if (!cards.length) return;
+    const faces = cards.map(({ faceDown: _faceDown, ...face }) => face);
+    this.state.discard.push(...faces);
+    const character = this.characterId(seat);
+    const seats = actor === seat ? [seat] : [seat, actor];
+    if (faces.length === 1)
+      this.log({ kind: "discardedCard", character, face: faces[0] }, seats);
+    else
+      this.log(
+        { kind: "discarded", character, count: faces.length },
+        seats,
+        faces,
+      );
   }
 
   equipmentChanged(seat: Seat, card: Card, 种类: "装备后" | "失去装备") {
@@ -777,10 +786,7 @@ export class Resolution {
   }
 
   discardHandAndEquipment(seat: Seat) {
-    this.remove(
-      seat,
-      this.state.fighters[seat].hand.map((card) => card.id),
-    );
+    this.discardCards(seat, this.state.fighters[seat].hand.splice(0));
     this.discardEquipment(seat);
   }
 
@@ -789,7 +795,7 @@ export class Resolution {
     const equipment = this.state.fighters[seat].piles.装备区;
     if (equipment) {
       const removed = equipment.splice(0);
-      this.discardCards(removed);
+      this.discardCards(seat, removed);
       for (const card of removed) this.equipmentChanged(seat, card, "失去装备");
     }
   }
@@ -798,12 +804,9 @@ export class Resolution {
     const fighter = this.state.fighters[seat];
     if (fighter.dead) return;
     fighter.dead = true;
-    this.remove(
-      seat,
-      fighter.hand.map((card) => card.id),
-    );
+    this.discardCards(seat, fighter.hand.splice(0));
     for (const cards of Object.values(fighter.piles))
-      this.discardCards(cards.splice(0));
+      this.discardCards(seat, cards.splice(0));
     this.log(
       { kind: "died", character: this.characterId(seat) },
       source === undefined ? [seat] : [seat, source],
