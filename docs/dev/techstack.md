@@ -3,7 +3,7 @@
 ## 核心逻辑
 
 - 编程语言 TypeScript
-- 函数式库 Effect
+- 结算使用 TypeScript、显式结算栈和 Promise。项目已声明 Effect 依赖，应用层试验范围见[类型化对局状态机与结算架构](../proposals/类型化对局状态机与结算架构.md)。
 - 状态管理 Zustand
 - 数据与存档校验 Zod
 - 国际化 i18next

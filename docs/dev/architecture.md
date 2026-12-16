@@ -38,6 +38,12 @@
 - 多人联机 [multiplayer.md](multiplayer.md)
 - 人工智能 [ai.md](ai.md)
 
+## 对局边界
+
+[统一对局结算入口](../proposals/统一对局结算入口.md)已完成。应用层等待引擎返回本步状态和有序事件，再决定是否请求控制器。回放直接执行记录中的指令。联机由房主校验操作，按座位投影可见信息。控制器和视图不能直接修改权威状态。
+
+[类型化对局状态机与结算架构](../proposals/类型化对局状态机与结算架构.md)是待评审的演进方案。现有引擎仍使用可变结算上下文、结算栈和 Promise。具体实现见[游戏引擎](engine.md)。
+
 ## 目录结构
 
 采用单仓库模块化目录结构：
@@ -46,19 +52,21 @@
 public/         静态资源
 docs/           文档
   dev/            开发者文档
+  proposals/      设计提案与决策记录
   user/           用户文档
 data/           游戏数据
   modes/          游戏模式定义
+  runtime/        对局状态、结算帧和消息类型
+  templates/      游戏内容模板
 src/            源代码
   engine/         游戏引擎
-    core/           核心规则
-    systems/        子系统
-    effects/        原子效果
+    index.ts        对局入口与回合推进
+    core.ts         结算上下文
+    dsl.ts          DSL 上下文与原子操作
   content/        游戏内容
   controllers/    玩家控制器
   application/    对局管理
   ui/             用户界面
-  shared/         跨模块复用
 tests/            测试
   unit/             单元测试
   integration/      集成测试
