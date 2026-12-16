@@ -9,18 +9,18 @@ import {
 import { createMatch } from "../../../src/application/session";
 import { readProgress, storyConfig } from "../../../src/application/story";
 
-function open(index = 0) {
+async function open(index = 0) {
   const { mode, setup, seed } = storyConfig(stories[index]);
   const match = createMatch(mode, setup);
-  const { state } = match.start(seed);
-  expect(match.start(seed + 1).state).toEqual(state);
-  const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+  const { state } = await match.start(seed);
+  expect((await match.start(seed + 1)).state).toEqual(state);
+  const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
   expect(drawn.ok).toBe(true);
   return { match, state: drawn.state };
 }
-it("counts the lethal reaction before checking the objective", () => {
-  const { match, state } = open();
-  const result = match.dispatch(state, {
+it("counts the lethal reaction before checking the objective", async () => {
+  const { match, state } = await open();
+  const result = await match.dispatch(state, {
     kind: "play",
     card: state.fighters[0].hand[0].id,
     target: 1,
@@ -28,19 +28,19 @@ it("counts the lethal reaction before checking the objective", () => {
   expect(result.state.reactions).toEqual({ 融化反应: 1 });
   expect(result.state.result).toBe("victory");
 });
-it("rejects a kill without the required reaction", () => {
-  const { match, state } = open();
+it("rejects a kill without the required reaction", async () => {
+  const { match, state } = await open();
   state.fighters[1].hp = 1;
-  const result = match.dispatch(state, {
+  const result = await match.dispatch(state, {
     kind: "play",
     card: state.fighters[0].hand[1].id,
     target: 1,
   });
   expect(result.state.result).toBe("defeat");
 });
-it("ends at the boundary before the next round", () => {
-  const { match, state } = open(1);
-  const result = match.dispatch(state, { kind: "end" });
+it("ends at the boundary before the next round", async () => {
+  const { match, state } = await open(1);
+  const result = await match.dispatch(state, { kind: "end" });
   expect(result.state.result).toBe("defeat");
   expect(result.state.round).toBe(1);
 });

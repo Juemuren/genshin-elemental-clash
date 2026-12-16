@@ -74,14 +74,14 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
   const engine = createModeMatch("单挑模式", {
     座位: [{ ...player, character: "胡桃" }, bot],
   });
-  const { state } = await engine.startAsync(42);
+  const { state } = await engine.start(42);
   state.fighters[0].hand = [];
   state.fighters[1].hand = [card("普通攻击", 1001, "spade", rank)];
   state.fighters[1].piles.梅 = [
     { ...card("闪避", 1000, "club", 4), placedBy: 0 },
   ];
-  const draw = await engine.dispatchAsync(state, { kind: "draw", count: 0 });
-  const end = await engine.dispatchAsync(draw.state, { kind: "end" });
+  const draw = await engine.dispatch(state, { kind: "draw", count: 0 });
+  const end = await engine.dispatch(draw.state, { kind: "end" });
   expect(end.state.decision).toMatchObject({
     seat: 1,
     title: { kind: "selectCards", skill: "血梅" },
@@ -97,14 +97,14 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
   expect(end.state.decision?.options.map((o) => o.id)).toEqual(
     rank === 4 ? ["confirm", "pass"] : ["pass"],
   );
-  const skipped = await engine.dispatchAsync(end.state, pass, 1);
+  const skipped = await engine.dispatch(end.state, pass, 1);
   expect(skipped.state.fighters[1].hand.some((c) => c.id === 1000)).toBe(true);
 });
 
 test("先发布状态，自定义控制器无需等待", async () => {
   vi.useFakeTimers();
   const phases: (string | undefined)[] = [];
-  store().start(
+  const task = store().start(
     { mode: "单挑模式", setup: duel },
     {
       0: (request) => {
@@ -114,13 +114,17 @@ test("先发布状态，自定义控制器无需等待", async () => {
     },
   );
   await vi.advanceTimersByTimeAsync(0);
+  await task;
   expect(phases).toEqual(["draw", "play"]);
   expect(store().game?.turn).toBe(1);
 });
 
 test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) => {
   vi.useFakeTimers();
-  store().start({ mode: "单挑模式", setup: duel }, { 0: controller });
+  const task = store().start(
+    { mode: "单挑模式", setup: duel },
+    { 0: controller },
+  );
   await vi.advanceTimersByTimeAsync(1499);
   const initial = store().game;
   expect(initial).toMatchObject({
@@ -135,18 +139,19 @@ test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) 
   expect(store().game?.player).toEqual(initial?.player);
   store().leave();
   await vi.runAllTimersAsync();
+  await task;
   expect(store().game).toBeUndefined();
   expect(store().events).toEqual([]);
 });
 
 async function play(kind: string, ...replies: string[]) {
-  const { state } = await match.startAsync(42);
+  const { state } = await match.start(42);
   const attack = card(kind);
   for (const fighter of state.fighters) fighter.hand = [];
   state.fighters[0].hand = [attack];
   state.fighters[1].hand = replies.map((reply, i) => card(reply, 1001 + i));
-  const draw = await match.dispatchAsync(state, { kind: "draw", count: 0 });
-  const played = await match.dispatchAsync(draw.state, {
+  const draw = await match.dispatch(state, { kind: "draw", count: 0 });
+  const played = await match.dispatch(draw.state, {
     kind: "play",
     card: attack.id,
     target: 1,
@@ -169,9 +174,9 @@ test.each(["普通攻击", "闪避"])(
     expect(state.decision?.options.map((o) => o.id)).toEqual(
       reply === "闪避" ? ["1001", "pass"] : ["pass"],
     );
-    const guard = await match.dispatchAsync(state, pass, 1);
+    const guard = await match.dispatch(state, pass, 1);
     expect(guard.state.decision?.title.kind).toBe("guardPrompt");
-    const resolved = await match.dispatchAsync(guard.state, pass, 1);
+    const resolved = await match.dispatch(guard.state, pass, 1);
     expect(resolved.state.fighters[1].hp).toBe(state.fighters[1].hp - 1);
   },
 );
@@ -183,17 +188,20 @@ test.each(bots)("%s人机只能跳过时也等待一秒", async (_, controller) 
   if (!options.prompt) throw new Error("缺少响应询问");
   vi.useFakeTimers();
   const done = vi.fn();
-  Promise.resolve(controller({ ...options, state: game })).then(done);
+  const decision = Promise.resolve(
+    controller({ ...options, state: game }),
+  ).then(done);
   await vi.advanceTimersByTimeAsync(999);
   expect(done).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
+  await decision;
   expect(done).toHaveBeenCalledWith(pass);
 });
 
 test("锦囊选牌时以当前牌名为标题", async () => {
   let state = await play("寒天宣命", "普通攻击", "闪避", "格挡");
   for (const seat of [0, 1, 2])
-    state = (await match.dispatchAsync(state, pass, seat)).state;
+    state = (await match.dispatch(state, pass, seat)).state;
   expect(state.decision?.title).toEqual({
     kind: "selectCards",
     card: "寒天宣命",
@@ -213,14 +221,14 @@ test.each(["格挡", "无懈可击"])("持有%s不改变锦囊响应顺序", asy
         expect.objectContaining({ responseCard: 1001, targets: [1] }),
       );
     }
-    current = (await match.dispatchAsync(current, pass, seat)).state;
+    current = (await match.dispatch(current, pass, seat)).state;
   }
   expect(current.decision).toMatchObject({
     seat: 1,
     title: { kind: "playResponse" },
     options: [{ id: "pass" }],
   });
-  const guard = await match.dispatchAsync(current, pass, 1);
+  const guard = await match.dispatch(current, pass, 1);
   expect(guard.state.decision?.title).toEqual({
     kind: "guardPrompt",
     amount: 2,
@@ -236,11 +244,11 @@ test.each([
     const setup = { 座位: [player, { ...bot, character: "刻晴" }] };
     const engine = createModeMatch("单挑模式", setup);
     const session = createMatch("单挑模式", setup);
-    const { state } = await engine.startAsync(42);
+    const { state } = await engine.start(42);
     state.fighters[1].piles.装备区 = [card("雨帘剑", 1001, "diamond", 13)];
     state.fighters[1].hand = [card("闪避", 1000, "heart")];
     state.stack.push({ kind: "hit", hit: { source: 0, target: 1, amount } });
-    const guard = await engine.dispatchAsync(state, { kind: "draw", count: 0 });
+    const guard = await engine.dispatch(state, { kind: "draw", count: 0 });
     const options = engine.actionsAt(guard.state, 1);
     if (!options.prompt) throw new Error("缺少防御询问");
     const action = decideBasic({
@@ -248,7 +256,7 @@ test.each([
       state: playerState("单挑模式", session, guard.state, 1),
     });
     expect(action).toMatchObject({ kind: "answer", option });
-    const result = await engine.dispatchAsync(guard.state, action, 1);
+    const result = await engine.dispatch(guard.state, action, 1);
     expect(result.state.fighters[1].hp).toBe(hp);
     const activations = [...guard.events, ...result.events].filter(
       ({ message }) =>

@@ -26,13 +26,13 @@ export async function* replay({
   commands,
 }: MatchRecord): AsyncGenerator<Step> {
   const match = createExecution(config.mode, config.setup);
-  let step = await match.engine.startAsync(config.seed);
+  let step = await match.engine.start(config.seed);
   yield step;
   for (const command of commands) {
     const result =
       command.kind === "action"
         ? await match.act(step.state, command.seat, command.action)
-        : match.execute(step.state, command);
+        : match.movePileCard(step.state, command);
     if (!result.ok) throw new Error("无法重放对局指令");
     step = { state: result.state, events: result.events };
     yield step;

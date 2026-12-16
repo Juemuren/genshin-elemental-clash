@@ -65,14 +65,14 @@ const rules = {
   },
 } satisfies Rulebook;
 
-test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", () => {
+test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", async () => {
   const mandatory = 定义技能({
     名称: "测试锁定",
     类型: "锁定技",
     描述: "锁定技，判定前触发",
     效果: () => {},
   });
-  const { state } = createEngine(rules).start(["a", "a"], 12);
+  const { state } = await createEngine(rules).start(["a", "a"], 12);
   const game = new Resolution(state, {
     ...rules,
     characters: {
@@ -103,7 +103,7 @@ test("同一事件先结算锁定技，同优先级从事件发起者按座次�
   ]);
 });
 
-test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
+test("环形距离跳过阵亡角色，全场技能只修正一次", async () => {
   const skill = 定义技能({
     名称: "测试距离",
     类型: "锁定技",
@@ -127,7 +127,7 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
     },
   };
   const engine = createEngine(book, [skill]);
-  const { state } = engine.start(["a", "a", "b", "a"], 12);
+  const { state } = await engine.start(["a", "a", "b", "a"], 12);
   const game = new Resolution(state, {
     ...book,
     skills: {
@@ -143,14 +143,14 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", () => {
 
 test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async () => {
   const engine = createEngine(rules);
-  const { state } = engine.start(["a", "a"], 12);
+  const { state } = await engine.start(["a", "a"], 12);
   expect(state.fighters.map(({ instanceId }) => instanceId)).toEqual([
     "a-1",
     "a-2",
   ]);
-  const ready = engine.dispatch(state, { kind: "draw", count: 0 });
+  const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
   const [{ id }] = ready.state.fighters[0].hand;
-  const used = engine.dispatch(ready.state, {
+  const used = await engine.dispatch(ready.state, {
     kind: "play",
     card: id,
     target: 1,
@@ -158,7 +158,7 @@ test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async
   expect(used.ok).toBe(true);
   expect(used.state.fighters[1].piles.判定区).toHaveLength(1);
   expect(used.state.discard).toHaveLength(0);
-  const resumed = await engine.dispatchAsync(
+  const resumed = await engine.dispatch(
     JSON.parse(JSON.stringify(used.state)),
     { kind: "end" },
   );
@@ -171,7 +171,7 @@ test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async
 });
 
 test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", async () => {
-  const { state } = createEngine(rules).start(["a", "a"], 12);
+  const { state } = await createEngine(rules).start(["a", "a"], 12);
   const game = new Resolution(state, rules);
   const { 自己, 支付代价 } = effectContext(game, 0);
   const [{ instanceId }] = state.fighters[0].hand;
@@ -218,12 +218,12 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
     },
     [skill, oracle],
   );
-  const { state } = engine.start(["a", "b"], 12);
+  const { state } = await engine.start(["a", "b"], 12);
   state.fighters[0].hp = 2;
   state.fighters[1].hand[0].suit = "heart";
   state.deck[0].suit = "club";
-  const ready = engine.dispatch(state, { kind: "draw", count: 0 });
-  const activation = await engine.dispatchAsync(ready.state, {
+  const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
+  const activation = await engine.dispatch(ready.state, {
     kind: "skill",
     skill: skill.名称,
     cards: [],
@@ -235,7 +235,7 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
     .legalActions(restored, 1)
     .find(({ responseCard }) => responseCard !== undefined);
   if (!offer) throw new Error("判定替换没有可选手牌");
-  const settled = await engine.dispatchAsync(restored, offer.action, 1);
+  const settled = await engine.dispatch(restored, offer.action, 1);
   expect(settled.ok).toBe(true);
   expect(settled.state.decision).toBeUndefined();
   expect(settled.state.fighters[0]).toMatchObject({ ap: 2, hp: 3 });
@@ -255,8 +255,8 @@ test("按颜色分配时单色牌全部获得，无需选择收牌角色", async
     },
     [plan],
   );
-  const { state } = engine.start(["a", "a"], 12);
-  const result = await engine.dispatchAsync(state, {
+  const { state } = await engine.start(["a", "a"], 12);
+  const result = await engine.dispatch(state, {
     kind: "skill",
     skill: plan.名称,
     cards: [],
@@ -281,7 +281,7 @@ test("按颜色分配时单色牌全部获得，无需选择收牌角色", async
       },
     ],
   });
-  const done = await engine.dispatchAsync(result.state, {
+  const done = await engine.dispatch(result.state, {
     kind: "answer",
     option: "confirm",
     cards: result.state.decision?.preview?.map((c) => c.id),
@@ -308,11 +308,11 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     },
     [dawn],
   );
-  const { state } = engine.start(["a", "a"], 12);
+  const { state } = await engine.start(["a", "a"], 12);
   const [first, second, third, fourth, ...rest] = state.deck.map(
     ({ id }) => id,
   );
-  const preview = await engine.dispatchAsync(state, {
+  const preview = await engine.dispatch(state, {
     kind: "skill",
     skill: dawn.名称,
     cards: [],
@@ -341,7 +341,7 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     fourth,
     ...rest,
   ]);
-  const settled = await engine.dispatchAsync(
+  const settled = await engine.dispatch(
     JSON.parse(JSON.stringify(preview.state)),
     {
       kind: "answer",
@@ -386,19 +386,19 @@ test("同一角色可任选同时触发的技能，结算后重新检查其余�
       skills.map((template) => [template.名称, { template }]),
     ),
   });
-  const { state } = await engine.startAsync(["a", "a"], 12);
+  const { state } = await engine.start(["a", "a"], 12);
   const options = engine
     .legalActions(state)
     .filter((offer) => offer.key !== "pass");
   expect(options.map((o) => o.activationSkill)).toEqual(["甲", "乙"]);
   for (const option of options) {
-    const next = await engine.dispatchAsync(state, option.action);
+    const next = await engine.dispatch(state, option.action);
     expect(next.state.decision?.activationSkill).toBe(
       option.activationSkill === "甲" ? "乙" : "甲",
     );
     expect(next.state.fighters[0].ap).toBe(2);
   }
-  const skipped = await engine.dispatchAsync(state, {
+  const skipped = await engine.dispatch(state, {
     kind: "answer",
     option: "pass",
     cards: [],
@@ -422,9 +422,9 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
     },
     [plan],
   );
-  const { state } = engine.start(["a", "a"], 12);
+  const { state } = await engine.start(["a", "a"], 12);
   state.deck.sort((a, b) => a.id - b.id);
-  const result = await engine.dispatchAsync(state, {
+  const result = await engine.dispatch(state, {
     kind: "skill",
     skill: plan.名称,
     cards: [],
@@ -435,13 +435,12 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
   const option = choices?.find((o) => o.selection?.cards[0] === 1)?.id;
   const answer = { kind: "answer", option, cards: [1, 2, 3] };
   expect(
-    (await engine.dispatchAsync(result.state, { ...answer, cards: [2, 1, 3] }))
-      .ok,
+    (await engine.dispatch(result.state, { ...answer, cards: [2, 1, 3] })).ok,
   ).toBe(false);
-  const give = await engine.dispatchAsync(result.state, answer);
+  const give = await engine.dispatch(result.state, answer);
   expect(give.state.fighters[0].hand.map((c) => c.id)).toEqual([1]);
   expect(give.state.decision?.options[0].targets).toEqual([1]);
-  const heal = await engine.dispatchAsync(give.state, {
+  const heal = await engine.dispatch(give.state, {
     kind: "answer",
     option: give.state.decision?.options[0].id,
     cards: [],
@@ -477,8 +476,8 @@ test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", as
     },
     [skill],
   );
-  const draw = engine.start(["a", "a"], 12);
-  const { state } = await engine.dispatchAsync(draw.state, {
+  const draw = await engine.start(["a", "a"], 12);
+  const { state } = await engine.dispatch(draw.state, {
     kind: "draw",
     count: 0,
   });
@@ -488,7 +487,7 @@ test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", as
     rank: 1,
     kind: delayed.名称,
   }));
-  const prompt = await engine.dispatchAsync(state, {
+  const prompt = await engine.dispatch(state, {
     kind: "skill",
     skill: skill.名称,
     cards: [],
@@ -499,7 +498,7 @@ test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", as
     source: { zones: ["弃牌堆"] },
     lanes: [{ owner: 0 }, { owner: 1 }, { order: "top" }],
   });
-  const done = await engine.dispatchAsync(prompt.state, {
+  const done = await engine.dispatch(prompt.state, {
     kind: "answer",
     option: "confirm",
     cards: [12, 13, 11],
@@ -534,14 +533,14 @@ test("等量同色的不同花色按整组分配，组内顺序由玩家决定",
     },
     [skill],
   );
-  const { state } = await engine.dispatchAsync(
-    engine.start(["a", "a"], 12).state,
+  const { state } = await engine.dispatch(
+    (await engine.start(["a", "a"], 12)).state,
     { kind: "draw", count: 0 },
   );
   state.deck = ["heart", "diamond", "heart", "diamond", "club"].map(
     (suit, i) => ({ kind: delayed.名称, id: 11 + i, suit, rank: 1 }),
   );
-  const prompt = await engine.dispatchAsync(state, {
+  const prompt = await engine.dispatch(state, {
     kind: "skill",
     skill: skill.名称,
     cards: [],
@@ -552,8 +551,8 @@ test("等量同色的不同花色按整组分配，组内顺序由玩家决定",
     [12, 14, 11, 13],
     undefined,
   ]);
-  const submit = (option: string, cards: number[]) =>
-    engine.dispatchAsync(prompt.state, { kind: "answer", option, cards });
+  const submit = async (option: string, cards: number[]) =>
+    await engine.dispatch(prompt.state, { kind: "answer", option, cards });
   expect((await submit("0", [11, 12, 13, 14])).ok).toBe(false);
   expect((await submit("pass", [])).state.deck).toEqual(state.deck);
   const done = await submit("1", [14, 12, 13, 11]);

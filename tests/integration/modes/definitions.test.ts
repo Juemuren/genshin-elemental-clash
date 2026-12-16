@@ -7,22 +7,22 @@ const jean = { character: "琴", local: false };
 const qiqi = { character: "七七", local: false };
 
 describe("mode declarations", () => {
-  it("passes the automatic first seat to the local duel player", () => {
+  it("passes the automatic first seat to the local duel player", async () => {
     const match = createMatch("单挑模式", { 座位: [jean, player] });
-    const { state } = match.start(42);
+    const { state } = await match.start(42);
     expect(state.turn).toBe(1);
     expect(state.fighters[0].hand).toHaveLength(4);
     expect(match.legalActions(state, 0)).toEqual([]);
     expect(match.legalActions(state, 1).length).toBeGreaterThan(0);
   });
 
-  it("alternates god and human turns starting in round three", () => {
+  it("alternates god and human turns starting in round three", async () => {
     const match = createMatch("弑神模式", { 座位: [player, jean, qiqi, jean] });
-    let { state } = match.start(42);
+    let { state } = await match.start(42);
     for (let turn = 0; turn < 3; turn++) {
-      const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+      const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
       expect(drawn.ok).toBe(true);
-      const ended = match.dispatch(drawn.state, { kind: "end" });
+      const ended = await match.dispatch(drawn.state, { kind: "end" });
       expect(ended.ok).toBe(true);
       state = ended.state;
     }
@@ -31,7 +31,7 @@ describe("mode declarations", () => {
     expect(state.round).toBe(3);
   });
 
-  it("deals all identity seats and waits for the local rebel", () => {
+  it("deals all identity seats and waits for the local rebel", async () => {
     const match = createMatch("身份模式", {
       座位: [
         { ...jean, role: "主公" },
@@ -39,12 +39,12 @@ describe("mode declarations", () => {
         { ...qiqi, role: "内奸" },
       ],
     });
-    const { state } = match.start(42);
+    const { state } = await match.start(42);
     expect(state.turn).toBe(1);
     expect(state.fighters.map(({ hand }) => hand.length)).toEqual([4, 4, 4]);
   });
 
-  it("starts faction war with face-down generals and resolves the first reveal", () => {
+  it("starts faction war with face-down generals and resolves the first reveal", async () => {
     const match = createMatch("国战模式", {
       座位: [
         { ...player, deputy: "琴" },
@@ -53,10 +53,10 @@ describe("mode declarations", () => {
         { ...qiqi, deputy: "刻晴" },
       ],
     });
-    const { state } = match.start(42);
+    const { state } = await match.start(42);
     expect(state.generals?.map(({ shown }) => shown)).toEqual([0, 0, 0, 0]);
     expect(state.decision?.handler.kind).toBe("modeChoice");
-    const revealed = match.dispatch(state, {
+    const revealed = await match.dispatch(state, {
       kind: "answer",
       option: "both",
       cards: [],
@@ -68,14 +68,14 @@ describe("mode declarations", () => {
     expect(revealed.state.phase).toBe("draw");
   });
 
-  it("applies the card-scoped distance modifier to reach a distant target", () => {
+  it("applies the card-scoped distance modifier to reach a distant target", async () => {
     const match = createMatch("弑神模式", {
       座位: [{ ...player, character: "巴巴托斯" }, jean, qiqi, jean],
     });
-    const { state } = match.start(42);
+    const { state } = await match.start(42);
     state.fighters[0].hand = [card("普通攻击")];
     state.distances = { "0:2": 3 };
-    const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+    const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
     expect(drawn.ok).toBe(true);
     expect(match.legalActions(drawn.state)).toContainEqual(
       expect.objectContaining({
@@ -89,12 +89,12 @@ describe("mode declarations", () => {
     const match = createMatch("弑神模式", {
       座位: [player, qiqi, qiqi, qiqi],
     });
-    const { state } = match.start(42);
+    const { state } = await match.start(42);
     const snatch = card("顺手牵羊");
     const taken = card("普通攻击", 1001);
     state.fighters[0].hand = [snatch];
     state.fighters[3].hand = [taken];
-    const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+    const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
     expect(drawn.ok).toBe(true);
     const targets = match
       .legalActions(drawn.state)
@@ -105,7 +105,7 @@ describe("mode declarations", () => {
       );
     expect(targets).toEqual([1, 3]);
 
-    const response = await match.dispatchAsync(drawn.state, {
+    const response = await match.dispatch(drawn.state, {
       kind: "play",
       card: snatch.id,
       target: 3,
@@ -114,7 +114,7 @@ describe("mode declarations", () => {
       title: { kind: "useTrickResponse" },
       options: [{ id: "pass" }],
     });
-    const played = await match.dispatchAsync(response.state, {
+    const played = await match.dispatch(response.state, {
       kind: "answer",
       option: "pass",
       cards: [],
@@ -125,7 +125,7 @@ describe("mode declarations", () => {
       options: [{ id: "confirm", label: { kind: "confirmCardSelection" } }],
       preview: [{ id: taken.id, faceDown: true }],
     });
-    const resolved = await match.dispatchAsync(played.state, {
+    const resolved = await match.dispatch(played.state, {
       kind: "answer",
       option: "confirm",
       cards: [taken.id],

@@ -150,7 +150,6 @@ export function createTeamMatch(
   return {
     ...engine,
     start: (seed: number) => engine.start(picks, seed),
-    startAsync: (seed: number) => engine.startAsync(picks, seed),
   };
 }
 

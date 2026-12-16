@@ -102,15 +102,23 @@ test.each([0, 1] as const)(
     );
     const card = offer?.selection?.cards[0];
     expect(card).toBeDefined();
-    expect(
-      await submit(seat, {
-        revision,
-        action: { ...offer?.action, cards: [card] },
-      }),
-    ).toBe(true);
+    const command = { revision, action: { ...offer?.action, cards: [card] } };
+    const results = await Promise.all([
+      submit(seat, command),
+      submit(seat, command),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await submit(seat, command)).toBe(false);
+    expect(frame(seat).game.player.hand).toHaveLength(
+      game.player.hand.length - 1,
+    );
     expect(frame(seat).game.player.hand.some((c) => c.id === card)).toBe(false);
     for (const viewer of [seat, other] as const) {
       const next = frame(viewer);
+      expect(next.revision).toBe(revision + 1);
+      expect(next.game.fighters[seat].fighter.ap).toBe(
+        game.player.fighter.ap - 1,
+      );
       expect(next.game.fighters[other].fighter.piles.樱).toMatchObject([
         { id: card },
       ]);

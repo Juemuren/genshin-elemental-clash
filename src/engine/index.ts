@@ -706,15 +706,7 @@ function resolve(game: Resolution) {
   }
 }
 
-function resolveSync(game: Resolution) {
-  resolve(game);
-  if (game.pending) {
-    void game.pending.catch(() => {});
-    throw new Error("异步 DSL 效果需要使用异步对局入口");
-  }
-}
-
-async function resolveAsync(game: Resolution) {
+async function settle(game: Resolution) {
   resolve(game);
   while (game.pending) {
     const pending = game.pending;
@@ -959,15 +951,9 @@ export function createEngine(
     return game;
   }
 
-  function start(characters: readonly string[], seed: number) {
+  async function start(characters: readonly string[], seed: number) {
     const game = begin(characters, seed);
-    resolveSync(game);
-    return { state: game.state, events: game.events };
-  }
-
-  async function startAsync(characters: readonly string[], seed: number) {
-    const game = begin(characters, seed);
-    await resolveAsync(game);
+    await settle(game);
     return { state: game.state, events: game.events };
   }
 
@@ -1075,27 +1061,18 @@ export function createEngine(
     return game;
   }
 
-  function dispatch(state: State, input: unknown, seat: Seat = 0) {
+  async function dispatch(state: State, input: unknown, seat: Seat = 0) {
     const game = applyAction(state, input, seat);
     if (!(game instanceof Resolution)) return game;
-    resolveSync(game);
-    return { ok: true as const, state: game.state, events: game.events };
-  }
-
-  async function dispatchAsync(state: State, input: unknown, seat: Seat = 0) {
-    const game = applyAction(state, input, seat);
-    if (!(game instanceof Resolution)) return game;
-    await resolveAsync(game);
+    await settle(game);
     return { ok: true as const, state: game.state, events: game.events };
   }
 
   return {
     start,
-    startAsync,
     actionsAt,
     legalActions,
     dispatch,
-    dispatchAsync,
     displayNameAt: (state: State, seat: Seat) =>
       new Resolution(state, rules).characterId(seat),
     skillIdsAt: (state: State, seat: Seat) =>

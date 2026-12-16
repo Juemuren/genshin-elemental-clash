@@ -8,7 +8,7 @@ import {
 } from "../../../src/engine/rules";
 import type { State } from "../../../src/engine/types";
 
-test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", () => {
+test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", async () => {
   const charge = defineEffect(
     "charge",
     z.number(),
@@ -80,18 +80,21 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
     },
   } satisfies Rulebook;
   const engine = createEngine(rules);
-  const { state } = engine.start(["sender", "receiver"], 12);
+  const { state } = await engine.start(["sender", "receiver"], 12);
   const restored: State = JSON.parse(JSON.stringify(state));
   restored.fighters[1].aura = "signal";
-  const charged = engine.dispatch(restored, {
+  const charged = await engine.dispatch(restored, {
     kind: "answer",
     option: "charge",
     cards: [],
   });
   expect(charged.ok).toBe(true);
-  const ready = engine.dispatch(charged.state, { kind: "draw", count: 0 });
+  const ready = await engine.dispatch(charged.state, {
+    kind: "draw",
+    count: 0,
+  });
   expect(ready.ok).toBe(true);
-  const played = engine.dispatch(ready.state, {
+  const played = await engine.dispatch(ready.state, {
     kind: "play",
     card: 1,
     target: 1,

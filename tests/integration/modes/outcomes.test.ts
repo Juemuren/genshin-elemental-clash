@@ -24,13 +24,13 @@ async function declineRescue(
   action: Action,
   seat = 0,
 ) {
-  const result = await match.dispatchAsync(state, action, seat);
+  const result = await match.dispatch(state, action, seat);
   expect(result.ok).toBe(true);
   expect(result.state.decision).toMatchObject({
     seat,
     title: { kind: "rescuePrompt" },
   });
-  return match.dispatchAsync(
+  return match.dispatch(
     result.state,
     { kind: "answer", option: "pass", cards: [] },
     seat,
@@ -125,11 +125,11 @@ test.each([
   { mode: "国战模式", side: "蒙德", seats: pairs, targets: [1, 2, 3] },
 ])("$mode $side 通过合法指令从发牌到获胜", async ({ mode, seats, targets }) => {
   const match = createMatch(mode, { 座位: seats });
-  let { state } = await match.startAsync(417);
+  let { state } = await match.start(417);
   for (let step = 0; !state.result && step < 400; step++) {
     const seat = state.decision?.seat ?? state.turn;
     const action = nextAction(match, state, seat, targets);
-    const result = await match.dispatchAsync(state, action, seat);
+    const result = await match.dispatch(state, action, seat);
     expect(result.ok, JSON.stringify(action)).toBe(true);
     state = result.state;
   }
@@ -139,43 +139,43 @@ test.each([
     expect(match.legalActions(state, seat)).toEqual([]);
 });
 
-test("单挑第三轮可以议和，无为人机拒绝后仍可投降", () => {
+test("单挑第三轮可以议和，无为人机拒绝后仍可投降", async () => {
   const match = createMatch("单挑模式", { 座位: [player, jean] });
-  let { state } = match.start(42);
+  let { state } = await match.start(42);
   const offer = { kind: "mode", option: "offerTruce" };
   for (let round = 1; round < 3; round++) {
-    expect(match.dispatch(state, offer).ok).toBe(false);
-    expect(match.dispatch(state, { kind: "surrender" }).ok).toBe(false);
-    state = match.dispatch(state, { kind: "draw", count: 0 }).state;
-    state = match.dispatch(state, { kind: "end" }).state;
+    expect((await match.dispatch(state, offer)).ok).toBe(false);
+    expect((await match.dispatch(state, { kind: "surrender" })).ok).toBe(false);
+    state = (await match.dispatch(state, { kind: "draw", count: 0 })).state;
+    state = (await match.dispatch(state, { kind: "end" })).state;
   }
-  const refused = match.dispatch(state, offer);
+  const refused = await match.dispatch(state, offer);
   expect(refused.ok).toBe(true);
   expect(refused.state.result).toBeUndefined();
   expect(
-    match.dispatch(refused.state, { kind: "surrender" }).state.result,
+    (await match.dispatch(refused.state, { kind: "surrender" })).state.result,
   ).toBe("defeat");
 });
 
-test("牌堆与弃牌堆均为空时请求摸牌才平局", () => {
+test("牌堆与弃牌堆均为空时请求摸牌才平局", async () => {
   const match = createMatch("单挑模式", { 座位: [player, jean] });
-  const { state } = match.start(42);
+  const { state } = await match.start(42);
   state.deck = [];
   state.discard = [];
   expect(
-    match.dispatch(state, { kind: "draw", count: 0 }).state.result,
+    (await match.dispatch(state, { kind: "draw", count: 0 })).state.result,
   ).toBeUndefined();
-  expect(match.dispatch(state, { kind: "draw", count: 1 }).state.result).toBe(
-    "draw",
-  );
+  expect(
+    (await match.dispatch(state, { kind: "draw", count: 1 })).state.result,
+  ).toBe("draw");
 });
 
-test("国战按亮将顺序判定超出半数的野心家", () => {
+test("国战按亮将顺序判定超出半数的野心家", async () => {
   const match = createMatch("国战模式", {
     座位: [...pairs.slice(0, 3), { ...jean, deputy: "迪卢克" }],
     亮将顺序: [3, 0, 2, 1],
   });
-  expect(match.teamsFor(match.start(42).state)).toEqual([
+  expect(match.teamsFor((await match.start(42)).state)).toEqual([
     "蒙德",
     "璃月",
     "野心家-2",
@@ -187,7 +187,7 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
   const match = createMatch("弑神模式", {
     座位: [god, player, { character: "刻晴", local: false }, jean],
   });
-  const { state } = await match.startAsync(42);
+  const { state } = await match.start(42);
   state.fighters[1].hp = 1;
   state.fighters[1].hand = [];
   state.stack.push({ kind: "hit", hit: { target: 1, amount: 1 } });
@@ -221,10 +221,10 @@ test("人阵营本地前锋阵亡后队友补牌，接管大将继续对局", as
 
 test("回合结束从下家起依座次逐个解除冻结并结算伤害", async () => {
   const match = createMatch("弑神模式", { 座位: [god, player, qiqi, mona] });
-  const { state } = await match.startAsync(42);
-  const drawn = await match.dispatchAsync(state, { kind: "draw", count: 0 }, 1);
+  const { state } = await match.start(42);
+  const drawn = await match.dispatch(state, { kind: "draw", count: 0 }, 1);
   for (const fighter of drawn.state.fighters) fighter.statuses = ["冻结状态"];
-  const ended = await match.dispatchAsync(drawn.state, { kind: "end" }, 1);
+  const ended = await match.dispatch(drawn.state, { kind: "end" }, 1);
   const events = ended.events.flatMap(({ message, seats }) =>
     message.kind === "statusCleared" || message.kind === "damaged"
       ? [[message.kind, seats?.[0]]]
@@ -238,9 +238,9 @@ test("回合结束从下家起依座次逐个解除冻结并结算伤害", async
   );
 });
 
-test("响应对方议和，接受后终止所有操作", () => {
+test("响应对方议和，接受后终止所有操作", async () => {
   const match = createMatch("单挑模式", { 座位: [player, jean] });
-  const { state } = match.start(42);
+  const { state } = await match.start(42);
   state.round = 3;
   state.decision = {
     seat: 0,
@@ -250,7 +250,7 @@ test("响应对方议和，接受后终止所有操作", () => {
       { id: "acceptTruce", label: { kind: "modeOption", option: "同意议和" } },
     ],
   };
-  const accepted = match.dispatch(state, {
+  const accepted = await match.dispatch(state, {
     kind: "answer",
     option: "acceptTruce",
     cards: [],
@@ -259,14 +259,14 @@ test("响应对方议和，接受后终止所有操作", () => {
   expect(match.legalActions(accepted.state)).toEqual([]);
 });
 
-test("国战最后一名暗将亮出后仅余同阵营，立即结束", () => {
+test("国战最后一名暗将亮出后仅余同阵营，立即结束", async () => {
   const match = createMatch("国战模式", { 座位: pairs });
-  const { state } = match.start(42);
+  const { state } = await match.start(42);
   state.fighters[1].dead = true;
   state.fighters[3].dead = true;
   state.revealedSeats = [2];
   if (state.generals) state.generals[2].shown = 3;
-  const revealed = match.dispatch(state, {
+  const revealed = await match.dispatch(state, {
     kind: "answer",
     option: "both",
     cards: [],
@@ -278,7 +278,7 @@ test("主公误杀忠臣清空装备与手牌，击杀反贼摸三张并公开�
   const match = createMatch("身份模式", {
     座位: [{ ...player, role: "主公" }, { ...jean, role: "忠臣" }, rebel, spy],
   });
-  const { state } = await match.startAsync(42);
+  const { state } = await match.start(42);
   state.fighters[0].piles.装备区 = [
     { id: 1000, kind: "阿莫斯之弓", suit: "heart", rank: 13 },
   ];
@@ -303,9 +303,11 @@ test("主公误杀忠臣清空装备与手牌，击杀反贼摸三张并公开�
 
 test("弑神阵营仍有队友时不可投降，最后一名人阵营角色阵亡判负", async () => {
   const match = createMatch("弑神模式", { 座位: [god, player, mona, jean] });
-  const { state } = await match.startAsync(42);
+  const { state } = await match.start(42);
   state.round = 3;
-  expect(match.dispatch(state, { kind: "surrender" }, 1).ok).toBe(false);
+  expect((await match.dispatch(state, { kind: "surrender" }, 1)).ok).toBe(
+    false,
+  );
   state.fighters[2].dead = true;
   state.fighters[3].dead = true;
   state.fighters[1].hand = [];
@@ -316,13 +318,13 @@ test("弑神阵营仍有队友时不可投降，最后一名人阵营角色阵�
 
 test("暗将发动限定技时先亮将再消耗积分，未亮双将不授予半点补偿", async () => {
   const match = createMatch("国战模式", { 座位: pairs });
-  const { state } = await match.startAsync(42);
-  const hidden = await match.dispatchAsync(state, {
+  const { state } = await match.start(42);
+  const hidden = await match.dispatch(state, {
     kind: "answer",
     option: "pass",
     cards: [],
   });
-  const drawn = await match.dispatchAsync(hidden.state, {
+  const drawn = await match.dispatch(hidden.state, {
     kind: "draw",
     count: 0,
   });
@@ -330,7 +332,7 @@ test("暗将发动限定技时先亮将再消耗积分，未亮双将不授予�
     .legalActions(drawn.state)
     .find(({ action }) => action.kind === "skill" && action.skill === "公英");
   if (!skill) throw new Error("暗将无法发动公英");
-  const result = await match.dispatchAsync(drawn.state, skill.action);
+  const result = await match.dispatch(drawn.state, skill.action);
   expect(result.ok).toBe(true);
   expect(result.state.generals?.[0].shown).toBe(2);
   expect(
@@ -350,20 +352,23 @@ test("暗将发动限定技时先亮将再消耗积分，未亮双将不授予�
   });
 });
 
-test("国战双将亮出后各获得一次半点补偿，消耗后无法重复使用", () => {
+test("国战双将亮出后各获得一次半点补偿，消耗后无法重复使用", async () => {
   const match = createMatch("国战模式", { 座位: pairs });
-  const { state } = match.start(42);
+  const { state } = await match.start(42);
   expect(state.fighters[0].points).toMatchObject({
     限定积分: 0,
     生命积分: 0,
     行动积分: 0,
   });
-  const revealed = match.dispatch(state, {
+  const revealed = await match.dispatch(state, {
     kind: "answer",
     option: "both",
     cards: [],
   });
-  const drawn = match.dispatch(revealed.state, { kind: "draw", count: 2 });
+  const drawn = await match.dispatch(revealed.state, {
+    kind: "draw",
+    count: 2,
+  });
   const player = drawn.state.fighters[0];
   expect(player.points).toMatchObject({
     限定积分: 1,
@@ -371,18 +376,18 @@ test("国战双将亮出后各获得一次半点补偿，消耗后无法重复�
     行动积分: 1,
   });
   player.hp--;
-  const healed = match.dispatch(drawn.state, {
+  const healed = await match.dispatch(drawn.state, {
     kind: "point",
     point: "生命积分",
   });
   expect(healed.state.fighters[0].hp).toBe(player.hp + 1);
-  const restored = match.dispatch(healed.state, {
+  const restored = await match.dispatch(healed.state, {
     kind: "point",
     point: "行动积分",
   });
   expect(restored.state.fighters[0].ap).toBe(player.ap + 2);
   for (const point of ["生命积分", "行动积分"])
-    expect(match.dispatch(restored.state, { kind: "point", point }).ok).toBe(
-      false,
-    );
+    expect(
+      (await match.dispatch(restored.state, { kind: "point", point })).ok,
+    ).toBe(false);
 });

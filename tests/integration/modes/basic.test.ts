@@ -17,7 +17,7 @@ test.each([1, 17, 42])(
     const setup = { 座位: [bot, { ...opponent, local: true }] };
     const match = createMatch("单挑模式", setup, { 0: decideBasic });
     const raw = createModeMatch("单挑模式", setup);
-    let { state } = await match.startAsync(seed);
+    let { state } = await match.start(seed);
     for (let step = 0; !state.result && step < 200; step++) {
       const options = raw.actionsAt(state, 1);
       if (!options.prompt) throw new Error("未交还决策权");
@@ -25,7 +25,7 @@ test.each([1, 17, 42])(
         ...options,
         state: playerState("单挑模式", match, state, 1),
       });
-      const result = await match.dispatchAsync(state, action, 1);
+      const result = await match.dispatch(state, action, 1);
       if (!result.ok) throw new Error("非法操作");
       state = result.state;
     }
@@ -34,9 +34,9 @@ test.each([1, 17, 42])(
   },
 );
 
-function snapshot() {
+async function snapshot() {
   let snapshot: DecisionRequest | undefined;
-  createMatch(
+  await createMatch(
     "单挑模式",
     { 座位: [bot, { ...opponent, local: true }] },
     {
@@ -50,8 +50,8 @@ function snapshot() {
   return snapshot;
 }
 
-test("强制回答时取足不同的候选牌，保留原候选顺序", () => {
-  const request = snapshot();
+test("强制回答时取足不同的候选牌，保留原候选顺序", async () => {
+  const request = await snapshot();
   const selection = { cards: [7, 3, 9], count: 2 };
   const action = decideBasic({
     ...request,

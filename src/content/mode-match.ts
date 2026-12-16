@@ -212,7 +212,6 @@ export function createModeMatch(名称: string, setup: 模式开局) {
     ...(level
       ? {
           start: () => match.start(level.种子),
-          startAsync: () => match.startAsync(level.种子),
         }
       : {}),
     interaction: definition.交互,

@@ -23,7 +23,7 @@ export function createMatch(
   setup: 模式开局,
   bots: Readonly<Record<number, BotController>> = {},
 ) {
-  const { engine, actionsAt, execute, act } = createExecution(mode, setup);
+  const { engine, actionsAt, movePileCard, act } = createExecution(mode, setup);
   const { isLocal } = engine;
   function request(state: State, seat: number): DecisionRequest | undefined {
     const { prompt, offers } = actionsAt(state, seat);
@@ -50,33 +50,21 @@ export function createMatch(
     progress?: BotProgress,
   ) {
     const result = await act(state, seat, action);
-    if (result.ok && action)
-      progress?.record?.({ kind: "action", seat, action });
+    if (result.ok && action && progress?.isActive())
+      progress.record?.({ kind: "action", seat, action });
     return result;
   }
 
-  function append(step: Step, result: ReturnType<typeof engine.dispatch>) {
+  function append(
+    step: Step,
+    result: Awaited<ReturnType<typeof engine.dispatch>>,
+  ) {
     if (!result.ok) throw new Error("控制器返回非法操作");
     step.state = result.state;
     step.events.push(...result.events);
   }
 
-  function advance<T extends Step>(step: T): T {
-    for (let turn = next(step.state); turn; turn = next(step.state)) {
-      const action = turn.controller(turn.current);
-      if (action instanceof Promise)
-        throw new Error("异步控制器需要使用异步对局入口");
-      const result = execute(step.state, {
-        kind: "action",
-        seat: turn.seat,
-        action,
-      });
-      append(step, result);
-    }
-    return step;
-  }
-
-  async function advanceAsync<T extends Step>(
+  async function advance<T extends Step>(
     step: T,
     progress?: BotProgress,
   ): Promise<T> {
@@ -110,7 +98,7 @@ export function createMatch(
 
   return {
     ...engine,
-    execute,
+    movePileCard,
     roleVisible: (state: State, seat: number) =>
       isLocal(state, seat) || engine.rolePublic(state, seat),
     legalActions: (state: State, seat = 0) =>
@@ -118,15 +106,10 @@ export function createMatch(
         ? engine.legalActions(state, seat)
         : [],
     resume: (state: State, progress: BotProgress) =>
-      advanceAsync({ state, events: [] }, progress),
-    start: (seed: number) => advance(engine.start(seed)),
-    startAsync: async (seed: number, progress?: BotProgress) =>
-      advanceAsync(await engine.startAsync(seed), progress),
-    dispatch(state: State, action: unknown, seat = 0) {
-      const result = engine.dispatch(state, submit(state, action, seat), seat);
-      return result.ok ? advance(result) : result;
-    },
-    async dispatchAsync(
+      advance({ state, events: [] }, progress),
+    start: async (seed: number, progress?: BotProgress) =>
+      advance(await engine.start(seed), progress),
+    async dispatch(
       state: State,
       action: unknown,
       seat = 0,
@@ -138,7 +121,7 @@ export function createMatch(
         submit(state, action, seat),
         progress,
       );
-      return result.ok ? advanceAsync(result, progress) : result;
+      return result.ok ? advance(result, progress) : result;
     },
   };
 }

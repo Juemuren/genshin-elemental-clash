@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
 import { card, playing } from "../../fixtures/training";
 import {
-  dispatchAsync,
+  dispatch,
   legalActions,
   startTraining,
 } from "../../fixtures/training-session";
 
 test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const player = state.fighters[0];
   player.aura = "cryo";
   player.sp = 3;
@@ -17,7 +17,7 @@ test("超导先结算伤害再移除剩余护盾及所有装备，保留手牌",
     kind: "hit",
     hit: { target: 0, amount: 1, element: "electro" },
   });
-  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const result = await dispatch(state, { kind: "draw", count: 0 });
   expect(result.ok).toBe(true);
   expect(result.state.fighters[0]).toMatchObject({
     hp: player.hp,
@@ -36,12 +36,12 @@ test.each([
 ] as const)(
   "%s 附着后受 %s 伤害，增伤先于护盾扣减",
   async (aura, element, amount) => {
-    const { state } = startTraining("迪卢克", 73);
+    const { state } = await startTraining("迪卢克", 73);
     const player = state.fighters[0];
     player.aura = aura;
     player.sp = 1;
     state.stack.push({ kind: "hit", hit: { target: 0, amount: 1, element } });
-    const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+    const result = await dispatch(state, { kind: "draw", count: 0 });
     const events = result.events
       .map((e) => e.message.kind)
       .filter((kind) => ["attached", "reacted", "damaged"].includes(kind));
@@ -62,10 +62,10 @@ test.each([
 ] as const)(
   "%s 后直接附着 %s 触发%s，只造成一次无附着伤害",
   async (aura, element, name) => {
-    const { state } = startTraining("迪卢克", 73);
+    const { state } = await startTraining("迪卢克", 73);
     state.fighters[0].aura = aura;
     state.stack.push({ kind: "attach", target: 0, element });
-    const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+    const result = await dispatch(state, { kind: "draw", count: 0 });
     expect(
       result.events
         .map((e) => e.message)
@@ -84,16 +84,17 @@ test.each([
 );
 
 test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async () => {
-  const { state } = startTraining("枫原万叶", 73);
+  const { state } = await startTraining("枫原万叶", 73);
   state.fighters[0].aura = "hydro";
   state.stack.push({ kind: "attach", target: 0, element: "ameno" });
-  const pending = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const pending = await dispatch(state, { kind: "draw", count: 0 });
   expect(pending.state.decision?.activationSkill).toBe("枫刃");
   expect(pending.state.fighters[1].aura).toBeUndefined();
-  const resumed = await dispatchAsync(
-    JSON.parse(JSON.stringify(pending.state)),
-    { kind: "answer", option: "pass", cards: [] },
-  );
+  const resumed = await dispatch(JSON.parse(JSON.stringify(pending.state)), {
+    kind: "answer",
+    option: "pass",
+    cards: [],
+  });
   expect(resumed.ok).toBe(true);
   expect(resumed.state.fighters[1].aura).toBe("hydro");
   expect(
@@ -104,13 +105,13 @@ test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async
 });
 
 test("连环仅在元素伤害后解除，传递到下一名角色后不会回传", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   for (const fighter of state.fighters) fighter.statuses = ["连环状态"];
   state.stack.push(
     { kind: "hit", hit: { target: 0, amount: 1, element: "pyro" } },
     { kind: "hit", hit: { target: 0, amount: 1 } },
   );
-  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const result = await dispatch(state, { kind: "draw", count: 0 });
   expect(result.state.fighters.map((f) => f.hp)).toEqual([
     state.fighters[0].hp - 2,
     state.fighters[1].hp - 1,
@@ -123,8 +124,8 @@ test("连环仅在元素伤害后解除，传递到下一名角色后不会回�
   ).toEqual(["physical", "pyro", "pyro"]);
 });
 
-test("限定积分不足时不可发动限定技", () => {
-  const state = playing("琴");
+test("限定积分不足时不可发动限定技", async () => {
+  const state = await playing("琴");
   const available = () =>
     legalActions(state).some(
       ({ action }) => action.kind === "skill" && action.skill === "公英",
@@ -135,15 +136,15 @@ test("限定积分不足时不可发动限定技", () => {
 });
 
 test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const player = state.fighters[0];
   player.aura = "geo";
   player.sp = 3;
   player.hand = [];
   state.stack.push({ kind: "attach", target: 0, element: "ameno" });
-  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const drawn = await dispatch(state, { kind: "draw", count: 0 });
   expect(drawn.state.fighters[0].points.磨损积分).toBe(3);
-  const ended = await dispatchAsync(drawn.state, { kind: "end" });
+  const ended = await dispatch(drawn.state, { kind: "end" });
   expect(
     ended.events
       .filter(({ message }) => message.kind === "pointsLost")
@@ -157,35 +158,35 @@ test("侵蚀增加三点磨损，结束阶段消耗一点并直接流失体力",
 });
 
 test("冻结在伤害输出后生效，回合结束时解除并造成不附着的冰伤", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   state.fighters[0].aura = "hydro";
   state.stack.push({
     kind: "hit",
     hit: { target: 0, amount: 2, element: "cryo" },
   });
-  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const drawn = await dispatch(state, { kind: "draw", count: 0 });
   expect(drawn.state.fighters[0].statuses).toContain("冻结状态");
-  const ended = await dispatchAsync(drawn.state, { kind: "end" });
+  const ended = await dispatch(drawn.state, { kind: "end" });
   const player = ended.state.fighters[0];
   expect(player.statuses).not.toContain("冻结状态");
   expect(player.hp).toBe(state.fighters[0].hp - 3);
   expect(player.aura).toBeUndefined();
 });
 test("单槽装备需要选中原装备后才替换", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const old = card("黑剑");
   const next = card("狼的末路", 1001);
   state.fighters[0].piles.装备区 = [old];
   state.fighters[0].hand = [next];
-  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
-  const played = await dispatchAsync(drawn.state, {
+  const drawn = await dispatch(state, { kind: "draw", count: 0 });
+  const played = await dispatch(drawn.state, {
     kind: "play",
     target: 0,
     card: next.id,
   });
   expect(played.state.decision?.preview).toEqual([old]);
   expect(played.state.fighters[0].piles.装备区).toEqual([old]);
-  const answer = await dispatchAsync(played.state, {
+  const answer = await dispatch(played.state, {
     kind: "answer",
     option: "replace",
     cards: [old.id],
@@ -195,21 +196,21 @@ test("单槽装备需要选中原装备后才替换", async () => {
 });
 
 test("翅膀栏满时可指定替换第二张，保留第一张和槽位顺序", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const player = state.fighters[0];
   const first = card("降临之翼");
   const second = card("守候之翼", 1001);
   const third = card("天行之翼", 1002);
   player.piles.装备区 = [first, second];
   player.hand = [third];
-  const drawn = await dispatchAsync(state, { kind: "draw", count: 0 });
-  const played = await dispatchAsync(drawn.state, {
+  const drawn = await dispatch(state, { kind: "draw", count: 0 });
+  const played = await dispatch(drawn.state, {
     kind: "play",
     target: 0,
     card: third.id,
   });
   expect(played.state.decision?.preview).toEqual([first, second]);
-  const answer = await dispatchAsync(played.state, {
+  const answer = await dispatch(played.state, {
     kind: "answer",
     option: "replace",
     cards: [second.id],
@@ -230,11 +231,11 @@ test.each([
   ["dendro", "electro", "激发"],
   ["dendro", "pyro", "燃烧"],
 ] as const)("%s 与 %s 直接附着的%s效果", async (aura, element, reaction) => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const [player, dummy] = state.fighters;
   player.aura = aura;
   state.stack.push({ kind: "attach", target: 0, element });
-  const result = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const result = await dispatch(state, { kind: "draw", count: 0 });
   expect(result.ok).toBe(true);
   const [after, neighbor] = result.state.fighters;
   expect(after.aura).toBe(reaction === "石化" ? "hydro" : undefined);
@@ -260,20 +261,20 @@ test.each([
 });
 
 test("角色与装备的开始阶段技能可按任意顺序发动", async () => {
-  const state = playing("公子");
+  const state = await playing("公子");
   state.fighters[0].piles.装备区 = [card("寻宝盘")];
   state.fighters[0].hand = [];
-  const start = await dispatchAsync(state, { kind: "end" });
+  const start = await dispatch(state, { kind: "end" });
   const options = legalActions(start.state).filter(
     (o) => o.action.kind === "answer" && o.action.option !== "pass",
   );
   expect(options.map((o) => o.activationSkill)).toEqual(["邪眼", "寻宝"]);
   for (const option of options) {
-    const first = await dispatchAsync(start.state, option.action);
+    const first = await dispatch(start.state, option.action);
     expect(first.state.decision?.activationSkill).toBe(
       option.activationSkill === "邪眼" ? "寻宝" : "邪眼",
     );
-    const second = await dispatchAsync(first.state, {
+    const second = await dispatch(first.state, {
       kind: "answer",
       option: "activate",
       cards: [],
@@ -285,14 +286,14 @@ test("角色与装备的开始阶段技能可按任意顺序发动", async () =>
 });
 
 test("附着响应指明元素，打出净化重置后恢复结算", async () => {
-  const { state } = startTraining("迪卢克", 73);
+  const { state } = await startTraining("迪卢克", 73);
   const reset = card("净化重置");
   state.fighters[0].hand = [reset];
   state.stack.push({
     kind: "hit",
     hit: { target: 0, amount: 1, element: "pyro" },
   });
-  const hit = await dispatchAsync(state, { kind: "draw", count: 0 });
+  const hit = await dispatch(state, { kind: "draw", count: 0 });
   expect(hit.state.decision?.title).toEqual({
     kind: "auraResponse",
     element: "pyro",
@@ -301,7 +302,7 @@ test("附着响应指明元素，打出净化重置后恢复结算", async () =>
     (o) => o.responseCard === reset.id,
   );
   if (!offer) throw Error("缺少净化响应");
-  const result = await dispatchAsync(hit.state, offer.action);
+  const result = await dispatch(hit.state, offer.action);
   expect(result.ok).toBe(true);
   expect(result.state.fighters[0].aura).toBeUndefined();
   expect(result.state.fighters[0].hand).not.toContainEqual(reset);

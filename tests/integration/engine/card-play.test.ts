@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { card, playing } from "../../fixtures/training";
 import { dispatch, legalActions } from "../../fixtures/training-session";
 
-test("合法出牌包含目标，省略目标或选择非法角色不会结算", () => {
-  const state = playing();
+test("合法出牌包含目标，省略目标或选择非法角色不会结算", async () => {
+  const state = await playing();
   state.fighters[0].hand = [card("普通攻击"), card("甜甜花酿鸡", 1001)];
 
   const plays = legalActions(state).flatMap(({ action }) =>
@@ -21,19 +21,22 @@ test("合法出牌包含目标，省略目标或选择非法角色不会结算",
     { kind: "play", card: 1001, target: 1 },
   ];
   for (const action of invalid) {
-    expect(dispatch(state, action)).toMatchObject({ ok: false, events: [] });
+    expect(await dispatch(state, action)).toMatchObject({
+      ok: false,
+      events: [],
+    });
     expect(state).toEqual(snapshot);
   }
 });
 
-test("确认对自身使用恢复牌后才支付 AP、弃置卡牌并回复 HP", () => {
-  const state = playing();
+test("确认对自身使用恢复牌后才支付 AP、弃置卡牌并回复 HP", async () => {
+  const state = await playing();
   const recovery = card("甜甜花酿鸡");
   state.fighters[0].hp = 4;
   state.fighters[0].hand = [recovery];
   state.fighters[1].hp = 90;
 
-  const result = dispatch(state, {
+  const result = await dispatch(state, {
     kind: "play",
     card: recovery.id,
     target: 0,

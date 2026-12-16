@@ -46,7 +46,7 @@ export async function duel(first: string, second: string, seed: number) {
       { character: second, local: false },
     ],
   });
-  let { state, events } = await engine.startAsync(seed);
+  let { state, events } = await engine.start(seed);
   let revision = 0;
   function frame(seat: 0 | 1) {
     const { cost, editablePiles: _, ...game } = view(mode, engine, state, seat);
@@ -73,8 +73,8 @@ export async function duel(first: string, second: string, seed: number) {
       (state.decision?.seat ?? state.turn) !== seat
     )
       return false;
-    const next = await engine.dispatchAsync(state, parsed.data.action, seat);
-    if (!next.ok) return false;
+    const next = await engine.dispatch(state, parsed.data.action, seat);
+    if (!next.ok || parsed.data.revision !== revision) return false;
     revision++;
     state = next.state;
     events = [...events, ...next.events].slice(-60);

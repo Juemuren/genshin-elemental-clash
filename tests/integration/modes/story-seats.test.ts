@@ -84,11 +84,11 @@ it("保存所有座位的初始区域与控制类型，第二名玩家击败一�
     store().leave();
   }
 });
-it("多名玩家阵营角色存活时可投降", () => {
+it("多名玩家阵营角色存活时可投降", async () => {
   const { mode, setup, seed } = storyConfig(stories[0]);
   const match = createMatch(mode, setup);
-  const { state } = match.start(seed);
-  expect(match.dispatch(state, { kind: "surrender" }).state.result).toBe(
-    "defeat",
-  );
+  const { state } = await match.start(seed);
+  expect(
+    (await match.dispatch(state, { kind: "surrender" })).state.result,
+  ).toBe("defeat");
 });

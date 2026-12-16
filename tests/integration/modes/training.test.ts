@@ -3,12 +3,10 @@ import { playing, send } from "../../fixtures/training";
 import {
   type Action,
   dispatch,
-  dispatchAsync,
   legalActions,
   playerView,
   type State,
   startTraining,
-  startTrainingAsync,
 } from "../../fixtures/training-session";
 
 const playableCards = new Set(["普通攻击", "元素攻击", "北地烟熏鸡"]);
@@ -68,11 +66,11 @@ describe("训练模式", () => {
   test.each(["迪卢克", "琴", "莫娜", "刻晴", "七七"])(
     "%s 从开局打到木桩阵亡",
     async (hero) => {
-      let { state } = await startTrainingAsync(hero, 417);
+      let { state } = await startTraining(hero, 417);
       expect(state.fighters[0].hand).toHaveLength(4);
       expect(state.fighters[1].hand).toHaveLength(0);
       for (let step = 0; step < 2500 && !state.result; step++) {
-        const result = await dispatchAsync(state, trainingAction(state));
+        const result = await dispatch(state, trainingAction(state));
         expect(result.ok).toBe(true);
         state = result.state;
       }
@@ -82,9 +80,9 @@ describe("训练模式", () => {
     },
   );
 
-  test("同一随机种子复现牌堆和事件，视图隐藏牌堆与对手手牌", () => {
-    const start = startTraining("莫娜", 100);
-    expect(start).toEqual(startTraining("莫娜", 100));
+  test("同一随机种子复现牌堆和事件，视图隐藏牌堆与对手手牌", async () => {
+    const start = await startTraining("莫娜", 100);
+    expect(start).toEqual(await startTraining("莫娜", 100));
     const view = playerView(start.state);
     expect(view).not.toHaveProperty("deck");
     expect(view.dummy.hand).toBeUndefined();
@@ -100,28 +98,31 @@ describe("训练模式", () => {
     { name: "首轮投降", action: { kind: "surrender" }, seat: 0 },
   ] as const;
 
-  test.each(invalidActions)("$name 被拒绝且无副作用", ({ action, seat }) => {
-    const state = playing();
-    const original = structuredClone(state);
-    expect(dispatch(state, action, seat)).toMatchObject({
-      ok: false,
-      error: { kind: "illegalAction" },
-      events: [],
-    });
-    expect(state).toEqual(original);
-  });
+  test.each(invalidActions)(
+    "$name 被拒绝且无副作用",
+    async ({ action, seat }) => {
+      const state = await playing();
+      const original = structuredClone(state);
+      expect(await dispatch(state, action, seat)).toMatchObject({
+        ok: false,
+        error: { kind: "illegalAction" },
+        events: [],
+      });
+      expect(state).toEqual(original);
+    },
+  );
 
-  test("木桩自动过回合", () => {
-    const state = playing();
-    const next = send(state, { kind: "end" });
+  test("木桩自动过回合", async () => {
+    const state = await playing();
+    const next = await send(state, { kind: "end" });
     expect(next).toMatchObject({ round: 2, turn: 0, phase: "draw" });
   });
 
-  test("达到第三轮可投降", () => {
-    let state = playing();
-    state = send(state, { kind: "end" });
-    state = send(state, { kind: "draw", count: 0 });
-    state = send(state, { kind: "end" });
-    expect(send(state, { kind: "surrender" }).result).toBe("defeat");
+  test("达到第三轮可投降", async () => {
+    let state = await playing();
+    state = await send(state, { kind: "end" });
+    state = await send(state, { kind: "draw", count: 0 });
+    state = await send(state, { kind: "end" });
+    expect((await send(state, { kind: "surrender" })).result).toBe("defeat");
   });
 });

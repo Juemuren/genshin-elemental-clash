@@ -114,12 +114,7 @@ export const useMatch = create<Match>((set, get) => {
       let step: Step;
       if (action) {
         if (!state || !game) return;
-        const result = await match.dispatchAsync(
-          state,
-          action,
-          game.seat,
-          progress,
-        );
+        const result = await match.dispatch(state, action, game.seat, progress);
         if (!result.ok) {
           if (isActive()) set({ busy: false, error: result.error });
           return;
@@ -128,7 +123,7 @@ export const useMatch = create<Match>((set, get) => {
       } else {
         step = resume
           ? await match.resume(resume, progress)
-          : await match.startAsync(seed, progress);
+          : await match.start(seed, progress);
       }
       if (!isActive()) return;
       publish(step);
@@ -313,7 +308,7 @@ export const useMatch = create<Match>((set, get) => {
         target,
         seat: game.seat,
       };
-      const result = running.execute(state, command);
+      const result = running.movePileCard(state, command);
       if (!result.ok) return;
       state = result.state;
       record = {

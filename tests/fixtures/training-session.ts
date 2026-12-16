@@ -29,17 +29,11 @@ function session(character: string) {
 type Training = ReturnType<typeof createMatch>;
 export const dispatch: Training["dispatch"] = (state, action, seat) =>
   session(state.fighters[0].character).dispatch(state, action, seat);
-export const dispatchAsync: Training["dispatchAsync"] = (state, action, seat) =>
-  session(state.fighters[0].character).dispatchAsync(state, action, seat);
 export const legalActions: Training["legalActions"] = (state, seat) =>
   session(state.fighters[0].character).legalActions(state, seat);
 
 export function startTraining(character: unknown, seed: number) {
   return session(characterSchema.parse(character)).start(seed);
-}
-
-export function startTrainingAsync(character: unknown, seed: number) {
-  return session(characterSchema.parse(character)).startAsync(seed);
 }
 
 export function playerView(state: State) {
