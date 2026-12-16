@@ -5,6 +5,7 @@ import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { radius, spacing } from "../../styles/tokens";
 import { ButtonIcon } from "../Button";
+import { useFullscreen } from "./hooks";
 
 const settings = css({
   position: "relative",
@@ -49,6 +50,7 @@ const settings = css({
     background: "var(--inset)",
     borderRadius: radius.xl,
     cursor: "pointer",
+    "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
     "&::before": {
       content: '""',
       display: "block",
@@ -78,6 +80,7 @@ export function Settings({
   setAutoSelectTarget,
 }: SettingsState) {
   const { t } = useTranslation();
+  const fullscreen = useFullscreen();
   return (
     <details css={settings}>
       <summary>
@@ -98,6 +101,21 @@ export function Settings({
             ))}
           </select>
         </label>
+        <label>
+          {copy(t, "menu.fullscreen")}
+          <input
+            type="checkbox"
+            disabled={!fullscreen.available || fullscreen.pending}
+            checked={fullscreen.active}
+            onChange={fullscreen.toggle}
+          />
+        </label>
+        {!fullscreen.available && (
+          <small>{copy(t, "menu.fullscreenUnavailable")}</small>
+        )}
+        {fullscreen.failed && (
+          <small role="alert">{copy(t, "menu.fullscreenFailed")}</small>
+        )}
         <label>
           {copy(t, "menu.forceLandscape")}
           <input

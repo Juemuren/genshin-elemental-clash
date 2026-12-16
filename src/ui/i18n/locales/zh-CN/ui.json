@@ -74,6 +74,9 @@
     "closeReference": "关闭",
     "aspectRatio": "宽高比",
     "forceLandscape": "强制横屏",
+    "fullscreen": "全屏",
+    "fullscreenUnavailable": "当前浏览器或页面不支持全屏",
+    "fullscreenFailed": "无法切换全屏，请重试",
     "autoSelectTarget": "自动选择目标"
   },
   "lobby": {
