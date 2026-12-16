@@ -33,6 +33,8 @@ function openMatch(
 }
 
 interface Match {
+  decisionId?: number;
+  sendAction?: (action: Action) => void;
   paused: boolean;
   pause: (value: boolean) => void;
   playback?: { index: number; total: number; failedAt?: number };
@@ -274,6 +276,11 @@ export const useMatch = create<Match>((set, get) => {
       }
     },
     async submit(action) {
+      const { sendAction } = get();
+      if (sendAction) {
+        if (!get().busy && get().game?.offers.length) sendAction(action);
+        return;
+      }
       const { game, busy } = get();
       if (
         !game ||
@@ -324,6 +331,8 @@ export const useMatch = create<Match>((set, get) => {
       unblock = undefined;
       record = undefined;
       set({
+        sendAction: undefined,
+        decisionId: undefined,
         game: undefined,
         events: [],
         restoredEventCount: 0,

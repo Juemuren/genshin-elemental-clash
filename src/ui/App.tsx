@@ -22,6 +22,9 @@ import { Records } from "./pages/Records";
 import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
 
+const Lan = lazy(() =>
+  import("./pages/Lan").then(({ Lan }) => ({ default: Lan })),
+);
 const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 
 const viewport = css({
@@ -69,6 +72,7 @@ export function App() {
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
 
+  const [lan, setLan] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [mode, selectMode] = useState<string>(lobbyModes[0]);
   const [draft, setDraft] = useState<RoomDraft>();
@@ -149,24 +153,30 @@ export function App() {
       <GlobalStyles />
       <div css={viewport}>
         <main css={stage} {...viewportProps}>
-          <AppHeader
-            scene={scene}
-            settings={settings}
-            paused={paused}
-            protecting={!!replace}
-            help={help}
-            onHelp={() => setHelp(!help)}
-            onReference={setReference}
-            onRestart={restart}
-            onWatch={watchResult}
-            onHome={goHome}
-            onBack={leaveScene}
-            onPause={() => {
-              setHelp(false);
-              setSaved(false);
-              setPaused(true);
-            }}
-          />
+          {lan ? (
+            <Suspense fallback={null}>
+              <Lan exit={() => setLan(false)} />
+            </Suspense>
+          ) : (
+            <AppHeader
+              scene={scene}
+              settings={settings}
+              paused={paused}
+              protecting={!!replace}
+              help={help}
+              onHelp={() => setHelp(!help)}
+              onReference={setReference}
+              onRestart={restart}
+              onWatch={watchResult}
+              onHome={goHome}
+              onBack={leaveScene}
+              onPause={() => {
+                setHelp(false);
+                setSaved(false);
+                setPaused(true);
+              }}
+            />
+          )}
           {game && paused && (
             <PausePanel
               mode={game.mode}
@@ -180,8 +190,9 @@ export function App() {
             />
           )}
 
-          {scene === "home" && !replace && (
+          {!lan && scene === "home" && !replace && (
             <MainMenu
+              onLan={() => setLan(true)}
               onStart={() => protect(() => setPage("lobby"))}
               auto={auto?.snapshot}
               resume={() => auto && openEntry(auto)}

@@ -97,8 +97,13 @@ export function visibleState(
   };
 }
 
-export function view(mode: string, match: RunningMatch, state: State) {
-  const visible = visibleState(mode, match, state);
+export function view(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+) {
+  const visible = visibleState(mode, match, state, viewer);
   const acting = state.decision?.seat ?? state.turn;
   const waitingFor =
     !state.result && acting !== visible.seat ? acting : undefined;

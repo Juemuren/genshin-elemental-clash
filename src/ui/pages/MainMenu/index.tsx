@@ -88,10 +88,12 @@ const orbit = css({
 
 export function MainMenu({
   onStart,
+  onLan,
   auto,
   resume,
   records,
 }: {
+  onLan: () => void;
   onStart: () => void;
   auto?: Snapshot;
   resume: () => void;
@@ -129,6 +131,10 @@ export function MainMenu({
         >
           <ButtonIcon icon={Swords} size="menu" />
           {copy(t, "menu.newMatch")}
+        </motion.button>
+        <motion.button data-secondary type="button" onClick={onLan}>
+          <ButtonIcon icon={Swords} size="menu" />
+          {copy(t, "lan.title")}
         </motion.button>
         <motion.button
           data-secondary

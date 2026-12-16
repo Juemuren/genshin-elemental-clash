@@ -38,7 +38,10 @@ export function MatchScreen({
 }) {
   const { t } = useTranslation();
   const game = useMatch((state) => state.game);
-  const locked = useMatch((state) => state.paused || !!state.playback);
+  const locked = useMatch(
+    (state) =>
+      state.paused || !!state.playback || (!!state.sendAction && state.busy),
+  );
   const events = useMatch((state) => state.events);
   const restoredEventCount = useMatch((state) => state.restoredEventCount);
   const liveEvents = useMemo(
