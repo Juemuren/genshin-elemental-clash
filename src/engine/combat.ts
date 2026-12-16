@@ -72,6 +72,10 @@ function respond(
       hit?.card && hit.source !== undefined
         ? game.played(hit.source, [hit.target], hit.card)
         : undefined,
+    responseSeats:
+      hit?.card && hit.source !== undefined
+        ? [hit.source, hit.target]
+        : undefined,
     seat,
     title,
     handler,

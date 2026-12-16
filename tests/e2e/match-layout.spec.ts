@@ -99,9 +99,9 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
 test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {
   await startEightPlayerMatch(page);
   const log = page.getByRole("log");
-  await expect(log).toContainText("8 号位");
+  await expect(log).toContainText("八号位");
   await log.evaluate((node) => {
-    node.parentElement?.style.setProperty("max-height", "300px");
+    node.parentElement?.style.setProperty("max-height", "210px");
     node.scrollTop = node.scrollHeight;
   });
   const scrollTop = await log.evaluate((element) => element.scrollTop);
@@ -146,8 +146,8 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
     )
     .toBeLessThan(2);
   await page.getByRole("button", { name: "1 号位", exact: true }).click();
-  await expect(log).toContainText("1 号位");
-  await expect(log.getByText("8 号位", { exact: true })).toHaveCount(0);
+  await expect(log).toContainText("一号位");
+  await expect(log).not.toContainText("【八号位 ·");
   await page.getByRole("button", { name: "目标", exact: true }).click();
   await expect(page.getByText(/亮将确定阵营/)).toBeVisible();
   await page.getByRole("button", { name: "聊天", exact: true }).click();
@@ -179,6 +179,8 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         ...events,
         {
           id: (events.at(-1)?.id ?? 0) + 1,
+          seats: [0, 1, 2, 3],
+          shown: [1, 2, 3, 0],
           message: {
             kind: "played",
             character: "珊瑚宫心海",
@@ -207,13 +209,35 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
             count: 1,
           },
         },
+        {
+          id: (events.at(-1)?.id ?? 0) + 5,
+          seats: [0],
+          cards: [{ id: 1001, kind: "净化重置", suit: "spade", rank: 5 }],
+          message: {
+            kind: "guarded",
+            character: "珊瑚宫心海",
+            card: "净化重置",
+          },
+        },
       ],
     });
   });
-  await expect(log).toContainText(
-    "【珊瑚宫心海】对【琴】【莫娜 | 迪卢克】【可莉】使用【净化重置】",
+  const played =
+    "【一号位 · 珊瑚宫心海 | 暗降】对【二号位 · 暗降 | 琴】【三号位 · 莫娜 | 迪卢克】【四号位 · 暗降 | 暗降】使用【♦ A · 净化重置】";
+  await expect(log).toContainText(played);
+  await expect(
+    page.locator('[aria-live="polite"]').filter({ hasText: played }).first(),
+  ).toBeVisible();
+  await expect(log.getByText("♦", { exact: true }).last()).toHaveCSS(
+    "color",
+    "rgb(191, 22, 50)",
   );
-  for (const name of ["琴", "莫娜", "迪卢克", "可莉"]) {
+  await expect(log).toContainText("【♠ 5 · 净化重置】");
+  await expect(log.getByText("♠", { exact: true }).last()).toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
+  for (const name of ["琴", "莫娜", "迪卢克"]) {
     await log.locator("span").filter({ hasText: name }).last().hover();
     await expect(
       page.getByRole("tooltip").locator("strong").first(),
@@ -263,7 +287,7 @@ test.describe("触屏", () => {
     await startEightPlayerMatch(page);
     await page.setViewportSize({ width: 390, height: 844 });
     const log = page.getByRole("log");
-    await expect(log).toContainText("8 号位");
+    await expect(log).toContainText("八号位");
     await expect(page.locator('[data-rotated="true"]')).toBeVisible();
     const { x, y, top } = await log.evaluate((node) => {
       node.parentElement?.style.setProperty("max-height", "300px");
@@ -381,7 +405,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   await expect(slot).toBeVisible();
   await page
     .getByRole("log")
-    .getByText("【狼的末路】", { exact: true })
+    .getByText(/ · 狼的末路】/)
     .last()
     .hover();
   await expect(tip).toContainText("Range 3");

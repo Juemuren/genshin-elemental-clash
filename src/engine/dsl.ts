@@ -453,7 +453,7 @@ export function effectContext(
           character: game.characterId(location.seat),
           face: card,
         },
-        [seat, location.seat],
+        [location.seat, seat],
       );
       if (location.name === "装备区")
         game.equipmentChanged(location.seat, card, "失去装备");
@@ -1154,7 +1154,7 @@ export function effectContext(
               distance: 距离,
               character: game.characterId(target),
             },
-            [seat, target],
+            [target, seat],
           );
       }),
     减少此次伤害: async (amount) =>

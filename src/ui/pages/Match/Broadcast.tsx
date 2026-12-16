@@ -2,9 +2,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameEvent } from "../../../engine/types";
-import { copy, formatMessage } from "../../i18n";
+import { copy } from "../../i18n";
 import { CardFace } from "./CardButton";
-import { eventSeats } from "./MatchInfo";
+import { EventMessage } from "./MatchInfo";
 import * as S from "./styles";
 
 const AnimatedCard = motion.create(S.DisplayCard);
@@ -41,8 +41,9 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
   const cards = event.cards ?? ("face" in message ? [message.face] : []);
   return (
     <S.Broadcast key={event.id}>
-      <small>{eventSeats(t, event)}</small>
-      <div aria-live="polite">{formatMessage(t, message)}</div>
+      <div aria-live="polite">
+        <EventMessage event={event} />
+      </div>
       <S.CenterCards>
         {cards.slice(0, 4).map((card, index) => (
           <AnimatedCard

@@ -160,6 +160,7 @@ test.each(["普通攻击", "闪避"])(
     const state = await play("普通攻击", reply);
     const game = view(mode, local, state);
     expect(game.decision?.kind).toBe("dodgePrompt");
+    expect(game.responseSeats).toEqual([0, 1]);
     expect(game.responseContext).toMatchObject({
       face: { kind: "普通攻击" },
       characters: ["迪卢克"],

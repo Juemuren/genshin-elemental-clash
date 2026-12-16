@@ -188,6 +188,7 @@ export type AnswerOptions = NonEmptyArray<AnswerOption>;
 export interface Decision {
   activationSkill?: string;
   responseContext?: GameMessage;
+  responseSeats?: Seat[];
   seat: Seat;
   title: GameMessage;
   options: AnswerOptions;
@@ -261,7 +262,10 @@ export type ActionPrompt =
 export interface GameEvent {
   id: number;
   message: GameMessage;
+  /** 消息中的角色按出现顺序排列，其他关联座位排在最后。 */
   seats?: Seat[];
+  /** 与 seats 一一对应的亮将标记。 */
+  shown?: number[];
   cards?: Card[];
 }
 export interface State {

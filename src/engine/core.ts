@@ -587,15 +587,23 @@ export class Resolution {
   }
 
   log(message: GameMessage, seats?: Seat[], cards?: Card[]) {
+    const { generals } = this.state;
     this.events.push({
       id: this.state.nextEvent++,
       message,
-      ...(seats?.length ? { seats: [...new Set(seats)] } : {}),
+      ...(seats?.length ? { seats: [...seats] } : {}),
+      ...(generals && seats?.length
+        ? { shown: seats.map((seat) => generals[seat].shown) }
+        : {}),
       ...(cards?.length ? { cards } : {}),
     });
   }
 
-  finish(result: NonNullable<State["result"]>, reason: GameMessage) {
+  finish(
+    result: NonNullable<State["result"]>,
+    reason: GameMessage,
+    seat?: Seat,
+  ) {
     const pending = this.state.decision;
     if (pending?.preview && !pending.previewInDeck)
       this.state.deck.unshift(...pending.preview);
@@ -606,7 +614,10 @@ export class Resolution {
     this.state.result = result;
     this.state.stack = [];
     delete this.state.decision;
-    this.log({ kind: "finished", result, reason });
+    this.log(
+      { kind: "finished", result, reason },
+      seat === undefined ? undefined : [seat],
+    );
   }
 
   take(count: number) {
@@ -800,7 +811,11 @@ export class Resolution {
     const mode = this.rules.mode;
     const result = mode.outcome?.(this, seat) ?? mode.defeat?.[seat];
     if (result) {
-      this.finish(result, { kind: "died", character: this.characterId(seat) });
+      this.finish(
+        result,
+        { kind: "died", character: this.characterId(seat) },
+        seat,
+      );
     } else {
       mode.onDeath?.(this, seat, source);
     }

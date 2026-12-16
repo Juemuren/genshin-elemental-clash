@@ -10,20 +10,21 @@ import {
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { GameEvent, Seat } from "../../../engine/types";
-import { copy, entity, formatMessage } from "../../i18n";
+import { cardFace, copy, entity, formatMessage } from "../../i18n";
 import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
 import { localPointer } from "./localPointer";
+import { SuitText } from "./SuitText";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
-function LogMessage({
+export function EventMessage({
   event,
   inspect,
 }: {
-  event: GameEvent;
-  inspect: DetailBinding;
+  event: Omit<GameEvent, "id">;
+  inspect?: DetailBinding;
 }) {
   const { t } = useTranslation();
   const items: MessageEntity[] = [];
@@ -32,11 +33,42 @@ function LogMessage({
     event.message,
     (item) => `\uE000${items.push(item) - 1}\uE001`,
   );
-  return text.split(/\uE000(\d+)\uE001/).map((part, index) => {
+  let position = 0;
+  const parts = text.split(/\uE000(\d+)\uE001/).map((part, index) => {
     if (index % 2 === 0) return part;
     const item = items[Number(part)];
     if (!item) return part;
-    const { group, id, face, general } = item;
+    const { group, id, general } = item;
+    const face =
+      item.face ??
+      (group === "cards"
+        ? event.cards?.find((card) => card.kind === id)
+        : undefined);
+    const name = entity(t, group, id, "name");
+    const seat = event.seats?.[position];
+    const shown = event.shown?.[position];
+    const character = group === "characters";
+    if (character && general !== "main") position++;
+    const label = (
+      <>
+        {general !== "deputy" && "【"}
+        {character &&
+          general !== "deputy" &&
+          seat !== undefined &&
+          `${seatDigits[seat] ?? seat + 1}号位 · `}
+        {face && (
+          <S.EventFace>
+            <SuitText>{cardFace(t, face)}</SuitText> ·{" "}
+          </S.EventFace>
+        )}
+        {character && shown === 2 && "暗降 | "}
+        {character && shown === 0 ? "暗降 | 暗降" : name}
+        {character && shown === 1 && " | 暗降"}
+        {general !== "main" && "】"}
+      </>
+    );
+    if (!inspect || (character && shown === 0))
+      return <span key={part}>{label}</span>;
     const detail =
       group === "cards"
         ? cardDetails(t, id, face)
@@ -45,21 +77,26 @@ function LogMessage({
           : ruleDetails(t, id, group);
     return (
       <S.LogEntity key={part} {...inspect(detail)}>
-        {general !== "deputy" && "【"}
-        {entity(t, group, id, "name")}
-        {general !== "main" && "】"}
+        {label}
       </S.LogEntity>
     );
   });
+  return (
+    <>
+      {!position && event.message.kind !== "started" && event.seats?.length ? (
+        <small>
+          {event.seats
+            .map((seat) => `${seatDigits[seat] ?? seat + 1}号位`)
+            .join(" · ")}{" "}
+        </small>
+      ) : null}
+      {parts}
+    </>
+  );
 }
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
-export function eventSeats(t: Parameters<typeof copy>[0], event: GameEvent) {
-  return event.seats
-    ?.map((seat) => copy(t, "fighter.seatNumber", { seat: seat + 1 }))
-    .join(" · ");
-}
 
 export function MatchInfo({
   game,
@@ -204,8 +241,7 @@ export function MatchInfo({
           >
             {shown.map((event) => (
               <div key={event.id}>
-                <small>{eventSeats(t, event)}</small>
-                <LogMessage event={event} inspect={inspect} />
+                <EventMessage event={event} inspect={inspect} />
               </div>
             ))}
           </S.Log>

@@ -198,10 +198,10 @@
     "selectCardTarget": "选择{{character}}为目标",
     "confirmCardUse": "确认使用卡牌",
     "useSelectedCard": "使用",
-    "chooseNamedCardTarget": "选择「{{card}}」的可用目标",
+    "chooseNamedCardTarget": "选择<face/>的可用目标",
     "confirmSelection": "确认选择",
-    "confirmUseResponse": "确认使用「{{card}}」",
-    "confirmCardResponse": "确认打出「{{card}}」",
+    "confirmUseResponse": "确认使用<face/>",
+    "confirmCardResponse": "确认打出<face/>",
     "pickSeat": "点击角色牌选择目标。"
   },
   "skill": {

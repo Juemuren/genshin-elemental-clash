@@ -106,10 +106,14 @@ export function pairedSeats(
     if (wasHidden && !game.state.result) {
       const result = game.rules.mode.outcome?.(game, seat);
       if (result)
-        game.finish(result, {
-          kind: "revealed",
-          character: game.characterId(seat),
-        });
+        game.finish(
+          result,
+          {
+            kind: "revealed",
+            character: game.characterId(seat),
+          },
+          seat,
+        );
     }
   }
 

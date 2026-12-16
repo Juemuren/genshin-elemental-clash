@@ -11,6 +11,16 @@ import {
   typography,
 } from "../../styles/tokens";
 
+export const EventFace = styled.span({
+  whiteSpace: "nowrap",
+  span: {
+    background: "#fff6e4",
+    borderRadius: "3px",
+    paddingInline: "0.15em",
+    fontWeight: 700,
+    textShadow: "none",
+  },
+});
 export const Board = styled.section({
   isolation: "isolate",
   display: "grid",

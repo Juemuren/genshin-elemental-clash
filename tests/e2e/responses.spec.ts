@@ -154,6 +154,21 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
             game: {
               ...game,
               player: { ...game.player, hand },
+              responseContext:
+                kind === "useTrickResponse"
+                  ? {
+                      kind: "played",
+                      character: "魈",
+                      characters: ["巴巴托斯"],
+                      face: {
+                        id: 10,
+                        kind: "顺手牵羊",
+                        suit: "diamond",
+                        rank: 6,
+                      },
+                    }
+                  : undefined,
+              responseSeats: kind === "useTrickResponse" ? [1, 0] : undefined,
               preview: preview ? hand : [],
               decision:
                 kind === "selectCards"
@@ -180,6 +195,15 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
         name: kind === "selectCards" ? "确认选择" : "确认",
         exact: true,
       });
+      if (kind === "useTrickResponse") {
+        await expect(controls).toContainText(
+          "【二号位 · 魈】对【一号位 · 巴巴托斯】使用【♦ 6 · 顺手牵羊】",
+        );
+        await expect(controls.getByText("♦", { exact: true })).toHaveCSS(
+          "color",
+          "rgb(191, 22, 50)",
+        );
+      }
       await expect(confirm).toBeDisabled();
       await expect(cards.nth(2)).toHaveAttribute("aria-disabled", "true");
       await expect(cards.nth(0)).toHaveAttribute(
@@ -201,12 +225,16 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
         }
       }
       if (kind === "auraResponse")
-        await expect(controls).toContainText(/火元素.*净化重置/);
+        await expect(controls).toContainText("火元素");
       if (!available) continue;
       await cards.first().click();
       await expect(confirm).toBeEnabled();
-      if (kind === "auraResponse")
+      if (kind === "useTrickResponse")
+        await expect(controls).toContainText("确认使用【♠ 4 · 无懈可击】");
+      if (kind === "auraResponse") {
+        await expect(controls).toContainText("确认打出【♠ 4 · 净化重置】");
         await expect(controls).toContainText("火元素");
+      }
       await cards.first().click();
       await expect(confirm).toBeDisabled();
       await cards.first().click();

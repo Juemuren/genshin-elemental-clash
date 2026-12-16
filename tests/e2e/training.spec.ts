@@ -51,7 +51,9 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   const confirmOrder = preview.getByRole("button", { name: "确认分配" });
   await confirmOrder.click();
   await expect(preview).toHaveCount(0);
-  await expect(page.getByRole("log")).toContainText("【莫娜】发动【观星】");
+  await expect(page.getByRole("log")).toContainText(
+    "【一号位 · 莫娜】发动【观星】",
+  );
   await page.getByRole("button", { name: "跳过摸牌" }).click();
   const attack = page
     .getByRole("region", { name: "卡牌区" })
@@ -95,9 +97,11 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(useCard).not.toHaveCSS("background-color", pendingColor);
   await useCard.click();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 99 / 100");
-  await expect(page.getByRole("log")).toContainText("【莫娜】对【木桩】使用");
+  await expect(page.getByRole("log")).toContainText(
+    "【一号位 · 莫娜】对【二号位 · 木桩】使用",
+  );
   const log = page.getByRole("log");
-  await log.getByText("【木桩】", { exact: true }).last().hover();
+  await log.getByText("【二号位 · 木桩】", { exact: true }).last().hover();
   await expect(page.getByRole("tooltip")).toContainText("束手");
   await log.getByText("【观星】", { exact: true }).last().hover();
   await expect(page.getByRole("tooltip")).toContainText("观星");
@@ -112,7 +116,9 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await page.getByRole("button", { name: "确认投降" }).click();
   await expect(page.getByRole("status")).toContainText("失败");
   await expect(page.getByRole("status")).toContainText("莫娜投降");
-  await expect(page.getByRole("log")).toContainText("失败 · 【莫娜】投降");
+  await expect(page.getByRole("log")).toContainText(
+    "失败 · 【一号位 · 莫娜】投降",
+  );
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
   await page.reload();
@@ -203,7 +209,9 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
   await enabled.last().click();
   await enabled.first().click();
   await confirm.click();
-  await expect(page.getByRole("log")).toContainText("【公子】发动【游鲸】");
+  await expect(page.getByRole("log")).toContainText(
+    "【一号位 · 公子】发动【游鲸】",
+  );
 });
 
 test("分配牌时可查看对局、聊天和处理离开确认，已分配的牌保持不变", async ({

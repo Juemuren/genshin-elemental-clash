@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { cards } from "../../../content/cards";
-import type { Action, Seat } from "../../../engine/types";
+import type { Action, GameMessage, Seat } from "../../../engine/types";
 import { Button } from "../../components/Button";
 import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
@@ -18,7 +18,7 @@ import { FighterPanel } from "./FighterPanel";
 import { FighterPiles } from "./FighterPiles";
 import { useInteraction } from "./hooks";
 import { offerTargets } from "./interaction";
-import { MatchInfo } from "./MatchInfo";
+import { EventMessage, MatchInfo } from "./MatchInfo";
 import { FloatingDetails, Help } from "./Overlays";
 import { SkillShelf } from "./SkillShelf";
 import { opponentSeats } from "./seats";
@@ -124,9 +124,27 @@ export function MatchScreen({
           .flat()
           .filter((card) => selectable?.selection?.cards.includes(card.id)),
       ];
-  const selectedKind = hand.find(({ id }) => id === cardPlay.card)?.kind;
+  const selectedCard = hand.find(({ id }) => id === cardPlay.card);
+  const selectedKind = selectedCard?.kind;
+  const responseCard = hand.find(({ id }) => id === response);
+  const renderPrompt = (message: GameMessage, seats?: Seat[]) => {
+    if (
+      !(
+        "character" in message ||
+        "characters" in message ||
+        "face" in message ||
+        "point" in message ||
+        "card" in message
+      )
+    )
+      return formatMessage(t, message);
+    const shown = seats?.map(
+      (seat) => game.fighters[seat].generals?.shown ?? 3,
+    );
+    return <EventMessage event={{ message, seats, shown }} />;
+  };
   const phase = phasePresentation[game.phase];
-  const lastMessage = events.at(-1)?.message;
+  const lastEvent = events.at(-1);
   const choosingTarget = cardPlay.card !== undefined;
   const targetSeats = choosingTarget ? cardPlay.targets : targetOffers.seats;
   const targeting = choosingTarget || targetSeats.length > 0;
@@ -189,8 +207,8 @@ export function MatchScreen({
           {game.result ? (
             <S.Result role="status">
               <h2>{entity(t, "results", game.result)}</h2>
-              {lastMessage?.kind === "finished" && (
-                <p>{formatMessage(t, lastMessage.reason)}</p>
+              {lastEvent?.message.kind === "finished" && (
+                <p>{formatMessage(t, lastEvent.message.reason)}</p>
               )}
             </S.Result>
           ) : (
@@ -203,17 +221,30 @@ export function MatchScreen({
           <h2 aria-live="polite">
             {copy(t, "lobby.waitingForSeat", { seat: game.waitingFor + 1 })}
           </h2>
-          {lastMessage && <p>{formatMessage(t, lastMessage)}</p>}
+          {lastEvent && (
+            <p>
+              <EventMessage event={lastEvent} />
+            </p>
+          )}
           {error && <p role="alert">{formatMessage(t, error)}</p>}
         </S.Controls>
       ) : choosingTarget ? (
         <S.Controls data-guide="controls" inert={help}>
           <h2 aria-live="polite">
-            {cardPlay.ready
-              ? copy(t, "action.confirmCardUse")
-              : copy(t, "action.chooseNamedCardTarget", {
-                  card: entity(t, "cards", selectedKind ?? "", "name"),
-                })}
+            {cardPlay.ready || !selectedCard ? (
+              copy(t, "action.confirmCardUse")
+            ) : (
+              <Trans
+                i18nKey="ui.action.chooseNamedCardTarget"
+                components={{
+                  face: (
+                    <EventMessage
+                      event={{ message: { kind: "card", face: selectedCard } }}
+                    />
+                  ),
+                }}
+              />
+            )}
           </h2>
           <S.Actions>
             {cardPlay.cost !== undefined &&
@@ -245,34 +276,47 @@ export function MatchScreen({
           aria-label={hasPreview ? copy(t, "action.preview") : undefined}
         >
           <h2 aria-live="polite">
-            {response !== undefined
-              ? copy(
-                  t,
+            {responseCard ? (
+              <Trans
+                i18nKey={
                   state.kind === "response" &&
-                    (state.reason.kind === "guardPrompt" ||
-                      state.reason.kind === "useTrickResponse")
-                    ? "action.confirmUseResponse"
-                    : "action.confirmCardResponse",
-                  {
-                    card: entity(
-                      t,
-                      "cards",
-                      conversion ??
-                        hand.find(({ id }) => id === response)?.kind ??
-                        "",
-                      "name",
-                    ),
-                  },
-                )
-              : selectedSkill
-                ? copy(t, "skill.useSkill", {
-                    skill: entity(t, "skills", selectedSkill, "name"),
-                  })
-                : activation && available.length > 1
-                  ? copy(t, "skill.chooseSkill")
-                  : game.decision
-                    ? formatMessage(t, game.decision)
-                    : copy(t, phase.heading)}
+                  (state.reason.kind === "guardPrompt" ||
+                    state.reason.kind === "useTrickResponse")
+                    ? "ui.action.confirmUseResponse"
+                    : "ui.action.confirmCardResponse"
+                }
+                components={{
+                  face: (
+                    <EventMessage
+                      event={{
+                        message: {
+                          kind: "card",
+                          face: {
+                            ...responseCard,
+                            kind: conversion ?? responseCard.kind,
+                          },
+                        },
+                      }}
+                    />
+                  ),
+                }}
+              />
+            ) : selectedSkill ? (
+              copy(t, "skill.useSkill", {
+                skill: entity(t, "skills", selectedSkill, "name"),
+              })
+            ) : activation && available.length > 1 ? (
+              copy(t, "skill.chooseSkill")
+            ) : game.decision ? (
+              renderPrompt(
+                game.decision,
+                game.rescueTarget === undefined
+                  ? undefined
+                  : [game.rescueTarget],
+              )
+            ) : (
+              copy(t, phase.heading)
+            )}
           </h2>
           {response !== undefined &&
             state.kind === "response" &&
@@ -287,10 +331,10 @@ export function MatchScreen({
             </p>
           )}
           {game.responseContext && (
-            <p>{formatMessage(t, game.responseContext)}</p>
+            <p>{renderPrompt(game.responseContext, game.responseSeats)}</p>
           )}
           {selectedSkill && prompt && prompt.kind !== "skill" && (
-            <p>{formatMessage(t, prompt)}</p>
+            <p>{renderPrompt(prompt)}</p>
           )}
           {activation && !selectedSkill && (
             <p>{copy(t, "skill.selectSkill")}</p>
@@ -409,7 +453,7 @@ export function MatchScreen({
                     ? copy(t, "skill.conversion", {
                         card: entity(t, "cards", as, "name"),
                       })
-                    : formatMessage(t, offer.label)}
+                    : renderPrompt(offer.label, offerTargets(offer))}
                 </Button>
               );
             })}
@@ -421,7 +465,7 @@ export function MatchScreen({
                 onClick={confirm}
               >
                 {fixed
-                  ? formatMessage(t, fixed.label)
+                  ? renderPrompt(fixed.label, offerTargets(fixed))
                   : choosing
                     ? copy(t, "action.confirmSelection")
                     : selectedSkill && !direct && !apOptions.length
@@ -457,7 +501,7 @@ export function MatchScreen({
                                 "name",
                               ),
                             })
-                          : formatMessage(t, offer.label)}
+                          : renderPrompt(offer.label, offerTargets(offer))}
                   </Button>
                 );
               })}

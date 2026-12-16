@@ -854,6 +854,7 @@ function resolveTrickTargets(
         seat: responder,
         title: { kind: "useTrickResponse" },
         responseContext: game.played(seat, remaining, card),
+        responseSeats: [seat, ...remaining],
         handler: { kind: "trickResponse", event, options: choices },
         options: withPass(choices),
       };
@@ -994,6 +995,7 @@ export function createEngine(
             kind: "surrendered",
             character: game.characterId(seat),
           },
+          seat,
         );
         break;
       case "point": {
