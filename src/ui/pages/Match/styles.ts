@@ -934,6 +934,19 @@ export const PileLayer = styled(HelpLayer)({
   gridTemplateRows: "minmax(0,1fr)",
   gridTemplateColumns: "minmax(0,1fr)",
 });
+export const PileFilters = styled.div({
+  display: "flex",
+  gap: spacing.sm,
+  "input, select": {
+    font: "inherit",
+    color: "var(--text)",
+    background: "var(--panel-raised)",
+    border: "1px solid var(--control-border)",
+    borderRadius: radius.md,
+    padding: spacing.sm,
+  },
+  input: { width: "12em" },
+});
 export const PileGrid = styled.div(panelScrollbar, {
   display: "grid",
   gridTemplateColumns: `repeat(auto-fill,${cardSize.width}px)`,

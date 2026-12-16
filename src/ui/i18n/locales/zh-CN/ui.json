@@ -146,6 +146,10 @@
   },
   "pile": {
     "management": "牌堆管理",
+    "search": "搜索卡牌名称",
+    "category": "卡牌类别",
+    "allCategories": "全部类别",
+    "noMatches": "没有符合筛选条件的卡牌",
     "take": "加入手牌",
     "empty": "暂无卡牌",
     "locked": "请先完成当前结算",

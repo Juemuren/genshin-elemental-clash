@@ -458,6 +458,26 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   await expect(page.getByRole("tooltip")).toContainText("交换位置");
   const cards = dialog.locator("[data-pile-cell] button");
   const [a, b, c] = await cards.allTextContents();
+  const search = dialog.getByRole("searchbox");
+  const category = dialog.getByRole("combobox");
+  const names = await cards.locator("strong").allTextContents();
+  await cards.first().click();
+  await search.fill(` ${names[2]} `);
+  await expect(dialog.getByRole("button", { name: "加入手牌" })).toBeDisabled();
+  await expect(cards.locator("strong")).toHaveText(
+    names.filter((name) => name.includes(names[2])),
+  );
+  await category.selectOption("基本牌");
+  await search.fill("不存在的牌名");
+  await expect(cards).toHaveCount(0);
+  await search.clear();
+  await expect(cards.first()).toBeVisible();
+  expect(
+    (await cards.allTextContents()).every((text) => text.includes("基本/")),
+  ).toBe(true);
+  await category.selectOption("");
+  await expect(cards).toHaveCount(names.length);
+  await search.hover();
   await cards.first().hover();
   await expect(page.getByRole("tooltip")).toContainText(
     (await cards.first().locator("strong").textContent()) ?? "",

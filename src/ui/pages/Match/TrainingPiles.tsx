@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
+import { cards as cardRules } from "../../../content/cards";
 import type { Card } from "../../../engine/types";
 import { Button, CloseButton } from "../../components/Button";
-import { copy } from "../../i18n";
+import { copy, entity } from "../../i18n";
 import { CardButton } from "./CardButton";
 import * as D from "./Distribution/styles";
 import { FloatingDetails } from "./Overlays";
@@ -12,6 +13,12 @@ import { useDetails } from "./useDetails";
 import { usePileDrag } from "./usePileDrag";
 
 type Zone = "deck" | "discard";
+const templates = Object.values(cardRules).map((rule) => rule.template);
+const categories = [
+  ...new Set(templates.map((template) => template.类型)),
+  ...new Set(templates.map((template) => template.子类型)),
+];
+
 export function TrainingPiles({
   piles,
   locked,
@@ -26,15 +33,30 @@ export function TrainingPiles({
   const move = useMatch((state) => state.movePileCard);
   const [zone, setZone] = useState<Zone>("deck");
   const [id, select] = useState<number>();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
   const details = useDetails();
   const cards = piles[zone];
+  const keyword = query.trim().toLowerCase();
+  const matches = cards
+    .map((card, index) => ({ card, index }))
+    .filter(({ card }) => {
+      const template = cardRules[card.kind].template;
+      return (
+        (!category ||
+          template.类型 === category ||
+          template.子类型 === category) &&
+        (!keyword ||
+          entity(t, "cards", card.kind, "name").toLowerCase().includes(keyword))
+      );
+    });
+  function clearSelection() {
+    details.clear();
+    select(undefined);
+  }
   const disabled = busy || locked;
-  const drag = usePileDrag(
-    () => {
-      details.clear();
-      select(undefined);
-    },
-    (id, index) => move(zone, id, { kind: "insert", index }),
+  const drag = usePileDrag(clearSelection, (id, index) =>
+    move(zone, id, { kind: "insert", index }),
   );
   const title = copy(t, "pile.management");
   const hint =
@@ -78,21 +100,51 @@ export function TrainingPiles({
                 key={key}
                 aria-pressed={zone === key}
                 onClick={() => {
-                  details.clear();
+                  clearSelection();
                   setZone(key);
-                  select(undefined);
                 }}
               >
                 {copy(t, key === "deck" ? "zone.deck" : "zone.discard")} ·{" "}
                 {piles[key].length}
               </button>
             ))}
+            <S.PileFilters>
+              <input
+                type="search"
+                aria-label={copy(t, "pile.search")}
+                placeholder={copy(t, "pile.search")}
+                value={query}
+                onChange={(event) => {
+                  clearSelection();
+                  setQuery(event.target.value);
+                }}
+              />
+              <select
+                aria-label={copy(t, "pile.category")}
+                value={category}
+                onChange={(event) => {
+                  clearSelection();
+                  setCategory(event.target.value);
+                }}
+              >
+                <option value="">{copy(t, "pile.allCategories")}</option>
+                {categories.map((type) => (
+                  <option key={type} value={type}>
+                    {entity(t, "cardTypeLabels", type)}
+                  </option>
+                ))}
+              </select>
+            </S.PileFilters>
           </D.Heading>
           <CloseButton label={copy(t, "menu.closeReference")} onClick={close} />
         </S.PanelHeader>
-        {cards.length ? (
-          <S.PileGrid key={zone} data-pile-grid="" onScroll={details.clear}>
-            {cards.map((card, i) => (
+        {matches.length ? (
+          <S.PileGrid
+            key={`${zone}:${category}:${keyword}`}
+            data-pile-grid=""
+            onScroll={details.clear}
+          >
+            {matches.map(({ card, index: i }) => (
               <div key={card.id} data-pile-index={i}>
                 <span>{i + 1}</span>
                 <D.Cell
@@ -128,7 +180,7 @@ export function TrainingPiles({
             ))}
           </S.PileGrid>
         ) : (
-          <p>{copy(t, "pile.empty")}</p>
+          <p>{copy(t, cards.length ? "pile.noMatches" : "pile.empty")}</p>
         )}
         <S.Actions>
           {disabled ? (
