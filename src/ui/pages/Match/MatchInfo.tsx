@@ -308,7 +308,41 @@ export function MatchInfo({
       ) : (
         <section>
           <h2>{game.mode}</h2>
-          <p>{game.objective}</p>
+          {typeof game.objective === "string" ? (
+            <p>{game.objective}</p>
+          ) : (
+            <>
+              <p>
+                {copy(t, "story.heading", {
+                  id: game.objective.id,
+                  name: game.objective.name,
+                  limit: game.objective.roundLimit,
+                })}
+              </p>
+              <S.StoryTasks aria-live="polite">
+                {game.objective.tasks.map(({ id, reaction, count, target }) => {
+                  const done = count >= target;
+                  const label = reaction
+                    ? copy(t, "story.reaction", { reaction })
+                    : copy(t, "story.defeat");
+                  return (
+                    <li key={id}>
+                      <input
+                        aria-label={label}
+                        type="checkbox"
+                        checked={done}
+                        disabled
+                      />
+                      <span>{label}</span>
+                      <span>
+                        {count}/{target}
+                      </span>
+                    </li>
+                  );
+                })}
+              </S.StoryTasks>
+            </>
+          )}
         </section>
       )}
     </S.Sidebar>

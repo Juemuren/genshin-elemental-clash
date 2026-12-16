@@ -645,8 +645,52 @@ export const PickIndex = styled.span({
   background: "var(--selection)",
   color: "var(--text)",
 });
+export const StoryTasks = styled.ul({
+  listStyle: "none",
+  margin: "0.75rem 0 0",
+  padding: 0,
+  fontSize: typography.size.small,
+  li: {
+    display: "grid",
+    gridTemplateColumns: "auto 1fr auto",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingBlock: spacing.xs,
+  },
+  input: {
+    appearance: "none",
+    margin: 0,
+    width: "1em",
+    height: "1em",
+    border: "1px solid var(--text-muted)",
+    borderRadius: 3,
+    display: "grid",
+    placeItems: "center",
+    opacity: 1,
+  },
+  "input:checked": {
+    borderColor: "var(--accent)",
+    color: "var(--accent)",
+    "&::after": {
+      content: '""',
+      width: "0.3em",
+      height: "0.55em",
+      border: "solid currentColor",
+      borderWidth: "0 2px 2px 0",
+      transform: "translateY(-0.06em) rotate(45deg)",
+    },
+  },
+  "span:last-child": {
+    fontVariantNumeric: typography.numeric,
+    whiteSpace: "nowrap",
+  },
+  "input:checked ~ span": {
+    textDecoration: "line-through",
+    color: "var(--text-muted)",
+  },
+});
 export const Sidebar = styled.aside({
-  "& > section": { userSelect: "text" },
+  "& > section": { userSelect: "text", overflowY: "auto" },
   background: "var(--inset-translucent)",
   display: "flex",
   flexDirection: "column",

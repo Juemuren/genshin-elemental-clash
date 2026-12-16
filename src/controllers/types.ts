@@ -1,3 +1,4 @@
+import type { storyObjective } from "../content/story";
 import type {
   Action,
   ActionPrompt,
@@ -28,7 +29,7 @@ export interface Player extends VisibleSeat {
 
 export interface PlayerState {
   mode: string;
-  objective: string;
+  objective: string | ReturnType<typeof storyObjective>;
   seat: number;
   turn: number;
   round: number;

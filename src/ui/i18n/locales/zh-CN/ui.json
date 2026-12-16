@@ -1,6 +1,11 @@
 {
   "story": {
     "locked": "未解锁",
+    "heading": "{{id}} {{name}} · 轮数上限 {{limit}}",
+    "defeat": "击败所有敌人",
+    "reaction": "对敌方触发{{reaction}}",
+    "summary": "{{limit}} 轮内{{tasks}}",
+    "required": "{{label}} {{times}} 次",
     "start": "挑战",
     "retry": "已通关 · 再次挑战"
   },

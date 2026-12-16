@@ -3,7 +3,7 @@ import { stories } from "../../../../data/stories";
 import { useMatch } from "../../../application/match";
 import { useSaves } from "../../../application/saves";
 import { storyConfig } from "../../../application/story";
-import { storyObjective } from "../../../content/story";
+
 import { Button } from "../../components/Button";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./styles";
@@ -28,7 +28,23 @@ export function StorySetup() {
                 {level.编号} · {level.名称}
               </strong>
               <span>{level.座位.map((s) => s.角色).join(" VS ")}</span>
-              <div>{storyObjective(level)}</div>
+              <div>
+                {copy(t, "story.summary", {
+                  limit: level.轮数上限,
+                  tasks: level.通关条件
+                    .map((c) =>
+                      c.类型 === "击败敌方"
+                        ? copy(t, "story.defeat")
+                        : copy(t, "story.required", {
+                            label: copy(t, "story.reaction", {
+                              reaction: c.反应,
+                            }),
+                            times: c.次数,
+                          }),
+                    )
+                    .join("，"),
+                })}
+              </div>
               <Button
                 type="button"
                 disabled={busy || locked}
