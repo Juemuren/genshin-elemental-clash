@@ -32,6 +32,8 @@ tests/
 pnpm check
 ```
 
+已包含在 Lefthook 中，提交前会自动检查。
+
 ## 单元测试
 
 使用 Vitest 进行单元测试：
