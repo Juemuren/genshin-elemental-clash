@@ -1,30 +1,17 @@
 # 出版物制作
 
+出版系统从[游戏内容模板](content.md#内容来源)提取数据，绘制牌面，生成[游戏图鉴](../user/archives.md)和实体卡套装，并为[游戏规则](../user/rules.md)生成插图和 PDF。
+
 ## 目录结构
 
 ```text
-data/templates/             # 游戏内容
-docs/user/                  # 游戏文档
-├── archives.md                 # 游戏图鉴
-└── rules.md                    # 游戏规则
 assets/                     # 美术资源
 publication/                # 出版系统
 ├── content/                    # 内容提取与配置
+├── deck.ts                     # 变体展开与副本统计
 ├── card/                       # 单张牌面绘制
 └── print/                      # 排版与文档导出
 artifacts/                  # 出版产物
-```
-
-## 唯一权威源
-
-[DSL](../../data/templates) 是游戏内容的唯一权威源，实体卡牌和游戏图鉴都读取 DSL 后生成。
-
-如果需要修改游戏内容，那么请只改对应的 DSL 文件，再生成游戏图鉴和实体卡牌。
-
-运行以下命令，同时更新图鉴、规则中的插图，并生成全部 PDF：
-
-```sh
-pnpm generate
 ```
 
 ## 数据流
@@ -290,6 +277,28 @@ flowchart TD
 pnpm exec playwright install chromium
 ```
 
+### 主要生成命令
+
+更新游戏图鉴和规则插图，并生成全部 PDF：
+
+```sh
+pnpm generate
+```
+
+仅更新图鉴和规则中的插图：
+
+```sh
+pnpm generate:docs
+```
+
+仅生成全部 PDF：
+
+```sh
+pnpm generate:pdf
+```
+
+要更细粒度地控制生成的 PDF，请参考[完整出版物](#完整出版物)。
+
 ### 样张
 
 生成 `原神杀-实体卡样张.pdf` 和 `原神杀-实体卡样张.png`，用于预览印刷效果：
@@ -343,7 +352,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 注意事项：
 
 - 生成实体卡套装时也会输出单张牌面和印刷清单
-- 生成 PDF 的命令均不修改现有的 Markdown 文档；更新图鉴和规则中的插图需运行 `pnpm generate:docs`
+- 生成 PDF 的命令均不修改现有的 Markdown 文档；更新图鉴和规则请参考[主要生成命令](#主要生成命令)
 
 ## 实体卡制作方式
 
