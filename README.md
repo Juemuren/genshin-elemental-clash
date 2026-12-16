@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml"><img src="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-5366a3" alt="PolyForm Noncommercial 1.0.0"></a>
 </p>
 
 <p align="center">
@@ -36,3 +37,9 @@ pnpm dev
 
 - **项目概览**：[计划](docs/dev/plan.md) · [架构](docs/dev/architecture.md) · [技术栈](docs/dev/techstack.md)
 - **开发流程**：[编程规范](docs/dev/guides.md) · [代码质量](docs/dev/quality.md) · [持续集成](docs/dev/ci.md)
+
+## 许可证
+
+本项目的原创代码采用 [PolyForm Noncommercial 1.0.0](LICENSE.md) 许可证。可以遵照许可条款，为非商业目的使用、修改和分发代码。商业使用须另行获得授权。
+
+本项目为非官方同人作品，与米哈游无关联。《原神》相关角色、名称及美术素材等内容的权利归各自权利人所有，不在上述许可范围内。
