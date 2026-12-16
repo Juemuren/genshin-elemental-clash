@@ -1,6 +1,7 @@
 import type { 模式开局 } from "../../data/types/modes";
 import {
   type BotController,
+  ControllerFailure,
   type DecisionRequest,
   decideIdle,
   human,
@@ -58,13 +59,16 @@ export function createMatch(
     return result;
   }
 
-  function append(
-    step: Step,
+  function append<T extends Step>(
+    step: T,
     result: Awaited<ReturnType<typeof engine.dispatch>>,
   ) {
-    if (!result.ok) throw new Error("控制器返回非法操作");
-    step.state = result.state;
-    step.events.push(...result.events);
+    if (!result.ok) throw new ControllerFailure(result.error, "invalidAction");
+    return {
+      ...step,
+      state: result.state,
+      events: [...step.events, ...result.events],
+    };
   }
 
   async function advance<T extends Step>(
@@ -91,7 +95,7 @@ export function createMatch(
         action,
         progress,
       );
-      append(step, result);
+      step = append(step, result);
     }
     return step;
   }

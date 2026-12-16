@@ -128,12 +128,16 @@ export const useMatch = create<Match>((set, get) => {
     const progress = {
       signal: task.cancel.signal,
       isActive,
-      waitWhilePaused: () =>
-        get().paused && isActive()
-          ? new Promise<void>((resolve) => {
+      waitWhilePaused: () => {
+        async function wait() {
+          while (get().paused && isActive()) {
+            await new Promise<void>((resolve) => {
               task.unblock = resolve;
-            })
-          : undefined,
+            });
+          }
+        }
+        return get().paused && isActive() ? wait() : undefined;
+      },
       publish(step: Step) {
         if (!isActive()) return;
         task.checkpoint = snapshot(step);

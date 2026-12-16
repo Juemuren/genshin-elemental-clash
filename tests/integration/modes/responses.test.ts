@@ -94,6 +94,7 @@ test("人机返回非法操作后恢复玩家操作前的对局并允许重试",
   const before = store().snapshot();
   await store().submit({ kind: "end" });
   expect(store().snapshot()).toEqual(before);
+  expect(store().failure?.kind).toBe("controller");
   expect(store().error?.kind).toBe("illegalAction");
   expect(store().game).toBe(game);
   expect(store().events).toBe(events);

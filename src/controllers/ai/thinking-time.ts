@@ -5,8 +5,14 @@ import type { BotController, DecisionRequest } from "../types";
 
 export class ControllerFailure extends Error {
   readonly _tag = "ControllerFailure";
-  constructor(cause: unknown) {
-    super("控制器执行失败", { cause });
+  constructor(
+    cause: unknown,
+    reason: "exception" | "invalidAction" = "exception",
+  ) {
+    super(
+      reason === "invalidAction" ? "控制器返回非法操作" : "控制器执行失败",
+      { cause },
+    );
   }
 }
 
