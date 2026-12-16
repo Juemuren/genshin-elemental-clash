@@ -58,6 +58,14 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
       await expect(hand.nth(2)).toBeDisabled();
       await hand.first().click();
       await expect(hand.nth(2)).toBeEnabled();
+      await hand.nth(2).hover();
+      const layers = await hand
+        .locator("..")
+        .evaluateAll((slots) =>
+          slots.map((slot) => Number(getComputedStyle(slot).zIndex) || 0),
+        );
+      expect(layers[0]).toBeLessThanOrEqual(layers[1]);
+      expect(layers[2]).toBeGreaterThan(layers[1]);
       await hand.nth(2).click();
     }
     await page.getByRole("button", { name: "投降", exact: true }).click();

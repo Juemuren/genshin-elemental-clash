@@ -371,6 +371,12 @@ export const CardRow = styled.div({
   '&[data-browsable="true"]:not(:has([data-position]))': {
     touchAction: "pan-y",
   },
+  // Raise only one card. Pointer browsing takes precedence over keyboard focus.
+  "&:not(:has([data-position], [data-browsing]))": {
+    "& > div:hover, &:not(:has(> div:hover)) > div:has(:focus-visible)": {
+      zIndex: cardLayers.raised,
+    },
+  },
   // A raised card must not capture the exposed edges of the following cards.
   "& > div:not(:last-child)": {
     pointerEvents: "none",
@@ -408,10 +414,6 @@ export const CardSlot = styled.div({
   position: "absolute",
   height: "100%",
   width: cardSize.width,
-  // Distribution cards keep their stacking order after a drop.
-  "&:not(:has([data-position])):is(:hover, :focus-within)": {
-    zIndex: cardLayers.raised,
-  },
 
   '&[data-drop-slot="true"]': {
     zIndex: cardLayers.dropSlot,
