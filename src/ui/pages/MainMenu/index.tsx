@@ -1,5 +1,5 @@
 import { css } from "@emotion/react";
-import { History, Play, Swords } from "lucide-react";
+import { History, Network, Play, Swords } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
@@ -133,7 +133,7 @@ export function MainMenu({
           {copy(t, "menu.newMatch")}
         </motion.button>
         <motion.button data-secondary type="button" onClick={onLan}>
-          <ButtonIcon icon={Swords} size="menu" />
+          <ButtonIcon icon={Network} size="menu" />
           {copy(t, "lan.title")}
         </motion.button>
         <motion.button

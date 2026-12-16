@@ -4,6 +4,19 @@ const signal = z.strictObject({
   type: z.enum(["offer", "answer"]),
   sdp: z.string().max(32000),
 });
+export function validSignal(text: string, host: boolean) {
+  if (text.length > 40000) return false;
+  try {
+    const remote = signal.parse(JSON.parse(text));
+    return (
+      remote.type === (host ? "answer" : "offer") &&
+      remote.sdp.startsWith("v=0") &&
+      remote.sdp.includes("m=application ")
+    );
+  } catch {
+    return false;
+  }
+}
 const protocol = "duel-v1";
 
 export function peer(

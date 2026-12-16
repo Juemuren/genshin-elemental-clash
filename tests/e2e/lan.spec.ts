@@ -37,20 +37,29 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   }
   await host.getByText("创建房间").click();
   await guest.getByText("加入房间").click();
-  const qr = await host
-    .locator("section:not([hidden]) svg:has(title)")
-    .screenshot();
-  await guest
-    .locator("input[type=file]")
-    .setInputFiles({ name: "code.png", mimeType: "image/png", buffer: qr });
-  await expect(guest.getByLabel("粘贴房主的邀请")).toHaveValue(
-    await host.getByLabel("本机信令").inputValue(),
-  );
-  await guest.getByText("生成回信").click();
+  await expect(host.getByRole("dialog")).toHaveCount(0);
+  await host.getByRole("button", { name: "显示二维码" }).click();
+  const qr = await host.getByRole("dialog").getByRole("img").screenshot();
+  await guest.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = image.width;
+    const context = canvas.getContext("2d");
+    navigator.mediaDevices.getUserMedia = async () => {
+      const stream = canvas.captureStream(10);
+      context?.drawImage(image, 0, 0);
+      return stream;
+    };
+  }, qr.toString("base64"));
+  await guest.getByRole("button", { name: "扫码" }).click();
+  await expect(guest.getByRole("dialog", { name: "分享回信码" })).toBeVisible();
+  await guest.getByRole("button", { name: "关闭", exact: true }).click();
+  await host.getByRole("button", { name: "关闭", exact: true }).click();
   await host
-    .getByLabel("粘贴对方的回信")
-    .fill(await guest.getByLabel("本机信令").inputValue());
-  await host.getByRole("button", { name: "连接", exact: true }).click();
+    .getByLabel("接收回信码")
+    .fill(await guest.getByLabel("分享回信码").inputValue());
   await host.getByRole("button", { name: "迪卢克", exact: true }).click();
   await guest.getByRole("button", { name: "琴", exact: true }).click();
   for (const page of [host, guest, host, guest]) {
@@ -67,4 +76,38 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await expect(guest.getByRole("button", { name: "新建对局" })).toBeVisible();
   await expect(guest.getByRole("button", { name: "继续对局" })).toHaveCount(0);
   await guest.close();
+});
+test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page }) => {
+  await page.addInitScript(() => {
+    let clipboard = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) => {
+          clipboard = text;
+        },
+        readText: async () => clipboard,
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new Error("denied");
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("局域网联机").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button("复制").click();
+  await expect(button("已复制")).toBeVisible();
+  await button("加入房间").click();
+  await button("扫码").click();
+  await expect(page.getByRole("alert")).toContainText("摄像头");
+  await page.keyboard.press("Escape");
+  await button("粘贴").click();
+  await expect(page.getByLabel("接收邀请码")).toHaveValue(/offer/);
+  await button("创建房间").click();
+  await expect(button("复制")).toBeEnabled();
+  await expect(page.getByLabel("接收回信码")).toHaveValue("");
+  await button("退出房间").click();
+  await expect(button("新建对局")).toBeVisible();
 });
