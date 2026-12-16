@@ -14,6 +14,12 @@ import {
   rescue,
 } from "./combat";
 import {
+  controlOf,
+  excessHand,
+  type Transition,
+  transitionFor,
+} from "./control";
+import {
   isLegal,
   Resolution,
   selectCards,
@@ -62,19 +68,6 @@ import {
 } from "./types";
 
 export type { Action, Offer, State } from "./types";
-
-function excessHand(game: Resolution) {
-  const { state } = game;
-  const { hand, hp, ap } = state.fighters[state.turn];
-  const { adjustment, override } = game.modifiers(state.turn, {
-    种类: "计算持牌上限",
-    角色: instanceId(game, state.turn),
-  });
-  return Math.max(
-    0,
-    hand.length - Math.max(0, override ?? hp + ap + adjustment),
-  );
-}
 
 function playOffers(game: Resolution, seat: Seat): Offer[] {
   if (!game.canUseCards(seat)) return [];
@@ -187,26 +180,6 @@ type ActionSet =
   | { prompt?: undefined; offers: Offer[] }
   | { prompt: ActionPrompt; offers: [Offer, ...Offer[]] };
 
-function turnPrompt(
-  game: Resolution,
-): Exclude<ActionPrompt, { kind: "answer" }> | undefined {
-  const { state } = game;
-  switch (state.phase) {
-    case "draw":
-      return { kind: "draw", skip: { kind: "draw", count: 0 } };
-    case "play":
-      return { kind: "play", end: { kind: "end" } };
-    case "discard": {
-      const count = excessHand(game);
-      if (count)
-        return {
-          kind: "discard",
-          selection: selectCards(state.fighters[state.turn].hand, count),
-        };
-    }
-  }
-}
-
 // 附加操作（例如投降）本身不构成决策请求。
 function withRequiredOffer(
   [first, ...rest]: Offer[],
@@ -217,10 +190,13 @@ function withRequiredOffer(
 
 function offersFor(game: Resolution, seat: Seat): ActionSet {
   const { state, rules } = game;
+  const control = controlOf(game, "snapshot");
   if (
-    state.result ||
+    control.kind === "finished" ||
+    control.kind === "resolving" ||
     !state.fighters[seat] ||
-    (state.fighters[seat].dead && state.decision?.seat !== seat)
+    (state.fighters[seat].dead &&
+      (control.kind !== "waiting" || control.decision.seat !== seat))
   )
     return { offers: [] };
   const extra: Offer[] = [];
@@ -236,8 +212,8 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
     });
   }
 
-  const { decision } = state;
-  if (decision) {
+  if (control.kind === "waiting") {
+    const { decision } = control;
     if (decision.seat !== seat) return { offers: extra };
     const zones = decision.options.some((o) => o.selection?.distribution)
       ? undefined
@@ -295,7 +271,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
     };
   }
   if (state.turn !== seat) return { offers: extra };
-  const prompt = turnPrompt(game);
+  const { prompt } = control;
   extra.push(...(rules.mode.offers?.(game, seat) ?? []));
   if (state.phase === "play")
     for (const [point, { use }] of Object.entries(rules.points)) {
@@ -307,7 +283,6 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
         });
     }
   let offers: [Offer, ...Offer[]];
-  if (!prompt) return { offers: extra };
   switch (prompt.kind) {
     case "draw":
       offers = withRequiredOffer(extra, {
@@ -551,168 +526,171 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   );
 }
 
-function resolve(game: Resolution) {
+function resolveFrame(game: Resolution, frame: Frame) {
   const { state, rules } = game;
-  while (!state.result && !game.pending) {
-    if (state.decision) return;
-    const frame = state.stack.pop();
-    if (!frame && state.fighters[state.turn].dead) {
-      changeTurn(game);
-      continue;
-    }
-    if (!frame) {
-      if (turnPrompt(game)) return;
+  switch (frame.kind) {
+    case "advance":
       advance(game);
-      continue;
+      break;
+    case "nextTurn":
+      changeTurn(game);
+      break;
+    case "afterTurnStatus": {
+      const fighter = state.fighters[frame.seat];
+      if (!fighter.dead && fighter.statuses.includes(frame.status))
+        rules.statuses[frame.status]?.afterTurn?.(game, frame.seat);
+      break;
     }
-    switch (frame.kind) {
-      case "advance":
-        advance(game);
-        break;
-      case "nextTurn":
-        changeTurn(game);
-        break;
-      case "afterTurnStatus": {
-        const fighter = state.fighters[frame.seat];
-        if (!fighter.dead && fighter.statuses.includes(frame.status))
-          rules.statuses[frame.status]?.afterTurn?.(game, frame.seat);
-        break;
+    case "attack":
+      attack(game, frame.hit);
+      break;
+    case "attackResponse":
+      attackResponse(game, frame.hit);
+      break;
+    case "hit":
+      beginHit(game, frame.hit);
+      break;
+    case "afterAttachment":
+      afterAttachment(game, frame.hit);
+      break;
+    case "applyAttachment":
+      applyAttachment(game, frame.hit, frame.element, frame.direct);
+      break;
+    case "defend":
+      defend(game, frame.hit);
+      break;
+    case "applyHit":
+      applyHit(game, frame.hit);
+      break;
+    case "reaction":
+      rules
+        .reaction(frame.previous, frame.incoming)
+        ?.resolve?.(game, frame.target, frame.previous, frame.incoming);
+      break;
+    case "attach":
+      attach(game, { target: frame.target, amount: 0 }, frame.element, true);
+      break;
+    case "dying":
+      dying(game, frame.seat);
+      break;
+    case "rescue":
+      rescue(game, frame.target, frame.responder, frame.source);
+      break;
+    case "judge":
+      reveal(game, frame);
+      break;
+    case "dslRun":
+      runDslSkill(game, frame);
+      break;
+    case "afterPlay":
+      afterPlay(game, frame.seat, frame.card);
+      break;
+    case "trickTargets":
+      resolveTrickTargets(game, frame);
+      break;
+    case "damageReceipt":
+      frame.run.results.push({
+        濒死: state.damageDying?.[frame.receipt] ?? false,
+      });
+      if (state.damageDying) delete state.damageDying[frame.receipt];
+      state.stack.push(frame.run);
+      break;
+    case "skillTrigger":
+      if (frame.event.种类 === "判定结果生效前") {
+        const judgment = [...state.stack]
+          .reverse()
+          .find((entry) => entry.kind === "judgeResult");
+        if (judgment?.kind === "judgeResult")
+          triggerSkill(game, frame.seat, frame.skill, {
+            ...frame.event,
+            判定牌: cardId(judgment.card),
+          });
+      } else {
+        triggerSkill(game, frame.seat, frame.skill, frame.event);
       }
-      case "attack":
-        attack(game, frame.hit);
-        break;
-      case "attackResponse":
-        attackResponse(game, frame.hit);
-        break;
-      case "hit":
-        beginHit(game, frame.hit);
-        break;
-      case "afterAttachment":
-        afterAttachment(game, frame.hit);
-        break;
-      case "applyAttachment":
-        applyAttachment(game, frame.hit, frame.element, frame.direct);
-        break;
-      case "defend":
-        defend(game, frame.hit);
-        break;
-      case "applyHit":
-        applyHit(game, frame.hit);
-        break;
-      case "reaction":
-        rules
-          .reaction(frame.previous, frame.incoming)
-          ?.resolve?.(game, frame.target, frame.previous, frame.incoming);
-        break;
-      case "attach":
-        attach(game, { target: frame.target, amount: 0 }, frame.element, true);
-        break;
-      case "dying":
-        dying(game, frame.seat);
-        break;
-      case "rescue":
-        rescue(game, frame.target, frame.responder, frame.source);
-        break;
-      case "judge":
-        reveal(game, frame);
-        break;
-      case "dslRun":
-        runDslSkill(game, frame);
-        break;
-      case "afterPlay":
-        afterPlay(game, frame.seat, frame.card);
-        break;
-      case "trickTargets":
-        resolveTrickTargets(game, frame);
-        break;
-      case "damageReceipt":
-        frame.run.results.push({
-          濒死: state.damageDying?.[frame.receipt] ?? false,
+      collectSkillChoices(game, frame);
+      break;
+    case "delayed": {
+      const cards = state.fighters[frame.seat].piles.判定区;
+      const index = cards?.findIndex((card) => card.id === frame.card.id) ?? -1;
+      if (index >= 0)
+        game.judge(1, {
+          seat: frame.seat,
+          target: frame.seat,
+          skill: frame.card.kind,
+          delayed: frame.card,
         });
-        if (state.damageDying) delete state.damageDying[frame.receipt];
-        state.stack.push(frame.run);
-        break;
-      case "skillTrigger":
-        if (frame.event.种类 === "判定结果生效前") {
-          const judgment = [...state.stack]
-            .reverse()
-            .find((entry) => entry.kind === "judgeResult");
-          if (judgment?.kind === "judgeResult")
-            triggerSkill(game, frame.seat, frame.skill, {
-              ...frame.event,
-              判定牌: cardId(judgment.card),
-            });
-        } else {
-          triggerSkill(game, frame.seat, frame.skill, frame.event);
-        }
-        collectSkillChoices(game, frame);
-        break;
-      case "delayed": {
-        const cards = state.fighters[frame.seat].piles.判定区;
-        const index =
-          cards?.findIndex((card) => card.id === frame.card.id) ?? -1;
-        if (index >= 0)
-          game.judge(1, {
-            seat: frame.seat,
-            target: frame.seat,
-            skill: frame.card.kind,
-            delayed: frame.card,
-          });
-        break;
-      }
-      case "judgeResult": {
-        state.discard.push(frame.card);
-        const { judgment } = frame;
-        const event = {
-          种类: "判定结果生效后",
-          角色: instanceId(game, judgment.seat),
-          判定牌: cardId(frame.card),
-        } as const;
-        if (judgment.dslRun) {
-          judgment.dslRun.results.push(cardId(frame.card));
-          state.stack.push(judgment.dslRun);
-        } else if (judgment.delayed) {
-          const card = judgment.delayed;
-          const pile = state.fighters[judgment.seat].piles.判定区;
-          const index = pile?.findIndex((entry) => entry.id === card.id) ?? -1;
-          if (index < 0) break;
-          pile.splice(index, 1);
-          state.discard.push(card);
-          const template = rules.cards[card.kind].template;
-          if (template?.子类型 === "延时锦囊牌" && template.使用) {
-            runCardEffect(
-              game,
-              card.placedBy ?? judgment.seat,
-              card,
-              [judgment.seat],
-              event,
-            );
-          }
-        } else if (judgment.result) {
-          game.runEffect({
-            kind: "effect",
-            id: judgment.result,
-            seat: judgment.seat,
-            data: { card: frame.card, target: judgment.target },
-          });
-        }
-        queueSkillTriggers(game, event, game.seatsFrom(judgment.seat));
-        break;
-      }
-      case "effect":
-        game.runEffect(frame);
-        break;
+      break;
     }
+    case "judgeResult": {
+      state.discard.push(frame.card);
+      const { judgment } = frame;
+      const event = {
+        种类: "判定结果生效后",
+        角色: instanceId(game, judgment.seat),
+        判定牌: cardId(frame.card),
+      } as const;
+      if (judgment.dslRun) {
+        judgment.dslRun.results.push(cardId(frame.card));
+        state.stack.push(judgment.dslRun);
+      } else if (judgment.delayed) {
+        const card = judgment.delayed;
+        const pile = state.fighters[judgment.seat].piles.判定区;
+        const index = pile?.findIndex((entry) => entry.id === card.id) ?? -1;
+        if (index < 0) break;
+        pile.splice(index, 1);
+        state.discard.push(card);
+        const template = rules.cards[card.kind].template;
+        if (template?.子类型 === "延时锦囊牌" && template.使用) {
+          runCardEffect(
+            game,
+            card.placedBy ?? judgment.seat,
+            card,
+            [judgment.seat],
+            event,
+          );
+        }
+      } else if (judgment.result) {
+        game.runEffect({
+          kind: "effect",
+          id: judgment.result,
+          seat: judgment.seat,
+          data: { card: frame.card, target: judgment.target },
+        });
+      }
+      queueSkillTriggers(game, event, game.seatsFrom(judgment.seat));
+      break;
+    }
+    case "effect":
+      game.runEffect(frame);
+      break;
+    default:
+      frame satisfies never;
   }
 }
 
 async function settle(game: Resolution) {
-  resolve(game);
-  while (game.pending) {
-    const pending = game.pending;
-    game.pending = undefined;
-    await pending;
-    resolve(game);
+  for (;;) {
+    // 同一帧产生的异步工作要先完成，之后才能观察决策或终局。
+    if (game.pending) {
+      const pending = game.pending;
+      game.pending = undefined;
+      await pending;
+      continue;
+    }
+    const control = controlOf(game, "settling");
+    switch (control.kind) {
+      case "finished":
+      case "waiting":
+      case "turn":
+        return;
+      case "resolving":
+        game.state.stack.pop();
+        resolveFrame(game, control.frame);
+        break;
+      default:
+        control satisfies never;
+    }
   }
 }
 
@@ -965,17 +943,14 @@ export function createEngine(
     return actionsAt(state, seat).offers;
   }
 
-  function applyAction(state: State, input: unknown, seat: Seat) {
+  function validateAction(state: State, input: unknown, seat: Seat) {
     const parsed = actionSchema.safeParse(input);
-    if (!parsed.success || !isLegal(legalActions(state, seat), parsed.data)) {
-      return {
-        ok: false as const,
-        state,
-        events: [],
-        error: { kind: "illegalAction" } as const,
-      };
-    }
-    const action = parsed.data;
+    if (!parsed.success) return;
+    const { prompt, offers } = actionsAt(state, seat);
+    if (isLegal(offers, parsed.data)) return transitionFor(prompt, parsed.data);
+  }
+
+  function applyAction(state: State, { action }: Transition, seat: Seat) {
     const next = structuredClone(state);
     const game = new Resolution(next, rules);
     switch (action.kind) {
@@ -1057,13 +1032,23 @@ export function createEngine(
       case "end":
         finishPlay(game);
         break;
+      default:
+        action satisfies never;
     }
     return game;
   }
 
   async function dispatch(state: State, input: unknown, seat: Seat = 0) {
-    const game = applyAction(state, input, seat);
-    if (!(game instanceof Resolution)) return game;
+    const transition = validateAction(state, input, seat);
+    if (!transition) {
+      return {
+        ok: false as const,
+        state,
+        events: [],
+        error: { kind: "illegalAction" } as const,
+      };
+    }
+    const game = applyAction(state, transition, seat);
     await settle(game);
     return { ok: true as const, state: game.state, events: game.events };
   }

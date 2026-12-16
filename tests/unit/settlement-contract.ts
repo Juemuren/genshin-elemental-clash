@@ -3,6 +3,8 @@ import type { createMatch } from "../../src/application/session";
 import type { createTeamMatch } from "../../src/content/mode-engine";
 import type { createModeMatch } from "../../src/content/mode-match";
 import type { createEngine } from "../../src/engine";
+import type { Control, Transition } from "../../src/engine/control";
+import type { Action, ActionPrompt } from "../../src/engine/types";
 
 type Execution = ReturnType<typeof createExecution>;
 type Match = ReturnType<typeof createMatch>;
@@ -25,4 +27,26 @@ export type SettlementContract = [
   RequirePromise<ReturnType<Execution["act"]>>,
   RequirePromise<ReturnType<Match["resume"]>>,
   RequireAbsent<LegacyKeys<Layer | Execution>>,
+];
+
+type Input<P extends ActionPrompt["kind"], A extends Action["kind"]> = {
+  prompt: Extract<ActionPrompt, { kind: P }>;
+  action: Extract<Action, { kind: A }>;
+};
+type RequireValid<T extends Transition> = T;
+
+export type ControlContract = [
+  RequireAbsent<Exclude<Action, Transition["action"]>>,
+  RequireAbsent<Extract<Input<"draw", "play">, Transition>>,
+  RequireAbsent<Extract<Input<"answer", "draw">, Transition>>,
+  RequireAbsent<Extract<Input<"play", "answer">, Transition>>,
+  RequireAbsent<
+    Extract<
+      keyof Extract<Control, { kind: "finished" }>,
+      "frame" | "decision" | "prompt"
+    >
+  >,
+  RequireValid<Input<"draw", "skill">>,
+  RequireValid<Input<"play", "mode">>,
+  RequireValid<Input<"answer", "answer">>,
 ];

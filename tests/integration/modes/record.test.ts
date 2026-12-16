@@ -3,6 +3,7 @@ import { useMatch } from "../../../src/application/match";
 import { replay, type Snapshot } from "../../../src/application/record";
 import { decodeSave } from "../../../src/application/saves";
 import { decideIdle } from "../../../src/controllers";
+import type { Answer } from "../../../src/engine/types";
 
 const store = useMatch.getState;
 const player = { character: "迪卢克", local: true };
@@ -147,6 +148,33 @@ test("暂停期间不提交人机决策，恢复后仅执行一次，回放期�
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("黎明分配时存档，恢复后与连续执行得到相同的局面和有序事件", async () => {
+  await store().start(config);
+  await store().submit({ kind: "skill", skill: "黎明", cards: [], count: 2 });
+  const snapshot = saved();
+  const preview = snapshot.state.decision?.preview;
+  if (preview?.length !== 4) throw new Error("黎明应预览四张牌");
+  const [a, b, c, d] = preview;
+  const answer: Answer = {
+    kind: "answer",
+    option: "confirm",
+    cards: [c.id, a.id, d.id, b.id],
+  };
+  await store().submit(answer);
+  const continuous = saved();
+  expect(continuous.state.phase).toBe("play");
+  expect(continuous.state.deck.slice(-2)).toEqual([d, b]);
+  expect(continuous.state.fighters[0].hand.slice(-2)).toEqual([c, a]);
+  expect(continuous.state.fighters[0].ap).toBe(snapshot.state.fighters[0].ap);
+  store().leave();
+  store().restore(await decodeSave(JSON.stringify(snapshot)));
+  await store().submit({ ...answer, cards: [a.id, a.id, b.id, c.id] });
+  expect(saved()).toEqual(snapshot);
+  await store().submit(answer);
+  expect(saved()).toEqual(continuous);
+  await checkReplay(continuous);
 });
 
 test("黎明的异步分配能重放、回退并重新读取", async () => {
