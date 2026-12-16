@@ -23,7 +23,7 @@ import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
 
 const Lan = lazy(() =>
-  import("./pages/Lan").then(({ Lan }) => ({ default: Lan })),
+  import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
 const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 

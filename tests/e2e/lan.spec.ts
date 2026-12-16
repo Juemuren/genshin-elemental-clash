@@ -57,9 +57,14 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await expect(guest.getByRole("dialog", { name: "分享回信码" })).toBeVisible();
   await guest.getByRole("button", { name: "关闭", exact: true }).click();
   await host.getByRole("button", { name: "关闭", exact: true }).click();
-  await host
-    .getByLabel("接收回信码")
-    .fill(await guest.getByLabel("分享回信码").inputValue());
+  await guest.getByRole("button", { name: "连接设置" }).click();
+  await guest.getByRole("button", { name: "查看本机代码" }).click();
+  const answer = await guest
+    .getByRole("textbox", { name: "分享回信码" })
+    .inputValue();
+  await host.getByRole("button", { name: "连接设置" }).click();
+  await host.getByRole("button", { name: "手动粘贴" }).click();
+  await host.getByRole("textbox", { name: "接收回信码" }).fill(answer);
   await host.getByRole("button", { name: "迪卢克", exact: true }).click();
   await guest.getByRole("button", { name: "琴", exact: true }).click();
   for (const page of [host, guest, host, guest]) {
@@ -97,17 +102,51 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await button("复制").click();
+  await button("复制邀请码").click();
   await expect(button("已复制")).toBeVisible();
   await button("加入房间").click();
   await button("扫码").click();
   await expect(page.getByRole("alert")).toContainText("摄像头");
   await page.keyboard.press("Escape");
-  await button("粘贴").click();
-  await expect(page.getByLabel("接收邀请码")).toHaveValue(/offer/);
+  await button("粘贴邀请码").click();
+  await expect(button("复制回信码")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await button("创建房间").click();
-  await expect(button("复制")).toBeEnabled();
-  await expect(page.getByLabel("接收回信码")).toHaveValue("");
+  await expect(button("复制邀请码")).toBeEnabled();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   await button("退出房间").click();
   await expect(button("新建对局")).toBeVisible();
+});
+test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 844, height: 390 },
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    document.execCommand = () => false;
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("局域网联机").click();
+  await button("复制邀请码").click();
+  const field = page.getByRole("textbox");
+  const offer = await field.inputValue();
+  expect(offer).toContain("candidate:");
+  await button("关闭").click();
+  await button("加入房间").click();
+  await button("粘贴邀请码").click();
+  await expect(field).toBeFocused();
+  await field.fill("invalid");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await field.fill(offer);
+  await expect(button("复制回信码")).toBeVisible();
+  await expect(field).toHaveCount(0);
+  await button("连接设置").click();
+  await expect(button("完成")).toBeInViewport({ ratio: 1 });
+  await page.close();
 });

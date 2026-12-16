@@ -25,6 +25,9 @@ const localName =
 const privateAddress = z
   .ipv4()
   .refine((ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
+export function validAddress(ip: string) {
+  return privateAddress.safeParse(ip).success;
+}
 export function shareSignal(code: string, address: string) {
   if (!code) return { text: "", canOverride: false };
   const { type, sdp } = signal.parse(JSON.parse(code));
