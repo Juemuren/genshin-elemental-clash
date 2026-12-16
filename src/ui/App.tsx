@@ -35,11 +35,12 @@ const stage = css({
   top: "50%",
   left: "50%",
   height: 720,
-  // 原生模态框位于浏览器顶层，不随舞台的 transform 旋转。
+  // 原生模态框和弹出层位于浏览器顶层，不随舞台的 transform 旋转。
   '&[data-rotated="true"]': {
     "--dialog-width": "100dvh",
     "--dialog-height": "100vw",
-    "& dialog": {
+    "& dialog, & [popover]": {
+      positionArea: "none",
       inset: "50% auto auto 50%",
       margin: 0,
       maxWidth: "none",

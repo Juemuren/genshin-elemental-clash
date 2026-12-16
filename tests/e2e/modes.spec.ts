@@ -31,6 +31,26 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
   }
 });
 
+test.describe("移动端横屏大厅", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("切换人机面板随游戏旋转并可点选", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "新建对局" }).tap();
+    await page.getByRole("button", { name: "切换人机" }).tap();
+    const panel = page.getByRole("group", { name: "切换人机" });
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+    const choice = panel.getByRole("button", { name: "基础人机" });
+    const box = await choice.boundingBox();
+    expect(box?.height).toBeGreaterThan(box?.width ?? 0);
+    await choice.tap();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("article", { name: "2 号位" })).toContainText(
+      "基础人机",
+    );
+  });
+});
+
 test("训练可切换人机类型并为双方选择相同角色", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
