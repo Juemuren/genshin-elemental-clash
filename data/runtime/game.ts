@@ -1,5 +1,7 @@
 import * as z from "zod";
 import type {
+  Context,
+  DamageResult,
   EndPhaseEffect,
   Event,
   PhaseName,
@@ -65,12 +67,56 @@ export interface EffectFrame {
   seat: Seat;
   data: Serializable;
 }
+// 一次可恢复调用只记录普通数据。操作类型同时约束写入、恢复和读取的结果。
+export interface DslResults {
+  living: string[];
+  cards: string[];
+  count: number;
+  card: ReturnType<Context["获取卡牌信息"]>;
+  fighter: ReturnType<Context["获取角色信息"]>;
+  distance: number;
+  range: boolean;
+  activations: number;
+  selected: string[];
+  playDamage: number;
+  targets: Seat[];
+  canPlay: boolean;
+  responses: string[];
+  conversions: { cards: string[]; count: number; virtual: Card }[];
+  visibility: { external: boolean; hidden: string[] };
+  hidden: string[];
+  preview: string[];
+  discard: number;
+  duel: "平" | "赢" | "输";
+  command: null;
+  settle: null;
+  payment: null;
+  answer: { 选项: string; 牌: string[] };
+  judgment: string;
+  damage: DamageResult;
+}
+
+export type DslCheckpoint<K extends keyof DslResults = keyof DslResults> = {
+  [P in keyof DslResults]: {
+    readonly kind: P;
+    readonly key: string;
+    readonly value: DslResults[P];
+  };
+}[K];
+
+export type DslWait = "answer" | "judgment" | "damage";
+export interface Continuation<K extends DslWait> {
+  readonly kind: K;
+  readonly key: string;
+  readonly run: DslRun;
+}
+
 export const judgmentSchema = z.object({
   seat: seatSchema,
   target: seatSchema,
   result: z.string().optional(),
   delayed: cardSchema.optional(),
-  dslRun: z.custom<DslRun>().optional(),
+  continuation: z.custom<Continuation<"judgment">>().optional(),
   skill: z.string(),
 });
 export type Judgment = z.infer<typeof judgmentSchema>;
@@ -90,7 +136,7 @@ export interface DslRun {
   declined?: boolean;
   automatic?: boolean;
   recorded?: boolean;
-  results: Serializable[];
+  history: DslCheckpoint[];
 }
 
 export type Frame =
@@ -104,7 +150,11 @@ export type Frame =
       cursor: number;
       event?: Event;
     }
-  | { kind: "damageReceipt"; receipt: number; run: DslRun }
+  | {
+      kind: "damageReceipt";
+      receipt: number;
+      continuation: Continuation<"damage">;
+    }
   | { kind: "attack"; hit: Hit }
   | { kind: "attackResponse"; hit: Hit }
   | { kind: "hit"; hit: Hit }
@@ -131,7 +181,7 @@ export type AnswerHandler =
       choices: Decision[];
       pending: Extract<Frame, { kind: "skillTrigger" }>[];
     }
-  | { kind: "dslDecision"; run: DslRun }
+  | { kind: "dslDecision"; continuation: Continuation<"answer"> }
   | { kind: "dslCard"; event: Event }
   | {
       kind: "trickResponse";

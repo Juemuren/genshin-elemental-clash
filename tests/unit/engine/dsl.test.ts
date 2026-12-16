@@ -14,6 +14,7 @@ import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
 import { effectContext } from "../../../src/engine/dsl";
 import { queueSkillTriggers } from "../../../src/engine/dsl-skills";
+import { ReplayMismatch } from "../../../src/engine/journal";
 import type { Rulebook } from "../../../src/engine/rules";
 
 const delayed = 定义手牌({
@@ -193,6 +194,55 @@ test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", a
   expect(state.fighters[0].ap).toBe(0);
   expect(state.fighters[0].hand).toHaveLength(0);
   expect(state.discard).toHaveLength(1);
+});
+
+test("恢复时拒绝参数不同的同类操作和提前结束的技能，原决策仍能重试", async () => {
+  // 模拟改变了中断前分支的模板，不能误用原操作的结果。
+  let amount = 1;
+  const skill = 定义技能({
+    名称: "测试重入",
+    类型: "普通技",
+    描述: "扣除 AP 后选择",
+    触发: 可主动出牌,
+    效果: async ({ 自己, 修改点数, 选择一项 }) => {
+      if (!amount) return;
+      await 修改点数(减少行动点数(自己, amount));
+      await 选择一项(["甲", "乙"]);
+    },
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
+    },
+    [skill],
+  );
+  const opening = await engine.start(["a", "a"], 12);
+  const ready = await engine.dispatch(opening.state, {
+    kind: "draw",
+    count: 0,
+  });
+  const { state } = await engine.dispatch(ready.state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  const answer = engine
+    .legalActions(state)
+    .find((o) => o.action.kind === "answer")?.action;
+  expect(answer).toBeDefined();
+  const original = structuredClone(state);
+  for (amount of [2, 0]) {
+    await expect(engine.dispatch(state, answer)).rejects.toBeInstanceOf(
+      ReplayMismatch,
+    );
+    expect(state).toEqual(original);
+  }
+  amount = 1;
+  const done = await engine.dispatch(state, answer);
+  expect(done.ok).toBe(true);
+  expect(done.state.decision).toBeUndefined();
+  expect(done.state.fighters[0].ap).toBe(2);
 });
 
 test("效果在判定替换期间存档后恢复，代价只支付一次", async () => {

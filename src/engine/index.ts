@@ -51,6 +51,7 @@ import {
   triggerSkill,
   visionElement,
 } from "./dsl-skills";
+import { resume } from "./journal";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
 import {
@@ -589,11 +590,12 @@ function resolveFrame(game: Resolution, frame: Frame) {
       resolveTrickTargets(game, frame);
       break;
     case "damageReceipt":
-      frame.run.results.push({
-        濒死: state.damageDying?.[frame.receipt] ?? false,
-      });
+      state.stack.push(
+        resume(frame.continuation, {
+          濒死: state.damageDying?.[frame.receipt] ?? false,
+        }),
+      );
       if (state.damageDying) delete state.damageDying[frame.receipt];
-      state.stack.push(frame.run);
       break;
     case "skillTrigger":
       if (frame.event.种类 === "判定结果生效前") {
@@ -630,9 +632,8 @@ function resolveFrame(game: Resolution, frame: Frame) {
         角色: instanceId(game, judgment.seat),
         判定牌: cardId(frame.card),
       } as const;
-      if (judgment.dslRun) {
-        judgment.dslRun.results.push(cardId(frame.card));
-        state.stack.push(judgment.dslRun);
+      if (judgment.continuation) {
+        state.stack.push(resume(judgment.continuation, cardId(frame.card)));
       } else if (judgment.delayed) {
         const card = judgment.delayed;
         const pile = state.fighters[judgment.seat].piles.判定区;

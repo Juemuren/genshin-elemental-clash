@@ -23,8 +23,9 @@ import {
   queueSkillTriggers,
   visionElement,
 } from "./dsl-skills";
+import { Journal } from "./journal";
 import { isAttack } from "./rules";
-import type { Card, Distribution, DslRun, Hit, Phase, Seat } from "./types";
+import type { Card, Distribution, Hit, Phase, Seat } from "./types";
 
 export const phases: Record<Phase, PhaseName> = {
   prepare: "准备阶段",
@@ -419,7 +420,7 @@ export function effectContext(
     skill?: string;
     targets?: readonly Seat[];
     selected?: readonly number[];
-    run?: DslRun;
+    journal?: Journal;
     hit?: Hit;
     cancel?: () => void;
   } = {},
@@ -449,14 +450,13 @@ export function effectContext(
     }
     return count;
   };
-  const operations = interactiveOperations(
-    game,
-    seat,
-    options.run,
-    (...payments) => pay(game, seat, ...payments),
+  const journal = options.journal ?? new Journal();
+  const { run } = journal;
+  const operations = interactiveOperations(game, seat, journal, (...payments) =>
+    pay(game, seat, ...payments),
   );
-  const once = (operation: () => void) => {
-    operations.checkpoint(() => {
+  const once = (args: readonly unknown[], operation: () => void) => {
+    journal.step("command", args, () => {
       operation();
       return null;
     });
@@ -474,10 +474,10 @@ export function effectContext(
         ? operations.观看牌堆顶(范围.牌堆顶)
         : "已展示" in 范围
           ? [...范围.已展示]
-          : operations.checkpoint(() => scoped(game, 范围).map(cardId));
+          : journal.step("cards", [范围], () => scoped(game, 范围).map(cardId));
     if (candidates.length < 数量 || !数量) return [];
     const eligible =
-      options.selected && !options.run
+      options.selected && !run
         ? candidates.filter((id) => {
             const card = locate(game, id)?.cards.find(
               (card) => cardId(card) === id,
@@ -487,7 +487,7 @@ export function effectContext(
         : candidates;
     const groups = cardGroups(
       eligible,
-      (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
+      (id) => journal.step("card", [id], () => context.获取卡牌信息(id)),
       要求,
     );
     const choices = groups.filter(({ cards }) => cards.length >= 数量);
@@ -497,31 +497,39 @@ export function effectContext(
       !preview &&
       范围.区域列表.includes("手牌区");
     if (!choices.length && !conceal) return [];
-    if (!options.run) return choices[0].cards.slice(0, 数量);
+    if (!run) return choices[0].cards.slice(0, 数量);
     const chooser = seatOf(game, 选择者);
-    const external = candidates.some(
-      (id) => !state.fighters[chooser].hand.some((card) => cardId(card) === id),
+    const { external, hidden } = journal.step(
+      "visibility",
+      [chooser, candidates, preview],
+      () => {
+        const external = candidates.some(
+          (id) =>
+            !state.fighters[chooser].hand.some((card) => cardId(card) === id),
+        );
+        const hidden = preview
+          ? []
+          : candidates.filter((id) => {
+              const entry = locate(game, id);
+              const card = entry?.cards.find((item) => cardId(item) === id);
+              return (
+                (entry?.name === "手牌区" &&
+                  "seat" in entry &&
+                  entry.seat !== chooser) ||
+                (card?.faceDown && card.placedBy !== chooser)
+              );
+            });
+        return { external, hidden };
+      },
     );
-    const hidden = preview
-      ? []
-      : candidates.filter((id) => {
-          const entry = locate(game, id);
-          const card = entry?.cards.find((item) => cardId(item) === id);
-          return (
-            (entry?.name === "手牌区" &&
-              "seat" in entry &&
-              entry.seat !== chooser) ||
-            (card?.faceDown && card.placedBy !== chooser)
-          );
-        });
     return operations.决定({
       选择者,
       可放弃,
       预览: preview || external ? candidates : undefined,
       隐藏: hidden,
-      提示: options.run.card
-        ? { kind: "selectCards", card: options.run.card.kind }
-        : { kind: "selectCards", skill: options.run.skill },
+      提示: run.card
+        ? { kind: "selectCards", card: run.card.kind }
+        : { kind: "selectCards", skill: run.skill },
       选项: choices.map(({ key, cards }) => ({
         标识: key ?? "confirm",
         标签: { kind: "confirmCardSelection" },
@@ -549,7 +557,7 @@ export function effectContext(
     if (记录结果 && typeof 目标 === "string")
       return operations.记录伤害({ 来源, 目标, 元素, 点数 });
     const targets = typeof 目标 === "string" ? [目标] : [...目标];
-    if (options.run) {
+    if (run) {
       for (const 目标 of targets)
         operations.结算伤害({ 来源, 目标, 元素, 点数 });
       return;
@@ -571,11 +579,11 @@ export function effectContext(
   function query(范围: QueryScope, 选项: { 仅计数: true }): number;
   function query(范围: QueryScope, 选项?: { 仅计数: true }): string[] | number {
     return 选项
-      ? operations.checkpoint(() => context.查询牌(范围, 选项))
-      : operations.checkpoint(() => [...context.查询牌(范围 as Scope)]);
+      ? journal.step("count", [范围], () => context.查询牌(范围, 选项))
+      : journal.step("cards", [范围], () => [...context.查询牌(范围 as Scope)]);
   }
   const move: EffectContext["移动牌"] = async (...移动) =>
-    once(() => {
+    once(["move", 移动], () => {
       const seen = new Set<string>();
       const changes = 移动.map(({ 来源, 去向 }) => {
         const seat =
@@ -692,7 +700,7 @@ export function effectContext(
         ? operations.观看牌堆顶(来源.牌堆顶)
         : "已展示" in 来源
           ? [...来源.已展示]
-          : operations.checkpoint(() => {
+          : journal.step("cards", [来源], () => {
               const ids =
                 "持有者" in 来源 ? scoped(game, 来源).map(cardId) : [];
               if (来源.区域列表.includes("牌堆"))
@@ -704,7 +712,7 @@ export function effectContext(
     if (!preview.length) return;
     const hidden =
       "区域列表" in 来源
-        ? operations.checkpoint(() =>
+        ? journal.step("hidden", [来源, preview], () =>
             preview.filter((id) => {
               const entry = locate(game, id);
               const card = entry?.cards.find((c) => cardId(c) === id);
@@ -748,7 +756,7 @@ export function effectContext(
     const blocks = 分组
       ? cardGroups(
           preview,
-          (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
+          (id) => journal.step("card", [id], () => context.获取卡牌信息(id)),
           { 同组: (face) => face[分组] },
         ).map((group) => [...group.cards])
       : undefined;
@@ -789,7 +797,21 @@ export function effectContext(
   };
   return {
     ...context,
-    存活角色: operations.checkpoint(() => [...context.存活角色]),
+    检查打出权限: (who) =>
+      journal.step("canPlay", [who], () => context.检查打出权限(who)),
+    检查攻击范围: (from, to) =>
+      journal.step("range", [from, to], () => context.检查攻击范围(from, to)),
+    查询技能发动次数: (...args) =>
+      journal.step("activations", args, () =>
+        context.查询技能发动次数(...args),
+      ),
+    查询技能发动选牌: (...args) =>
+      journal.step("selected", args, () => [
+        ...context.查询技能发动选牌(...args),
+      ]),
+    查询出牌阶段伤害: (who) =>
+      journal.step("playDamage", [who], () => context.查询出牌阶段伤害(who)),
+    存活角色: journal.step("living", [], () => [...context.存活角色]),
     目标: game
       .seatsFrom(seat)
       .filter((target) => options.targets?.includes(target))
@@ -803,15 +825,18 @@ export function effectContext(
         );
     },
     查询牌: query,
-    获取卡牌信息: (id) => operations.checkpoint(() => context.获取卡牌信息(id)),
-    获取角色信息: (id) => operations.checkpoint(() => context.获取角色信息(id)),
+    获取卡牌信息: (id) =>
+      journal.step("card", [id], () => context.获取卡牌信息(id)),
+    获取角色信息: (id) =>
+      journal.step("fighter", [id], () => context.获取角色信息(id)),
     查询距离: (from, to) =>
-      operations.checkpoint(() => context.查询距离(from, to)),
-    结算角色阵亡: (who) => game.die(seatOf(game, who)),
+      journal.step("distance", [from, to], () => context.查询距离(from, to)),
+    结算角色阵亡: (who) =>
+      once(["die", who], () => game.die(seatOf(game, who))),
     支付代价: async (...payments) => operations.支付(...payments),
     选择目标: async (condition) => {
       const { 最少, 最多 } = targetBounds(condition);
-      const candidates = operations.checkpoint(() =>
+      const candidates = journal.step("targets", [condition], () =>
         targetsFor(game, condition),
       );
       if (candidates.length < 最少) return undefined;
@@ -820,11 +845,11 @@ export function effectContext(
       );
       if (!sets.length) return undefined;
       const targets =
-        options.run && (sets.length > 1 || sets[0].length === 1)
+        run && (sets.length > 1 || sets[0].length === 1)
           ? sets[
               Number(
                 operations.决定({
-                  提示: { kind: "chooseSkillTarget", skill: options.run.skill },
+                  提示: { kind: "chooseSkillTarget", skill: run.skill },
                   可放弃: 最少 === 0,
                   选项: sets.flatMap((set, index) =>
                     set.length
@@ -867,9 +892,9 @@ export function effectContext(
       switch (change.属性) {
         case "HP":
           if ("增减" in change && amount >= 0)
-            once(() => game.heal(seat, amount));
+            once(["points", change], () => game.heal(seat, amount));
           else
-            operations.结算(() => {
+            operations.结算(["points", change], () => {
               const difference = next(target.hp) - target.hp;
               if (difference > 0) game.heal(seat, difference);
               else {
@@ -879,26 +904,26 @@ export function effectContext(
             });
           break;
         case "AP":
-          once(() => {
+          once(["points", change], () => {
             const difference = next(target.ap) - target.ap;
             if (difference > 0) game.restoreAP(seat, difference);
             else target.ap = Math.max(0, target.ap + difference);
           });
           break;
         case "SP":
-          once(() => {
+          once(["points", change], () => {
             target.sp = Math.max(0, Math.min(8, next(target.sp)));
           });
           break;
         case "HP上限":
-          operations.结算(() => {
+          operations.结算(["points", change], () => {
             target.hpLimit = Math.max(0, next(game.limit(seat, "HP")));
             target.hp = Math.min(target.hp, target.hpLimit);
             if (target.hp <= 0) state.stack.push({ kind: "dying", seat });
           });
           break;
         case "AP上限":
-          once(() => {
+          once(["points", change], () => {
             target.apLimit = Math.max(0, next(game.limit(seat, "AP")));
             target.ap = Math.min(target.ap, target.apLimit);
           });
@@ -906,7 +931,7 @@ export function effectContext(
       }
     },
     附着元素: async (who, element) =>
-      once(() => {
+      once(["attach", who, element], () => {
         state.stack.push({
           kind: "attach",
           target: seatOf(game, who),
@@ -914,20 +939,24 @@ export function effectContext(
         });
       }),
     褪去元素: async (who, element) =>
-      once(() => {
+      once(["removeAura", who, element], () => {
         if (fighter(who).aura === elementCodes[element])
           delete fighter(who).aura;
       }),
     进入状态: async (who, status) =>
-      once(() => game.status(seatOf(game, who), status)),
+      once(["status", who, status], () =>
+        game.status(seatOf(game, who), status),
+      ),
     脱离状态: async (who, status) =>
-      once(() => {
+      once(["clearStatus", who, status], () => {
         game.clearStatus(seatOf(game, who), status);
       }),
     修改积分: async (who, name, change) =>
-      once(() => game.changePoints(seatOf(game, who), name, change)),
+      once(["score", who, name, change], () =>
+        game.changePoints(seatOf(game, who), name, change),
+      ),
     摸取牌: async (who, amount) =>
-      once(() => {
+      once(["draw", who, amount], () => {
         if (options.skill)
           game.log({ kind: "skillDraw", skill: options.skill, count: amount }, [
             seat,
@@ -938,8 +967,9 @@ export function effectContext(
     请求打出: async (角色, 要求) => {
       const target = seatOf(game, 角色);
       const event = { 种类: "请求打出手牌", 角色, 来源: context.自己 } as const;
-      if (!operations.checkpoint(() => game.canUseCards(target))) return false;
-      const candidates = operations.checkpoint(() =>
+      if (!journal.step("canPlay", [角色], () => game.canUseCards(target)))
+        return false;
+      const candidates = journal.step("responses", [角色], () =>
         state.fighters[target].hand
           .filter(
             (card) =>
@@ -948,7 +978,7 @@ export function effectContext(
           )
           .map(cardId),
       );
-      const conversions = operations.checkpoint(() =>
+      const conversions = journal.step("conversions", [角色], () =>
         game.skillIds(target).flatMap((skill) =>
           cardConversions(game, target, skill, "打出").flatMap(
             ({ cards, count, as }) => {
@@ -983,7 +1013,7 @@ export function effectContext(
         ],
       });
       if (选项 === "pass") return false;
-      once(() => {
+      once(["respond", 角色, 选项, 牌], () => {
         if (选项.startsWith("当作:")) {
           const conversion = conversions[Number(选项.slice(3))];
           if (!conversion) throw new Error("找不到当作的手牌");
@@ -1037,7 +1067,7 @@ export function effectContext(
       return Number(selected);
     },
     弃置牌: async (cards) =>
-      operations.checkpoint(() =>
+      journal.step("discard", [cards], () =>
         discard("持有者" in cards ? scoped(game, cards).map(cardId) : cards),
       ),
     展示牌: (source) => {
@@ -1045,7 +1075,7 @@ export function effectContext(
         typeof source === "string"
           ? [source]
           : operations.观看牌堆顶(source.牌堆顶, true);
-      once(() => {
+      once(["reveal", ids], () => {
         for (const id of ids) {
           const face = locate(game, id)?.cards.find(
             (card) => cardId(card) === id,
@@ -1057,7 +1087,7 @@ export function effectContext(
     },
     移动牌: move,
     进行判定: async (who) => {
-      if (options.run) return operations.进行判定(who);
+      if (run) return operations.进行判定(who);
       const judged = seatOf(game, who);
       const [face] = game.take(1);
       if (!face) throw new Error("牌堆已耗尽");
@@ -1083,7 +1113,7 @@ export function effectContext(
         范围: { 持有者: opponent, 区域列表: ["手牌区"] },
         数量: 1,
       });
-      return operations.checkpoint(() => {
+      return journal.step("duel", [from, to], () => {
         if (!from || !to) throw new Error("拼点双方须有手牌");
         const fromFace = locate(game, from)?.cards.find(
           (card) => cardId(card) === from,
@@ -1106,7 +1136,7 @@ export function effectContext(
       });
     },
     跳过阶段: async (who, request) =>
-      once(() => {
+      once(["skip", who, request], () => {
         const target = seatOf(game, who);
         const requested = typeof request === "string" ? [request] : request;
         const phasesToSkip = [...new Set(requested)].filter((phase) =>
@@ -1128,7 +1158,7 @@ export function effectContext(
         );
       }),
     修改距离: async ({ 从, 到, 距离 }) =>
-      once(() => {
+      once(["distance", 从, 到, 距离], () => {
         if (!Number.isSafeInteger(距离) || 距离 < 1)
           throw new Error("无效的距离");
         const target = seatOf(game, 到);
@@ -1146,11 +1176,11 @@ export function effectContext(
           );
       }),
     减少此次伤害: async (amount) =>
-      once(() => {
+      once(["reduce", amount], () => {
         if (options.hit) options.hit.amount -= amount;
       }),
     移除目标: async (target, card) =>
-      once(() => {
+      once(["removeTarget", target, card], () => {
         if (card === undefined) {
           if (target === context.自己) options.cancel?.();
           return;

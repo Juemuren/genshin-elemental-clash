@@ -23,6 +23,7 @@ import {
   runCardEffect,
   runDslSkill,
 } from "./dsl-skills";
+import { resume } from "./journal";
 import { isAttack } from "./rules";
 import type {
   Answer,
@@ -526,7 +527,6 @@ export function reply(game: Resolution, action: Answer) {
       game.runEffect(handler, action);
       break;
     case "dslDecision": {
-      if (skipped && decision.activationSkill) handler.run.declined = true;
       const cards = action.cards.map((id) => {
         const face = locations(game)
           .flatMap(({ cards }) => cards)
@@ -534,8 +534,12 @@ export function reply(game: Resolution, action: Answer) {
         if (!face) throw new Error("找不到已选牌");
         return cardId(face);
       });
-      handler.run.results.push({ 选项: action.option, 牌: cards });
-      runDslSkill(game, handler.run);
+      const run = resume(handler.continuation, {
+        选项: action.option,
+        牌: cards,
+      });
+      if (skipped && decision.activationSkill) run.declined = true;
+      runDslSkill(game, run);
       break;
     }
     case "skillChoices": {
@@ -703,5 +707,7 @@ export function reply(game: Resolution, action: Answer) {
           state.stack.push(handler);
       }
       break;
+    default:
+      handler satisfies never;
   }
 }

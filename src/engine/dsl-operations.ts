@@ -2,8 +2,9 @@ import type { DamageRequest, DamageResult, Payment } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
 import { type Resolution, withPass } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
+import type { Journal } from "./journal";
 import { isAttack } from "./rules";
-import type { Card, DslRun, GameMessage, Seat, Selection } from "./types";
+import type { Card, GameMessage, Seat, Selection } from "./types";
 
 interface DecisionRequest {
   提示: GameMessage;
@@ -23,8 +24,6 @@ interface DecisionRequest {
   隐藏?: readonly string[];
 }
 
-export const suspended = Symbol("DSL evaluation suspended");
-
 type Operations = {
   决定: (request: DecisionRequest) => { 选项: string; 牌: string[] };
   观看牌堆顶: (count: number, requireFull?: boolean) => string[];
@@ -32,41 +31,33 @@ type Operations = {
   进行判定: (who: string) => string;
   结算伤害: (hit: DamageRequest) => void;
   记录伤害: (hit: DamageRequest) => DamageResult;
-  结算: (operation: () => void) => void;
+  结算: (args: readonly unknown[], operation: () => void) => void;
 };
 
 export function interactiveOperations(
   game: Resolution,
   seat: Seat,
-  run: DslRun | undefined,
+  journal: Journal,
   pay: Operations["支付"],
-): Operations & {
-  checkpoint: <T extends DslRun["results"][number]>(operation: () => T) => T;
-} {
+): Operations {
   const { state } = game;
-  let cursor = 0;
-  const step = <T extends DslRun["results"][number]>(operation: () => T): T => {
-    if (!run) return operation();
-    const index = cursor++;
-    if (index < run.results.length) return run.results[index] as T;
-    const result = operation();
-    run.results.push(result);
-    return result;
-  };
+  const { run } = journal;
   const frame = () => {
     if (!run) throw new Error("交互操作需要技能结算上下文");
     return run;
   };
-  function settle(operation: () => void) {
-    const previous = cursor;
-    step(() => {
+  function settle(args: readonly unknown[], operation: () => void) {
+    let pause = false;
+    journal.step("settle", args, () => {
       const first = state.stack.length;
       operation();
-      if (run && state.stack.length > first) state.stack.splice(first, 0, run);
+      if (run && state.stack.length > first) {
+        state.stack.splice(first, 0, run);
+        pause = true;
+      }
       return null;
     });
-    if (run && previous === run.results.length - 1 && state.stack.includes(run))
-      throw suspended;
+    if (pause) journal.suspend();
   }
   function face(id: string): Card {
     const card = locations(game)
@@ -76,10 +67,9 @@ export function interactiveOperations(
     return card;
   }
   return {
-    checkpoint: step,
     结算: settle,
     决定: (request: DecisionRequest) =>
-      step(() => {
+      journal.step("answer", [request], (key) => {
         const current = frame();
         const options = request.选项.map((option) => ({
           id: option.标识,
@@ -114,12 +104,15 @@ export function interactiveOperations(
               : card;
           }),
           previewInDeck: true,
-          handler: { kind: "dslDecision", run: current },
+          handler: {
+            kind: "dslDecision",
+            continuation: { kind: "answer", key, run: current },
+          },
         };
-        throw suspended;
+        return journal.suspend();
       }),
     观看牌堆顶: (count, requireFull = false) =>
-      step(() => {
+      journal.step("preview", [count, requireFull], () => {
         if (!Number.isSafeInteger(count) || count < 0)
           throw new Error("无效的牌堆预览张数");
         const cards = game.take(
@@ -129,25 +122,25 @@ export function interactiveOperations(
         return cards.map(cardId);
       }),
     支付: (...payments) => {
-      step(() => {
+      journal.step("payment", payments, () => {
         pay(...payments);
         return null;
       });
     },
     进行判定: (who) =>
-      step(() => {
+      journal.step("judgment", [who], (key) => {
         const current = frame();
         const target = seatOf(game, who);
         game.judge(1, {
           seat: target,
           target,
           skill: current.skill,
-          dslRun: current,
+          continuation: { kind: "judgment", key, run: current },
         });
-        throw suspended;
+        return journal.suspend();
       }),
     结算伤害: ({ 来源, 目标, 元素, 点数 }) =>
-      settle(() => {
+      settle(["damage", 来源, 目标, 元素, 点数], () => {
         const current = frame();
         const hit = {
           source: 来源 === undefined ? undefined : seatOf(game, 来源),
@@ -161,11 +154,15 @@ export function interactiveOperations(
         else game.damage(hit);
       }),
     记录伤害: ({ 来源, 目标, 元素, 点数 }) =>
-      step(() => {
+      journal.step("damage", [来源, 目标, 元素, 点数], (key) => {
         const current = frame();
         state.damageSerial = (state.damageSerial ?? 0) + 1;
         const receipt = state.damageSerial;
-        state.stack.push({ kind: "damageReceipt", receipt, run: current });
+        state.stack.push({
+          kind: "damageReceipt",
+          receipt,
+          continuation: { kind: "damage", key, run: current },
+        });
         game.damage({
           source: 来源 === undefined ? undefined : seatOf(game, 来源),
           target: seatOf(game, 目标),
@@ -173,7 +170,7 @@ export function interactiveOperations(
           amount: 点数,
           receipt,
         });
-        throw suspended;
-      }) as DamageResult,
+        return journal.suspend();
+      }),
   };
 }

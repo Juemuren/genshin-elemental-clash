@@ -20,7 +20,7 @@ import {
   targetSets,
   targetsFor,
 } from "./dsl";
-import { suspended } from "./dsl-operations";
+import { Journal } from "./journal";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
@@ -378,7 +378,7 @@ function prepareSkill(game: Resolution, seat: Seat, id: string) {
 
 function startSkillRun(
   game: Resolution,
-  run: Omit<DslRun, "kind" | "period" | "results">,
+  run: Omit<DslRun, "kind" | "period" | "history">,
 ) {
   if (!run.card)
     game.log(
@@ -397,7 +397,7 @@ function startSkillRun(
       turn: game.turnNumber,
       round: game.state.round,
     },
-    results: [],
+    history: [],
   });
 }
 
@@ -510,8 +510,9 @@ export function runDslSkill(game: Resolution, run: DslRun) {
     )
       game.recordActivation(seat, skill, run.period);
   };
+  const journal = new Journal(run);
   const failed = (reason: unknown) => {
-    if (reason !== suspended) throw reason;
+    if (!journal.interrupted(reason)) throw reason;
   };
   try {
     const context = effectContext(game, seat, {
@@ -520,7 +521,7 @@ export function runDslSkill(game: Resolution, run: DslRun) {
       card,
       selected,
       targets,
-      run,
+      journal,
     });
     const activation = {
       ...(run.activation ?? { 牌: [], 行动点数: run.count ?? 0 }),
@@ -531,6 +532,7 @@ export function runDslSkill(game: Resolution, run: DslRun) {
         ? effect(context, activation)
         : eventEffect(effect, context, activation);
     const apply = (response: Awaited<EffectResult>) => {
+      journal.finish();
       if (response && "本回合禁止" in response && response.本回合禁止) {
         game.state.restrictions ??= [];
         game.state.restrictions.push(...response.本回合禁止);
