@@ -31,7 +31,9 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
     const cards = Array.from({ length: 8 }, (_, id) => ({
       ...game.player.hand[0],
       id: id + 1000,
-      kind: "狼的末路",
+      kind:
+        ["狼的末路", "玉璋护盾", "降临之翼", "守候之翼", "命运圣书"][id] ??
+        "普通攻击",
     }));
     useMatch.setState({
       game: {
@@ -58,9 +60,9 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
     });
   });
   const status = page.locator("[data-seat] [data-fighter] + div");
-  await expect(status.first().getByRole("button")).toHaveCount(9);
+  await expect(status.first().getByRole("button")).toHaveCount(4);
   await expect(
-    status.first().locator('[data-zone="equipment"]').first(),
+    page.locator('[data-seat] [data-zone="equipment"]').first(),
   ).toContainText("狼的末路");
   expect(
     await status.evaluateAll((nodes) =>
@@ -84,6 +86,13 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
       };
     }),
   );
+  const counters = await page.locator('[data-guide="counters"]').boundingBox();
+  expect(counters).not.toBeNull();
+  for (const seat of await seats.all()) {
+    const box = await seat.boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(counters?.x ?? 0);
+    await expect(seat.locator('[data-zone="equipment"]')).toHaveCount(5);
+  }
   const local = Number(
     await page.locator("footer [data-fighter]").getAttribute("data-fighter"),
   );

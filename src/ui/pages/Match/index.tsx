@@ -166,25 +166,6 @@ export function MatchScreen({
     >
       <Effects game={game} events={liveEvents} />
       <S.Arena inert={help || distributing}>
-        <S.MatchCounters
-          as={game.editablePiles ? "button" : "div"}
-          aria-label={
-            game.editablePiles ? copy(t, "pile.management") : undefined
-          }
-          onClick={game.editablePiles ? () => setPilesOpen(true) : undefined}
-          data-guide="counters"
-        >
-          <span>{copy(t, "match.round", { round: game.round })}</span>
-          <span data-zone="deck">
-            <Trans i18nKey="ui.match.deck" values={{ count: game.deckCount }} />
-          </span>
-          <span data-zone="discard">
-            <Trans
-              i18nKey="ui.match.discard"
-              values={{ count: game.discardCount }}
-            />
-          </span>
-        </S.MatchCounters>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
             <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
@@ -532,6 +513,31 @@ export function MatchScreen({
         />
       )}
       <MatchInfo
+        counters={
+          <S.MatchCounters
+            inert={distributing}
+            as={game.editablePiles ? "button" : "div"}
+            aria-label={
+              game.editablePiles ? copy(t, "pile.management") : undefined
+            }
+            onClick={game.editablePiles ? () => setPilesOpen(true) : undefined}
+            data-guide="counters"
+          >
+            <span>{copy(t, "match.round", { round: game.round })}</span>
+            <span data-zone="deck">
+              <Trans
+                i18nKey="ui.match.deck"
+                values={{ count: game.deckCount }}
+              />
+            </span>
+            <span data-zone="discard">
+              <Trans
+                i18nKey="ui.match.discard"
+                values={{ count: game.discardCount }}
+              />
+            </span>
+          </S.MatchCounters>
+        }
         inspect={details.bind}
         game={game}
         events={events}
@@ -582,7 +588,6 @@ export function MatchScreen({
           <S.Judgments data-guide="judge" aria-label={copy(t, "zone.judgment")}>
             <FighterPiles
               piles={game.player.fighter.piles}
-              zone="judgment"
               inspect={details.bind}
             />
           </S.Judgments>

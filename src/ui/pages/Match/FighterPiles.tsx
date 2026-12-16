@@ -2,51 +2,35 @@ import { useTranslation } from "react-i18next";
 import type { Fighter } from "../../../engine/types";
 import { copy, entity } from "../../i18n";
 import { cardDetails } from "./CardButton";
-import { equipmentIcon } from "./EquipmentSlots";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
 export function FighterPiles({
   piles,
-  zone,
+
   inspect,
 }: {
   piles: Fighter["piles"];
-  zone: "judgment" | "other";
+
   inspect: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const { 装备区: equipment = [], 判定区: judgments = [] } = piles;
-  const zones = {
-    judgment: judgments.map((card) => ({
-      card,
-      icon: "◇",
-    })),
-    other: [
-      ...equipment.map((card) => ({ card, icon: equipmentIcon(card.kind) })),
-      ...judgments.map((card) => ({ card, icon: "◇" })),
-    ],
-  };
-  if (!zones[zone].length) return null;
+  const judgments = piles.判定区 ?? [];
+  if (!judgments.length) return null;
   return (
-    <S.Zone
-      aria-label={copy(
-        t,
-        zone === "judgment" ? "zone.judgment" : "zone.equipment",
-      )}
-    >
-      {zones[zone].map(({ card, icon }) => {
+    <S.Zone aria-label={copy(t, "zone.judgment")}>
+      {judgments.map((card) => {
         const name = entity(t, "cards", card.kind, "name");
         return (
           <S.ZoneCard
             type="button"
             key={card.id}
-            data-zone={icon === "◇" ? "judgment" : "equipment"}
+            data-zone="judgment"
             aria-label={name}
             {...inspect(cardDetails(t, card.kind, card))}
           >
-            <span aria-hidden="true">{icon}</span>
-            {zone === "judgment" ? name.slice(0, 1) : name}
+            <span aria-hidden="true">◇</span>
+            {name.slice(0, 1)}
           </S.ZoneCard>
         );
       })}

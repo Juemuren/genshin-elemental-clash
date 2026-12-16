@@ -105,11 +105,13 @@ type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 
 export function MatchInfo({
+  counters,
   game,
   events,
   inert,
   inspect,
 }: {
+  counters: React.ReactNode;
   game: Game;
   events: readonly GameEvent[];
   inert: boolean;
@@ -197,6 +199,7 @@ export function MatchInfo({
   }, [tab, messages]);
   return (
     <S.Sidebar data-guide="log" inert={inert}>
+      {counters}
       <S.Tabs>
         {(["objective", "matchLog", "chat"] as const).map((item) => (
           <button

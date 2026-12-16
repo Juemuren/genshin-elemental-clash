@@ -16,18 +16,13 @@ const slots = [
   { type: "宝物牌", icon: "✧", label: "slot.treasure", index: 0 },
 ] as const;
 
-export function equipmentIcon(kind: string) {
-  return (
-    slots.find((slot) => slot.type === cards[kind]?.template.子类型)?.icon ??
-    "✧"
-  );
-}
-
 export function EquipmentSlots({
+  compact = false,
   equipment,
   inspect,
   wingSlots,
 }: {
+  compact?: boolean;
   equipment: readonly Card[];
   inspect: DetailBinding;
   wingSlots?: Fighter["wingSlots"];
@@ -40,6 +35,13 @@ export function EquipmentSlots({
   return (
     <S.EquipmentSlots>
       {slots.map(({ type, icon, label, index }) => {
+        if (
+          compact &&
+          type === "翅膀牌" &&
+          !wings[index] &&
+          (index === 1 || wings[1])
+        )
+          return null;
         const card =
           type === "翅膀牌"
             ? wings[index]
@@ -64,6 +66,10 @@ export function EquipmentSlots({
         return (
           <S.FilledSlot
             data-equipped={card.id}
+            data-zone={compact ? "equipment" : undefined}
+            data-half={
+              compact && type === "翅膀牌" && Boolean(wings[0] && wings[1])
+            }
             type="button"
             key={key}
             aria-label={`${slot} · ${name} ${face}`}
@@ -71,7 +77,9 @@ export function EquipmentSlots({
           >
             <span aria-hidden="true">{icon}</span>
             <strong>{name}</strong>
-            <span style={suitAppearance(card.suit).style}>{face}</span>
+            {!compact && (
+              <span style={suitAppearance(card.suit).style}>{face}</span>
+            )}
           </S.FilledSlot>
         );
       })}

@@ -54,13 +54,13 @@ export const Arena = styled.section({
 });
 export const SeatSlot = styled.div({
   position: "absolute",
-  width: 94,
+  width: 122,
   transform: "translateX(-50%)",
   zIndex: matchLayers.content,
 });
 export const FighterPosition = styled.div({
   position: "relative",
-  width: 94,
+  width: 122,
   '&[data-focused="true"]': { display: "contents" },
 });
 export const Fighter = styled.section({
@@ -69,6 +69,27 @@ export const Fighter = styled.section({
   gridTemplateRows: "1fr auto",
   '[data-focused="true"] > &': { gridArea: "card" },
   aspectRatio: "7 / 9",
+  "[data-seat] &": {
+    aspectRatio: "auto",
+    padding: "3px 5px 6px",
+    gridTemplateColumns: "10px minmax(0,1fr) 10px",
+    gridTemplateRows: "18px minmax(47px,auto) auto",
+    gridTemplateAreas: '"header header header" "hp identity ap" "hp gear ap"',
+    columnGap: 4,
+    rowGap: 2,
+    "& [data-point]:not([data-point=SP])": {
+      flexDirection: "column-reverse",
+      justifyContent: "flex-start",
+      gap: 3,
+    },
+    "& [data-point=HP]": { gridArea: "hp" },
+    "& [data-point=AP]": { gridArea: "ap" },
+    "& [data-point] span": {
+      writingMode: "vertical-rl",
+      transform: "rotate(180deg)",
+      whiteSpace: "nowrap",
+    },
+  },
   padding: "7px 5px",
   borderRadius: radius.lg,
   isolation: "isolate",
@@ -96,7 +117,45 @@ export const Fighter = styled.section({
     boxShadow: "0 0 0 2px var(--accent), 0 0 16px var(--selection-glow)",
   },
 });
+
+export const SeatHeader = styled.div({
+  gridArea: "header",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  fontSize: typography.size.tiny,
+  color: "var(--text-muted)",
+  fontVariantNumeric: typography.numeric,
+  "& [data-point]": {
+    color: "var(--accent)",
+    fontSize: typography.size.caption,
+    fontWeight: 700,
+  },
+});
+export const CharacterArea = styled.div({
+  position: "absolute",
+  inset: 0,
+  zIndex: cardLayers.target,
+});
+export const Identity = styled.div({
+  display: "contents",
+  "[data-seat] &": {
+    display: "grid",
+    gridArea: "identity",
+    position: "relative",
+    alignContent: "center",
+    justifyItems: "center",
+    textAlign: "center",
+    "& img": { width: 27, height: 27 },
+    "& h2": {
+      fontSize: typography.size.tiny,
+      lineHeight: 1.1,
+      overflowWrap: "anywhere",
+    },
+  },
+});
 export const FighterMark = styled.div({
+  "[data-seat] &": { position: "static", opacity: 1, display: "grid" },
   position: "absolute",
   inset: "8px 0 auto",
   display: "grid",
@@ -117,6 +176,7 @@ export const FighterName = styled.div({
   span: { fontSize: typography.size.tiny, color: "var(--text-muted)" },
 });
 export const GeneralNames = styled.div({
+  "[data-seat] &": { width: "100%", "& > div": { paddingInline: 2 } },
   display: "grid",
   gridTemplateColumns: "repeat(2,minmax(0,1fr))",
   textAlign: "center",
@@ -151,7 +211,7 @@ export const FighterExtras = styled.div({
   whiteSpace: "nowrap",
   "[data-seat] &": {
     width: 148,
-    marginInline: -27,
+    marginInline: -13,
     flexFlow: "row wrap",
     justifyContent: "center",
     columnGap: spacing.xs,
@@ -188,7 +248,11 @@ export const Phase = styled.span({
   lineHeight: 1.2,
   fontSize: typography.size.tiny,
 });
-export const PointRows = styled.div({ display: "grid", gap: spacing.xs });
+export const PointRows = styled.div({
+  "[data-seat] &": { display: "contents" },
+  display: "grid",
+  gap: spacing.xs,
+});
 export const Points = styled.div({
   display: "flex",
   justifyContent: "center",
@@ -209,7 +273,7 @@ export const Points = styled.div({
   },
 });
 export const Badges = styled.button({
-  "[data-seat] &": { flexBasis: "100%", columnGap: 3 },
+  "[data-seat] &": { columnGap: 3 },
   display: "flex",
   alignItems: "center",
   whiteSpace: "nowrap",
@@ -221,7 +285,6 @@ export const Badges = styled.button({
 });
 export const Zone = styled.div({
   "[data-seat] &": {
-    flexBasis: "100%",
     gap: 2,
     fontSize: typography.size.tiny,
     "& button": { padding: "1px" },
@@ -323,7 +386,44 @@ export const Surrender = styled.div({
     fontSize: typography.size.caption,
   },
 });
-export const EquipmentSlots = styled.div({ display: "grid", gap: 3 });
+export const EquipmentSlots = styled.div({
+  "[data-seat] &": {
+    gridArea: "gear",
+    gridTemplateColumns: "repeat(2,minmax(0,1fr))",
+    gap: 2,
+    "& > *": {
+      gridColumn: "1/-1",
+      height: 16,
+      lineHeight: "16px",
+      padding: 0,
+      textAlign: "center",
+      fontSize: typography.size.tiny,
+    },
+    "& > button": {
+      position: "relative",
+      zIndex: cardLayers.target,
+      gridTemplateColumns: "12px minmax(0,1fr)",
+      gap: 1,
+      paddingInline: 2,
+      background: "var(--inset-translucent)",
+      color: "var(--text)",
+      "& span": { color: "var(--accent)" },
+      "&:hover": { background: "var(--panel-raised)" },
+    },
+    '& > [data-half="true"]': {
+      gridColumn: "span 1",
+      display: "block",
+      "& span": { display: "none" },
+      "& strong": {
+        display: "block",
+        fontSize: typography.size.micro,
+        fontWeight: 500,
+      },
+    },
+  },
+  display: "grid",
+  gap: 3,
+});
 export const EmptySlot = styled.div({
   height: 25,
   padding: "3px 8px",
@@ -549,11 +649,9 @@ export const Sidebar = styled.aside({
   h2: { fontSize: 17, marginBottom: 7 },
 });
 export const MatchCounters = styled.div({
-  position: "absolute",
-  top: 9,
-  right: 0,
-  zIndex: matchLayers.status,
-  display: "grid",
+  display: "flex",
+  justifyContent: "space-between",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: 3,
   "& > :first-child": { color: "var(--accent)" },
