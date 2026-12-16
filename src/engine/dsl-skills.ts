@@ -797,6 +797,7 @@ export function triggerSkill(
         responseCard: card.id,
       }))
     : available.variants.map((variant, index) => ({
+        apChoice: variant.chooseAP ? variant.ap : undefined,
         id: variant.chooseAP
           ? `ap-${variant.ap}-${index}`
           : index === 0

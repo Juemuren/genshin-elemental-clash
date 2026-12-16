@@ -251,6 +251,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
           : undefined;
       return {
         key: option.id,
+        apChoice: option.apChoice,
         activationSkill: option.activationSkill ?? decision.activationSkill,
         preview: choice?.preview,
         previewZones: choice ? previewZones(game, choice.preview) : zones,

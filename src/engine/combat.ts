@@ -196,7 +196,7 @@ export function applyAttachment(
         )
       : undefined;
     if (cards)
-      respond(game, seat, { kind: "playResponse" }, cards, {
+      respond(game, seat, { kind: "auraResponse", element: incoming }, cards, {
         kind: "dslCard",
         event,
       });

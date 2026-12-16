@@ -173,6 +173,7 @@ export interface Selection {
   count: number;
 }
 export interface AnswerOption {
+  apChoice?: number;
   id: string;
   activationSkill?: string;
   label: GameMessage;
@@ -232,6 +233,7 @@ export interface PreviewZone {
   cards: number[];
 }
 export interface Offer {
+  apChoice?: number;
   previewZones?: PreviewZone[];
   activationSkill?: string;
   preview?: Card[];

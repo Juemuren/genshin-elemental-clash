@@ -32,6 +32,11 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
               selection: { count, cards: game.player.hand.map((c) => c.id) },
             },
             {
+              key: "truce",
+              label: { kind: "modeOption", option: "发起议和" },
+              action: { kind: "mode", option: "offerTruce" },
+            },
+            {
               key: "surrender",
               label: { kind: "surrender" },
               action: { kind: "surrender" },
@@ -77,6 +82,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
   const hand = page.locator('[data-zone="hand"] button');
   for (const kind of [
     "useTrickResponse",
+    "auraResponse",
     "dodgePrompt",
     "guardPrompt",
     "selectCards",
@@ -101,11 +107,13 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
           const game = useMatch.getState().game;
           if (!game) throw Error("未进入对局");
           const name =
-            kind === "useTrickResponse"
-              ? "无懈可击"
-              : kind === "guardPrompt"
-                ? "格挡"
-                : "闪避";
+            kind === "auraResponse"
+              ? "净化重置"
+              : kind === "useTrickResponse"
+                ? "无懈可击"
+                : kind === "guardPrompt"
+                  ? "格挡"
+                  : "闪避";
           const hand = [name, name, "普通攻击"].map((kind, id) => ({
             kind,
             id,
@@ -150,7 +158,9 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
               decision:
                 kind === "selectCards"
                   ? { kind, skill: "血梅" }
-                  : { kind, amount: 1 },
+                  : kind === "auraResponse"
+                    ? { kind, element: "pyro" }
+                    : { kind, amount: 1 },
               offers: [
                 ...(available ? options : []),
                 { key: "pass", label: { kind: "pass" as const } },
@@ -190,9 +200,13 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
           await expect(page.getByRole("tooltip")).toContainText("点数相同");
         }
       }
+      if (kind === "auraResponse")
+        await expect(controls).toContainText(/火元素.*净化重置/);
       if (!available) continue;
       await cards.first().click();
       await expect(confirm).toBeEnabled();
+      if (kind === "auraResponse")
+        await expect(controls).toContainText("火元素");
       await cards.first().click();
       await expect(confirm).toBeDisabled();
       await cards.first().click();
@@ -210,4 +224,56 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
       });
     }
   }
+});
+
+test("质变在选择不同张数时共用一次确认", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const controls = page.locator('[data-guide="controls"]');
+  await expect(controls).toBeVisible();
+  await page.evaluate(async () => {
+    const path =
+      performance
+        .getEntriesByType("resource")
+        .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
+        ?.name ?? "/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
+    const game = useMatch.getState().game;
+    if (!game) throw Error("未进入对局");
+    const player = { ...game.player, skills: ["质变"] };
+    useMatch.setState({
+      game: {
+        ...game,
+        player,
+        phase: "play",
+        activationSkill: undefined,
+        decision: undefined,
+        offers: [1, 2, 3, 4].map((count) => ({
+          key: String(count),
+          label: { kind: "skillCardCount", skill: "质变", count },
+          action: { kind: "skill", skill: "质变", cards: [] },
+          selection: { count, cards: player.hand.map((c) => c.id) },
+        })),
+      },
+      submit(action) {
+        document.body.dataset.action = JSON.stringify(action);
+      },
+    });
+  });
+  await page.getByRole("button", { name: "质变", exact: true }).click();
+  const confirm = controls.getByRole("button", { name: /确认|发动/ });
+  await expect(confirm).toBeDisabled();
+  const hand = page.locator('[data-zone="hand"] button');
+  for (let i = 0; i < 3; i++) {
+    await hand.nth(i).click();
+    await expect(confirm).toBeEnabled();
+  }
+  await confirm.click();
+  expect(
+    JSON.parse((await page.locator("body").getAttribute("data-action")) ?? "")
+      .cards,
+  ).toHaveLength(3);
 });

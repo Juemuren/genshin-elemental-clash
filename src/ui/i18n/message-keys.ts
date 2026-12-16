@@ -56,6 +56,7 @@ export const messageKeys = {
   skillCardCount: "messages.skillCardCount",
   skillTargetOption: "messages.skillTargetOption",
   playedResponse: "messages.playedResponse",
+  auraResponse: "messages.auraResponse",
   playResponse: "messages.playResponse",
   chooseEffectOption: "messages.chooseEffectOption",
   effectOption: "messages.effectOption",

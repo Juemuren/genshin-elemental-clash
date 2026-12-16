@@ -48,6 +48,7 @@
   "skillCardCount": "{{skill}} · 选择 {{count}} 张牌",
   "skillTargetOption": "{{skill}} · {{characters}}",
   "playedResponse": "{{character}}打出{{face}}",
+  "auraResponse": "附着了{{element}}元素，打出手牌以褪去该元素",
   "playResponse": "请选择要打出的手牌",
   "chooseEffectOption": "请选择一项",
   "effectOption": "{{option}}",

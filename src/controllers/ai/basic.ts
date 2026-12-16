@@ -157,6 +157,7 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
       const lethal = before >= hp + sp && after < hp + sp;
       return prevented * 3 + (lethal ? 10 : 0) - fee(kind) * 0.3;
     }
+    case "auraResponse":
     case "playResponse":
       return kind === "净化重置" ? 1 : 4;
     case "modePrompt":

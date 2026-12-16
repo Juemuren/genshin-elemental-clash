@@ -186,6 +186,7 @@
     "surrender": "投降"
   },
   "action": {
+    "allowedCounts": "可选 {{counts}} 张，已选 {{count}} 张",
     "selected": "已选 {{count}} / {{total}} 张",
     "orderedSelection": "已选 {{count}} / {{total}} 张，编号表示选择顺序",
     "confirm": "确认 · {{action}}",

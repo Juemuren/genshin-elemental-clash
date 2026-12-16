@@ -283,3 +283,27 @@ test("角色与装备的开始阶段技能可按任意顺序发动", async () =>
     expect(second.state.fighters[0].ap).toBe(start.state.fighters[0].ap - 1);
   }
 });
+
+test("附着响应指明元素，打出净化重置后恢复结算", async () => {
+  const { state } = startTraining("迪卢克", 73);
+  const reset = card("净化重置");
+  state.fighters[0].hand = [reset];
+  state.stack.push({
+    kind: "hit",
+    hit: { target: 0, amount: 1, element: "pyro" },
+  });
+  const hit = await dispatchAsync(state, { kind: "draw", count: 0 });
+  expect(hit.state.decision?.title).toEqual({
+    kind: "auraResponse",
+    element: "pyro",
+  });
+  const offer = legalActions(hit.state).find(
+    (o) => o.responseCard === reset.id,
+  );
+  if (!offer) throw Error("缺少净化响应");
+  const result = await dispatchAsync(hit.state, offer.action);
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters[0].aura).toBeUndefined();
+  expect(result.state.fighters[0].hand).not.toContainEqual(reset);
+  expect(result.state.decision).toBeUndefined();
+});

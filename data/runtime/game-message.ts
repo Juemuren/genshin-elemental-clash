@@ -12,6 +12,7 @@ export type GameMessage =
   | { kind: "endPlay" }
   | { kind: "playCard"; face: Card }
   | { kind: "playResponse" }
+  | { kind: "auraResponse"; element: string }
   | { kind: "playedResponse"; character: string; face: Card }
   | { kind: "chooseEffectOption" }
   | { kind: "effectOption"; option: string }
