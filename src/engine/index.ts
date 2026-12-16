@@ -367,6 +367,13 @@ function changeTurn(game: Resolution) {
     turn,
     round: state.round + Number(turn <= state.turn),
   };
+  if (
+    game.rules.mode.roundLimit !== undefined &&
+    next.round > game.rules.mode.roundLimit
+  ) {
+    game.finish("defeat", { kind: "roundLimit" });
+    return;
+  }
   state.lastTurn = state.turn;
   state.turnNumber = game.turnNumber + 1;
   state.turn = next.turn;

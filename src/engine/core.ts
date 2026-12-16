@@ -620,6 +620,13 @@ export class Resolution {
     for (const frame of this.state.stack) {
       if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
     }
+    if (
+      result === "victory" &&
+      this.rules.mode.objectiveMet?.(this.state) === false
+    ) {
+      result = "defeat";
+      reason = { kind: "missingObjective" };
+    }
     this.state.result = result;
     this.state.stack = [];
     delete this.state.decision;

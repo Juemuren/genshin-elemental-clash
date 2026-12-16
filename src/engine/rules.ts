@@ -15,6 +15,7 @@ import type {
   Result,
   Seat,
   SkillAction,
+  State,
 } from "./types";
 
 type CardTarget = (game: Resolution, seat: Seat, target: Seat) => boolean;
@@ -95,6 +96,14 @@ export interface ReactionRule {
 }
 
 export interface Mode {
+  roundLimit?: number;
+  objectiveMet?: (state: State) => boolean;
+  onReaction?: (
+    game: Resolution,
+    source: Seat | undefined,
+    target: Seat,
+    name: string,
+  ) => void;
   /** 保留仅能跳过的响应窗口，避免通过询问时机推断手牌。 */
   concealResponses?: boolean;
   initialize?: (game: Resolution) => void;

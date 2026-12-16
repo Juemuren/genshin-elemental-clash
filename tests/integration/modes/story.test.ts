@@ -1,0 +1,77 @@
+import { expect, it, vi } from "vitest";
+import { stories } from "../../../data/stories";
+import { useMatch } from "../../../src/application/match";
+import {
+  decodeSave,
+  trackMatches,
+  useSaves,
+} from "../../../src/application/saves";
+import { createMatch } from "../../../src/application/session";
+import { readProgress, storyConfig } from "../../../src/application/story";
+
+function open(index = 0) {
+  const { mode, setup, seed } = storyConfig(stories[index]);
+  const match = createMatch(mode, setup);
+  const { state } = match.start(seed);
+  expect(match.start(seed + 1).state).toEqual(state);
+  const drawn = match.dispatch(state, { kind: "draw", count: 0 });
+  expect(drawn.ok).toBe(true);
+  return { match, state: drawn.state };
+}
+it("counts the lethal reaction before checking the objective", () => {
+  const { match, state } = open();
+  const result = match.dispatch(state, {
+    kind: "play",
+    card: state.fighters[0].hand[0].id,
+    target: 1,
+  });
+  expect(result.state.reactions).toEqual({ 融化反应: 1 });
+  expect(result.state.result).toBe("victory");
+});
+it("rejects a kill without the required reaction", () => {
+  const { match, state } = open();
+  state.fighters[1].hp = 1;
+  const result = match.dispatch(state, {
+    kind: "play",
+    card: state.fighters[0].hand[1].id,
+    target: 1,
+  });
+  expect(result.state.result).toBe("defeat");
+});
+it("ends at the boundary before the next round", () => {
+  const { match, state } = open(1);
+  const result = match.dispatch(state, { kind: "end" });
+  expect(result.state.result).toBe("defeat");
+  expect(result.state.round).toBe(1);
+});
+
+it("persists completed levels separately and replays a two-card victory", async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => storage.set(k, v),
+    removeItem: (k: string) => storage.delete(k),
+  });
+  const stop = await trackMatches();
+  const store = useMatch.getState;
+  try {
+    for (const level of stories.slice(0, 2)) {
+      await store().start(storyConfig(level));
+      await store().submit({ kind: "draw", count: 0 });
+      for (const card of store().snapshot()?.state.fighters[0].hand ?? []) {
+        await store().submit({ kind: "play", card: card.id, target: 1 });
+        if (store().game?.result) break;
+      }
+      const snapshot = store().snapshot();
+      expect(snapshot?.state.result).toBe("victory");
+      expect(await decodeSave(JSON.stringify(snapshot))).toEqual(snapshot);
+      expect(useSaves.getState().completed).toContain(level.编号);
+      store().leave();
+    }
+    expect(readProgress()).toEqual(["1-1", "1-2"]);
+  } finally {
+    stop();
+    store().leave();
+    vi.unstubAllGlobals();
+  }
+});

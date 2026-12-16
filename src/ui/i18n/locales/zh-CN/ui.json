@@ -1,4 +1,9 @@
 {
+  "story": {
+    "locked": "未解锁",
+    "start": "挑战",
+    "retry": "已通关 · 再次挑战"
+  },
   "records": {
     "title": "对局记录",
     "manual": "手动存档",

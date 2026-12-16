@@ -2,6 +2,7 @@ import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { lobbyModes } from "../../data/modes";
 import { useMatch } from "../application/match";
 import type { RoomDraft } from "../application/room";
 import { autoSave, type Entry, useSaves } from "../application/saves";
@@ -69,7 +70,7 @@ export function App() {
   }, [t, i18n]);
 
   const [page, setPage] = useState<Page>("home");
-  const [mode, selectMode] = useState("训练模式");
+  const [mode, selectMode] = useState<string>(lobbyModes[0]);
   const [draft, setDraft] = useState<RoomDraft>();
 
   const settings = useSettings();

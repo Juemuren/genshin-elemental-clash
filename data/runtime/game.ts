@@ -269,6 +269,7 @@ export interface GameEvent {
   cards?: Card[];
 }
 export interface State {
+  reactions?: Record<string, number>;
   fighters: Fighter[];
   generals?: { shown: number }[];
   revealedSeats?: Seat[];

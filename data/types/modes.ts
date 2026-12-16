@@ -94,6 +94,7 @@ export interface 初始局面 {
 }
 
 export interface 模式开局 {
+  关卡?: string;
   初始局面?: 初始局面;
   座位: readonly 已分配座位[];
   玩家人数?: number;

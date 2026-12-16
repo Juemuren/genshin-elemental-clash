@@ -20,6 +20,8 @@
   "pass": "跳过",
   "phase": "{{character}}进入{{phase}}阶段",
   "finished": "{{result}} · {{reason}}",
+  "roundLimit": "已达关卡轮数上限",
+  "missingObjective": "未完成关卡目标",
   "deckExhausted": "无法摸牌",
   "reshuffled": "弃牌堆洗入牌堆",
   "drew": "{{character}}摸了 {{count}} 张牌",

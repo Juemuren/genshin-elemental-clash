@@ -6,10 +6,12 @@ import { actionSchema } from "../engine/types";
 import { useMatch } from "./match";
 import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
+import { completeLevel, readProgress } from "./story";
 
 const index = z.int().nonnegative();
 const character = z.string().refine((name) => Object.hasOwn(characters, name));
 const setup = z.strictObject({
+  关卡: z.string().optional(),
   座位: z
     .array(
       z.strictObject({
@@ -134,8 +136,10 @@ type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
 async function load() {
   const entries: Entry[] = [];
   const unreadable: Unreadable[] = [];
+  let completed: string[] = [];
   let error: Issue | undefined;
   try {
+    completed = readProgress();
     for (const key of Object.keys(localStorage)) {
       if (!key.startsWith(prefix) && !key.startsWith(isolated)) continue;
       const raw = localStorage.getItem(key);
@@ -174,12 +178,14 @@ async function load() {
     error = { kind: "readFailed" };
   }
   return {
+    completed,
     entries: entries.sort((a, b) => b.time - a.time),
     unreadable,
     error,
   };
 }
 interface Saves {
+  completed: string[];
   entries: Entry[];
   unreadable: Unreadable[];
   error?: Issue;
@@ -235,6 +241,7 @@ export const useSaves = create<Saves>((set, get) => {
     }
   }
   return {
+    completed: [],
     entries: [],
     unreadable: [],
     dismiss: () => set({ error: undefined }),
@@ -291,6 +298,22 @@ export async function trackMatches() {
       return;
     if (!previous.busy && previous.game === current.game) return;
     const snapshot = current.snapshot();
-    if (snapshot) autoSave(snapshot);
+    if (!snapshot) return;
+    autoSave(snapshot);
+    const { mode, setup } = snapshot.record.config;
+    const id = setup.关卡;
+    if (
+      mode === "故事模式" &&
+      id &&
+      snapshot.state.result === "victory" &&
+      !useSaves.getState().completed.includes(id)
+    ) {
+      useSaves.setState((s) => ({ completed: [...s.completed, id] }));
+      try {
+        completeLevel(id);
+      } catch {
+        useSaves.setState({ error: { kind: "settingFailed" } });
+      }
+    }
   });
 }

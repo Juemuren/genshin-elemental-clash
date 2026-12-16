@@ -215,6 +215,7 @@ export function applyAttachment(
     { kind: "reacted", reaction: reaction.name },
     hit.source === undefined ? [seat] : [seat, hit.source],
   );
+  game.rules.mode.onReaction?.(game, hit.source, seat, reaction.name);
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
   if (bonus !== undefined) hit.amount += bonus;
   else {

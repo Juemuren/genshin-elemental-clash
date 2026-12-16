@@ -1,0 +1,27 @@
+import { stories } from "../../data/stories";
+import type { 关卡定义 } from "../../data/types/stories";
+import type { MatchConfig } from "./record";
+
+export function storyConfig(level: 关卡定义): MatchConfig {
+  return {
+    mode: "故事模式",
+    seed: level.种子,
+    setup: {
+      关卡: level.编号,
+      座位: level.座位.map((s) => ({
+        character: s.角色,
+        local: s.控制 === "玩家",
+      })),
+    },
+    bots: { 1: level.座位[1].控制 === "无为人机" ? "idleBot" : "basicBot" },
+  };
+}
+const key = (id: string) => `clash:story:${id}`;
+export function readProgress() {
+  return stories
+    .filter((s) => localStorage.getItem(key(s.编号)) === "1")
+    .map((s) => s.编号);
+}
+export function completeLevel(id: string) {
+  localStorage.setItem(key(id), "1");
+}

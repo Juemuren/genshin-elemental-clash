@@ -1,4 +1,5 @@
 import { modeTemplates } from "../../data/modes";
+import { stories } from "../../data/stories";
 import type { 模式定义, 模式开局 } from "../../data/types/modes";
 import type { Resolution } from "../engine/core";
 import type { CharacterRule, Mode } from "../engine/rules";
@@ -7,6 +8,7 @@ import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
 import { pairedSeats } from "./mode-generals";
 import { characterPool } from "./mode-setup";
+import { storyObjective, storyRules } from "./story";
 
 type SeatSetup = 模式开局["座位"][number];
 
@@ -35,6 +37,21 @@ function alternate(
 export function createModeMatch(名称: string, setup: 模式开局) {
   const definition = modeTemplates.get(名称);
   if (!definition) throw new Error(`未知模式：${名称}`);
+  const level =
+    名称 === "故事模式"
+      ? stories.find((s) => s.编号 === setup.关卡)
+      : undefined;
+  if (
+    名称 === "故事模式" &&
+    (!level ||
+      setup.座位.length !== 2 ||
+      level.座位.some(
+        (s, i) =>
+          setup.座位[i].character !== s.角色 ||
+          setup.座位[i].local !== (i === 0),
+      ))
+  )
+    throw new Error("关卡配置无效");
   const { 阵营, 开始, 进行, 结束 } = definition;
   const fixed = 开始.选角.flatMap((entry) =>
     "固定角色" in entry ? [entry.固定角色] : [],
@@ -118,6 +135,7 @@ export function createModeMatch(名称: string, setup: 模式开局) {
     teams,
     {
       ...factionHooks,
+      ...(level ? storyRules(level) : {}),
       teamsFor,
       displayName:
         factionHooks.displayName ?? ((_game, seat) => seats[seat].character),
@@ -184,14 +202,22 @@ export function createModeMatch(名称: string, setup: 模式开局) {
       },
     },
     roster,
-    setup.初始局面,
+    level ?? setup.初始局面,
   );
   return {
     ...match,
+    ...(level
+      ? {
+          start: () => match.start(level.种子),
+          startAsync: () => match.startAsync(level.种子),
+        }
+      : {}),
     interaction: definition.交互,
     objectiveAt: (state: State, seat: number) =>
-      definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
-      definition.目标.默认,
+      level
+        ? storyObjective(level, state)
+        : (definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
+          definition.目标.默认),
     rolePublic: (state: State, seat: number) =>
       !("身份表" in division) ||
       (开始.初始公开身份?.includes(roles[seat]) ?? false) ||

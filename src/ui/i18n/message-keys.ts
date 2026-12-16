@@ -28,6 +28,8 @@ export const messageKeys = {
   pass: "messages.pass",
   phase: "messages.phase",
   finished: "messages.finished",
+  roundLimit: "messages.roundLimit",
+  missingObjective: "messages.missingObjective",
   deckExhausted: "messages.deckExhausted",
   reshuffled: "messages.reshuffled",
   drew: "messages.drew",

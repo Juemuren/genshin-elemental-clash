@@ -39,6 +39,8 @@ export type GameMessage =
   | { kind: "pass" }
   | { kind: "phase"; character: string; phase: Phase }
   | { kind: "finished"; result: Result; reason: GameMessage }
+  | { kind: "roundLimit" }
+  | { kind: "missingObjective" }
   | { kind: "deckExhausted" }
   | { kind: "reshuffled" }
   | { kind: "drew"; character: string; count: number }
