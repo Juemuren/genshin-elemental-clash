@@ -24,8 +24,21 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{html,js,css,svg,png,webp,woff,woff2}"],
-        // Keep ongoing games on their current version until all tabs close.
-        skipWaiting: false,
+        // Reserve the precached HTML for offline use so it cannot shadow navigation.
+        modifyURLPrefix: { "index.html": "index.html?offline" },
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === "navigate",
+            handler: "NetworkOnly",
+            options: {
+              fetchOptions: { cache: "no-cache" },
+              precacheFallback: { fallbackURL: "index.html?offline" },
+            },
+          },
+        ],
+        // Update the offline bundle without reloading games in progress.
+        skipWaiting: true,
         clientsClaim: false,
       },
     }),
