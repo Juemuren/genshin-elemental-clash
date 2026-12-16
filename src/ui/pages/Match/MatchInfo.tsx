@@ -27,6 +27,7 @@ export function EventMessage({
   inspect?: DetailBinding;
 }) {
   const { t } = useTranslation();
+  const hiddenGeneral = copy(t, "fighter.hiddenGeneral");
   const items: MessageEntity[] = [];
   const token = (item: MessageEntity) => `\uE000${items.push(item) - 1}\uE001`;
   let text = formatMessage(t, event.message, token);
@@ -67,9 +68,11 @@ export function EventMessage({
             <SuitText>{cardFace(t, face)}</SuitText> ·{" "}
           </S.EventFace>
         )}
-        {character && shown === 2 && "暗降 | "}
-        {character && shown === 0 ? "暗降 | 暗降" : name}
-        {character && shown === 1 && " | 暗降"}
+        {character && shown === 2 && `${hiddenGeneral} | `}
+        {character && shown === 0
+          ? `${hiddenGeneral} | ${hiddenGeneral}`
+          : name}
+        {character && shown === 1 && ` | ${hiddenGeneral}`}
         {general !== "main" && "】"}
       </>
     );
