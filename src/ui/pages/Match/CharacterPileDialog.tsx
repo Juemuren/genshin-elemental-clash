@@ -47,9 +47,19 @@ export function CharacterPileDialog({
         style={{
           width: Math.max(280, rowWidth(cards.length) + 40),
           maxWidth: "98%",
+          gridTemplateRows: "auto auto",
+          justifyItems: "center",
         }}
       >
-        <h2>{title}</h2>
+        <D.Heading>
+          <h2>{title}</h2>
+          <IconButton
+            icon={X}
+            label={copy(t, "menu.closeReference")}
+            type="button"
+            onClick={close}
+          />
+        </D.Heading>
         <CardRow
           cards={cards}
           render={(card) => (
@@ -63,14 +73,6 @@ export function CharacterPileDialog({
             </S.PlayCard>
           )}
         />
-        <S.Actions>
-          <IconButton
-            icon={X}
-            label={copy(t, "menu.closeReference")}
-            type="button"
-            onClick={close}
-          />
-        </S.Actions>
       </D.Panel>
       {details.detail && <FloatingDetails detail={details.detail} />}
     </S.PileLayer>

@@ -830,7 +830,6 @@ export const PileLayer = styled(HelpLayer)({
   padding: "5% 8%",
   gridTemplateRows: "minmax(0,1fr)",
   gridTemplateColumns: "minmax(0,1fr)",
-  "& > section:first-child": { height: "100%" },
 });
 export const PileGrid = styled.div(panelScrollbar, {
   display: "grid",

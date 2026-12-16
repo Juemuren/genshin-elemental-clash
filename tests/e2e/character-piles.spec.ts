@@ -41,6 +41,11 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
   const dialog = page.getByRole("dialog", { name: "梅[30]" });
   const cards = dialog.locator("[data-card-row] button");
   await expect(cards).toHaveCount(30);
+  const panelHeight = await dialog
+    .locator("section")
+    .evaluate((panel) => panel.clientHeight);
+  const cardHeight = await cards.first().evaluate((card) => card.offsetHeight);
+  expect(panelHeight).toBeLessThan(cardHeight * 2);
   await expect(cards.first().locator("img")).toBeVisible();
   await cards.first().hover({ position: { x: 5, y: 15 } });
   await expect(page.getByRole("tooltip")).toHaveCount(0);

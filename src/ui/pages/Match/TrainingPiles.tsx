@@ -61,7 +61,7 @@ export function TrainingPiles({
         if (event.key === "Escape") close();
       }}
     >
-      <D.Panel>
+      <D.Panel style={{ height: "100%" }}>
         <D.Heading>
           <h2>{title}</h2>
           <D.Hint
