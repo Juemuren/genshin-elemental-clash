@@ -51,11 +51,18 @@ export function createTeamMatch(
   const defaults = definition.开始.初始手牌;
   if (initial && initial.座位.length !== seats.length)
     throw new Error("初始局面座位数量无效");
-  const initialHand = seats.map(
-    (_, i) =>
-      initial?.座位[i].手牌?.length ??
-      (typeof defaults === "number" ? defaults : defaults[i]),
-  );
+  const initialHand =
+    defaults === "关卡"
+      ? seats.map((_, i) => {
+          const hand = initial?.座位[i].手牌;
+          if (!hand) throw new Error("关卡缺少初始手牌");
+          return hand.length;
+        })
+      : seats.map(
+          (_, i) =>
+            initial?.座位[i].手牌?.length ??
+            (typeof defaults === "number" ? defaults : defaults[i]),
+        );
   const { winner: determineWinner, teamsFor = () => teams, ...hooks } = rules;
   const engine = createModeEngine(
     {
@@ -108,6 +115,7 @@ export function createTeamMatch(
         }
       },
       canSurrender(game, seat) {
+        if (hooks.canSurrender) return hooks.canSurrender(game, seat);
         const currentTeams = teamsFor(game.state);
         const active = living(game).map((position) => currentTeams[position]);
         return (
@@ -146,6 +154,13 @@ export function createTeamMatch(
   };
 }
 
+export function reserveOpeningCard(game: Resolution, kind: string) {
+  const { deck } = game.state;
+  const index = deck.findIndex((card) => card.kind === kind);
+  if (index < 0) throw new Error(`初始局面缺少卡牌：${kind}`);
+  return deck.splice(index, 1)[0];
+}
+
 // 从洗好的牌堆预留指定牌，再按正常发牌顺序放回，保留原有牌实例和摸牌事件。
 function prepareOpening(
   game: Resolution,
@@ -153,11 +168,7 @@ function prepareOpening(
   counts: readonly number[],
 ) {
   const { deck, fighters } = game.state;
-  function reserve(kind: string) {
-    const index = deck.findIndex((card) => card.kind === kind);
-    if (index < 0) throw new Error(`初始局面缺少卡牌：${kind}`);
-    return deck.splice(index, 1)[0];
-  }
+  const reserve = (kind: string) => reserveOpeningCard(game, kind);
   const hands = initial.座位.map(({ 体力, 手牌 }, seat) => {
     if (体力 !== undefined) {
       if (!Number.isInteger(体力) || 体力 < 1 || 体力 > game.limit(seat, "HP"))

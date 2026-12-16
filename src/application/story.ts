@@ -1,8 +1,14 @@
 import { stories } from "../../data/stories";
 import type { 关卡定义 } from "../../data/types/stories";
 import type { MatchConfig } from "./record";
+import type { BotType } from "./room";
 
 export function storyConfig(level: 关卡定义): MatchConfig {
+  const bots: Record<number, BotType> = {};
+  for (const [i, s] of level.座位.entries()) {
+    if (s.控制 !== "玩家")
+      bots[i] = s.控制 === "无为人机" ? "idleBot" : "basicBot";
+  }
   return {
     mode: "故事模式",
     seed: level.种子,
@@ -13,7 +19,7 @@ export function storyConfig(level: 关卡定义): MatchConfig {
         local: s.控制 === "玩家",
       })),
     },
-    bots: { 1: level.座位[1].控制 === "无为人机" ? "idleBot" : "basicBot" },
+    bots,
   };
 }
 const key = (id: string) => `clash:story:${id}`;

@@ -24,6 +24,7 @@ export interface 模式定义 {
     座位身份?: readonly string[];
     人数: readonly [number, number];
     划分:
+      | { 按关卡: true }
       | { 座次: readonly string[] }
       | {
           身份表: Readonly<Record<number, Readonly<Record<string, number>>>>;
@@ -34,7 +35,7 @@ export interface 模式定义 {
   };
   开始: {
     选角: readonly 选角[];
-    初始手牌: number | readonly number[];
+    初始手牌: number | readonly number[] | "关卡";
     一号位: string;
     势力数?: number;
     禁用势力的候选?: "弃置并重摸";

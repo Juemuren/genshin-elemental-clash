@@ -27,7 +27,16 @@ export function StorySetup() {
               <strong>
                 {level.编号} · {level.名称}
               </strong>
-              <span>{level.座位.map((s) => s.角色).join(" VS ")}</span>
+              <span>
+                {[true, false]
+                  .map((local) =>
+                    level.座位
+                      .filter((s) => (s.控制 === "玩家") === local)
+                      .map((s) => s.角色)
+                      .join("、"),
+                  )
+                  .join(" VS ")}
+              </span>
               <div>
                 {copy(t, "story.summary", {
                   limit: level.轮数上限,

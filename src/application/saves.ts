@@ -1,12 +1,13 @@
 import * as z from "zod";
 import { create } from "zustand";
 import { modeTemplates } from "../../data/modes";
+import { stories } from "../../data/stories";
 import { characters } from "../content/characters";
 import { actionSchema } from "../engine/types";
 import { useMatch } from "./match";
 import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
-import { completeLevel, readProgress } from "./story";
+import { completeLevel, readProgress, storyConfig } from "./story";
 
 const index = z.int().nonnegative();
 const character = z.string().refine((name) => Object.hasOwn(characters, name));
@@ -83,6 +84,11 @@ export async function decodeSave(text: string): Promise<Snapshot> {
   if (!definition) throw new Error("未知模式");
   const { 划分, 控制分配, 人数 } = definition.阵营;
   const count = setup.座位.length;
+  if ("按关卡" in 划分) {
+    const level = stories.find((s) => s.编号 === setup.关卡);
+    if (!level || canonical(record.config) !== canonical(storyConfig(level)))
+      throw new Error("关卡配置无效");
+  }
   const expected =
     "座次" in 划分 ? 划分.座次.length : (setup.玩家人数 ?? count);
   const fixed = definition.开始.选角.filter(
@@ -90,7 +96,9 @@ export async function decodeSave(text: string): Promise<Snapshot> {
   ).length;
   if (
     count + fixed !== expected ||
-    (!控制分配 && (count < 人数[0] || count > 人数[1])) ||
+    (!("按关卡" in 划分) &&
+      !控制分配 &&
+      (count < 人数[0] || count > 人数[1])) ||
     Object.keys(bots ?? {}).some((key) => Number(key) >= count)
   )
     throw new Error("座位配置无效");

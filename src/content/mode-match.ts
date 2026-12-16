@@ -44,11 +44,11 @@ export function createModeMatch(名称: string, setup: 模式开局) {
   if (
     名称 === "故事模式" &&
     (!level ||
-      setup.座位.length !== 2 ||
+      setup.座位.length !== level.座位.length ||
       level.座位.some(
         (s, i) =>
           setup.座位[i].character !== s.角色 ||
-          setup.座位[i].local !== (i === 0),
+          setup.座位[i].local !== (s.控制 === "玩家"),
       ))
   )
     throw new Error("关卡配置无效");
@@ -60,10 +60,13 @@ export function createModeMatch(名称: string, setup: 模式开局) {
     ...setup.座位,
     ...fixed.map((character) => ({ character, local: false })),
   ];
-  const division = 阵营.划分;
+  const division =
+    "按关卡" in 阵营.划分
+      ? { 座次: seats.map((s) => (s.local ? "玩家" : "人机")) }
+      : 阵营.划分;
   const [min, max] = 阵营.人数;
   const playerCount =
-    setup.玩家人数 ?? (阵营.控制分配 ? max : setup.座位.length);
+    setup.玩家人数 ?? (level ? 1 : 阵营.控制分配 ? max : setup.座位.length);
   if (!Number.isInteger(playerCount) || playerCount < min || playerCount > max)
     throw new Error("人数不符合模式规则");
 
