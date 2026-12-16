@@ -63,6 +63,7 @@ export type Failure =
   | "timeout"
   | "unreachable"
   | "disconnected"
+  | "resolutionError"
   | "signalError"
   | "gatherError";
 

@@ -11,20 +11,26 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   const guest = await browser.newPage();
   await host.goto("/");
   const seed = await host.evaluate(async () => {
-    const { draftDuel } = await import(
+    const { draftDuel, duel } = await import(
       "/src/application/lan/duel.ts" as string
     );
     let seed = 0;
     while (
       seed < 1000 &&
-      (!draftDuel(seed)().includes("迪卢克") ||
-        !draftDuel(seed)("迪卢克").includes("琴"))
+      (!draftDuel(seed)().includes("八重神子") ||
+        !draftDuel(seed)("八重神子").includes("琴") ||
+        !(await duel("八重神子", "琴", seed))
+          .frame(0)
+          .game.player.hand.some(
+            (card: { suit: string }) => card.suit === "黑桃",
+          ))
     )
       seed++;
     return seed;
   });
   for (const page of [host, guest]) {
     await page.addInitScript((seed) => {
+      localStorage.setItem("auto-select-target", "false");
       const original = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (array) => {
         if (array instanceof Uint32Array && array.length === 1) array[0] = seed;
@@ -69,11 +75,31 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.getByRole("button", { name: "连接设置" }).click();
   await host.getByRole("button", { name: "手动粘贴" }).click();
   await host.getByRole("textbox", { name: "接收回信码" }).fill(answer);
-  await host.getByRole("button", { name: "迪卢克", exact: true }).click();
+  await host.getByRole("button", { name: "八重神子", exact: true }).click();
   await guest.getByRole("button", { name: "琴", exact: true }).click();
   for (const page of [host, guest, host, guest]) {
     await page.getByRole("button", { name: "跳过摸牌" }).click();
     await page.getByRole("button", { name: "结束出牌" }).click();
+  }
+  await host.getByRole("button", { name: "跳过摸牌" }).click();
+  await host.getByRole("button", { name: "雷樱", exact: true }).click();
+  await host
+    .locator('[data-zone="hand"] button[aria-disabled=false]')
+    .first()
+    .click();
+  const target = host.getByRole("button", { name: /选择.*琴为目标/ });
+  if ((await target.getAttribute("aria-pressed")) !== "true")
+    await target.click();
+  await host.getByRole("button", { name: "发动雷樱", exact: true }).click();
+  for (const page of [host, guest]) {
+    await expect(
+      page
+        .locator('[aria-live="polite"]')
+        .filter({ hasText: "发动【雷樱】" })
+        .first(),
+    ).toBeVisible();
+    await expect(page.getByRole("log")).toContainText("发动【雷樱】");
+    await expect(page.getByRole("log")).toContainText("置于「樱」");
   }
   await host.getByRole("button", { name: /议和/ }).click();
   await guest.getByRole("button", { name: "拒绝议和" }).click();

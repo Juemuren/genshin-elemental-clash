@@ -16,6 +16,9 @@ const publicMessages = new Set([
   "drew",
   "discarded",
   "played",
+  "skillActivated",
+  "placedAbove",
+  "placedAboveHidden",
   "healed",
   "damaged",
   "died",
@@ -36,14 +39,14 @@ export function draftDuel(seed: number) {
     draft.options(first ? 1 : 0, new Set(first ? [first] : []));
 }
 
-export function duel(first: string, second: string, seed: number) {
+export async function duel(first: string, second: string, seed: number) {
   const { engine } = createExecution(mode, {
     座位: [
       { character: first, local: true },
       { character: second, local: false },
     ],
   });
-  let { state, events } = engine.start(seed);
+  let { state, events } = await engine.startAsync(seed);
   let revision = 0;
   function frame(seat: 0 | 1) {
     const { cost, editablePiles: _, ...game } = view(mode, engine, state, seat);
@@ -61,7 +64,7 @@ export function duel(first: string, second: string, seed: number) {
         .map(({ cards: _, ...event }) => event),
     };
   }
-  function submit(seat: 0 | 1, input: unknown) {
+  async function submit(seat: 0 | 1, input: unknown) {
     const parsed = command.safeParse(input);
     if (
       !parsed.success ||
@@ -70,7 +73,7 @@ export function duel(first: string, second: string, seed: number) {
       (state.decision?.seat ?? state.turn) !== seat
     )
       return false;
-    const next = engine.dispatch(state, parsed.data.action, seat);
+    const next = await engine.dispatchAsync(state, parsed.data.action, seat);
     if (!next.ok) return false;
     revision++;
     state = next.state;
@@ -79,7 +82,7 @@ export function duel(first: string, second: string, seed: number) {
   }
   return { frame, submit };
 }
-export type Frame = ReturnType<ReturnType<typeof duel>["frame"]>;
+export type Frame = ReturnType<Awaited<ReturnType<typeof duel>>["frame"]>;
 export function present({ game, costs, events }: Frame): {
   game: ReturnType<typeof view>;
   events: GameEvent[];

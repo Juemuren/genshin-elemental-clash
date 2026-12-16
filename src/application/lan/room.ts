@@ -29,7 +29,7 @@ export function createRoom(
 ) {
   const candidates = host ? draftDuel(randomSeed()) : undefined;
   let first: string | undefined;
-  let match: ReturnType<typeof duel> | undefined;
+  let match: Awaited<ReturnType<typeof duel>> | undefined;
   let choices: string[] = [];
   let active = true;
   const link = peer(
@@ -40,7 +40,7 @@ export function createRoom(
         select(choices);
       } else select([]);
     },
-    receive,
+    (input) => enqueue(() => receive(input)),
     (reason) => {
       if (!active) return;
       active = false;
@@ -50,6 +50,19 @@ export function createRoom(
       }
     },
   );
+  // 本机与远端指令共用队列，等待上一次异步结算提交版本后再校验下一条。
+  let queue = Promise.resolve();
+  function enqueue(task: () => Promise<void>) {
+    queue = queue
+      .then(() => (active ? task() : undefined))
+      .catch(() => {
+        if (!active) return;
+        active = false;
+        link.close();
+        useMatch.getState().leave();
+        failed("resolutionError");
+      });
+  }
   function display(frame: Frame, rejected = false) {
     const current = useMatch.getState();
     if (!active || frame.revision < (current.decisionId ?? -1)) return;
@@ -63,31 +76,31 @@ export function createRoom(
         if (!active || useMatch.getState().decisionId !== frame.revision)
           return;
         const input = { revision: frame.revision, action };
-        if (host) apply(0, input);
-        else {
-          useMatch.setState({ busy: true, error: undefined });
-          link.send(input);
-        }
+        useMatch.setState({ busy: true, error: undefined });
+        if (host) enqueue(() => apply(0, input));
+        else link.send(input);
       },
     });
   }
   function publish() {
-    if (!match) return;
+    if (!active || !match) return;
     display(match.frame(0));
     link.send({ frame: match.frame(1), rejected: false });
   }
-  function apply(seat: 0 | 1, input: unknown) {
+  async function apply(seat: 0 | 1, input: unknown) {
     if (!match) return;
-    if (match.submit(seat, input)) publish();
+    const accepted = await match.submit(seat, input);
+    if (!active) return;
+    if (accepted) publish();
     else if (seat) link.send({ frame: match.frame(1), rejected: true });
     else display(match.frame(0), true);
   }
-  function receive(input: unknown) {
+  async function receive(input: unknown) {
     if (host) {
       if (match) return apply(1, input);
       if (!first || typeof input !== "string" || !choices.includes(input))
         return;
-      match = duel(first, input, randomSeed());
+      match = await duel(first, input, randomSeed());
       publish();
     } else if (Array.isArray(input) && !useMatch.getState().game) {
       choices = options.parse(input);

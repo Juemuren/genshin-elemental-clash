@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { duel } from "../../../src/application/lan/duel";
 import { shareSignal } from "../../../src/application/lan/peer";
 
-test("单挑按决策座位校验，过期操作不改变局面", () => {
-  const { frame, submit } = duel("迪卢克", "琴", 42);
+test("单挑按决策座位校验，过期操作不改变局面", async () => {
+  const { frame, submit } = await duel("迪卢克", "琴", 42);
   const draw = { revision: 0, action: { kind: "draw", count: 0 } };
   const initial = frame(1);
   expect(initial.game.offers).toEqual([]);
@@ -12,24 +12,24 @@ test("单挑按决策座位校验，过期操作不改变局面", () => {
   expect(JSON.stringify(initial)).not.toMatch(
     /"(seed|deck|stack|discard|editablePiles|handler)":/,
   );
-  expect(submit(1, draw)).toBe(false);
-  expect(submit(0, { ...draw, seat: 1 })).toBe(false);
-  expect(submit(0, { revision: 0, action: { kind: "draw", count: 99 } })).toBe(
-    false,
-  );
+  expect(await submit(1, draw)).toBe(false);
+  expect(await submit(0, { ...draw, seat: 1 })).toBe(false);
+  expect(
+    await submit(0, { revision: 0, action: { kind: "draw", count: 99 } }),
+  ).toBe(false);
   expect(frame(1)).toEqual(initial);
   let revision = 0;
   for (const seat of [0, 1, 0, 1] as const) {
-    expect(submit(seat, { revision: revision++, action: draw.action })).toBe(
-      true,
-    );
     expect(
-      submit(seat, { revision: revision++, action: { kind: "end" } }),
+      await submit(seat, { revision: revision++, action: draw.action }),
+    ).toBe(true);
+    expect(
+      await submit(seat, { revision: revision++, action: { kind: "end" } }),
     ).toBe(true);
   }
-  expect(submit(0, draw)).toBe(false);
+  expect(await submit(0, draw)).toBe(false);
   expect(
-    submit(0, {
+    await submit(0, {
       revision: revision++,
       action: { kind: "mode", option: "offerTruce" },
     }),
@@ -42,9 +42,9 @@ test("单挑按决策座位校验，过期操作不改变局面", () => {
     revision,
     action: remote.game.offers.find((o) => o.action.kind === "answer")?.action,
   };
-  expect(submit(0, response)).toBe(false);
-  expect(submit(1, response)).toBe(true);
-  expect(submit(1, response)).toBe(false);
+  expect(await submit(0, response)).toBe(false);
+  expect(await submit(1, response)).toBe(true);
+  expect(await submit(1, response)).toBe(false);
   expect(frame(0).game.result).toBe("draw");
   expect(frame(1).game.result).toBe("draw");
 });
@@ -72,3 +72,58 @@ test("手机公布移动网络地址时回信保留原路径并补充热点地�
   expect(shareSignal(text, ip).text).toBe(text);
   expect(shareSignal(code, "").text).toBe(code);
 });
+
+test.each([0, 1] as const)(
+  "座位 %i 发动雷樱后双方都能看到发动与置牌",
+  async (seat) => {
+    const other = seat === 0 ? 1 : 0;
+    const { frame, submit } = await duel(
+      seat === 0 ? "八重神子" : "琴",
+      seat === 1 ? "八重神子" : "琴",
+      seat === 1 ? 1 : 42,
+    );
+    if (seat === 1) {
+      expect(
+        await submit(0, { revision: 0, action: { kind: "draw", count: 0 } }),
+      ).toBe(true);
+      expect(await submit(0, { revision: 1, action: { kind: "end" } })).toBe(
+        true,
+      );
+    }
+    expect(
+      await submit(seat, {
+        revision: frame(seat).revision,
+        action: { kind: "draw", count: 0 },
+      }),
+    ).toBe(true);
+    const { revision, game } = frame(seat);
+    const offer = game.offers.find(
+      (o) => o.action.kind === "skill" && o.action.skill === "雷樱",
+    );
+    const card = offer?.selection?.cards[0];
+    expect(card).toBeDefined();
+    expect(
+      await submit(seat, {
+        revision,
+        action: { ...offer?.action, cards: [card] },
+      }),
+    ).toBe(true);
+    expect(frame(seat).game.player.hand.some((c) => c.id === card)).toBe(false);
+    for (const viewer of [seat, other] as const) {
+      const next = frame(viewer);
+      expect(next.game.fighters[other].fighter.piles.樱).toMatchObject([
+        { id: card },
+      ]);
+      expect(next.events.map((e) => e.message)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: "skillActivated", skill: "雷樱" }),
+          expect.objectContaining({
+            kind: "placedAbove",
+            pile: "樱",
+            face: expect.objectContaining({ id: card }),
+          }),
+        ]),
+      );
+    }
+  },
+);

@@ -14,6 +14,7 @@
     "pending": "提交中…",
     "connecting": "正在连接…",
     "scanAnswer": "扫描回信码",
+    "resolutionError": "对局结算出错，联机已结束。请重新建房。",
     "signalError": "无法应用对方的代码，请双方重新连接并交换本次生成的完整代码。",
     "duel": "双人单挑",
     "copyOffer": "复制邀请码",
