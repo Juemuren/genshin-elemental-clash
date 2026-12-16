@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="48" viewBox="0 0 184 48">
+  <rect width="184" height="48" rx="24" fill="#ffe6ae"/>
+  <rect x="4" y="4" width="176" height="40" rx="20" fill="none" stroke="#b68949"/>
+  <path fill="#202442" d="M35 15v18l15-9Z"/>
+  <text x="63" y="31" fill="#202442" font-family="sans-serif" font-size="19" font-weight="bold" letter-spacing="3">在线游玩</text>
+</svg>
