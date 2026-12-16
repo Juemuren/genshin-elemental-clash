@@ -103,7 +103,6 @@ export function interactiveOperations(
               ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
               : card;
           }),
-          previewInDeck: true,
           handler: {
             kind: "dslDecision",
             continuation: { kind: "answer", key, run: current },

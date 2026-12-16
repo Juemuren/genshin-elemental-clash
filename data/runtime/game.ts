@@ -167,7 +167,13 @@ export type Frame =
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "judge"; judgment: Judgment; remaining: number }
   | { kind: "judgeResult"; judgment: Judgment; card: Card }
-  | { kind: "skillTrigger"; seat: Seat; skill: string; event: Event }
+  | {
+      kind: "skillTrigger";
+      batch?: number;
+      seat: Seat;
+      skill: string;
+      event: Event;
+    }
   | { kind: "delayed"; seat: Seat; card: Card }
   | { kind: "dying"; seat: Seat }
   | { kind: "nextTurn" }
@@ -244,8 +250,6 @@ export interface Decision {
   options: AnswerOptions;
   handler: AnswerHandler;
   preview?: Card[];
-  previewInDeck?: boolean;
-  heldJudgment?: Card;
 }
 const count = z.number().int().nonnegative();
 const cardIds = z.array(count);
@@ -335,6 +339,7 @@ export interface State {
   stack: Frame[];
   decision?: Decision;
   previous?: Card;
+  penultimate?: Card;
   used: string[];
   result?: Result;
   nextEvent: number;

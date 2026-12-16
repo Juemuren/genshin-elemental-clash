@@ -197,12 +197,14 @@ export function readContext(
           ? card
           : state.previous && cardId(state.previous) === id
             ? state.previous
-            : (locate(game, id)?.cards.find((card) => cardId(card) === id) ??
-              state.stack
-                .flatMap((frame) =>
-                  frame.kind === "judgeResult" ? [frame.card] : [],
-                )
-                .find((card) => cardId(card) === id));
+            : state.penultimate && cardId(state.penultimate) === id
+              ? state.penultimate
+              : (locate(game, id)?.cards.find((card) => cardId(card) === id) ??
+                state.stack
+                  .flatMap((frame) =>
+                    frame.kind === "judgeResult" ? [frame.card] : [],
+                  )
+                  .find((card) => cardId(card) === id));
       const suit = (Object.keys(suitCodes) as (keyof typeof suitCodes)[]).find(
         (suit) => suitCodes[suit] === face?.suit,
       );

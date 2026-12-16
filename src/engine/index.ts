@@ -370,6 +370,7 @@ function advance(game: Resolution) {
   switch (state.phase) {
     case "prepare":
       state.previous = undefined;
+      state.penultimate = undefined;
       state.used = [];
       for (const { rule } of game.statuses(seat)) {
         const result = rule?.beforeTurn?.(game, seat);
@@ -855,6 +856,7 @@ function afterPlay(game: Resolution, seat: Seat, card: Card) {
       if (game.state.decision) break;
     }
   }
+  game.state.penultimate = game.state.previous;
   game.state.previous = card;
 }
 

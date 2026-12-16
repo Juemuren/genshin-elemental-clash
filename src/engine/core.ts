@@ -631,9 +631,8 @@ export class Resolution {
     seat?: Seat,
   ) {
     const pending = this.state.decision;
-    if (pending?.preview && !pending.previewInDeck)
-      this.state.deck.unshift(...pending.preview);
-    if (pending?.heldJudgment) this.state.discard.push(pending.heldJudgment);
+    if (pending?.handler.kind === "replaceEquipment")
+      this.state.discard.push(pending.handler.card);
     for (const frame of this.state.stack) {
       if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
     }

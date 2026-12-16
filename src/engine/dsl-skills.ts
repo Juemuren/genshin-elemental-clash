@@ -639,13 +639,15 @@ export function queueSkillTriggers(
   event: Event,
   seats: readonly Seat[],
 ) {
+  // 同一批帧共享入栈前的深度，JSON 往返后仍能识别批次。
+  const batch = game.state.stack.length;
   const matching = seats.flatMap((seat) =>
     game.skillIds(seat).flatMap((skill) => {
       const template = game.rules.skills[skill].template;
       if (!template?.效果) return [];
       if (typeof template.效果 !== "function" && !template.效果[event.种类])
         return [];
-      return [{ kind: "skillTrigger" as const, seat, skill, event }];
+      return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
     }),
   );
   const mandatory = matching.filter(
@@ -682,7 +684,8 @@ export function collectSkillChoices(
     if (
       next?.kind !== "skillTrigger" ||
       next.seat !== first.seat ||
-      next.event !== first.event ||
+      first.batch === undefined ||
+      next.batch !== first.batch ||
       !eligible(next.skill)
     )
       break;
@@ -849,7 +852,6 @@ export function triggerSkill(
     activationSkill: id,
     options: withPass(options),
     preview,
-    previewInDeck: true,
     handler: {
       kind: "dslSkill",
       skill: id,

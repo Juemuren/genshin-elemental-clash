@@ -8,7 +8,7 @@ import {
 } from "../../../src/engine/rules";
 import type { State } from "../../../src/engine/types";
 
-test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", async () => {
+function registeredRules() {
   const charge = defineEffect(
     "charge",
     z.number(),
@@ -79,7 +79,11 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
       surrenderRound: 3,
     },
   } satisfies Rulebook;
-  const engine = createEngine(rules);
+  return rules;
+}
+
+test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", async () => {
+  const engine = createEngine(registeredRules());
   const { state } = await engine.start(["sender", "receiver"], 12);
   const restored: State = JSON.parse(JSON.stringify(state));
   restored.fighters[1].aura = "signal";
@@ -105,4 +109,48 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
     reaction: "resonance",
   });
   expect(played.state.result).toBe("victory");
+});
+
+test("单轮模型的每条可达路径都能结束，且终局不可离开", async () => {
+  const rules = registeredRules();
+  const engine = createEngine({
+    ...rules,
+    mode: { ...rules.mode, roundLimit: 1, surrenderRound: 1 },
+  });
+  const visiting = new Set<string>();
+  const complete = new Set<string>();
+  const outcomes = new Set<string>();
+  async function explore(state: State): Promise<void> {
+    const key = JSON.stringify(state);
+    if (complete.has(key)) return;
+    expect(visiting.has(key)).toBe(false);
+    expect(complete.size + visiting.size).toBeLessThan(1000);
+    visiting.add(key);
+    const moves = [0, 1].flatMap((seat) =>
+      engine.legalActions(state, seat).map((offer) => ({ seat, offer })),
+    );
+    if (state.result) {
+      outcomes.add(state.result);
+      expect(moves).toEqual([]);
+      expect(state.stack).toEqual([]);
+      expect(state.decision).toBeUndefined();
+      expect((await engine.dispatch(state, { kind: "surrender" })).ok).toBe(
+        false,
+      );
+    } else {
+      expect(moves.some(({ offer }) => offer.action.kind !== "surrender")).toBe(
+        true,
+      );
+      for (const { seat, offer } of moves) {
+        expect(offer.selection?.count ?? 0).toBe(0);
+        const next = await engine.dispatch(state, offer.action, seat);
+        expect(next.ok).toBe(true);
+        await explore(next.state);
+      }
+    }
+    visiting.delete(key);
+    complete.add(key);
+  }
+  await explore((await engine.start(["sender", "receiver"], 12)).state);
+  expect(outcomes).toEqual(new Set(["victory", "defeat", "draw"]));
 });
