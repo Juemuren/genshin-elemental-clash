@@ -526,6 +526,7 @@ export const PickIndex = styled.span({
   color: "var(--text)",
 });
 export const Sidebar = styled.aside({
+  "& > section": { userSelect: "text" },
   background: "var(--inset-translucent)",
   display: "flex",
   flexDirection: "column",
@@ -586,6 +587,7 @@ export const ChatForm = styled.form({
   button: { whiteSpace: "nowrap" },
 });
 export const Log = styled.div(panelScrollbar, {
+  userSelect: "text",
   '[data-rotated="true"] &': { touchAction: "none" },
   flex: 1,
   minHeight: 0,

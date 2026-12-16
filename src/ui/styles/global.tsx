@@ -16,12 +16,16 @@ const baseStyles = css({
       boxSizing: "border-box",
     },
     body: {
+      userSelect: "none",
       margin: "0",
       overflow: "hidden",
       overscrollBehavior: "none",
       background:
         "radial-gradient(ellipse at 20% 0%, var(--canvas-glow), transparent 55%), var(--canvas)",
       minHeight: "100vh",
+    },
+    "input, textarea, [contenteditable]:not([contenteditable=false])": {
+      userSelect: "text",
     },
     button: {
       font: "inherit",

@@ -111,6 +111,7 @@ const contents = css({
   "a:hover": { textDecoration: "underline" },
 });
 const article = css({
+  userSelect: "text",
   lineHeight: typography.lineHeight.relaxed,
   "h1, h2, h3, h4, h5, h6": {
     color: "var(--accent)",
