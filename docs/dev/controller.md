@@ -19,6 +19,8 @@
 - 控制器只返回操作，不修改对局状态，也不依赖界面组件。
 - 新增人机不得要求引擎或游戏模式按人机类型分支处理。
 
+控制器可以监听可选的取消信号并释放资源。即使控制器忽略信号，退出仍会中断应用等待，丢弃晚到结果。控制器抛错和返回非法操作都归入 ControllerFailure。玩家指令被拒绝则由引擎正常返回失败结果。
+
 ## 目录结构
 
 ```txt
@@ -84,7 +86,7 @@ function select({ cards, count }: Selection) {
 回调函数的类型为：
 
 ```ts
-type BotController = (request: DecisionRequest) => Action | Promise<Action>;
+type BotController = (request: DecisionRequest, signal?: AbortSignal) => Action | Promise<Action>;
 ```
 
 其中：

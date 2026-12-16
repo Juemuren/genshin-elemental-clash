@@ -3,7 +3,7 @@
 ## 核心逻辑
 
 - 编程语言 TypeScript
-- 结算使用 TypeScript、显式结算栈和 Promise。项目已声明 Effect 依赖，应用层试验范围见[类型化对局状态机与结算架构](../proposals/类型化对局状态机与结算架构.md)。
+- 结算使用 TypeScript、显式结算栈和 Promise。控制器等待、取消及房间和回放的串行任务由 Effect 管理，见[架构](architecture.md)。
 - 状态管理 Zustand
 - 数据与存档校验 Zod
 - 国际化 i18next
