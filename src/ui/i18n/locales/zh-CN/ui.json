@@ -77,7 +77,11 @@
     "fullscreen": "全屏",
     "fullscreenUnavailable": "当前浏览器或页面不支持全屏",
     "fullscreenFailed": "无法切换全屏，请重试",
-    "autoSelectTarget": "自动选择目标"
+    "interfaceSettings": "界面",
+    "controlSettings": "操作",
+    "autoSelectTarget": "自动选择目标",
+    "autoSelectTargetHelp": "自动选择目标说明",
+    "autoSelectTargetHint": "只有一个目标时会自动选择该目标"
   },
   "lobby": {
     "chooseMode": "选择模式",

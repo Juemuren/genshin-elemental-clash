@@ -339,12 +339,15 @@ test.describe("触屏", () => {
 
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
     await page.goto("/");
-    await page.getByText("设置", { exact: true }).tap();
+    await page.getByRole("button", { name: "设置", exact: true }).tap();
     await page.getByLabel("宽高比").selectOption("4:3");
     await page.reload();
-    await page.getByText("设置", { exact: true }).tap();
+    await page.getByRole("button", { name: "设置", exact: true }).tap();
     await expect(page.getByLabel("宽高比")).toHaveValue("4:3");
-    await page.getByText("设置", { exact: true }).tap();
+    await page
+      .getByRole("dialog", { name: "设置" })
+      .getByRole("button", { name: "关闭" })
+      .tap();
     await page.getByRole("button", { name: "新建对局" }).tap();
     await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).tap();

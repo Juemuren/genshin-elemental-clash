@@ -1,28 +1,68 @@
 import { css } from "@emotion/react";
-import { Settings as SettingsIcon } from "lucide-react";
+import { CircleQuestionMark, Settings as SettingsIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
-import { radius, spacing } from "../../styles/tokens";
-import { ButtonIcon } from "../Button";
+import { radius, spacing, typography } from "../../styles/tokens";
+import { ButtonIcon, CloseButton, IconButton } from "../Button";
 import { useFullscreen } from "./hooks";
 
+const tabs = ["interfaceSettings", "controlSettings"] as const;
+
 const settings = css({
-  position: "relative",
-  summary: { display: "block", cursor: "pointer", padding: 6 },
-  div: {
-    position: "absolute",
-    right: 0,
-    top: "100%",
-    width: 230,
-    background: "var(--panel)",
-    border: "1px solid var(--border)",
-    borderRadius: radius["2xl"],
-    padding: 14,
+  width: "min(560px, calc(var(--dialog-width, 100vw) - 24px))",
+  height: "min(380px, calc(var(--dialog-height, 100dvh) - 24px))",
+  maxHeight: "none",
+  overflow: "hidden",
+  color: "var(--text)",
+  background: "var(--panel)",
+  border: "1px solid var(--border)",
+  borderRadius: radius["2xl"],
+  padding: 20,
+  "&[open]": {
     display: "grid",
+    gridTemplateRows: "auto auto minmax(0, 1fr)",
     gap: spacing.md,
   },
-  label: {
+  "&::backdrop": { background: "var(--scrim)" },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    fontSize: typography.size.heading,
+  },
+  '[role="tablist"]': {
+    display: "flex",
+    borderBottom: "1px solid var(--border)",
+  },
+  '[role="tab"]': {
+    flex: 1,
+    padding: spacing.md,
+    border: 0,
+    borderRadius: 0,
+    background: "transparent",
+    color: "var(--text-muted)",
+    "&:hover": { color: "var(--text)" },
+    '&[aria-selected="true"]': {
+      color: "var(--accent)",
+      boxShadow: "inset 0 -3px var(--accent)",
+      fontWeight: typography.weight.semibold,
+    },
+  },
+  '[role="tabpanel"]': {
+    overflowY: "auto",
+    paddingInline: spacing.sm,
+    "& > label, & > div": {
+      minHeight: 56,
+      borderBottom: "1px solid var(--border)",
+    },
+    small: {
+      color: "var(--text-muted)",
+      lineHeight: typography.lineHeight.relaxed,
+    },
+  },
+  'label, [role="tabpanel"] > div': {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -81,58 +121,158 @@ export function Settings({
 }: SettingsState) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const [active, setActive] =
+    useState<(typeof tabs)[number]>("interfaceSettings");
+  const targetId = useId();
+  const hintId = useId();
+  const [showHint, setShowHint] = useState(false);
+  const title = copy(t, "menu.settings");
   return (
-    <details css={settings}>
-      <summary>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
         <ButtonIcon icon={SettingsIcon} />
-        {copy(t, "menu.settings")}
-      </summary>
-      <div>
-        <label>
-          {copy(t, "menu.aspectRatio")}
-          <select
-            value={ratio}
-            onChange={(event) =>
-              setRatio(event.target.value as keyof typeof ratios)
-            }
+        {title}
+      </button>
+      <dialog
+        ref={dialog}
+        css={settings}
+        aria-label={title}
+        onClose={() => {
+          setShowHint(false);
+          setActive("interfaceSettings");
+        }}
+      >
+        <header>
+          <strong>{title}</strong>
+          <CloseButton
+            label={copy(t, "records.close")}
+            onClick={() => dialog.current?.close()}
+          />
+        </header>
+        <div role="tablist" aria-label={title}>
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`${id}-${tab}`}
+              aria-controls={`${id}-${tab}-panel`}
+              aria-selected={active === tab}
+              tabIndex={active === tab ? 0 : -1}
+              onClick={() => {
+                setActive(tab);
+                setShowHint(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
+                  return;
+                event.preventDefault();
+                const next = tabs[0] === tab ? tabs[1] : tabs[0];
+                const button = document.getElementById(`${id}-${next}`);
+                button?.focus();
+                button?.click();
+              }}
+            >
+              {copy(t, `menu.${tab}`)}
+            </button>
+          ))}
+        </div>
+        <div
+          role="tabpanel"
+          id={`${id}-interfaceSettings-panel`}
+          aria-labelledby={`${id}-interfaceSettings`}
+          hidden={active !== "interfaceSettings"}
+        >
+          <label>
+            {copy(t, "menu.aspectRatio")}
+            <select
+              value={ratio}
+              onChange={(event) =>
+                setRatio(event.target.value as keyof typeof ratios)
+              }
+            >
+              {Object.keys(ratios).map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {copy(t, "menu.fullscreen")}
+            <input
+              type="checkbox"
+              disabled={!fullscreen.available || fullscreen.pending}
+              checked={fullscreen.active}
+              onChange={fullscreen.toggle}
+            />
+          </label>
+          {!fullscreen.available && (
+            <small>{copy(t, "menu.fullscreenUnavailable")}</small>
+          )}
+          {fullscreen.failed && (
+            <small role="alert">{copy(t, "menu.fullscreenFailed")}</small>
+          )}
+          <label>
+            {copy(t, "menu.forceLandscape")}
+            <input
+              type="checkbox"
+              checked={landscape}
+              onChange={(event) => setLandscape(event.target.checked)}
+            />
+          </label>
+        </div>
+        <div
+          role="tabpanel"
+          id={`${id}-controlSettings-panel`}
+          aria-labelledby={`${id}-controlSettings`}
+          hidden={active !== "controlSettings"}
+        >
+          <div>
+            <label htmlFor={targetId}>{copy(t, "menu.autoSelectTarget")}</label>
+            <IconButton
+              type="button"
+              icon={CircleQuestionMark}
+              label={copy(t, "menu.autoSelectTargetHelp")}
+              aria-expanded={showHint}
+              aria-controls={hintId}
+              onClick={() => setShowHint(!showHint)}
+              css={{
+                marginRight: "auto",
+                background: "transparent",
+                border: 0,
+                color: showHint ? "var(--accent)" : "var(--text-muted)",
+              }}
+            />
+            <input
+              id={targetId}
+              aria-describedby={showHint ? hintId : undefined}
+              type="checkbox"
+              checked={autoSelectTarget}
+              onChange={(event) => setAutoSelectTarget(event.target.checked)}
+            />
+          </div>
+          <small
+            css={{
+              "&:not([hidden])": {
+                display: "block",
+                marginTop: spacing.md,
+                padding: spacing.md,
+                background: "var(--inset)",
+                borderRadius: radius.md,
+              },
+            }}
+            id={hintId}
+            hidden={!showHint}
           >
-            {Object.keys(ratios).map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {copy(t, "menu.fullscreen")}
-          <input
-            type="checkbox"
-            disabled={!fullscreen.available || fullscreen.pending}
-            checked={fullscreen.active}
-            onChange={fullscreen.toggle}
-          />
-        </label>
-        {!fullscreen.available && (
-          <small>{copy(t, "menu.fullscreenUnavailable")}</small>
-        )}
-        {fullscreen.failed && (
-          <small role="alert">{copy(t, "menu.fullscreenFailed")}</small>
-        )}
-        <label>
-          {copy(t, "menu.forceLandscape")}
-          <input
-            type="checkbox"
-            checked={landscape}
-            onChange={(event) => setLandscape(event.target.checked)}
-          />
-        </label>
-        <label>
-          {copy(t, "menu.autoSelectTarget")}
-          <input
-            type="checkbox"
-            checked={autoSelectTarget}
-            onChange={(event) => setAutoSelectTarget(event.target.checked)}
-          />
-        </label>
-      </div>
-    </details>
+            {copy(t, "menu.autoSelectTargetHint")}
+          </small>
+        </div>
+      </dialog>
+    </>
   );
 }

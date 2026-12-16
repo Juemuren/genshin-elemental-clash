@@ -80,12 +80,16 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await page.getByRole("button", { name: "取消选择" }).click();
   await expect(attack).toBeEnabled();
   await expect(dummyHp).toHaveAccessibleName("木桩 HP 100 / 100");
-  const settings = page.getByText("设置", { exact: true });
+  const settings = page.getByRole("button", { name: "设置", exact: true });
   await settings.click();
+  await page.getByRole("tab", { name: "操作" }).click();
   const autoSelect = page.getByRole("checkbox", { name: "自动选择目标" });
   await expect(autoSelect).toBeChecked();
   await autoSelect.uncheck();
-  await settings.click();
+  await page
+    .getByRole("dialog", { name: "设置" })
+    .getByRole("button", { name: "关闭" })
+    .click();
   await attack.click();
   await expect(target).toHaveAttribute("aria-pressed", "false");
   await expect(useCard).toBeDisabled();
@@ -123,6 +127,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
   await page.reload();
   await settings.click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await expect(autoSelect).not.toBeChecked();
 });
 
@@ -136,10 +141,14 @@ test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
   const target = page.getByRole("button", { name: "选择木桩为目标" });
   const confirm = page.getByRole("button", { name: "发动天星", exact: true });
   await expect(target).toHaveAttribute("aria-pressed", "true");
-  const settings = page.getByText("设置", { exact: true });
+  const settings = page.getByRole("button", { name: "设置", exact: true });
   await settings.click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
-  await settings.click();
+  await page
+    .getByRole("dialog", { name: "设置" })
+    .getByRole("button", { name: "关闭" })
+    .click();
   await expect(target).toHaveAttribute("aria-pressed", "false");
   await expect(confirm).toBeDisabled();
   await target.click();
@@ -181,10 +190,14 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
     .click();
   await controls.getByRole("button", { name: "发动邪眼" }).click();
   await page.getByRole("button", { name: "跳过摸牌" }).click();
-  const settings = page.getByText("设置", { exact: true });
+  const settings = page.getByRole("button", { name: "设置", exact: true });
   await settings.click();
+  await page.getByRole("tab", { name: "操作" }).click();
   await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
-  await settings.click();
+  await page
+    .getByRole("dialog", { name: "设置" })
+    .getByRole("button", { name: "关闭" })
+    .click();
   await page.getByRole("button", { name: "游鲸", exact: true }).click();
   const confirm = controls.getByRole("button", {
     name: "发动游鲸",
