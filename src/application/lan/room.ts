@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { useMatch } from "../match";
 import { draftDuel, duel, type Frame, present } from "./duel";
-import { peer } from "./peer";
+import { type Failure, peer } from "./peer";
 
 const options = z.array(z.string()).min(1).max(8);
 const update = z.object({
@@ -25,7 +25,7 @@ function randomSeed() {
 export function createRoom(
   host: boolean,
   select: (names: string[]) => void,
-  failed: () => void,
+  failed: (reason: Failure) => void,
 ) {
   const candidates = host ? draftDuel(randomSeed()) : undefined;
   let first: string | undefined;
@@ -38,15 +38,15 @@ export function createRoom(
       if (candidates) {
         choices = candidates();
         select(choices);
-      }
+      } else select([]);
     },
     receive,
-    () => {
+    (reason) => {
       if (!active) return;
       active = false;
       if (!useMatch.getState().game?.result) {
         useMatch.getState().leave();
-        failed();
+        failed(reason);
       }
     },
   );

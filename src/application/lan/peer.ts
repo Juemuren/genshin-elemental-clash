@@ -19,29 +19,61 @@ export function validSignal(text: string, host: boolean) {
 }
 const protocol = "duel-v1";
 
+// 仅替换本机生成的 host 候选地址，保留浏览器实际分配的端口及认证信息。
+const localName =
+  /^(a=candidate:\S+ \d+ udp \d+ )[\w.-]+\.local\.?(?= \d+ typ host\b)/gim;
+const privateAddress = z
+  .ipv4()
+  .refine((ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
+export function shareSignal(code: string, address: string) {
+  if (!code) return { text: "", canOverride: false };
+  const { type, sdp } = signal.parse(JSON.parse(code));
+  const canOverride = sdp.search(localName) !== -1;
+  if (!canOverride || !address.trim()) return { text: code, canOverride };
+  const ip = privateAddress.safeParse(address.trim());
+  if (!ip.success) return { text: "", canOverride };
+  return {
+    text: JSON.stringify({
+      type,
+      sdp: sdp.replace(localName, (_, prefix) => prefix + ip.data),
+    }),
+    canOverride,
+  };
+}
+export type Failure =
+  | "timeout"
+  | "unreachable"
+  | "disconnected"
+  | "signalError"
+  | "gatherError";
+
 export function peer(
   host: boolean,
   opened: () => void,
   receive: (data: unknown) => void,
-  failed: () => void,
+  failed: (reason: Failure) => void,
 ) {
   const pc = new RTCPeerConnection({ iceServers: [] });
   let channel: RTCDataChannel | undefined;
   let closed = false;
+  let connected = false;
+  let grace: number | undefined;
   let timer: number | undefined;
   function close() {
     closed = true;
     clearTimeout(timer);
+    clearTimeout(grace);
     channel?.close();
     pc.close();
   }
-  function fail() {
+  function fail(reason: Failure = connected ? "disconnected" : "unreachable") {
     if (closed) return;
     close();
-    failed();
+    failed(reason);
   }
   function watch() {
-    timer = window.setTimeout(fail, 30000);
+    if (!closed && !connected)
+      timer = window.setTimeout(() => fail("timeout"), host ? 30000 : 120000);
   }
   function attach(link: RTCDataChannel) {
     if (closed || channel || link.label !== protocol) {
@@ -50,10 +82,11 @@ export function peer(
     }
     channel = link;
     link.onopen = () => {
+      connected = true;
       clearTimeout(timer);
       if (!closed) opened();
     };
-    link.onclose = link.onerror = fail;
+    link.onclose = link.onerror = () => fail();
     link.onmessage = ({ data }) => {
       if (closed) return;
       try {
@@ -68,8 +101,10 @@ export function peer(
   if (host) attach(pc.createDataChannel(protocol));
   else pc.ondatachannel = (e) => attach(e.channel);
   pc.onconnectionstatechange = () => {
-    if (["failed", "disconnected", "closed"].includes(pc.connectionState))
-      fail();
+    clearTimeout(grace);
+    if (pc.connectionState === "disconnected")
+      grace = window.setTimeout(() => fail(), 8000);
+    if (["failed", "closed"].includes(pc.connectionState)) fail();
   };
   async function local() {
     await pc.setLocalDescription();
@@ -95,7 +130,9 @@ export function peer(
       watch();
       return "";
     }
-    return local();
+    const answer = await local();
+    watch();
+    return answer;
   }
   function send(message: unknown) {
     try {

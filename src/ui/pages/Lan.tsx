@@ -2,7 +2,11 @@ import styled from "@emotion/styled";
 import { ClipboardPaste, Copy, LogOut, QrCode, ScanLine } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { validSignal } from "../../application/lan/peer";
+import {
+  type Failure,
+  shareSignal,
+  validSignal,
+} from "../../application/lan/peer";
 import { createRoom } from "../../application/lan/room";
 import { useMatch } from "../../application/match";
 import { Button, ButtonIcon, IconButton } from "../components/Button";
@@ -37,6 +41,16 @@ const Panel = styled.section({
   "nav button[aria-pressed=true]": {
     color: "var(--accent)",
     borderColor: "var(--accent)",
+  },
+  label: { display: "flex", gap: 12, alignItems: "center", fontSize: 15 },
+  input: {
+    padding: "8px 12px",
+    font: "inherit",
+    background: "var(--control)",
+    border: "1px solid var(--control-border)",
+    color: "var(--text)",
+    borderRadius: 6,
+    width: 170,
   },
   "p,h2": { margin: 0 },
   article: {
@@ -119,7 +133,10 @@ function Room({
   const incomingField = useRef<HTMLTextAreaElement>(null);
   const [manual, setManual] = useState(false);
   const out = useRef<HTMLTextAreaElement>(null);
-  const [output, setOutput] = useState("");
+  const [code, setOutput] = useState("");
+  const [address, setAddress] = useState("");
+  const { text: output, canOverride } = shareSignal(code, address);
+  const [reason, setReason] = useState<Failure>("gatherError");
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<
     "preparing" | "ready" | "working" | "waiting" | "failed"
@@ -130,8 +147,11 @@ function Room({
   const [copied, setCopied] = useState<"done" | "manual">();
   useEffect(() => {
     let active = true;
-    function fail() {
-      if (active) setStatus("failed");
+    function fail(reason: Failure) {
+      if (active) {
+        setReason(reason);
+        setStatus("failed");
+      }
     }
     async function setup() {
       const current = createRoom(
@@ -148,7 +168,7 @@ function Room({
         setStatus("ready");
       }
     }
-    setup().catch(fail);
+    setup().catch(() => fail("gatherError"));
     return () => {
       active = false;
       room.current?.close();
@@ -189,8 +209,9 @@ function Room({
           setOutput(answer);
           if (scanned && answer.length < 2000) setModal("show");
         }
-        setStatus("waiting");
+        setStatus((previous) => (previous === "failed" ? previous : "waiting"));
       } catch {
+        setReason("signalError");
         setStatus("failed");
       }
     },
@@ -231,7 +252,11 @@ function Room({
         value={output}
         placeholder={copy(
           t,
-          host || status === "working" ? "lan.working" : "lan.empty",
+          code
+            ? "lan.badAddress"
+            : host || status === "working"
+              ? "lan.working"
+              : "lan.empty",
         )}
         onFocus={(e) => e.target.select()}
       />
@@ -356,7 +381,7 @@ function Room({
               </nav>
               {failed ? (
                 <>
-                  <p role="alert">{copy(t, "lan.failed")}</p>
+                  <p role="alert">{copy(t, `lan.${reason}`)}</p>
                   <footer>
                     <Button type="button" onClick={retry}>
                       {copy(t, "lan.retry")}
@@ -378,7 +403,42 @@ function Room({
                     )}
                   </p>
                   <article>{host ? [send, receive] : [receive, send]}</article>
-                  <p>{copy(t, "lan.hint")}</p>
+                  {canOverride && (!host || ready) ? (
+                    <label>
+                      {copy(t, "lan.address")}
+                      <input
+                        value={address}
+                        maxLength={15}
+                        placeholder="192.168.1.20"
+                        autoComplete="off"
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setCopied(undefined);
+                        }}
+                      />
+                      {!output ? (
+                        <span role="alert">{copy(t, "lan.badAddress")}</span>
+                      ) : (
+                        <p>
+                          {copy(
+                            t,
+                            address.trim()
+                              ? "lan.shareAddress"
+                              : "lan.addressHint",
+                          )}
+                        </p>
+                      )}
+                    </label>
+                  ) : (
+                    <p>{copy(t, "lan.hint")}</p>
+                  )}
+                  {status === "waiting" && !host && (
+                    <footer>
+                      <Button type="button" onClick={retry}>
+                        {copy(t, "lan.retry")}
+                      </Button>
+                    </footer>
+                  )}
                   {modal && (
                     <LanCode
                       host={host}
