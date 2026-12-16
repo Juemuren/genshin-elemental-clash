@@ -289,11 +289,7 @@ function Exchange({
                     : "lan.copyAnswer",
               )}
             </Button>
-            <Button
-              type="button"
-              disabled={output.length >= 2000}
-              onClick={() => setModal("show")}
-            >
+            <Button type="button" onClick={() => setModal("show")}>
               <QrCode />
               {copy(t, "lan.qr")}
             </Button>

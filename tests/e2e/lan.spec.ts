@@ -201,3 +201,92 @@ test("连接失败保留关闭前的状态，手机可手动复制不含凭据�
     ),
   ).toBe(log.length);
 });
+
+test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的摄像头铺满视口", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 844, height: 390 },
+  });
+  await page.addInitScript(() => {
+    const proto = RTCPeerConnection.prototype;
+    const get = Object.getOwnPropertyDescriptor(proto, "localDescription")?.get;
+    Object.defineProperty(proto, "localDescription", {
+      get() {
+        const desc = get?.call(this);
+        if (!desc) return desc;
+        return {
+          type: desc.type,
+          sdp: desc.sdp + "a=x-test:padding\r\n".repeat(120),
+        };
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 360;
+      const stream = canvas.captureStream(10);
+      canvas.getContext("2d")?.fillRect(0, 0, 640, 360);
+      return stream;
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("局域网联机").tap();
+  await button("显示二维码").tap();
+  const qr = page.getByRole("dialog").getByRole("img");
+  await expect(qr).toBeInViewport({ ratio: 0.99 });
+  const imageData = await qr.screenshot();
+  const guest = await browser.newPage();
+  await guest.goto("/");
+  await guest.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = image.width;
+      const stream = canvas.captureStream(10);
+      canvas.getContext("2d")?.drawImage(image, 0, 0);
+      return stream;
+    };
+  }, imageData.toString("base64"));
+  await guest.getByRole("button", { name: "局域网联机" }).click();
+  await guest.getByRole("button", { name: "加入房间" }).click();
+  await guest.getByRole("button", { name: "扫码" }).click();
+  await expect(guest.getByRole("dialog", { name: "分享回信码" })).toBeVisible({
+    timeout: 10000,
+  });
+  await guest.close();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "扫描回信码" })
+    .tap();
+  const video = page.locator("video");
+  for (const size of [
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(async () =>
+        video.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          const rotation = (el: Element) =>
+            new DOMMatrix(getComputedStyle(el).transform).b;
+          return [
+            Math.round(rect.width),
+            Math.round(rect.height),
+            rotation(node) + rotation(node.closest("dialog") ?? document.body),
+          ];
+        }),
+      )
+      .toEqual([size.width, size.height, 0]);
+    await expect(button("关闭")).toBeInViewport({ ratio: 0.99 });
+  }
+  await button("关闭").tap();
+  await page.close();
+});

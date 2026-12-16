@@ -103,7 +103,7 @@ export function useRoom(host: boolean) {
         if (room.current !== current) return;
         if (answer) {
           setOutput(answer);
-          if (scanned && answer.length < 2000) setModal("show");
+          if (scanned) setModal("show");
         }
         setStatus((previous) => (previous === "failed" ? previous : "waiting"));
       } catch {

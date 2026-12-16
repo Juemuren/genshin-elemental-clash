@@ -1,4 +1,3 @@
-import styled from "@emotion/styled";
 import jsQR from "jsqr";
 import { ScanLine } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -7,36 +6,38 @@ import { useTranslation } from "react-i18next";
 import { Button, ButtonIcon, CloseButton } from "../components/Button";
 import { copy } from "../i18n";
 
-const Modal = styled.dialog({
-  position: "fixed",
-  inset: "50% auto auto 50%",
-  transform: "translate(-50%, -50%)",
-  margin: 0,
-  padding: 16,
-  background: "var(--panel)",
-  color: "var(--text)",
-  border: "1px solid var(--border)",
-  borderRadius: 12,
-  "::backdrop": { background: "rgba(0,0,0,.72)" },
-  header: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  "video,svg[role=img]": {
-    display: "block",
-    width: "min(508px, calc(100vmin - 160px))",
-    height: "auto",
-  },
-  video: { aspectRatio: "1", objectFit: "cover", background: "black" },
-  footer: { marginTop: 12, textAlign: "center" },
-  p: { maxWidth: 380, padding: 16 },
-});
+import { Modal } from "./Lan/codeStyles";
+import { decodeQr, encodeQr } from "./Lan/qr";
+
+function Codes({ value, title }: { value: string; title: string }) {
+  const { t } = useTranslation();
+  const [code, setCode] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    void encodeQr(value).then((text) => {
+      if (active) setCode(text);
+    });
+    return () => {
+      active = false;
+    };
+  }, [value]);
+  if (code === undefined) return null;
+  if (!code) return <p role="alert">{copy(t, "lan.qrTooLarge")}</p>;
+  return (
+    <QRCodeSVG
+      role="img"
+      title={title}
+      size={680}
+      marginSize={4}
+      value={code}
+    />
+  );
+}
 
 function Camera({ onCode }: { onCode: (text: string) => void }) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
+
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const node = video.current;
@@ -63,30 +64,31 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
       if (!context) throw new Error();
       function read() {
         if (!context || !node || disposed) return;
-        const side = Math.min(node.videoWidth, node.videoHeight);
-        if (side) {
-          const size = Math.min(side, 1080);
-          canvas.width = canvas.height = size;
-          context.drawImage(
-            node,
-            (node.videoWidth - side) / 2,
-            (node.videoHeight - side) / 2,
-            side,
-            side,
-            0,
-            0,
-            size,
-            size,
+        if (node.videoWidth && node.videoHeight) {
+          const scale = Math.min(
+            1,
+            1600 / Math.max(node.videoWidth, node.videoHeight),
           );
+          const width = Math.round(node.videoWidth * scale),
+            height = Math.round(node.videoHeight * scale);
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+          context.drawImage(node, 0, 0, width, height);
           const result = jsQR(
-            context.getImageData(0, 0, size, size).data,
-            size,
-            size,
+            context.getImageData(0, 0, width, height).data,
+            width,
+            height,
             { inversionAttempts: "dontInvert" },
           );
           if (result) {
             stop();
-            onCode(result.data);
+            void decodeQr(result.data)
+              .catch(() => "")
+              .then((code) => {
+                if (!disposed) onCode(code);
+              });
             return;
           }
         }
@@ -107,7 +109,10 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
   return failed ? (
     <p role="alert">{copy(t, "lan.cameraError")}</p>
   ) : (
-    <video ref={video} muted playsInline />
+    <>
+      <video ref={video} muted playsInline />
+      <output>{copy(t, "lan.aim")}</output>
+    </>
   );
 }
 
@@ -138,20 +143,14 @@ export function LanCode({
     value ? (host ? "lan.offer" : "lan.answer") : "lan.scan",
   );
   return (
-    <Modal ref={ref} aria-label={title} onCancel={close}>
+    <Modal data-show={!!value} ref={ref} aria-label={title} onCancel={close}>
       <header>
         <strong>{title}</strong>
         <CloseButton label={copy(t, "lan.close")} onClick={close} />
       </header>
       {value ? (
         <>
-          <QRCodeSVG
-            role="img"
-            title={title}
-            size={508}
-            marginSize={4}
-            value={value}
-          />
+          <Codes key={value} value={value} title={title} />
           {!host && (
             <footer>
               <Button type="button" onClick={connect}>
