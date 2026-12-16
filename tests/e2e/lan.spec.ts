@@ -150,3 +150,43 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
   await expect(button("完成")).toBeInViewport({ ratio: 1 });
   await page.close();
 });
+
+test("连接失败保留关闭前的状态，手机可手动复制不含凭据的日志", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    document.execCommand = () => false;
+    const create = RTCPeerConnection.prototype.createDataChannel;
+    RTCPeerConnection.prototype.createDataChannel = function (...args) {
+      window.addEventListener("simulateFailure", () => {
+        if (this.connectionState === "closed") return;
+        Object.defineProperty(this, "connectionState", { value: "failed" });
+        this.dispatchEvent(new Event("connectionstatechange"));
+      });
+      return create.apply(this, args);
+    };
+  });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("局域网联机").click();
+  await expect(button("复制邀请码")).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("simulateFailure")));
+  await expect(page.getByRole("alert")).toBeVisible();
+  await button("联机诊断").click();
+  const field = page.getByRole("textbox");
+  const log = await field.inputValue();
+  expect(log).toContain("peer=failed");
+  expect(log).toContain("channel=connecting");
+  expect(log).toMatch(/udp .+:\d+ host/i);
+  expect(log).not.toMatch(/ice-pwd|ice-ufrag|fingerprint|a=candidate/i);
+  await button("复制诊断日志").click();
+  await expect(field).toBeFocused();
+  expect(
+    await field.evaluate(
+      (el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart,
+    ),
+  ).toBe(log.length);
+});

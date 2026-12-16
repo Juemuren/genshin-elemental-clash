@@ -28,6 +28,75 @@ import * as S from "./styles";
 type Props = { exit: () => void };
 type Session = ReturnType<typeof useRoom>;
 
+function Diagnostics({ room, close }: { room: Session; close: () => void }) {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [feedback, setFeedback] = useState<"copied" | "selectLog">();
+  const [report, setReport] = useState(room.report);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  useEffect(() => {
+    setReport(room.report());
+    const timer = setInterval(() => setReport(room.report()), 500);
+    return () => clearInterval(timer);
+  }, [room.report]);
+  const log = [
+    room.status === "failed" ? room.reason : room.status,
+    `override=${room.address || "-"}`,
+    report,
+  ].join("\n");
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(undefined), 2500);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+  async function copyLog() {
+    try {
+      await navigator.clipboard.writeText(log);
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      try {
+        if (document.execCommand("copy")) return setFeedback("copied");
+      } catch {
+        // 保持选中，允许手动复制。
+      }
+      setFeedback("selectLog");
+      return;
+    }
+    setFeedback("copied");
+  }
+  return (
+    <S.Dialog
+      ref={dialog}
+      onCancel={close}
+      aria-label={copy(t, "lan.diagnostics")}
+    >
+      <header>
+        <strong>{copy(t, "lan.diagnostics")}</strong>
+        <CloseButton label={copy(t, "lan.close")} onClick={close} />
+      </header>
+      <p>{copy(t, "lan.privacy")}</p>
+      <textarea
+        aria-label={copy(t, "lan.diagnostics")}
+        readOnly
+        ref={field}
+        value={log}
+        spellCheck={false}
+      />
+      {feedback && <p role="status">{copy(t, `lan.${feedback}`)}</p>}
+      <footer>
+        <Button type="button" onClick={copyLog}>
+          {copy(t, "lan.copyLog")}
+        </Button>
+      </footer>
+    </S.Dialog>
+  );
+}
 function Details({ room, host }: { room: Session; host: boolean }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -291,6 +360,7 @@ function Room({
   const game = useMatch((s) => s.game);
   const busy = useMatch((s) => s.busy);
   const room = useRoom(host);
+  const [diagnose, setDiagnose] = useState(false);
   const { choices, modal, setModal, output } = room;
   return (
     <>
@@ -300,6 +370,11 @@ function Room({
           {copy(t, "lan.title")}
           <span>{copy(t, "lan.duel")}</span>
         </strong>
+        {!game && (
+          <Button type="button" onClick={() => setDiagnose(true)}>
+            {copy(t, "lan.diagnostics")}
+          </Button>
+        )}
         {busy && copy(t, "lan.pending")}
         <IconButton
           type="button"
@@ -360,6 +435,9 @@ function Room({
             </>
           )}
         </S.Scene>
+      )}
+      {!game && diagnose && (
+        <Diagnostics room={room} close={() => setDiagnose(false)} />
       )}
       {!game &&
         !choices &&

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { tracePeer } from "./diagnostics";
+
 const signal = z.strictObject({
   type: z.enum(["offer", "answer"]),
   sdp: z.string().max(32000),
@@ -57,12 +59,14 @@ export function peer(
   failed: (reason: Failure) => void,
 ) {
   const pc = new RTCPeerConnection({ iceServers: [] });
+  const trace = tracePeer(pc, host);
   let channel: RTCDataChannel | undefined;
   let closed = false;
   let connected = false;
   let grace: number | undefined;
   let timer: number | undefined;
   function close() {
+    trace.freeze();
     closed = true;
     clearTimeout(timer);
     clearTimeout(grace);
@@ -71,6 +75,7 @@ export function peer(
   }
   function fail(reason: Failure = connected ? "disconnected" : "unreachable") {
     if (closed) return;
+    trace.record(reason);
     close();
     failed(reason);
   }
@@ -84,12 +89,26 @@ export function peer(
       return;
     }
     channel = link;
+    trace.attach(link);
     link.onopen = () => {
+      trace.record("channel=open");
       connected = true;
       clearTimeout(timer);
       if (!closed) opened();
     };
-    link.onclose = link.onerror = () => fail();
+    link.onclose = () => {
+      trace.record("channel=closed");
+      fail();
+    };
+    link.onerror = (event) => {
+      trace.record(
+        "channel error " +
+          ("error" in event && event.error instanceof DOMException
+            ? event.error.name
+            : ""),
+      );
+      fail();
+    };
     link.onmessage = ({ data }) => {
       if (closed) return;
       try {
@@ -110,6 +129,7 @@ export function peer(
     if (["failed", "closed"].includes(pc.connectionState)) fail();
   };
   async function local() {
+    trace.record("setLocalDescription");
     await pc.setLocalDescription();
     if (pc.iceGatheringState !== "complete")
       await new Promise<void>((resolve, reject) => {
@@ -128,6 +148,7 @@ export function peer(
   async function accept(text: string) {
     const remote = signal.parse(JSON.parse(text));
     if (remote.type !== (host ? "answer" : "offer")) throw new Error("SDP");
+    trace.record(`remote ${remote.type}`);
     await pc.setRemoteDescription(remote);
     if (host) {
       watch();
@@ -145,5 +166,18 @@ export function peer(
       fail();
     }
   }
-  return { local, accept, send, close };
+  function observe<T>(operation: Promise<T>) {
+    return operation.catch((error: unknown) => {
+      trace.record(error instanceof Error ? error.name : "error");
+      close();
+      throw error;
+    });
+  }
+  return {
+    local: () => observe(local()),
+    accept: (text: string) => observe(accept(text)),
+    send,
+    close,
+    report: trace.report,
+  };
 }

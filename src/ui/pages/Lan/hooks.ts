@@ -107,6 +107,7 @@ export function useRoom(host: boolean) {
         }
         setStatus((previous) => (previous === "failed" ? previous : "waiting"));
       } catch {
+        if (room.current !== current) return;
         setReason("signalError");
         setStatus("failed");
       }
@@ -130,6 +131,7 @@ export function useRoom(host: boolean) {
     [accept],
   );
   return {
+    report: () => room.current?.report() ?? (host ? "host" : "guest"),
     status,
     reason,
     choices,
