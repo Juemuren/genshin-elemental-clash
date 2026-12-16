@@ -30,6 +30,9 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
   const time = new Date().toISOString();
   const events: string[] = [];
   let frozen: string | undefined;
+  let remote = "-";
+  let pairs = "pending";
+  let interval: number | undefined;
   let channel: RTCDataChannel | undefined;
   const states = () => [
     `signaling=${pc.signalingState}`,
@@ -44,6 +47,28 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
       `+${((performance.now() - start) / 1000).toFixed(3)}s ${event}`,
     );
     if (events.length > 100) events.shift();
+  }
+  async function collect() {
+    try {
+      const stats = await pc.getStats();
+      const rows: string[] = [];
+      stats.forEach((stat) => {
+        if (stat.type !== "candidate-pair") return;
+        const local = stats.get(stat.localCandidateId);
+        const other = stats.get(stat.remoteCandidateId);
+        rows.push(
+          `${local?.candidateType ?? "?"}:${local?.port ?? "?"} -> ${other?.candidateType ?? "?"}:${other?.port ?? "?"} ${stat.state} requestsSent=${stat.requestsSent ?? "-"} requestsReceived=${stat.requestsReceived ?? "-"} responsesReceived=${stat.responsesReceived ?? "-"} responsesSent=${stat.responsesSent ?? "-"}`,
+        );
+      });
+      if (rows.length) pairs = rows.join("\n");
+      else if (pairs === "pending") pairs = "none";
+    } catch {
+      if (pairs === "pending") pairs = "unavailable";
+    }
+  }
+  function stop() {
+    clearInterval(interval);
+    if (frozen === undefined) void collect();
   }
   record("create");
   pc.addEventListener("signalingstatechange", () => record(states()[0]));
@@ -62,19 +87,28 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
         "local SDP",
         endpoints(pc.localDescription?.sdp),
         "remote SDP",
-        endpoints(pc.remoteDescription?.sdp),
+        remote,
         ...events,
       ].join("\n")
     );
   }
   return {
     record,
-    report,
+    remote(sdp: string) {
+      remote = endpoints(sdp);
+    },
+    sample() {
+      void collect();
+      interval = window.setInterval(collect, 1000);
+    },
+    stop,
+    report: () => `${report()}\nICE pairs (last sample)\n${pairs}`,
     attach(link: RTCDataChannel) {
       channel = link;
       record(states()[4]);
     },
     freeze() {
+      stop();
       frozen = report();
     },
   };

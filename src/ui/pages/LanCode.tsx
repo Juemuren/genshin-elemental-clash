@@ -116,12 +116,14 @@ export function LanCode({
   host,
   close,
   scan,
+  connect,
   onCode,
 }: {
   value?: string;
   host: boolean;
   close: () => void;
   scan: () => void;
+  connect: () => void;
   onCode: (text: string) => void;
 }) {
   const { t } = useTranslation();
@@ -150,6 +152,13 @@ export function LanCode({
             marginSize={4}
             value={value}
           />
+          {!host && (
+            <footer>
+              <Button type="button" onClick={connect}>
+                {copy(t, "lan.connectGuest")}
+              </Button>
+            </footer>
+          )}
           {host && (
             <footer>
               <Button type="button" onClick={scan}>

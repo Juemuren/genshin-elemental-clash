@@ -107,6 +107,7 @@ export function createRoom(
     } else link.send(name);
   }
   return {
+    connect: link.connect,
     report: link.report,
     offer: link.local,
     accept: link.accept,

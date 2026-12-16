@@ -21,9 +21,9 @@ export function validSignal(text: string, host: boolean) {
 }
 const protocol = "duel-v1";
 
-// 仅替换本机生成的 host 候选地址，保留浏览器实际分配的端口及认证信息。
-const localName =
-  /^(a=candidate:\S+ \d+ udp \d+ )[\w.-]+\.local\.?(?= \d+ typ host\b)/gim;
+// 只处理本机 UDP host 候选。IPv6、TCP 和中继候选保持原样。
+const localCandidate =
+  /^a=candidate:\S+( \d+ udp )(\d+) ([\w.-]+\.local\.?|(?:\d{1,3}\.){3}\d{1,3})( (\d+) typ host\b[^\r\n]*)/gim;
 const privateAddress = z
   .ipv4()
   .refine((ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
@@ -33,15 +33,29 @@ export function validAddress(ip: string) {
 export function shareSignal(code: string, address: string) {
   if (!code) return { text: "", canOverride: false };
   const { type, sdp } = signal.parse(JSON.parse(code));
-  const canOverride = sdp.search(localName) !== -1;
+  const canOverride = sdp.search(localCandidate) !== -1;
   if (!canOverride || !address.trim()) return { text: code, canOverride };
   const ip = privateAddress.safeParse(address.trim());
   if (!ip.success) return { text: "", canOverride };
+  const ports = new Set<string>();
+  for (const [, , , value, , port] of sdp.matchAll(localCandidate)) {
+    if (value === ip.data || value.toLowerCase().includes(".local"))
+      ports.add(port);
+  }
+  const shared = sdp.replace(
+    localCandidate,
+    (line, transport, priority, value, suffix, port) => {
+      if (value.toLowerCase().includes(".local"))
+        return line.replace(` ${value} `, ` ${ip.data} `);
+      if (ports.has(port)) return line;
+      // 手机可能只公布移动网络地址。保留原路径，另试同端口的热点地址。
+      ports.add(port);
+      const alternative = Math.max(1, Number(priority) - 256);
+      return `${line}${sdp.includes("\r\n") ? "\r\n" : "\n"}a=candidate:lan${port}${transport}${alternative} ${ip.data}${suffix}`;
+    },
+  );
   return {
-    text: JSON.stringify({
-      type,
-      sdp: sdp.replace(localName, (_, prefix) => prefix + ip.data),
-    }),
+    text: JSON.stringify({ type, sdp: shared }),
     canOverride,
   };
 }
@@ -63,6 +77,7 @@ export function peer(
   let channel: RTCDataChannel | undefined;
   let closed = false;
   let connected = false;
+  let pending: string[] = [];
   let grace: number | undefined;
   let timer: number | undefined;
   function close() {
@@ -80,8 +95,9 @@ export function peer(
     failed(reason);
   }
   function watch() {
-    if (!closed && !connected)
-      timer = window.setTimeout(() => fail("timeout"), host ? 30000 : 120000);
+    if (closed || connected || timer !== undefined) return;
+    trace.sample();
+    timer = window.setTimeout(() => fail("timeout"), 30000);
   }
   function attach(link: RTCDataChannel) {
     if (closed || channel || link.label !== protocol) {
@@ -93,6 +109,7 @@ export function peer(
     link.onopen = () => {
       trace.record("channel=open");
       connected = true;
+      trace.stop();
       clearTimeout(timer);
       if (!closed) opened();
     };
@@ -122,6 +139,9 @@ export function peer(
   }
   if (host) attach(pc.createDataChannel(protocol));
   else pc.ondatachannel = (e) => attach(e.channel);
+  pc.addEventListener("iceconnectionstatechange", () => {
+    if (pc.iceConnectionState === "checking") watch();
+  });
   pc.onconnectionstatechange = () => {
     clearTimeout(grace);
     if (pc.connectionState === "disconnected")
@@ -149,14 +169,36 @@ export function peer(
     const remote = signal.parse(JSON.parse(text));
     if (remote.type !== (host ? "answer" : "offer")) throw new Error("SDP");
     trace.record(`remote ${remote.type}`);
+    trace.remote(remote.sdp);
+    // 单个 DataChannel 媒体段。客人先协商凭据，等房主导入回信再由入站检查发现路径。
+    if (!host) {
+      pending = remote.sdp.match(/^a=candidate:[^\r\n]+/gm) ?? [];
+      remote.sdp = remote.sdp.replace(
+        /^a=(?:candidate:[^\r\n]*|end-of-candidates)\r?\n?/gm,
+        "",
+      );
+      trace.record(`deferred=${pending.length}`);
+    }
     await pc.setRemoteDescription(remote);
     if (host) {
       watch();
       return "";
     }
-    const answer = await local();
+    return local();
+  }
+  async function connect() {
+    if (host || closed || connected || !pending.length) return;
+    trace.record("guest checks");
     watch();
-    return answer;
+    const candidates = pending;
+    pending = [];
+    const results = await Promise.allSettled(
+      candidates.map((line) =>
+        pc.addIceCandidate({ candidate: line.slice(2), sdpMLineIndex: 0 }),
+      ),
+    );
+    if (results.every((result) => result.status === "rejected") && !connected)
+      fail("signalError");
   }
   function send(message: unknown) {
     try {
@@ -178,6 +220,7 @@ export function peer(
     accept: (text: string) => observe(accept(text)),
     send,
     close,
+    connect,
     report: trace.report,
   };
 }

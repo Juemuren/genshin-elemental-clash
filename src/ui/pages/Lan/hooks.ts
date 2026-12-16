@@ -131,6 +131,11 @@ export function useRoom(host: boolean) {
     [accept],
   );
   return {
+    connect: () => {
+      setModal(undefined);
+      setStatus("working");
+      void room.current?.connect();
+    },
     report: () => room.current?.report() ?? (host ? "host" : "guest"),
     status,
     reason,

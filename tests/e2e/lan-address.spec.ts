@@ -67,7 +67,12 @@ test.describe("默认 WebRTC 设置", () => {
           expect(answer).toContain(ip);
           expect(answer).not.toContain(".local");
         }
-        await paste(host, answer);
+        await paste(
+          host,
+          manual ? answer : answer.replace(/[\w-]+\.local/g, "missing.local"),
+        );
+        if (!manual)
+          await guest.getByRole("button", { name: "主动连接" }).click();
         await expect(
           host.getByRole("heading", { name: "选择出战角色" }),
         ).toBeVisible();

@@ -324,6 +324,11 @@ function Exchange({
           {room.address && " · IPv4"}
         </Button>
         {waiting && (
+          <Button type="button" onClick={room.connect}>
+            {copy(t, "lan.connectGuest")}
+          </Button>
+        )}
+        {waiting && (
           <Button type="button" onClick={retry}>
             {copy(t, "lan.retry")}
           </Button>
@@ -449,6 +454,7 @@ function Room({
             value={modal === "show" ? output : undefined}
             close={() => setModal(undefined)}
             scan={() => setModal("scan")}
+            connect={room.connect}
             onCode={room.scanned}
           />
         ) : (
