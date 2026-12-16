@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { serialTasks } from "../../infrastructure/tasks";
 import { useMatch } from "../match";
 import { draftDuel, duel, type Frame, present } from "./duel";
 import { type Failure, peer } from "./peer";
@@ -22,102 +23,128 @@ function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
+type Duel = Awaited<ReturnType<typeof duel>>;
+type Room =
+  | { kind: "connecting" }
+  | { kind: "selecting"; choices: string[] }
+  | { kind: "invited"; first: string; choices: string[] }
+  | { kind: "joining" }
+  | { kind: "hosting"; match: Duel }
+  | { kind: "joined" }
+  | { kind: "closed" };
+
 export function createRoom(
   host: boolean,
   select: (names: string[]) => void,
   failed: (reason: Failure) => void,
 ) {
   const candidates = host ? draftDuel(randomSeed()) : undefined;
-  let first: string | undefined;
-  let match: Awaited<ReturnType<typeof duel>> | undefined;
-  let choices: string[] = [];
-  let active = true;
+  const tasks = serialTasks();
+  let room: Room = { kind: "connecting" };
   const link = peer(
     host,
     () => {
-      if (candidates) {
-        choices = candidates();
-        select(choices);
-      } else select([]);
+      if (room.kind !== "connecting") return;
+      const choices = candidates?.() ?? [];
+      room = { kind: "selecting", choices };
+      select(choices);
     },
     (input) => enqueue(() => receive(input)),
-    (reason) => {
-      if (!active) return;
-      active = false;
-      if (!useMatch.getState().game?.result) {
-        useMatch.getState().leave();
-        failed(reason);
-      }
-    },
+    fail,
   );
-  // 本机与远端指令共用队列，等待上一次异步结算提交版本后再校验下一条。
-  let queue = Promise.resolve();
+
+  function fail(reason: Failure) {
+    if (room.kind === "closed") return;
+    room = { kind: "closed" };
+    tasks.close();
+    if (!useMatch.getState().game?.result) {
+      useMatch.getState().leave();
+      failed(reason);
+    }
+  }
   function enqueue(task: () => Promise<void>) {
-    queue = queue
-      .then(() => (active ? task() : undefined))
-      .catch(() => {
-        if (!active) return;
-        active = false;
-        link.close();
-        useMatch.getState().leave();
-        failed("resolutionError");
-      });
+    void tasks.submit(task, () => {
+      fail("resolutionError");
+      link.close();
+    });
   }
   function display(frame: Frame, rejected = false) {
     const current = useMatch.getState();
-    if (!active || frame.revision < (current.decisionId ?? -1)) return;
+    if (room.kind !== "hosting" && room.kind !== "joined") return;
+    if (frame.revision < (current.decisionId ?? -1)) return;
     if (current.decisionId === frame.revision && !rejected) return;
+    const owner = room;
     useMatch.setState({
       ...present(frame),
       decisionId: frame.revision,
       busy: false,
       error: rejected ? { kind: "illegalAction" } : undefined,
       sendAction(action) {
-        if (!active || useMatch.getState().decisionId !== frame.revision)
+        if (room !== owner || useMatch.getState().decisionId !== frame.revision)
           return;
         const input = { revision: frame.revision, action };
         useMatch.setState({ busy: true, error: undefined });
-        if (host) enqueue(() => apply(0, input));
+        if (room !== owner) return;
+        if (owner.kind === "hosting") enqueue(() => apply(owner, 0, input));
         else link.send(input);
       },
     });
   }
-  function publish() {
-    if (!active || !match) return;
-    display(match.frame(0));
-    link.send({ frame: match.frame(1), rejected: false });
+  type Hosting = Extract<Room, { kind: "hosting" }>;
+  function publish(owner: Hosting) {
+    if (room !== owner) return;
+    display(owner.match.frame(0));
+    if (room === owner)
+      link.send({ frame: owner.match.frame(1), rejected: false });
   }
-  async function apply(seat: 0 | 1, input: unknown) {
-    if (!match) return;
-    const accepted = await match.submit(seat, input);
-    if (!active) return;
-    if (accepted) publish();
-    else if (seat) link.send({ frame: match.frame(1), rejected: true });
-    else display(match.frame(0), true);
+  async function apply(owner: Hosting, seat: 0 | 1, input: unknown) {
+    if (room !== owner) return;
+    const accepted = await owner.match.submit(seat, input);
+    if (room !== owner) return;
+    if (accepted) publish(owner);
+    else if (seat) link.send({ frame: owner.match.frame(1), rejected: true });
+    else display(owner.match.frame(0), true);
   }
   async function receive(input: unknown) {
-    if (host) {
-      if (match) return apply(1, input);
-      if (!first || typeof input !== "string" || !choices.includes(input))
+    const current = room;
+    switch (current.kind) {
+      case "hosting":
+        return apply(current, 1, input);
+      case "invited": {
+        if (typeof input !== "string" || !current.choices.includes(input))
+          return;
+        const match = await duel(current.first, input, randomSeed());
+        if (room !== current) return;
+        room = { kind: "hosting", match };
+        publish(room);
         return;
-      match = await duel(first, input, randomSeed());
-      publish();
-    } else if (Array.isArray(input) && !useMatch.getState().game) {
-      choices = options.parse(input);
-      select(choices);
-    } else {
-      const { frame, rejected } = update.parse(input);
-      display(frame, rejected);
+      }
+      case "selecting": {
+        if (host) return;
+        const choices = options.parse(input);
+        room = { kind: "selecting", choices };
+        select(choices);
+        return;
+      }
+      case "joining":
+      case "joined": {
+        const { frame, rejected } = update.parse(input);
+        if (current.kind === "joining") room = { kind: "joined" };
+        display(frame, rejected);
+        return;
+      }
+      case "connecting":
+      case "closed":
+        return;
     }
   }
   function pick(name: string) {
-    if (!active || !choices.includes(name) || first) return;
-    first = name;
+    if (room.kind !== "selecting" || !room.choices.includes(name)) return;
+    room = candidates
+      ? { kind: "invited", first: name, choices: candidates(name) }
+      : { kind: "joining" };
     select([]);
-    if (candidates) {
-      choices = candidates(name);
-      link.send(choices);
-    } else link.send(name);
+    link.send(room.kind === "invited" ? room.choices : name);
   }
   return {
     connect: link.connect,
@@ -126,7 +153,8 @@ export function createRoom(
     accept: link.accept,
     pick,
     close() {
-      active = false;
+      room = { kind: "closed" };
+      tasks.close();
       link.close();
       useMatch.getState().leave();
     },

@@ -4,6 +4,7 @@ import {
   type DecisionRequest,
   decideIdle,
   human,
+  runController,
 } from "../controllers";
 import type { SettledState } from "../engine/control";
 import type { Action, GameEvent, State } from "../engine/types";
@@ -13,6 +14,7 @@ import { playerState } from "./view";
 
 export type Step = { state: SettledState; events: GameEvent[] };
 export interface BotProgress {
+  signal?: AbortSignal;
   record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
   waitWhilePaused?: () => Promise<void> | undefined;
@@ -75,7 +77,11 @@ export function createMatch(
       const before = progress?.waitWhilePaused?.();
       if (before) await before;
       if (progress && !progress.isActive()) break;
-      const action = await turn.controller(turn.current);
+      const action = await runController(
+        turn.controller,
+        turn.current,
+        progress?.signal,
+      );
       const after = progress?.waitWhilePaused?.();
       if (after) await after;
       if (progress && !progress.isActive()) break;

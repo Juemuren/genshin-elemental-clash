@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import type { BotController } from "../controllers";
+import { type BotController, ControllerFailure } from "../controllers";
 import type { SettledState as State } from "../engine/control";
 import type { Action, GameEvent, GameMessage } from "../engine/types";
+import { serialTasks } from "../infrastructure/tasks";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
   type MatchConfig,
@@ -33,6 +34,33 @@ function openMatch(
   return createMatch(config.mode, config.setup, bots);
 }
 
+type Local = {
+  kind: "local";
+  match: RunningMatch;
+  state: State;
+  record: MatchRecord;
+};
+type Executing = {
+  kind: "executing";
+  cancel: AbortController;
+  checkpoint?: Snapshot;
+  unblock?: () => void;
+};
+type Session =
+  | { kind: "idle" }
+  | Local
+  | Executing
+  | {
+      kind: "replay";
+      close: () => void;
+      seek: (index: number) => Promise<void>;
+    };
+
+type Run =
+  | { kind: "start"; match: RunningMatch; record: MatchRecord }
+  | { kind: "resume"; local: Local }
+  | { kind: "action"; local: Local; seat: number; action: Action };
+
 interface Match {
   decisionId?: number;
   sendAction?: (action: Action) => void;
@@ -46,13 +74,14 @@ interface Match {
   events: GameEvent[];
   restoredEventCount: number;
   error?: GameMessage;
+  failure?: { kind: "controller" | "resolution"; cause: unknown };
   busy: boolean;
   snapshot: () => Snapshot | undefined;
   start: (
     config: Omit<MatchConfig, "seed"> & { seed?: number },
     overrides?: Readonly<Record<number, BotController>>,
   ) => Promise<void>;
-  submit: (action: Action) => void;
+  submit: (action: Action) => Promise<void>;
   movePileCard: (
     zone: PileCommand["zone"],
     id: number,
@@ -62,29 +91,24 @@ interface Match {
 }
 
 export const useMatch = create<Match>((set, get) => {
-  let record: MatchRecord | undefined;
-  let state: State | undefined;
-  let running: RunningMatch | undefined;
-  let checkpoint: Snapshot | undefined;
-  let unblock: (() => void) | undefined;
-  let playFrame: ((index: number) => Promise<void>) | undefined;
+  let session: Session = { kind: "idle" };
 
-  async function run(
-    current: MatchRecord,
-    match: RunningMatch,
-    action?: Action,
-    resume?: State,
-  ) {
+  async function run(input: Run) {
+    const { record: current, match } =
+      input.kind === "start" ? input : input.local;
     const { mode, seed } = current.config;
     const pending: MatchCommand[] = [];
-    const { game, events } = get();
-    const previous = running;
-    running = match;
-    const prior = action || resume ? events : [];
-    checkpoint = undefined;
-    const isActive = () => running === match;
-    function publish(step: Step) {
-      checkpoint = {
+    const { game, events, restoredEventCount } = get();
+    const previous = session;
+    const task: Executing = {
+      kind: "executing",
+      cancel: new AbortController(),
+    };
+    session = task;
+    const prior = input.kind === "start" ? [] : events;
+    const isActive = () => session === task;
+    function snapshot(step: Step): Snapshot {
+      return {
         version: snapshotVersion,
         state: step.state,
         events: [...prior, ...step.events],
@@ -93,54 +117,83 @@ export const useMatch = create<Match>((set, get) => {
           commands: [...current.commands, ...pending],
         },
       };
-      set({
-        game: view(mode, match, step.state),
-        restoredEventCount: action || resume ? get().restoredEventCount : 0,
-        events: [...prior, ...step.events],
-      });
+    }
+    function presentation(saved: Snapshot) {
+      return {
+        game: view(mode, match, saved.state),
+        restoredEventCount: input.kind === "start" ? 0 : restoredEventCount,
+        events: saved.events,
+      };
     }
     const progress = {
+      signal: task.cancel.signal,
       isActive,
       waitWhilePaused: () =>
-        get().paused
+        get().paused && isActive()
           ? new Promise<void>((resolve) => {
-              unblock = resolve;
+              task.unblock = resolve;
             })
           : undefined,
-      publish,
+      publish(step: Step) {
+        if (!isActive()) return;
+        task.checkpoint = snapshot(step);
+        set(presentation(task.checkpoint));
+      },
       record: (command: MatchCommand) => pending.push(structuredClone(command)),
     };
-    set({ busy: true, error: undefined });
+    set({ busy: true, error: undefined, failure: undefined });
     try {
       let step: Step;
-      if (action) {
-        if (!state || !game) return;
-        const result = await match.dispatch(state, action, game.seat, progress);
-        if (!result.ok) {
-          if (isActive()) set({ busy: false, error: result.error });
-          return;
+      switch (input.kind) {
+        case "action": {
+          const result = await match.dispatch(
+            input.local.state,
+            input.action,
+            input.seat,
+            progress,
+          );
+          if (!result.ok) {
+            if (isActive()) {
+              session = previous;
+              set({ busy: false, error: result.error });
+            }
+            return;
+          }
+          step = result;
+          break;
         }
-        step = result;
-      } else {
-        step = resume
-          ? await match.resume(resume, progress)
-          : await match.start(seed, progress);
+        case "resume":
+          step = await match.resume(input.local.state, progress);
+          break;
+        case "start":
+          step = await match.start(seed, progress);
+          break;
       }
       if (!isActive()) return;
-      publish(step);
-      if (!isActive()) return;
-      checkpoint = undefined;
-      state = step.state;
-      record = {
-        config: current.config,
-        commands: [...current.commands, ...pending],
+      const saved = snapshot(step);
+      const update = presentation(saved);
+      session = {
+        kind: "local",
+        match,
+        state: saved.state,
+        record: saved.record,
       };
-      set({ busy: false });
-    } catch {
+      set({ ...update, busy: false });
+    } catch (cause) {
       if (!isActive()) return;
-      checkpoint = undefined;
-      running = previous;
-      set({ game, events, busy: false, error: { kind: "illegalAction" } });
+      session = previous;
+      set({
+        game,
+        events,
+        restoredEventCount,
+        busy: false,
+        error: { kind: "illegalAction" },
+        failure: {
+          kind:
+            cause instanceof ControllerFailure ? "controller" : "resolution",
+          cause,
+        },
+      });
     }
   }
 
@@ -153,9 +206,9 @@ export const useMatch = create<Match>((set, get) => {
     pause(value) {
       if (get().playback) return;
       set({ paused: value });
-      if (!value) {
-        unblock?.();
-        unblock = undefined;
+      if (!value && session.kind === "executing") {
+        session.unblock?.();
+        session.unblock = undefined;
       }
     },
     async watch(saved) {
@@ -168,15 +221,18 @@ export const useMatch = create<Match>((set, get) => {
       let cursor = -1;
       let events: GameEvent[] = [];
       let revision = 0;
-      let pending = Promise.resolve();
+      const tasks = serialTasks();
       // 拖动时串行推进同一个迭代器，只有最后一次定位可以更新画面。
       function seek(index: number) {
         if (!Number.isInteger(index) || index < 0 || index > total)
           return Promise.resolve();
         const request = ++revision;
-        const active = () => playFrame === seek && revision === request;
-        pending = pending
-          .then(async () => {
+        const active = () =>
+          session.kind === "replay" &&
+          session.seek === seek &&
+          revision === request;
+        return tasks.submit(
+          async () => {
             if (!active()) return;
             if (index <= cursor) {
               frames = replay(record);
@@ -200,8 +256,8 @@ export const useMatch = create<Match>((set, get) => {
                 });
               }
             }
-          })
-          .catch(() => {
+          },
+          () => {
             // 抛出异常的生成器已关闭，下次定位需要从开局重新执行。
             const failedAt = cursor + 1;
             frames = replay(record);
@@ -215,20 +271,22 @@ export const useMatch = create<Match>((set, get) => {
                   failedAt,
                 },
               });
-          });
-        return pending;
+          },
+        );
       }
-      playFrame = seek;
-      set({ playback: { index: 0, total } });
+      if (session.kind === "replay") session.close();
+      session = { kind: "replay", seek, close: tasks.close };
+      set({ playback: { index: 0, total }, failure: undefined, paused: false });
       await seek(0);
     },
     async seek(index) {
-      await playFrame?.(index);
+      if (session.kind === "replay") await session.seek(index);
     },
     snapshot() {
-      if (get().playback) return;
-      if (get().busy && get().paused) return structuredClone(checkpoint);
-      if (!state || !record || get().busy) return;
+      if (session.kind === "executing" && get().paused)
+        return structuredClone(session.checkpoint);
+      if (session.kind !== "local") return;
+      const { state, record } = session;
       return structuredClone({
         version: snapshotVersion,
         state,
@@ -246,17 +304,22 @@ export const useMatch = create<Match>((set, get) => {
       const match = openMatch(config);
       const game = view(config.mode, match, saved.state);
 
-      running = match;
-      state = saved.state;
-      record = saved.record;
+      const local: Local = {
+        kind: "local",
+        match,
+        state: saved.state,
+        record: saved.record,
+      };
+      session = local;
       set({
         game,
         events: saved.events,
         restoredEventCount: saved.events.length,
+        failure: undefined,
         error: undefined,
       });
-      if (game.waitingFor !== undefined)
-        void run(record, match, undefined, state);
+      if (session === local && game.waitingFor !== undefined)
+        void run({ kind: "resume", local });
     },
     async start(input, overrides) {
       if (get().busy || get().playback || get().paused) return;
@@ -265,7 +328,11 @@ export const useMatch = create<Match>((set, get) => {
           ...input,
           seed: input.seed ?? crypto.getRandomValues(new Uint32Array(1))[0],
         });
-        return run({ config, commands: [] }, openMatch(config, overrides));
+        return run({
+          kind: "start",
+          record: { config, commands: [] },
+          match: openMatch(config, overrides),
+        });
       } catch {
         set({ error: { kind: "illegalAction" } });
         return;
@@ -278,30 +345,14 @@ export const useMatch = create<Match>((set, get) => {
         return;
       }
       const { game, busy } = get();
-      if (
-        !game ||
-        !running ||
-        !record ||
-        busy ||
-        get().playback ||
-        get().paused
-      )
-        return;
-      return run(record, running, action);
+      if (!game || session.kind !== "local" || busy || get().paused) return;
+      return run({ kind: "action", local: session, seat: game.seat, action });
     },
     movePileCard(zone, id, target) {
       const { game, busy } = get();
 
-      if (
-        !state ||
-        !running ||
-        !record ||
-        !game ||
-        busy ||
-        get().playback ||
-        get().paused
-      )
-        return;
+      if (session.kind !== "local" || !game || busy || get().paused) return;
+      const { match, state, record } = session;
       const command: PileCommand = {
         kind: "moveCard",
         zone,
@@ -309,24 +360,33 @@ export const useMatch = create<Match>((set, get) => {
         target,
         seat: game.seat,
       };
-      const result = running.movePileCard(state, command);
+      const result = match.movePileCard(state, command);
       if (!result.ok) return;
-      state = result.state;
-      record = {
-        ...record,
-        commands: [...record.commands, structuredClone(command)],
+      session = {
+        kind: "local",
+        match,
+        state: result.state,
+        record: {
+          ...record,
+          commands: [...record.commands, structuredClone(command)],
+        },
       };
-      set({ game: view(game.mode, running, state), error: undefined });
+      set({
+        game: view(game.mode, match, result.state),
+        error: undefined,
+        failure: undefined,
+      });
     },
     leave() {
-      state = undefined;
-      running = undefined;
-      playFrame = undefined;
-      checkpoint = undefined;
-      unblock?.();
-      unblock = undefined;
-      record = undefined;
+      const previous = session;
+      session = { kind: "idle" };
+      if (previous.kind === "replay") previous.close();
+      if (previous.kind === "executing") {
+        previous.cancel.abort();
+        previous.unblock?.();
+      }
       set({
+        failure: undefined,
         sendAction: undefined,
         decisionId: undefined,
         game: undefined,

@@ -43,7 +43,7 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
             },
           ],
         },
-        submit(action) {
+        async submit(action) {
           document.body.dataset.action = JSON.stringify(action);
         },
       });
@@ -192,7 +192,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                 action: { kind: "answer", option: o.key, cards: [] },
               })),
             },
-            submit(action) {
+            async submit(action) {
               document.body.dataset.submitted = JSON.stringify(action);
             },
           });
@@ -294,7 +294,7 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
           selection: { count, cards: player.hand.map((c) => c.id) },
         })),
       },
-      submit(action) {
+      async submit(action) {
         document.body.dataset.action = JSON.stringify(action);
       },
     });

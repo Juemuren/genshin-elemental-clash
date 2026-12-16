@@ -32,6 +32,38 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test("退出能中断未返回的控制器，晚到的结果不能覆盖新对局", async () => {
+  let release: (() => void) | undefined;
+  const started = Promise.withResolvers<AbortSignal>();
+  const task = store().start(
+    { mode: "单挑模式", setup: duel },
+    {
+      0: (request, signal) => {
+        if (!signal) throw new Error("缺少取消信号");
+        started.resolve(signal);
+        return new Promise((resolve) => {
+          release = () => resolve(decideIdle(request));
+        });
+      },
+    },
+  );
+  const signal = await started.promise;
+  store().leave();
+  await task;
+  expect(signal.aborted).toBe(true);
+  await store().start({
+    mode: "单挑模式",
+    setup: { 座位: [player, bot] },
+    seed: 17,
+  });
+  const saved = store().snapshot();
+  expect(saved).toBeDefined();
+  release?.();
+  await Promise.resolve();
+  expect(store().snapshot()).toEqual(saved);
+  expect(store().failure).toBeUndefined();
+});
+
 test("开局人机异常时撤回等待画面", async () => {
   await store().start(
     { mode: "单挑模式", setup: duel },
@@ -41,6 +73,7 @@ test("开局人机异常时撤回等待画面", async () => {
       },
     },
   );
+  expect(store().failure?.kind).toBe("controller");
   expect(store().game).toBeUndefined();
   expect(store().events).toEqual([]);
   expect(store().busy).toBe(false);
@@ -139,8 +172,8 @@ test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) 
   expect(store().game?.phase).toBe("play");
   expect(store().game?.player).toEqual(initial?.player);
   store().leave();
-  await vi.runAllTimersAsync();
   await task;
+  expect(vi.getTimerCount()).toBe(0);
   expect(store().game).toBeUndefined();
   expect(store().events).toEqual([]);
 });

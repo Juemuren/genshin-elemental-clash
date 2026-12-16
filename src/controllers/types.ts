@@ -47,4 +47,7 @@ export interface DecisionRequest {
 }
 
 export type Controller<T> = (request: DecisionRequest) => T;
-export type BotController = Controller<Action | Promise<Action>>;
+export type BotController = (
+  request: DecisionRequest,
+  signal?: AbortSignal,
+) => Action | Promise<Action>;
