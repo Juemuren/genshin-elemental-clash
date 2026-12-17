@@ -26,6 +26,16 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
         ?.name ?? "/src/application/match.ts";
     const { useMatch }: typeof import("../../src/application/match") =
       await import(path);
+    // 开局可能先发布人机回合的中间局面，等待最后一次发布再注入布局样本。
+    if (useMatch.getState().busy) {
+      await new Promise<void>((resolve) => {
+        const unsubscribe = useMatch.subscribe(({ busy }) => {
+          if (busy) return;
+          unsubscribe();
+          resolve();
+        });
+      });
+    }
     const { game } = useMatch.getState();
     if (!game) throw new Error("对局未开始");
     const cards = Array.from({ length: 8 }, (_, id) => ({
