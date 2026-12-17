@@ -79,7 +79,7 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("card"),
     zones: z.array(z.enum(["手牌区", "装备区"])).min(1),
-    suit: z.enum(花色),
+    suit: z.enum(花色).optional(),
   }),
 ]);
 export type Input = z.infer<typeof input>;
@@ -196,6 +196,10 @@ export const instruction = z.discriminatedUnion("kind", [
     count: numberNode,
   }),
   z.strictObject({
+    kind: z.literal("replaceJudgment"),
+    card: variable.optional(),
+  }),
+  z.strictObject({
     kind: z.literal("cancel"),
     event: z.enum(["伤害结算前", "附着元素前"]),
   }),
@@ -279,13 +283,20 @@ const program = z.strictObject({
     "进入结束阶段",
     "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
+    "判定结果生效前",
+    "攻击牌造成伤害后",
     "受到攻击牌伤害后",
     "受到伤害前",
     "受到其他角色伤害前",
     "受到有来源伤害前",
   ]),
   条件: predicate.optional(),
-  限制: z.strictObject({ 每阶段: z.int().positive() }).optional(),
+  限制: z
+    .union([
+      z.strictObject({ 每阶段: z.int().positive() }),
+      z.strictObject({ 每回合: z.int().positive() }),
+    ])
+    .optional(),
   发动: z.array(z.strictObject({ name, input })),
   效果: instruction,
 });
@@ -519,6 +530,22 @@ export function validateProgram(
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
         return;
+      case "replaceJudgment": {
+        if (p.时机 !== "判定结果生效前") fail("只能在判定结果生效前替换判定牌");
+        if (step.card) {
+          requireSymbol(step.card.name, "card");
+          if (
+            !("发动" in p) ||
+            !p.发动.some(
+              ({ input }) =>
+                input.kind === "card" &&
+                input.zones.every((z) => z === "手牌区"),
+            )
+          )
+            fail("替换判定牌需要打出手牌");
+        }
+        return;
+      }
       case "cancel":
         if (
           typeof p.时机 === "string"

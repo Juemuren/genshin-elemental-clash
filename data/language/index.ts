@@ -156,6 +156,7 @@ export const 自己的 = {
   出牌阶段伤害: new 数值(() => ({ kind: "playDamage" })),
   出牌阶段: "出牌阶段",
   出牌阶段使用手牌后: "出牌阶段使用手牌后",
+  攻击牌造成伤害后: "攻击牌造成伤害后",
   受到攻击牌伤害后: "受到攻击牌伤害后",
   受到伤害前: "受到伤害前",
   受到其他角色伤害前: "受到其他角色伤害前",
@@ -175,6 +176,7 @@ export const 自己的 = {
 } as const;
 export const 可摸牌数 = new 数值(() => ({ kind: "available" }));
 export const 取较小值 = (a: 数值, b: Amount) => a.取小(b);
+export const 每回合 = (每回合: number) => ({ 每回合 });
 export const 每阶段 = (每阶段: number) => ({ 每阶段 });
 export const 攻击范围内的其它角色 = "attackRange";
 export const 其它角色 = "others";
@@ -215,12 +217,16 @@ export function 选择角色(
   };
 }
 export function 选择牌(
-  filter: ReturnType<typeof 自己的.手牌或装备.花色为>,
+  filter: ReturnType<typeof 自己的.手牌或装备.花色为> | typeof 自己的.手牌,
   count: 1,
 ): Declaration<单牌> {
   if (count !== 1) throw new Error("需要单张牌");
   return {
-    input: { kind: "card", suit: filter.suit, zones: [...filter.zones] },
+    input: {
+      kind: "card",
+      ...("suit" in filter ? { suit: filter.suit } : {}),
+      zones: [...filter.zones],
+    },
     bind: (key) => new 单牌((s) => reference(key, s)),
   };
 }
@@ -309,7 +315,15 @@ const 伤害响应 = {
   抵消伤害,
   取消本次: () => ({ kind: "cancel", event: "伤害结算前" }) as const,
 };
+const 判定响应 = {
+  重判: (): Instruction => ({ kind: "replaceJudgment" }),
+  替代:
+    (牌: 单牌): Step =>
+    (scope) => ({ kind: "replaceJudgment", card: 牌.build(scope) }),
+};
 type Capabilities = {
+  判定结果生效前: typeof 判定响应;
+  攻击牌造成伤害后: unknown;
   进入开始阶段: unknown;
   进入结束阶段: unknown;
   指定或成为攻击牌目标后: unknown;
@@ -338,6 +352,8 @@ export function 定义技能<
     },
 ): Program {
   const capabilities: Capabilities = {
+    判定结果生效前: 判定响应,
+    攻击牌造成伤害后: {},
     进入开始阶段: {},
     进入结束阶段: {},
     指定或成为攻击牌目标后: {},

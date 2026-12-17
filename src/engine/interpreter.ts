@@ -35,6 +35,7 @@ type Command =
       second: string;
     }
   | Extract<Instruction, { kind: "cancel" }>
+  | { kind: "replaceJudgment"; card?: string }
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -322,6 +323,11 @@ export function step(state: Execution, facts: Facts): Result {
           target: actor(op.target),
           pile: op.pile,
           face: op.face,
+        });
+      case "replaceJudgment":
+        return emit({
+          kind: op.kind,
+          card: op.card ? id(op.card.name, "card") : undefined,
         });
       case "cancel":
         return emit(op);

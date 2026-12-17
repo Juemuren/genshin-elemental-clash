@@ -2,6 +2,7 @@ import {
   type Activation,
   type Context,
   type Event,
+  本回合发动次数,
   本阶段发动次数,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
@@ -59,6 +60,9 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "选择行动";
     case "出牌阶段使用手牌后":
       return event.种类 === "使用手牌后";
+    case "判定结果生效前":
+      return event.种类 === timing;
+    case "攻击牌造成伤害后":
     case "受到攻击牌伤害后":
       return event.种类 === "伤害结算后" && event.是攻击牌;
     case "受到伤害前":
@@ -127,8 +131,19 @@ export function activationFor(
     case "使用手牌后":
       if (event.角色 !== c.自己 || c.当前阶段?.名称 !== "出牌阶段") return;
       break;
+    case "判定结果生效前":
+      if (
+        program.发动.some(({ input }) => input.kind === "card") &&
+        !c.检查打出权限(c.自己)
+      )
+        return;
+      break;
     case "伤害结算后":
-      if (event.角色 !== c.自己) return;
+      if (
+        (program.时机 === "攻击牌造成伤害后" ? event.来源 : event.角色) !==
+        c.自己
+      )
+        return;
       break;
     case "伤害结算前":
       if (event.角色 !== c.自己) return;
@@ -140,7 +155,14 @@ export function activationFor(
       return;
   }
   if (program.条件 && !matches(program.条件, c, event)) return;
-  if (program.限制 && 本阶段发动次数(c) >= program.限制.每阶段) return;
+  const limit = program.限制;
+  if (
+    limit &&
+    ("每阶段" in limit
+      ? 本阶段发动次数(c) >= limit.每阶段
+      : 本回合发动次数(c) >= limit.每回合)
+  )
+    return;
   const amount = (n: Numeric) =>
     evaluate(
       n,
@@ -204,7 +226,7 @@ export function activationFor(
         request.牌 = {
           区域列表: input.zones,
           数量: 1,
-          要求: { 每张: { 花色: input.suit } },
+          ...(input.suit ? { 要求: { 每张: { 花色: input.suit } } } : {}),
         };
         break;
       case "pay":
@@ -449,6 +471,28 @@ export function advanceProgram(game: Resolution, state: Execution) {
           target,
         ]);
       game.draw(target, command.count);
+      break;
+    }
+    case "replaceJudgment": {
+      const judgment = game.state.stack.findLast(
+        (frame) => frame.kind === "judgeResult",
+      );
+      if (!skill || judgment?.kind !== "judgeResult")
+        throw new Error("缺少待替换的判定牌");
+      const replacement =
+        command.card === undefined
+          ? game.take(1)[0]
+          : game.state.fighters[seat].hand.find(
+              (card) => cardId(card) === command.card,
+            );
+      if (!replacement) break;
+      if (command.card !== undefined) {
+        game.removeForUse(seat, replacement.id);
+        game.state.discard.pop();
+      }
+      game.state.discard.push(judgment.card);
+      judgment.card = replacement;
+      game.log({ kind: "judgmentReplaced", skill, face: replacement }, [seat]);
       break;
     }
     case "cancel": {

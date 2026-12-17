@@ -688,34 +688,6 @@ function executeSkill(game: Resolution, run: DslRun) {
             game.log({ kind: "damagePrevented", skill }, [seat]);
         }
       }
-      if (
-        response &&
-        event?.种类 === "判定结果生效前" &&
-        ("替代" in response || "重判" in response)
-      ) {
-        const judgment = [...game.state.stack]
-          .reverse()
-          .find((entry) => entry.kind === "judgeResult");
-        if (judgment?.kind === "judgeResult") {
-          const replacement =
-            "替代" in response
-              ? game.state.fighters[seat].hand.find(
-                  (card) => cardId(card) === response.替代,
-                )
-              : game.take(1)[0];
-          if (replacement) {
-            if ("替代" in response) {
-              game.removeForUse(seat, replacement.id);
-              game.state.discard.pop();
-            }
-            game.state.discard.push(judgment.card);
-            judgment.card = replacement;
-            game.log({ kind: "judgmentReplaced", skill, face: replacement }, [
-              seat,
-            ]);
-          }
-        }
-      }
       if (response && "增减" in response && event?.种类 === "伤害结算前") {
         const frame = [...game.state.stack]
           .reverse()

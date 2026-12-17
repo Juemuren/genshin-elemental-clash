@@ -10,7 +10,11 @@ import {
 import * as lang from "../../../data/language";
 import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
 import bloom from "../../../data/templates/skills/f/风花";
+import rejudge from "../../../data/templates/skills/g/改命";
+import thirst from "../../../data/templates/skills/k/渴血";
 import dawn from "../../../data/templates/skills/l/黎明";
+import gift from "../../../data/templates/skills/m/卖萌";
+import mirror from "../../../data/templates/skills/s/水镜";
 import protect from "../../../data/templates/skills/y/樱佑";
 import hunt from "../../../data/templates/skills/y/眼狩";
 import oracle from "../../../data/templates/skills/z/占卜";
@@ -192,7 +196,7 @@ test("同一事件先结算锁定技，同优先级从事件发起者按座次�
       a: { ...rules.characters.a, skills: [oracle.名称, mandatory.名称] },
     },
     skills: {
-      [oracle.名称]: { template: oracle },
+      [oracle.名称]: { program: oracle },
       [mandatory.名称]: { template: mandatory },
     },
   });
@@ -357,7 +361,7 @@ test("恢复时拒绝参数不同的同类操作和提前结束的技能，原�
   expect(done.state.fighters[0].ap).toBe(2);
 });
 
-test("效果在判定替换期间存档后恢复，代价只支付一次", async () => {
+test.each([oracle, rejudge])("判定响应 $名称", async (response) => {
   const skill = 定义技能({
     名称: "测试判定",
     类型: "普通技",
@@ -374,15 +378,16 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
       ...rules,
       characters: {
         a: { ...rules.characters.a, skills: [skill.名称] },
-        b: { ...rules.characters.a, skills: [oracle.名称] },
+        b: { ...rules.characters.a, skills: [response.名称] },
       },
-      mode: { ...rules.mode, initialHand: [0, 1] },
+      mode: { ...rules.mode, initialHand: [0, response === oracle ? 1 : 0] },
     },
-    [skill, oracle],
+    [skill, response],
   );
   const { state } = await engine.start(["a", "b"], 12);
   state.fighters[0].hp = 2;
-  state.fighters[1].hand[0].suit = "heart";
+  if (response === oracle) state.fighters[1].hand[0].suit = "heart";
+  else state.deck[1].suit = "heart";
   state.deck[0].suit = "club";
   const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
   const activation = await engine.dispatch(ready.state, {
@@ -391,13 +396,20 @@ test("效果在判定替换期间存档后恢复，代价只支付一次", async
     cards: [],
   });
   expect(activation.state.fighters[0].ap).toBe(2);
-  expect(activation.state.decision?.activationSkill).toBe("占卜");
+  expect(activation.state.decision?.activationSkill).toBe(response.名称);
   const restored = JSON.parse(JSON.stringify(activation.state));
   const offer = engine
     .legalActions(restored, 1)
-    .find(({ responseCard }) => responseCard !== undefined);
+    .find(
+      ({ responseCard, action }) =>
+        responseCard !== undefined ||
+        (action.kind === "answer" && action.option === "activate"),
+    );
   if (!offer) throw new Error("判定替换没有可选手牌");
   const settled = await engine.dispatch(restored, offer.action, 1);
+  expect(await engine.dispatch(activation.state, offer.action, 1)).toEqual(
+    settled,
+  );
   expect(settled.ok).toBe(true);
   expect(settled.state.decision).toBeUndefined();
   expect(settled.state.fighters[0]).toMatchObject({ ap: 2, hp: 3 });
@@ -1266,9 +1278,6 @@ test("拼点技能在任一方手牌耗尽时同时撤销候选与提交权限",
   }
 });
 
-import gift from "../../../data/templates/skills/m/卖萌";
-import mirror from "../../../data/templates/skills/s/水镜";
-
 test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
   const engine = createEngine(
     {
@@ -1326,4 +1335,42 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
       pass ? (skill === gift ? 3 : 2) : skill === gift ? 2 : 4,
     );
   }
+});
+test("攻击牌伤害来源按回合计次", async () => {
+  const skill = thirst;
+  const engine = createEngine(
+    {
+      ...rules,
+      cards: { ...rules.cards, attack: { attack: true } },
+      characters: {
+        a: { ...rules.characters.a, skills: [skill.名称] },
+        b: rules.characters.a,
+      },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          game.state.fighters[0].hp = 2;
+          for (let i = 0; i < 2; i++)
+            game.damage({
+              source: 0,
+              target: 1,
+              amount: 1,
+              card: { ...rules.makeDeck()[0], kind: "attack" },
+            });
+        },
+      },
+    },
+    [skill],
+  );
+  const start = await engine.start(["a", "b"], 12);
+  expect(start.state.decision?.activationSkill).toBe(skill.名称);
+  const action = { kind: "answer", option: "activate", cards: [] };
+  const result = await engine.dispatch(start.state, action, 0);
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters[0].hp).toBe(3);
+  expect(result.state.decision).toBeUndefined();
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(start.state)), action, 0),
+  ).toEqual(result);
 });

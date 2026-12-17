@@ -141,32 +141,30 @@ type EventResponse<K extends EventKind> = K extends NumericEventKind
             | { 取消: true }
             | { 增减: number }
             | Promise<{ 取消: true } | { 增减: number } | undefined>
-        : K extends "判定结果生效前"
-          ? { 替代: string } | { 重判: true }
-          : K extends "指定攻击牌目标后"
+        : K extends "指定攻击牌目标后"
+          ?
+              | {
+                  伤害增加?: number;
+                  元素?: ElementName;
+                  禁止响应?: readonly string[];
+                }
+              | Promise<
+                  | {
+                      伤害增加?: number;
+                      元素?: ElementName;
+                      禁止响应?: readonly string[];
+                    }
+                  | undefined
+                >
+          : K extends "伤害结算后" | "进入阶段" | "选择行动"
             ?
-                | {
-                    伤害增加?: number;
-                    元素?: ElementName;
-                    禁止响应?: readonly string[];
-                  }
-                | Promise<
-                    | {
-                        伤害增加?: number;
-                        元素?: ElementName;
-                        禁止响应?: readonly string[];
-                      }
-                    | undefined
-                  >
-            : K extends "伤害结算后" | "进入阶段" | "选择行动"
-              ?
-                  | TurnResponse
-                  | void
-                  | Promise<void>
-                  | Promise<TurnResponse | undefined>
-              : K extends "确定神之眼属性" | "确定伤害元素"
-                ? { 元素: ElementName }
-                : void | Promise<void>;
+                | TurnResponse
+                | void
+                | Promise<void>
+                | Promise<TurnResponse | undefined>
+            : K extends "确定神之眼属性" | "确定伤害元素"
+              ? { 元素: ElementName }
+              : void | Promise<void>;
 
 type EventHandler<K extends EventKind> = (
   context: (K extends
