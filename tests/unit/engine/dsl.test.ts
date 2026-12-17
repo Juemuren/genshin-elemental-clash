@@ -8,6 +8,7 @@ import {
   花色点数对,
 } from "../../../data/dsl";
 import * as lang from "../../../data/language";
+import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
 import bloom from "../../../data/templates/skills/f/风花";
 import dawn from "../../../data/templates/skills/l/黎明";
 import protect from "../../../data/templates/skills/y/樱佑";
@@ -74,6 +75,62 @@ const rules = {
     surrenderRound: 3,
   },
 } satisfies Rulebook;
+
+test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续移牌", async () => {
+  const engine = createEngine({
+    ...rules,
+    cards: { [steal.名称]: { template: JSON.parse(JSON.stringify(steal)) } },
+    makeDeck: () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        ...rules.makeDeck()[0],
+        kind: steal.名称,
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
+    mode: {
+      ...rules.mode,
+      initialize(game) {
+        game.state.fighters[1].hand.push(...game.take(2));
+      },
+    },
+  });
+  const { state } = await engine.start(["a", "a"], 12);
+  const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
+  const card = ready.state.fighters[0].hand[0].id;
+  const waiting = await engine.dispatch(ready.state, {
+    kind: "play",
+    card,
+    target: 1,
+  });
+  const snapshot = JSON.stringify(waiting.state);
+  const [first, second] = waiting.state.fighters[1].hand;
+  expect(waiting.state.decision?.preview).toEqual(
+    [first, second].map(({ id }) => ({
+      id,
+      kind: "",
+      suit: "",
+      rank: 0,
+      faceDown: true,
+    })),
+  );
+  expect(engine.legalActions(waiting.state, 1)).toEqual([]);
+  const answer = (id: number) => ({
+    kind: "answer" as const,
+    option: "confirm",
+    cards: [id],
+  });
+  expect((await engine.dispatch(waiting.state, answer(card))).ok).toBe(false);
+  const result = await engine.dispatch(waiting.state, answer(second.id));
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters.map((f) => f.hand.map((c) => c.id))).toEqual([
+    [second.id],
+    [first.id],
+  ]);
+  expect(
+    await engine.dispatch(JSON.parse(snapshot), answer(second.id)),
+  ).toEqual(result);
+  expect(JSON.stringify(waiting.state)).toBe(snapshot);
+});
 
 test("卡牌注册拒绝在无来源或混合时机选取伤害来源", () => {
   for (const 触发 of [

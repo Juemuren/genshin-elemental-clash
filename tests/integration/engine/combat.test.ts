@@ -156,8 +156,11 @@ test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", as
     target: 1,
   });
   expect(played.ok).toBe(true);
-  expect(played.state.decision?.handler.kind).toBe("dslDecision");
-  const resolved = await dispatch(played.state, {
+  expect(played.state.decision).toMatchObject({
+    seat: 0,
+    options: [{ id: "confirm", selection: { cards: [1001, 1002], count: 1 } }],
+  });
+  const resolved = await dispatch(JSON.parse(JSON.stringify(played.state)), {
     kind: "answer",
     option: "confirm",
     cards: [1002],

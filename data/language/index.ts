@@ -428,6 +428,48 @@ export function 回复生命(count: Amount, target = 自己): Step {
     count: numberOf(count, scope),
   });
 }
+export function 弃置(cards: 牌集合): Step {
+  return (scope) => ({ kind: "discard", cards: cards.build(scope) });
+}
+export function 选取区域牌(
+  {
+    选择者,
+    持有者,
+    区域,
+    张数,
+  }: {
+    选择者: 角色;
+    持有者: 角色;
+    区域: readonly ("手牌区" | "装备区" | "判定区")[];
+    张数: Amount;
+  },
+  选中: (牌: 牌集合) => Step,
+  放弃?: Step,
+): Step {
+  const key = Symbol("选牌");
+  const body = 选中(new 牌集合((s) => reference(key, s)));
+  return (scope) => {
+    const name = `选牌${scope.size}`;
+    return {
+      kind: "select",
+      chooser: 选择者.build(scope),
+      owner: 持有者.build(scope),
+      zones: [...区域],
+      count: numberOf(张数, scope),
+      name,
+      body: body(new Map(scope).set(key, name)),
+      ...(放弃 ? { otherwise: 放弃(scope) } : {}),
+    };
+  };
+}
+export function 对首名目标(build: (target: 角色) => Step) {
+  const key = Symbol("首名目标");
+  const body = build(new 角色((s) => reference(key, s)));
+  return {
+    kind: "firstTarget" as const,
+    body: body(new Map([[key, "首名目标"]])),
+  };
+}
 export function 移入手牌(cards: 牌集合, target: 角色): Step {
   return (s) => ({
     kind: "gain",

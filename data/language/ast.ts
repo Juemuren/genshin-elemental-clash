@@ -119,7 +119,22 @@ export const direct = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Direct = z.infer<typeof direct>;
-const instruction = z.discriminatedUnion("kind", [
+export const instruction = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("discard"), cards: variable }),
+  z.strictObject({
+    kind: z.literal("select"),
+    owner: actor,
+    chooser: actor,
+    zones: z.array(z.enum(["手牌区", "装备区", "判定区"])).min(1),
+    count: numberNode,
+    name,
+    get body() {
+      return instruction;
+    },
+    get otherwise() {
+      return instruction.optional();
+    },
+  }),
   z.strictObject({
     kind: z.literal("gainPoints"),
     target: actor,
@@ -204,9 +219,16 @@ const program = z.strictObject({
 });
 export type Program = z.infer<typeof program>;
 
-export const programSchema = program.superRefine((p, ctx) => {
+export const programSchema = program.superRefine((p, ctx) =>
+  validateProgram(p, ctx),
+);
+export function validateProgram(
+  p: Program | { 时机: "用牌"; 效果: Instruction },
+  ctx: z.RefinementCtx,
+) {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   if (
+    p.时机 !== "用牌" &&
     p.类型 === "锁定技" &&
     (p.发动.length || p.时机 === "出牌阶段" || p.时机 === "摸牌阶段")
   )
@@ -256,31 +278,34 @@ export const programSchema = program.superRefine((p, ctx) => {
         n satisfies never;
     }
   }
-  if (p.条件) {
-    conditionScope(p.条件, false);
-  }
-  for (const { input } of p.发动)
-    if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
-      numeric(input.maximum);
-  for (const { name, input } of p.发动) {
-    if (input.kind === "cards" && input.discard) paid.add(name);
-    if (symbols.has(name)) fail(`重复绑定：${name}`);
-    const slot =
-      input.kind === "spend"
-        ? "pay"
-        : input.kind === "cards"
-          ? "card"
-          : input.kind;
-    if (input.kind === "cards" && "owner" in input.range) {
-      if (input.discard && input.range.owner.kind !== "self")
-        fail("不能用他人的牌支付费用");
-      if (input.range.owner.kind === "variable")
-        fail("选牌范围不能引用尚未选择的角色");
-      role(input.range.owner);
+  if (p.时机 === "用牌") symbols.set("首名目标", "character");
+  else {
+    if (p.条件) {
+      conditionScope(p.条件, false);
     }
-    if (used.has(slot)) fail(`当前发动协议仅支持一个同类输入：${slot}`);
-    used.add(slot);
-    symbols.set(name, input.kind);
+    for (const { input } of p.发动)
+      if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
+        numeric(input.maximum);
+    for (const { name, input } of p.发动) {
+      if (input.kind === "cards" && input.discard) paid.add(name);
+      if (symbols.has(name)) fail(`重复绑定：${name}`);
+      const slot =
+        input.kind === "spend"
+          ? "pay"
+          : input.kind === "cards"
+            ? "card"
+            : input.kind;
+      if (input.kind === "cards" && "owner" in input.range) {
+        if (input.discard && input.range.owner.kind !== "self")
+          fail("不能用他人的牌支付费用");
+        if (input.range.owner.kind === "variable")
+          fail("选牌范围不能引用尚未选择的角色");
+        role(input.range.owner);
+      }
+      if (used.has(slot)) fail(`当前发动协议仅支持一个同类输入：${slot}`);
+      used.add(slot);
+      symbols.set(name, input.kind);
+    }
   }
   function role(ref: z.infer<typeof actor>) {
     if (ref.kind === "source" && p.时机 !== "受到有来源伤害前")
@@ -289,6 +314,25 @@ export const programSchema = program.superRefine((p, ctx) => {
   }
   function check(step: Instruction): void {
     switch (step.kind) {
+      case "select":
+        role(step.owner);
+        role(step.chooser);
+        numeric(step.count);
+        if (step.count.kind === "literal" && !step.count.value)
+          fail("选牌数量必须为正");
+        if (symbols.has(step.name)) {
+          fail("选牌绑定不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "cards");
+        check(step.body);
+        symbols.delete(step.name);
+        if (step.otherwise) check(step.otherwise);
+        return;
+      case "discard":
+        if (paid.has(step.cards.name)) fail("已支付的牌只能引用张数");
+        requireSymbol(step.cards.name, "cards");
+        return;
       case "choose":
         role(step.chooser);
         if (step.options.every((branch) => branch.discard))
@@ -394,4 +438,4 @@ export const programSchema = program.superRefine((p, ctx) => {
     }
   }
   check(p.效果);
-});
+}

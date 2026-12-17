@@ -14,6 +14,7 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  SelectionWait,
 } from "./program";
 
 export const seatSchema = z.int().nonnegative();
@@ -189,6 +190,7 @@ export type Frame =
   | EffectFrame;
 
 export type AnswerHandler =
+  | SelectionWait
   | BranchChoice
   | DiscardCost
   | Allocation

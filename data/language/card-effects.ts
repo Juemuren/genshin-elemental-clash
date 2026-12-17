@@ -1,9 +1,10 @@
 import * as z from "zod";
 import { 花色 } from "../domain";
-import { direct, type Numeric } from "./ast";
+import { direct, instruction, type Numeric, validateProgram } from "./ast";
 import type { CardTiming } from "./targets";
 
 export const simpleCardStep = z.union([
+  z.strictObject({ kind: z.literal("firstTarget"), body: instruction }),
   direct,
   z.strictObject({
     kind: z.literal("bindActor"),
@@ -86,6 +87,13 @@ export function validateSteps(
           tail && index === steps.length - 1,
         );
 
+      continue;
+    }
+    if (node.kind === "firstTarget") {
+      if (!hasTargets) invalid("打出时没有首名目标");
+      if (!tail || index !== steps.length - 1)
+        invalid("可能中断的指令须在效果末尾，后续步骤用顺序组合");
+      validateProgram({ 时机: "用牌", 效果: node.body }, ctx);
       continue;
     }
     const binding = node.kind === "bindActor" ? node.binding : undefined;

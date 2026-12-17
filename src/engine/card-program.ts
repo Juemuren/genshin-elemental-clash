@@ -6,6 +6,7 @@ import type { Resolution } from "./core";
 import { cardId, characterId, effectContext, readContext, seatOf } from "./dsl";
 import { visionElement } from "./dsl-skills";
 import { directCommand } from "./interpreter";
+import { advanceProgram } from "./program";
 import { isAttack } from "./rules";
 import type { Card, Hit, Seat } from "./types";
 
@@ -41,6 +42,25 @@ export function applyCard(
       : node.cases[face.颜色];
   });
   for (const node of operations) {
+    if (node.kind === "firstTarget") {
+      const target = targets[0];
+      if (target === undefined) continue;
+      advanceProgram(game, {
+        kind: "resolving",
+        program: card.kind,
+        card,
+        self,
+        locals: [
+          {
+            kind: "character",
+            name: "首名目标",
+            value: characterId(game, target),
+          },
+        ],
+        remaining: [node.body],
+      });
+      continue;
+    }
     if (node.kind === "clearEventAura") {
       if (event?.种类 !== "附着元素后") throw new Error("缺少本次附着");
       if (fighter.aura === elementCodes[event.元素]) delete fighter.aura;

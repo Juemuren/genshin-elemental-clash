@@ -1,4 +1,5 @@
 import type { Instruction } from "../language/ast";
+import type { Card } from "./game";
 export type Local =
   | { kind: "cards"; name: string; value: readonly string[] }
   | { kind: "number"; name: string; value: number }
@@ -14,12 +15,23 @@ export interface Facts {
 export interface Execution {
   readonly kind: "resolving";
   readonly program: string;
+  readonly card?: Card;
   readonly self: string;
   readonly source?: string;
   readonly locals: readonly Local[];
   readonly remaining: readonly Instruction[];
 }
 
+export type SelectionRequest = Omit<
+  Extract<Instruction, { kind: "select" }>,
+  "owner" | "chooser" | "count"
+> & { owner: string; chooser: string; count: number };
+export interface SelectionWait {
+  readonly kind: "selection";
+  readonly request: SelectionRequest;
+  readonly next: Execution;
+  readonly candidates: readonly number[];
+}
 export type Destination = (
   | { kind: "hand"; owner: string }
   | { kind: "top" | "bottom" }

@@ -11,14 +11,18 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  SelectionRequest,
+  SelectionWait,
 } from "../../data/runtime/program";
 import { applyAttribute } from "./attributes";
-import type { Resolution } from "./core";
+import { type Resolution, selectCards, withPass } from "./core";
 import {
   cardId,
   characterId,
+  discardInstances,
   moveCards,
   pay,
+  scoped,
   seatOf,
   setTurnDistance,
   skipPhases,
@@ -33,6 +37,7 @@ import {
   step,
   waitForOrder,
 } from "./interpreter";
+import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
 import type { Distribution, DslRun, Seat } from "./types";
 
@@ -220,7 +225,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
   });
   if (result.kind === "done") return;
   const { next, command } = result;
-  const skill = state.program;
+  const skill = state.card ? undefined : state.program;
+  if (command.kind === "select") {
+    promptSelection(game, command, next);
+    return;
+  }
   if (command.kind === "choose") {
     const who = seatOf(game, command.chooser);
     const options = command.options.filter(
@@ -261,7 +270,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     );
     game.state.decision = {
       seat,
-      title: { kind: "orderCards", skill, count: command.count },
+      title: { kind: "orderCards", skill: state.program, count: command.count },
       preview,
       handler: waitForOrder(next, command.lanes, ids),
       options: [
@@ -278,8 +287,17 @@ export function advanceProgram(game: Resolution, state: Execution) {
     };
     return;
   }
-  if (command.kind !== "gain" && command.kind !== "move") enqueue(game, next);
+  if (
+    command.kind !== "gain" &&
+    command.kind !== "move" &&
+    command.kind !== "discard"
+  )
+    enqueue(game, next);
   switch (command.kind) {
+    case "discard":
+      discardInstances(game, seat, command.cards);
+      enqueue(game, next);
+      break;
     case "gain":
       moveCards(game, seat, skill, {
         来源: command.cards,
@@ -298,8 +316,9 @@ export function advanceProgram(game: Resolution, state: Execution) {
     }
     case "damage": {
       const target = seatOf(game, command.target);
-      if (!game.state.fighters[target].dead && command.count > 0)
-        game.damage({
+      if (!game.state.fighters[target].dead && command.count > 0) {
+        const hit = {
+          ...(state.card ? { card: state.card } : {}),
           source: seatOf(game, command.source),
           target,
           amount: command.count,
@@ -307,7 +326,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
             command.element === "神之眼"
               ? visionElement(game, seatOf(game, command.source))
               : command.element && elementCodes[command.element],
-        });
+        };
+        if (state.card && isAttack(game.rules.cards[state.card.kind]))
+          game.attack(hit);
+        else game.damage(hit);
+      }
       break;
     }
     case "skip":
@@ -327,10 +350,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
       break;
     case "draw": {
       const target = seatOf(game, command.target);
-      game.log({ kind: "skillDraw", skill, count: command.count }, [
-        seat,
-        target,
-      ]);
+      if (skill)
+        game.log({ kind: "skillDraw", skill, count: command.count }, [
+          seat,
+          target,
+        ]);
       game.draw(target, command.count);
       break;
     }
@@ -439,4 +463,88 @@ export function resumeCost(
   });
   pay(game, seat, { 种类: "弃置牌", 牌: ids });
   enqueue(game, next);
+}
+
+function inRange(game: Resolution, request: SelectionRequest) {
+  return scoped(game, { 持有者: request.owner, 区域列表: request.zones });
+}
+function promptSelection(
+  game: Resolution,
+  request: SelectionRequest,
+  next: Execution,
+) {
+  const cards = inRange(game, request);
+  if (!request.count || cards.length < request.count) {
+    enqueue(
+      game,
+      request.otherwise
+        ? { ...next, remaining: [request.otherwise, ...next.remaining] }
+        : next,
+    );
+    return;
+  }
+  const seat = seatOf(game, request.chooser);
+  const hand = game.state.fighters[seat].hand;
+  const preview = cards.some((card) => !hand.includes(card))
+    ? cards.map((card) => {
+        const hidden =
+          (!hand.includes(card) &&
+            game.state.fighters[seatOf(game, request.owner)].hand.includes(
+              card,
+            )) ||
+          (card.faceDown && card.placedBy !== seat);
+        return hidden
+          ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
+          : card;
+      })
+    : undefined;
+  const selection = selectCards(cards, request.count);
+  const option = {
+    id: "confirm",
+    label: { kind: "confirmCardSelection" as const },
+    selection,
+  };
+  game.state.decision = {
+    seat,
+    title: next.card
+      ? { kind: "selectCards", card: next.card.kind }
+      : { kind: "selectCards", skill: next.program },
+    handler: { kind: "selection", request, next, candidates: selection.cards },
+    options: request.otherwise ? withPass([option]) : [option],
+    preview,
+  };
+}
+export function resumeSelection(
+  game: Resolution,
+  wait: SelectionWait,
+  option: string,
+  ids: number[],
+) {
+  const { request, next, candidates } = wait;
+  if (option === "pass" && request.otherwise && !ids.length) {
+    enqueue(game, {
+      ...next,
+      remaining: [request.otherwise, ...next.remaining],
+    });
+    return;
+  }
+  if (
+    option !== "confirm" ||
+    ids.length !== request.count ||
+    new Set(ids).size !== ids.length
+  )
+    throw new Error("非法选牌回答");
+  const available = inRange(game, request);
+  const value = ids.map((id) => {
+    const card = available.find((c) => c.id === id);
+    if (!card || !candidates.includes(id)) throw new Error("选择的牌已移区");
+    return cardId(card);
+  });
+  // 子帧独享本次选择的局部变量，退出时由父帧恢复原作用域。
+  enqueue(game, next);
+  enqueue(game, {
+    ...next,
+    remaining: [request.body],
+    locals: [...next.locals, { kind: "cards", name: request.name, value }],
+  });
 }

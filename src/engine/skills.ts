@@ -23,6 +23,12 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       if (!Object.hasOwn(rules.points, node.point))
         throw new Error(`引用了未知积分：${node.point}`);
       return;
+    case "discard":
+      return;
+    case "select":
+      checkReferences(node.body, rules);
+      if (node.otherwise) checkReferences(node.otherwise, rules);
+      return;
     case "sequence":
       for (const step of node.steps) checkReferences(step, rules);
       return;
@@ -91,7 +97,8 @@ export function registerSkills(
       for (const action of [card.template.使用, card.template.打出]) {
         if (!Array.isArray(action?.效果)) continue;
         for (const op of action.效果.flatMap(branches)) {
-          if (op.kind === "bindActor") {
+          if (op.kind === "firstTarget") checkReferences(op.body, rules);
+          else if (op.kind === "bindActor") {
             for (const step of op.body) checkReferences(step, rules);
           } else if (op.kind === "status") checkReferences(op, rules);
         }

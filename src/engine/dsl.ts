@@ -430,6 +430,26 @@ function distributionPlans(
   return plans;
 }
 
+export function discardInstances(
+  game: Resolution,
+  seat: Seat,
+  ids: readonly string[],
+) {
+  let count = 0;
+  for (const id of new Set(ids)) {
+    const location = locate(game, id);
+    if (!location || !("seat" in location)) continue;
+    const [card] = location.cards.splice(
+      location.cards.findIndex((card) => cardId(card) === id),
+      1,
+    );
+    game.discardCards(location.seat, [card], seat);
+    if (location.name === "装备区")
+      game.equipmentChanged(location.seat, card, "失去装备");
+    count++;
+  }
+  return count;
+}
 export function effectContext(
   game: Resolution,
   seat: Seat,
@@ -451,22 +471,7 @@ export function effectContext(
     options.skill,
   );
   const fighter = (id: string) => state.fighters[seatOf(game, id)];
-  const discard = (ids: readonly string[]) => {
-    let count = 0;
-    for (const id of new Set(ids)) {
-      const location = locate(game, id);
-      if (!location || !("seat" in location)) continue;
-      const [card] = location.cards.splice(
-        location.cards.findIndex((card) => cardId(card) === id),
-        1,
-      );
-      game.discardCards(location.seat, [card], seat);
-      if (location.name === "装备区")
-        game.equipmentChanged(location.seat, card, "失去装备");
-      count++;
-    }
-    return count;
-  };
+  const discard = (ids: readonly string[]) => discardInstances(game, seat, ids);
   const journal = options.journal ?? new Journal();
   const { run } = journal;
   const operations = interactiveOperations(game, seat, journal, (...payments) =>

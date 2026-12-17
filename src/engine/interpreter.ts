@@ -9,9 +9,12 @@ import type {
   Facts,
   Local,
   Order,
+  SelectionRequest,
 } from "../../data/runtime/program";
 
 type Command =
+  | SelectionRequest
+  | { kind: "discard"; cards: readonly string[] }
   | ReturnType<typeof directCommand>
   | { kind: "choose"; chooser: string; options: Branch[] }
   | { kind: "gain"; cards: readonly string[]; target: string }
@@ -224,6 +227,18 @@ export function step(state: Execution, facts: Facts): Result {
       case "heal":
       case "restoreAP":
         return emit(directCommand(op, state, facts));
+      case "select":
+        return emit({
+          ...op,
+          owner: actor(op.owner),
+          chooser: actor(op.chooser),
+          count: number(op.count),
+        });
+      case "discard":
+        return emit({
+          kind: "discard",
+          cards: selected(state.locals, op.cards.name),
+        });
       case "choose":
         return emit({
           kind: "choose",

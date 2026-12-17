@@ -26,7 +26,12 @@ import {
 } from "./dsl-skills";
 import { statusDamage, transferDamage } from "./elements";
 import { resume } from "./journal";
-import { resumeAllocation, resumeChoice, resumeCost } from "./program";
+import {
+  resumeAllocation,
+  resumeChoice,
+  resumeCost,
+  resumeSelection,
+} from "./program";
 import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
 import type {
@@ -533,6 +538,9 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "effect":
       game.runEffect(handler, action);
+      break;
+    case "selection":
+      resumeSelection(game, handler, action.option, action.cards);
       break;
     case "branchChoice":
       resumeChoice(game, seat, handler, action.option);
