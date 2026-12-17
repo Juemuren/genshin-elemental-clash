@@ -38,9 +38,10 @@ const checks = z.enum([
   "检查卡牌目标",
   "检查手牌响应",
 ]);
+const pile = z.strictObject({ kind: z.literal("pileCount"), pile: name });
 const amount = z.strictObject({
   kind: z.enum(["increase", "decrease", "set"]),
-  value: numberNode,
+  value: z.union([numberNode, pile]),
 });
 const terms = z.array(test);
 const query = z.discriminatedUnion("时机", [
@@ -111,7 +112,7 @@ export const queries = z
         }
       }
       if (typeof rule.结果 === "object" && "value" in rule.结果)
-        check(rule.结果.value);
+        if (rule.结果.value.kind !== "pileCount") check(rule.结果.value);
       for (const term of rule.条件) {
         switch (term.kind) {
           case "equal":
@@ -164,17 +165,27 @@ export const 阶段为 = (...phases: (typeof 阶段)[number][]): Test => ({
   phases,
 });
 export const 响应牌为 = (name: string): Test => ({ kind: "response", name });
-export const 增加 = (n: number | 数值) => ({
+export const 角色牌上张数 = (名称: string): z.infer<typeof pile> => ({
+  kind: "pileCount",
+  pile: 名称,
+});
+type Amount = number | 数值 | z.infer<typeof pile>;
+function queryAmount(n: Amount) {
+  return typeof n === "number" || n instanceof 数值
+    ? numberOf(n, new Map())
+    : n;
+}
+export const 增加 = (n: Amount) => ({
   kind: "increase" as const,
-  value: numberOf(n, new Map()),
+  value: queryAmount(n),
 });
-export const 减少 = (n: number | 数值) => ({
+export const 减少 = (n: Amount) => ({
   kind: "decrease" as const,
-  value: numberOf(n, new Map()),
+  value: queryAmount(n),
 });
-export const 设为 = (n: number | 数值) => ({
+export const 设为 = (n: Amount) => ({
   kind: "set" as const,
-  value: numberOf(n, new Map()),
+  value: queryAmount(n),
 });
 
 type Term = Test | ReturnType<数值["至少"]>;

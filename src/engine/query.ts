@@ -7,6 +7,7 @@ import { evaluate } from "./interpreter";
 
 interface Inputs extends Facts {
   self: string;
+  piles?: Readonly<Record<string, readonly unknown[]>>;
   target?: { hp: number; limit: number; shield: number };
 }
 
@@ -72,7 +73,10 @@ export function query(
   if (!result) return;
   if (result === "禁止") return { 禁止: true } as const;
   if ("元素" in result) return result;
-  const amount = read(result.value);
+  const amount =
+    result.value.kind === "pileCount"
+      ? (facts.piles?.[result.value.pile]?.length ?? 0)
+      : read(result.value);
   switch (result.kind) {
     case "increase":
       return { 增减: amount };

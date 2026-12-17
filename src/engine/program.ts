@@ -68,6 +68,7 @@ export function listens(timing: Program["时机"], event: Event) {
     case "攻击牌造成伤害后":
     case "受到攻击牌伤害后":
       return event.种类 === "伤害结算后" && event.是攻击牌;
+    case "任意角色受到伤害前":
     case "受到伤害前":
     case "受到其他角色伤害前":
     case "受到有来源伤害前":
@@ -167,6 +168,7 @@ export function activationFor(
         return;
       break;
     case "伤害结算前":
+      if (program.时机 === "任意角色受到伤害前") break;
       if (event.角色 !== c.自己) return;
       if (program.时机 !== "受到伤害前" && !event.来源) return;
       if (program.时机 === "受到其他角色伤害前" && event.来源 === c.自己)
@@ -283,8 +285,9 @@ export function launch(
   if (event?.种类 === "指定攻击牌目标后")
     return advanceProgram(game, { ...start, attackCard: event.卡牌 });
   if (
-    program.时机 === "对其他存活角色造成伤害后" &&
-    event?.种类 === "伤害结算后"
+    (program.时机 === "对其他存活角色造成伤害后" &&
+      event?.种类 === "伤害结算后") ||
+    (program.时机 === "任意角色受到伤害前" && event?.种类 === "伤害结算前")
   )
     return advanceProgram(game, {
       ...start,
@@ -455,13 +458,26 @@ export function advanceProgram(game: Resolution, state: Execution) {
       });
       enqueue(game, next);
       break;
+    case "increaseDamage":
     case "reduceDamage": {
+      const victim =
+        game.rules.skills[state.program]?.program?.时机 === "任意角色受到伤害前"
+          ? state.locals.find(
+              (l) => l.kind === "character" && l.name === "伤害目标",
+            )
+          : undefined;
+      const target =
+        victim?.kind === "character" ? seatOf(game, victim.value) : seat;
       const parent = [...game.state.stack]
         .reverse()
         .find((frame) => frame.kind === "defend");
-      if (parent?.kind !== "defend" || parent.hit.target !== seat)
+      if (parent?.kind !== "defend" || parent.hit.target !== target)
         throw new Error("缺少对应的伤害帧");
-      parent.hit.amount = Math.max(0, parent.hit.amount - command.count);
+      parent.hit.amount = Math.max(
+        0,
+        parent.hit.amount +
+          (command.kind === "reduceDamage" ? -command.count : command.count),
+      );
       break;
     }
     case "damage": {

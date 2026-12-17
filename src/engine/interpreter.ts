@@ -37,6 +37,7 @@ type Command =
   | Extract<Instruction, { kind: "cancel" }>
   | { kind: "replaceJudgment"; card?: string }
   | Extract<Instruction, { kind: "boostAttack" | "infuseAttack" }>
+  | { kind: "increaseDamage"; count: number }
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -243,6 +244,11 @@ export function step(state: Execution, facts: Facts): Result {
       case "sequence":
         remaining = [...op.steps, ...rest];
         break;
+      case "ifSource":
+        remaining = [state.source ? op.consequent : op.otherwise, ...rest];
+        break;
+      case "increaseDamage":
+        return emit({ kind: op.kind, count: number(op.count) });
       case "if": {
         const left = number(op.test.left),
           right = number(op.test.right);

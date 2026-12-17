@@ -66,6 +66,7 @@ function readModifier(
       : undefined;
   return query(template.修正, event, {
     self: characterId(game, seat),
+    piles: fighter.piles,
     ap: fighter.ap,
     hp: fighter.hp,
     available: game.availableCards,
@@ -411,8 +412,7 @@ function probeEffect(
         }, finish);
       if (
         pending &&
-        ("取消" in pending ||
-          "本回合禁止" in pending ||
+        ("本回合禁止" in pending ||
           "元素" in pending ||
           "伤害增加" in pending ||
           "禁止响应" in pending)
@@ -469,6 +469,15 @@ function automaticResponse(
   if (!event) return;
   const rule = responseAt(game, seat, id, event);
   if (!rule) return;
+  if (rule.来源在攻击范围内) {
+    const c = readContext(game, seat, event, undefined, id);
+    if (
+      event.种类 !== "伤害结算前" ||
+      !event.来源 ||
+      !c.检查攻击范围(c.自己, event.来源)
+    )
+      return;
+  }
   const locals: Local[] = [];
   if (rule.有牌) {
     const { 持有者, 名称, 自己放置 } = rule.有牌;
@@ -563,25 +572,15 @@ export function activateSkill(
 ) {
   const template = game.rules.skills[id].template;
   const program = game.rules.skills[id].program;
-  if (template && "响应" in template && template.响应) {
-    if (
-      !automaticResponse(game, seat, id, event) ||
-      !prepareSkill(game, seat, id)
-    )
-      return;
-    game.recordActivation(seat, id);
-    return startSkillRun(game, {
-      skill: id,
-      seat,
-      event,
-      targets: [],
-      selected: [],
-    });
-  }
-  if (program?.类型 === "锁定技") {
+  if (
+    (template && "响应" in template && template.响应) ||
+    program?.类型 === "锁定技"
+  ) {
     if (
       !event ||
-      !activationFor(program, readContext(game, seat, event, undefined, id)) ||
+      !(program
+        ? activationFor(program, readContext(game, seat, event, undefined, id))
+        : automaticResponse(game, seat, id, event)) ||
       !prepareSkill(game, seat, id)
     )
       return;
@@ -717,24 +716,6 @@ function executeSkill(game: Resolution, run: DslRun) {
         game.state.extraRanges ??= {};
         game.state.extraRanges[target] =
           (game.state.extraRanges[target] ?? 0) + 数量;
-      }
-      if (response && "取消" in response && event) {
-        const kind = event.种类 === "附着元素前" ? "applyAttachment" : "defend";
-        const index = game.state.stack
-          .map((entry) => entry.kind)
-          .lastIndexOf(kind);
-        if (index >= 0) {
-          game.state.stack.splice(index, 1);
-          if (kind === "defend")
-            game.log({ kind: "damagePrevented", skill }, [seat]);
-        }
-      }
-      if (response && "增减" in response && event?.种类 === "伤害结算前") {
-        const frame = [...game.state.stack]
-          .reverse()
-          .find((entry) => entry.kind === "defend");
-        if (frame?.kind === "defend")
-          frame.hit.amount = Math.max(0, frame.hit.amount + response.增减);
       }
       if (response && event?.种类 === "指定攻击牌目标后") {
         const attack = [...game.state.stack]

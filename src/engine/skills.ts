@@ -52,6 +52,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "sequence":
       for (const step of node.steps) checkReferences(step, rules);
       return;
+    case "ifSource":
     case "if":
       checkReferences(node.consequent, rules);
       if (node.otherwise) checkReferences(node.otherwise, rules);
@@ -72,6 +73,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "turnDistance":
     case "damage":
     case "distribute":
+    case "increaseDamage":
     case "reduceDamage":
     case "gain":
       return;

@@ -292,3 +292,28 @@ test("自动响应拒绝错配的取消、重复取消和重复时机", () => {
   ])
     expect(responses.safeParse(entries).success).toBe(false);
 });
+
+test("全场伤害响应的来源绑定不泄漏到缺失分支或后续指令", () => {
+  const move = {
+    kind: "draw",
+    count: { kind: "literal", value: 1 },
+    target: { kind: "source" },
+  };
+  const branch = {
+    kind: "ifSource",
+    consequent: move,
+    otherwise: { kind: "sequence", steps: [] },
+  };
+  const valid = (效果: unknown) =>
+    programSchema.safeParse({
+      名称: "监听",
+      描述: "",
+      类型: "普通技",
+      时机: "任意角色受到伤害前",
+      发动: [],
+      效果,
+    }).success;
+  expect(valid(branch)).toBe(true);
+  expect(valid({ ...branch, otherwise: move })).toBe(false);
+  expect(valid({ kind: "sequence", steps: [branch, move] })).toBe(false);
+});

@@ -270,6 +270,19 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
+    kind: z.literal("increaseDamage"),
+    count: numberNode,
+  }),
+  z.strictObject({
+    kind: z.literal("ifSource"),
+    get consequent() {
+      return instruction;
+    },
+    get otherwise() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
     kind: z.literal("if"),
     test: condition,
     get consequent() {
@@ -297,6 +310,7 @@ const program = z.strictObject({
     "判定结果生效前",
     "攻击牌造成伤害后",
     "受到攻击牌伤害后",
+    "任意角色受到伤害前",
     "受到伤害前",
     "受到其他角色伤害前",
     "受到有来源伤害前",
@@ -333,6 +347,7 @@ export const responses = z
   .array(
     z.strictObject({
       时机: responseTiming,
+      来源在攻击范围内: z.literal(true).optional(),
       有牌: z
         .strictObject({
           持有者: z.enum(["自己", "阶段角色", "伤害来源"]),
@@ -351,6 +366,8 @@ export const responses = z
       if (seen.has(key))
         ctx.addIssue({ code: "custom", message: "重复的自动响应时机" });
       seen.add(key);
+      if (entry.来源在攻击范围内 && entry.时机 !== "受到有来源伤害前")
+        ctx.addIssue({ code: "custom", message: "当前时机没有伤害来源" });
       if (
         (entry.有牌?.持有者 === "阶段角色" &&
           entry.时机 !== "其他角色进入结束阶段") ||
@@ -372,7 +389,7 @@ export function validateProgram(
     (p.发动.length || p.时机 === "出牌阶段" || p.时机 === "摸牌阶段")
   )
     fail("锁定技须由事件触发且不能要求玩家支付或选取目标");
-  const hasSource =
+  let hasSource =
     p.时机 === "受到有来源伤害前" || p.时机 === "受到其他角色伤害前";
   const beforeDamage = hasSource || p.时机 === "受到伤害前";
   const symbols = new Map<string, Input["kind"]>();
@@ -431,7 +448,10 @@ export function validateProgram(
       if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
         numeric(input.maximum);
     symbols.delete("伤害");
-    if (p.时机 === "对其他存活角色造成伤害后")
+    if (
+      p.时机 === "对其他存活角色造成伤害后" ||
+      p.时机 === "任意角色受到伤害前"
+    )
       symbols.set("伤害目标", "character");
     for (const { name, input } of p.发动) {
       if (
@@ -552,8 +572,20 @@ export function validateProgram(
         requireSymbol(step.cards.name, "cards");
         role(step.target);
         return;
+      case "ifSource": {
+        if (p.时机 !== "任意角色受到伤害前" || hasSource)
+          fail("当前时机没有待收窄的伤害来源");
+        const previous = hasSource;
+        hasSource = true;
+        check(step.consequent);
+        hasSource = previous;
+        check(step.otherwise);
+        return;
+      }
+      case "increaseDamage":
       case "reduceDamage":
-        if (!beforeDamage) fail("伤害修正只能在伤害结算前使用");
+        if (!beforeDamage && p.时机 !== "任意角色受到伤害前")
+          fail("伤害修正只能在伤害结算前使用");
         numeric(step.count);
         return;
       case "sequence":

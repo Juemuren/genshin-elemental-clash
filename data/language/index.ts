@@ -321,16 +321,22 @@ export function 当有牌<T extends 响应时机>(
   return { 时机, 有牌, 效果: step(new Map([[key, "区域牌"]])) };
 }
 export function 当(
+  时机: "受到有来源伤害前",
+  效果: (能力: { 抵消伤害: typeof 抵消伤害; 取消本次: Step }) => Step,
+  条件?: { 来源在攻击范围内: true },
+): AutomaticResponse;
+export function 当(
   时机: Exclude<响应时机, "受到有来源伤害前">,
   效果: () => Step,
 ): AutomaticResponse;
 export function 当(
-  时机: Exclude<AutomaticResponse["时机"], string> | "受到有来源伤害前",
+  时机: Exclude<AutomaticResponse["时机"], string>,
   效果: (能力: { 取消本次: Step }) => Step,
 ): AutomaticResponse;
 export function 当(
   时机: AutomaticResponse["时机"],
-  效果: (能力: { 取消本次: Step }) => Step,
+  效果: (能力: { 取消本次: Step; 抵消伤害: typeof 抵消伤害 }) => Step,
+  条件?: { 来源在攻击范围内: true },
 ): AutomaticResponse {
   const 取消本次: Step = () => {
     if (时机 === "受到有来源伤害前")
@@ -338,7 +344,7 @@ export function 当(
     if (typeof 时机 === "string") throw new Error("该时机不能取消");
     return { kind: "cancel", event: 时机.事件 };
   };
-  return { 时机, 效果: 效果({ 取消本次 })(new Map()) };
+  return { 时机, ...条件, 效果: 效果({ 取消本次, 抵消伤害 })(new Map()) };
 }
 export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
@@ -363,7 +369,23 @@ const 攻击响应 = {
     () => ({ kind: "infuseAttack", element }),
 };
 const 伤害目标 = new 角色(() => ({ kind: "variable", name: "伤害目标" }));
+const 全场伤害响应 = {
+  伤害目标,
+  抵消伤害,
+  增加伤害:
+    (count: Amount): Step =>
+    (scope) => ({ kind: "increaseDamage", count: numberOf(count, scope) }),
+  若有来源: (存在: (来源: 角色) => Step, 否则: Step): Step => {
+    const 有来源 = 存在(伤害来源);
+    return (s) => ({
+      kind: "ifSource",
+      consequent: 有来源(s),
+      otherwise: 否则(s),
+    });
+  },
+};
 type Capabilities = {
+  任意角色受到伤害前: typeof 全场伤害响应;
   攻击牌指定目标后: typeof 攻击响应;
   对其他存活角色造成伤害后: { 伤害目标: 角色 };
   判定结果生效前: typeof 判定响应;
@@ -396,6 +418,7 @@ export function 定义技能<
     },
 ): Program {
   const capabilities: Capabilities = {
+    任意角色受到伤害前: 全场伤害响应,
     攻击牌指定目标后: 攻击响应,
     对其他存活角色造成伤害后: { 伤害目标 },
     判定结果生效前: 判定响应,

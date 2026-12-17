@@ -9,6 +9,7 @@ import {
 } from "../../../data/dsl";
 import * as lang from "../../../data/language";
 import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
+import chalk from "../../../data/templates/skills/b/白垩";
 import bloom from "../../../data/templates/skills/f/风花";
 import rejudge from "../../../data/templates/skills/g/改命";
 import thirst from "../../../data/templates/skills/k/渴血";
@@ -1463,3 +1464,62 @@ test.each([true, false])("仅绑定响应者放置的牌，空集不发动 %s", 
   );
   expect(state.discard).toHaveLength(own ? 1 : 0);
 });
+
+test.each([true, false])(
+  "全场伤害响应只在有来源时询问分支 %s",
+  async (hasSource) => {
+    const engine = createEngine(
+      {
+        ...rules,
+        characters: {
+          a: { ...rules.characters.a, skills: [chalk.名称] },
+          b: rules.characters.a,
+        },
+        mode: {
+          ...rules.mode,
+          initialHand: [0, 0],
+          initialize(game) {
+            game.placeInPile(0, "华", game.take(1)[0]);
+            game.damage({
+              source: hasSource ? 0 : undefined,
+              target: 1,
+              amount: 2,
+            });
+          },
+        },
+      },
+      [chalk],
+    );
+    const { state } = await engine.start(["a", "b"], 12);
+    const activated = await engine.dispatch(
+      state,
+      {
+        kind: "answer",
+        option: "activate",
+        cards: [state.fighters[0].piles.华[0].id],
+      },
+      0,
+    );
+    expect(activated.ok).toBe(true);
+    if (!hasSource) {
+      expect(activated.state.decision).toBeUndefined();
+      expect(activated.state.fighters[1].hp).toBe(1);
+      return;
+    }
+    expect(activated.state.decision?.options).toHaveLength(2);
+    for (const option of ["0", "1"]) {
+      const action = { kind: "answer", option, cards: [] };
+      const result = await engine.dispatch(activated.state, action, 0);
+      expect(result.ok).toBe(true);
+      expect(
+        await engine.dispatch(
+          JSON.parse(JSON.stringify(activated.state)),
+          action,
+          0,
+        ),
+      ).toEqual(result);
+      expect(result.state.fighters[1].hp).toBe(option === "0" ? 3 : 1);
+      expect(result.state.fighters[Number(option)].hand).toHaveLength(1);
+    }
+  },
+);
