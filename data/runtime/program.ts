@@ -18,6 +18,7 @@ export interface Execution {
   readonly card?: Card;
   readonly self: string;
   readonly source?: string;
+  readonly attackCard?: string;
   readonly locals: readonly Local[];
   readonly remaining: readonly Instruction[];
 }

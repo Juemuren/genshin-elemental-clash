@@ -53,6 +53,7 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
     case "进入结束阶段":
       return event.种类 === "进入阶段" && event.阶段 === "结束阶段";
+    case "攻击牌指定目标后":
     case "指定或成为攻击牌目标后":
       return event.种类 === "指定攻击牌目标后";
     case "出牌阶段":
@@ -62,6 +63,8 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "使用手牌后";
     case "判定结果生效前":
       return event.种类 === timing;
+    case "对其他存活角色造成伤害后":
+      return event.种类 === "伤害结算后";
     case "攻击牌造成伤害后":
     case "受到攻击牌伤害后":
       return event.种类 === "伤害结算后" && event.是攻击牌;
@@ -92,6 +95,11 @@ function matches(p: Predicate, c: Context, event: Event): boolean {
         r = evaluate(p.right, facts);
       return p.kind === "equal" ? l === r : l >= r;
     }
+    case "cardName":
+      return (
+        (event.种类 === "使用手牌后" || event.种类 === "指定攻击牌目标后") &&
+        c.获取卡牌信息(event.卡牌).名称 === p.name
+      );
     case "exists":
       if (event.种类 !== "使用手牌后") return false;
       return !!event.上一张牌 && matches(p.body, c, event);
@@ -123,7 +131,11 @@ export function activationFor(
       if (event.角色 !== c.自己) return;
       break;
     case "指定攻击牌目标后":
-      if (event.来源 !== c.自己 && event.目标 !== c.自己) return;
+      if (
+        event.来源 !== c.自己 &&
+        (program.时机 === "攻击牌指定目标后" || event.目标 !== c.自己)
+      )
+        return;
       break;
     case "选择行动":
       if (c.当前角色 !== c.自己 || c.当前阶段?.名称 !== program.时机) return;
@@ -139,6 +151,15 @@ export function activationFor(
         return;
       break;
     case "伤害结算后":
+      if (program.时机 === "对其他存活角色造成伤害后") {
+        if (
+          event.来源 !== c.自己 ||
+          event.角色 === c.自己 ||
+          !c.获取角色信息(event.角色).存活
+        )
+          return;
+        break;
+      }
       if (
         (program.时机 === "攻击牌造成伤害后" ? event.来源 : event.角色) !==
         c.自己
@@ -259,6 +280,19 @@ export function launch(
     cards: activation.牌,
     targets: targets.map((t) => characterId(game, t)),
   });
+  if (event?.种类 === "指定攻击牌目标后")
+    return advanceProgram(game, { ...start, attackCard: event.卡牌 });
+  if (
+    program.时机 === "对其他存活角色造成伤害后" &&
+    event?.种类 === "伤害结算后"
+  )
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        { kind: "character", name: "伤害目标", value: event.角色 },
+      ],
+    });
   advanceProgram(game, start);
 }
 
@@ -391,6 +425,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (
+    command.kind !== "draw" &&
     command.kind !== "gain" &&
     command.kind !== "move" &&
     command.kind !== "toDiscard" &&
@@ -471,6 +506,24 @@ export function advanceProgram(game: Resolution, state: Execution) {
           target,
         ]);
       game.draw(target, command.count);
+      enqueue(game, next);
+      break;
+    }
+    case "boostAttack":
+    case "infuseAttack": {
+      const attack = game.state.stack.findLast(
+        (frame) =>
+          frame.kind === "attackResponse" &&
+          frame.hit.card &&
+          cardId(frame.hit.card) === state.attackCard,
+      );
+      if (attack?.kind !== "attackResponse") break;
+      if (command.kind === "boostAttack") attack.hit.amount += command.amount;
+      else
+        attack.hit.element =
+          command.element === "神之眼"
+            ? visionElement(game, seat)
+            : elementCodes[command.element];
       break;
     }
     case "replaceJudgment": {

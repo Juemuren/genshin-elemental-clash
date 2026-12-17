@@ -30,6 +30,7 @@ export const condition = z.strictObject({
 });
 const predicate = z.discriminatedUnion("kind", [
   condition,
+  z.strictObject({ kind: z.literal("cardName"), name }),
   z.strictObject({
     kind: z.literal("exists"),
     ref: z.literal("previous"),
@@ -196,6 +197,14 @@ export const instruction = z.discriminatedUnion("kind", [
     count: numberNode,
   }),
   z.strictObject({
+    kind: z.literal("boostAttack"),
+    amount: z.int().positive(),
+  }),
+  z.strictObject({
+    kind: z.literal("infuseAttack"),
+    element: z.union([z.enum(元素), z.literal("神之眼")]),
+  }),
+  z.strictObject({
     kind: z.literal("replaceJudgment"),
     card: variable.optional(),
   }),
@@ -281,6 +290,8 @@ const program = z.strictObject({
     "摸牌阶段",
     "进入开始阶段",
     "进入结束阶段",
+    "攻击牌指定目标后",
+    "对其他存活角色造成伤害后",
     "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
     "判定结果生效前",
@@ -395,6 +406,8 @@ export function validateProgram(
       if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
         numeric(input.maximum);
     symbols.delete("伤害");
+    if (p.时机 === "对其他存活角色造成伤害后")
+      symbols.set("伤害目标", "character");
     for (const { name, input } of p.发动) {
       if (
         input.kind === "cards" &&
@@ -530,6 +543,11 @@ export function validateProgram(
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
         return;
+      case "boostAttack":
+      case "infuseAttack":
+        if (p.时机 !== "攻击牌指定目标后")
+          fail("只能在攻击牌指定目标后修改该次攻击");
+        return;
       case "replaceJudgment": {
         if (p.时机 !== "判定结果生效前") fail("只能在判定结果生效前替换判定牌");
         if (step.card) {
@@ -608,6 +626,10 @@ export function validateProgram(
       case "atLeast":
         numeric(node.left);
         numeric(node.right);
+        break;
+      case "cardName":
+        if (p.时机 !== "攻击牌指定目标后" && p.时机 !== "出牌阶段使用手牌后")
+          fail("当前时机没有用牌事件");
         break;
       case "exists":
         if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");

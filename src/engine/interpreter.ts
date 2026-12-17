@@ -36,6 +36,7 @@ type Command =
     }
   | Extract<Instruction, { kind: "cancel" }>
   | { kind: "replaceJudgment"; card?: string }
+  | Extract<Instruction, { kind: "boostAttack" | "infuseAttack" }>
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -329,6 +330,8 @@ export function step(state: Execution, facts: Facts): Result {
           kind: op.kind,
           card: op.card ? id(op.card.name, "card") : undefined,
         });
+      case "boostAttack":
+      case "infuseAttack":
       case "cancel":
         return emit(op);
       case "restrict":

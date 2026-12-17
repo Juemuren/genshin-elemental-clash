@@ -144,6 +144,9 @@ function cardEvent(current: symbol) {
     },
   };
 }
+export const 使用牌名为 =
+  (name: string): Build<Predicate> =>
+  () => ({ kind: "cardName", name });
 export const 伤害来源 = new 角色(() => ({ kind: "source" }));
 export const 自己 = new 角色(() => ({ kind: "self" }));
 export const 自己的 = {
@@ -156,6 +159,8 @@ export const 自己的 = {
   出牌阶段伤害: new 数值(() => ({ kind: "playDamage" })),
   出牌阶段: "出牌阶段",
   出牌阶段使用手牌后: "出牌阶段使用手牌后",
+  攻击牌指定目标后: "攻击牌指定目标后",
+  对其他存活角色造成伤害后: "对其他存活角色造成伤害后",
   攻击牌造成伤害后: "攻击牌造成伤害后",
   受到攻击牌伤害后: "受到攻击牌伤害后",
   受到伤害前: "受到伤害前",
@@ -321,7 +326,18 @@ const 判定响应 = {
     (牌: 单牌): Step =>
     (scope) => ({ kind: "replaceJudgment", card: 牌.build(scope) }),
 };
+const 攻击响应 = {
+  增加伤害:
+    (amount: number): Step =>
+    () => ({ kind: "boostAttack", amount }),
+  附着:
+    (element: ElementName | "神之眼"): Step =>
+    () => ({ kind: "infuseAttack", element }),
+};
+const 伤害目标 = new 角色(() => ({ kind: "variable", name: "伤害目标" }));
 type Capabilities = {
+  攻击牌指定目标后: typeof 攻击响应;
+  对其他存活角色造成伤害后: { 伤害目标: 角色 };
   判定结果生效前: typeof 判定响应;
   攻击牌造成伤害后: unknown;
   进入开始阶段: unknown;
@@ -352,6 +368,8 @@ export function 定义技能<
     },
 ): Program {
   const capabilities: Capabilities = {
+    攻击牌指定目标后: 攻击响应,
+    对其他存活角色造成伤害后: { 伤害目标 },
     判定结果生效前: 判定响应,
     攻击牌造成伤害后: {},
     进入开始阶段: {},

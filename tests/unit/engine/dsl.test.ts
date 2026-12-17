@@ -18,10 +18,12 @@ import mirror from "../../../data/templates/skills/s/水镜";
 import protect from "../../../data/templates/skills/y/樱佑";
 import hunt from "../../../data/templates/skills/y/眼狩";
 import oracle from "../../../data/templates/skills/z/占卜";
+import zhao from "../../../data/templates/skills/z/昭理";
 import plan from "../../../data/templates/skills/z/智谋";
 import exchange from "../../../data/templates/skills/z/质变";
 import { statuses } from "../../../src/content/statuses";
 import { createEngine } from "../../../src/engine";
+import { attack } from "../../../src/engine/combat";
 import { Resolution } from "../../../src/engine/core";
 import { characterId, effectContext } from "../../../src/engine/dsl";
 import {
@@ -1373,4 +1375,61 @@ test("攻击牌伤害来源按回合计次", async () => {
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(start.state)), action, 0),
   ).toEqual(result);
+});
+
+test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重复摸牌", async () => {
+  const listener = 定义技能({
+    名称: "获得牌响应",
+    类型: "普通技",
+    描述: "获得牌后可摸牌",
+    触发: ({ 事件, 自己 }) =>
+      事件.种类 === "牌移动后" && 事件.区域 === "手牌区" && 事件.角色 === 自己,
+    效果: ({ 摸取牌, 自己 }) => 摸取牌(自己, 1),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      cards: { ...rules.cards, 普通攻击: { attack: true } },
+      characters: {
+        a: { ...rules.characters.a, skills: [zhao.名称, listener.名称] },
+        b: rules.characters.a,
+      },
+      makeDeck: () =>
+        Array.from({ length: 8 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          const card = { ...game.take(1)[0], kind: "普通攻击" };
+          game.state.discard.push(card);
+          attack(game, { source: 0, target: 1, card, amount: 1 });
+        },
+      },
+    },
+    [zhao, listener],
+  );
+  const start = await engine.start(["a", "b"], 12);
+  expect(start.state.decision?.activationSkill).toBe(zhao.名称);
+  const { state } = await engine.dispatch(
+    start.state,
+    { kind: "answer", option: "activate", cards: [] },
+    0,
+  );
+  expect(state.fighters[0].hand).toHaveLength(1);
+  const action = {
+    kind: "answer",
+    option: "confirm",
+    cards: [state.fighters[0].hand[0].id],
+  };
+  const result = await engine.dispatch(state, action, 0);
+  expect(result.ok).toBe(true);
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(state)), action, 0),
+  ).toEqual(result);
+  expect(result.state.fighters[0].hand).toHaveLength(0);
+  expect(result.state.decision?.activationSkill).toBe(listener.名称);
 });
