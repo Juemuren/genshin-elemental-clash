@@ -52,21 +52,27 @@ export class 数值 {
   取小(value: Amount) {
     return this.combine("minimum", value);
   }
-  等于(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
+  等于(
+    value: Amount,
+  ): Build<Extract<Predicate, { kind: "equal" | "atLeast" }>> {
     return (scope) => ({
       kind: "equal",
       left: this.build(scope),
       right: numberOf(value, scope),
     });
   }
-  至多(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
+  至多(
+    value: Amount,
+  ): Build<Extract<Predicate, { kind: "equal" | "atLeast" }>> {
     return (scope) => ({
       kind: "atLeast",
       left: numberOf(value, scope),
       right: this.build(scope),
     });
   }
-  至少(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
+  至少(
+    value: Amount,
+  ): Build<Extract<Predicate, { kind: "equal" | "atLeast" }>> {
     return (scope) => ({
       kind: "atLeast",
       left: this.build(scope),
@@ -149,7 +155,35 @@ export const 使用牌名为 =
   () => ({ kind: "cardName", name });
 export const 伤害来源 = new 角色(() => ({ kind: "source" }));
 export const 自己 = new 角色(() => ({ kind: "self" }));
+export const 未附着元素 = () => ({ kind: "noAura" }) as const;
+export function 且(
+  first: Build<Predicate>,
+  second: Build<Predicate>,
+  ...rest: Build<Predicate>[]
+): Build<Predicate> {
+  return (s) => ({
+    kind: "all",
+    terms: [first, second, ...rest].map((f) => f(s)),
+  });
+}
+function 张数(owner: "自己" | "阶段角色", pile?: string) {
+  return new 数值(() => ({
+    kind: "zoneCount",
+    owner,
+    ...(pile ? { pile } : {}),
+  }));
+}
+export const 阶段角色的 = {
+  手牌数: 张数("阶段角色"),
+  角色牌上张数: (名称: string) => 张数("阶段角色", 名称),
+};
 export const 自己的 = {
+  手牌数: 张数("自己"),
+  角色牌上张数: (名称: string) => 张数("自己", 名称),
+  已损失生命: new 数值(() => ({ kind: "lostHp" })),
+  附着元素后: "附着元素后",
+  回复生命点数后: "回复生命点数后",
+  造成或受到伤害后: "造成或受到伤害后",
   受到元素伤害前: (元素: ElementName) =>
     ({ 事件: "伤害结算前", 元素 }) as const,
   附着元素前: (元素: ElementName) => ({ 事件: "附着元素前", 元素 }) as const,
@@ -472,7 +506,25 @@ const 全场伤害响应 = {
     });
   },
 };
+const 阶段事件 = {
+  阶段角色: new 角色(() => ({ kind: "variable", name: "阶段角色" })),
+};
+const 事件数值 = (name: string) => new 数值(() => ({ kind: "variable", name }));
+const 回复事件 = {
+  回复点数: 事件数值("回复点数"),
+  后续回复点数: 事件数值("后续回复点数"),
+};
+const 伤害事件 = {
+  造成点数: 事件数值("造成点数"),
+  受到点数: 事件数值("受到点数"),
+};
 type Capabilities = {
+  其他角色进入开始阶段: typeof 阶段事件;
+  其他角色进入出牌阶段: typeof 阶段事件;
+  其他角色进入结束阶段: typeof 阶段事件;
+  附着元素后: unknown;
+  回复生命点数后: typeof 回复事件;
+  造成或受到伤害后: typeof 伤害事件;
   任意角色受到伤害前: typeof 全场伤害响应;
   攻击牌指定目标后: typeof 攻击响应;
   对其他存活角色造成伤害后: { 伤害目标: 角色 };
@@ -506,6 +558,12 @@ export function 定义技能<
     },
 ): Program {
   const capabilities: Capabilities = {
+    其他角色进入开始阶段: 阶段事件,
+    其他角色进入出牌阶段: 阶段事件,
+    其他角色进入结束阶段: 阶段事件,
+    附着元素后: {},
+    回复生命点数后: 回复事件,
+    造成或受到伤害后: 伤害事件,
     任意角色受到伤害前: 全场伤害响应,
     攻击牌指定目标后: 攻击响应,
     对其他存活角色造成伤害后: { 伤害目标 },
@@ -558,7 +616,7 @@ export function 顺序(first: Step, ...rest: Step[]): Step {
   });
 }
 export function 如果(
-  test: ReturnType<数值["至少"]>,
+  test: Build<Extract<Instruction, { kind: "if" }>["test"]>,
   yes: Step,
   no?: Step,
 ): Step {

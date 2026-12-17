@@ -8,6 +8,9 @@ export type Local =
   | { kind: "card"; name: string; value: string };
 
 export interface Facts {
+  readonly attached?: boolean;
+  readonly lostHp?: number;
+  readonly zoneCount?: (owner: "自己" | "阶段角色", pile?: string) => number;
   readonly hp: number;
   readonly ap: number;
   readonly playDamage: number;

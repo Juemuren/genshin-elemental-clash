@@ -104,6 +104,8 @@ export const queries = z
             check(n.left);
             check(n.right);
             break;
+          case "zoneCount":
+          case "lostHp":
           case "length":
             invalid("选牌结果");
             break;

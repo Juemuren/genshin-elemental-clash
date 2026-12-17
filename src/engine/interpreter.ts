@@ -167,6 +167,12 @@ export function evaluate(
 ): number {
   const read = (n: Numeric) => evaluate(n, facts, locals);
   switch (node.kind) {
+    case "lostHp":
+      if (facts.lostHp === undefined) throw new Error("缺少生命上限");
+      return integer(facts.lostHp);
+    case "zoneCount":
+      if (!facts.zoneCount) throw new Error("缺少牌区");
+      return checked(facts.zoneCount(node.owner, node.pile));
     case "length":
       return selected(locals, node.cards.name).length;
     case "literal":
@@ -291,6 +297,12 @@ export function step(state: Execution, facts: Facts): Result {
       case "increaseDamage":
         return emit({ kind: op.kind, count: number(op.count) });
       case "if": {
+        if (op.test.kind === "noAura") {
+          if (facts.attached === undefined) throw new Error("缺少附着信息");
+          const branch = facts.attached ? op.otherwise : op.consequent;
+          remaining = branch ? [branch, ...rest] : rest;
+          break;
+        }
         const left = number(op.test.left),
           right = number(op.test.right);
         const pass = op.test.kind === "equal" ? left === right : left >= right;

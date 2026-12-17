@@ -52,8 +52,17 @@ import type { Card, Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
+    case "附着元素后":
+    case "回复生命点数后":
+      return event.种类 === timing;
+    case "造成或受到伤害后":
+      return event.种类 === "伤害结算后";
+    case "其他角色进入出牌阶段":
+      return event.种类 === "进入阶段" && event.阶段 === "出牌阶段";
+    case "其他角色进入开始阶段":
     case "进入开始阶段":
       return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
+    case "其他角色进入结束阶段":
     case "进入结束阶段":
       return event.种类 === "进入阶段" && event.阶段 === "结束阶段";
     case "攻击牌指定目标后":
@@ -81,10 +90,25 @@ export function listens(timing: Program["时机"], event: Event) {
   }
 }
 
+function zoneCount(c: Context, phase?: string) {
+  return (owner: "自己" | "阶段角色", pile?: string) => {
+    const who = owner === "自己" ? c.自己 : phase;
+    if (!who) throw new Error("缺少阶段角色");
+    return c.查询牌(
+      { 持有者: who, 区域列表: [pile ? "角色牌上方" : "手牌区"], 名称: pile },
+      { 仅计数: true },
+    );
+  };
+}
 function activationFacts(c: Context) {
   const self = c.获取角色信息(c.自己);
   return {
     hp: self.生命点数,
+    lostHp: self.生命点数上限 - self.生命点数,
+    zoneCount: zoneCount(
+      c,
+      c.事件.种类 === "进入阶段" ? c.事件.角色 : undefined,
+    ),
     ap: self.行动点数,
     available: c.查询牌({ 区域列表: ["牌堆", "弃牌堆"] }, { 仅计数: true }),
     playDamage: c.查询出牌阶段伤害(c.自己),
@@ -107,6 +131,10 @@ function matches(p: Predicate, c: Context, event: Event): boolean {
     case "exists":
       if (event.种类 !== "使用手牌后") return false;
       return !!event.上一张牌 && matches(p.body, c, event);
+    case "noAura":
+      return !c.获取角色信息(c.自己).附着元素;
+    case "all":
+      return p.terms.every((t) => matches(t, c, event));
     case "any":
       return p.terms.some((term) => matches(term, c, event));
     case "same": {
@@ -131,7 +159,16 @@ export function activationFor(
   if (!listens(program.时机, event)) return;
 
   switch (event.种类) {
-    case "进入阶段":
+    case "进入阶段": {
+      const other =
+        program.时机 === "其他角色进入开始阶段" ||
+        program.时机 === "其他角色进入出牌阶段" ||
+        program.时机 === "其他角色进入结束阶段";
+      if (other === (event.角色 === c.自己)) return;
+      break;
+    }
+    case "附着元素后":
+    case "回复生命点数后":
       if (event.角色 !== c.自己) return;
       break;
     case "指定攻击牌目标后":
@@ -155,6 +192,10 @@ export function activationFor(
         return;
       break;
     case "伤害结算后":
+      if (program.时机 === "造成或受到伤害后") {
+        if (event.来源 !== c.自己 && event.角色 !== c.自己) return;
+        break;
+      }
       if (program.时机 === "对其他存活角色造成伤害后") {
         if (
           event.来源 !== c.自己 ||
@@ -319,6 +360,44 @@ export function launch(
     cards: activation.牌,
     targets: targets.map((t) => characterId(game, t)),
   });
+  if (event?.种类 === "进入阶段" && event.角色 !== start.self)
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        { kind: "character", name: "阶段角色", value: event.角色 },
+      ],
+    });
+  if (event?.种类 === "回复生命点数后")
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        { kind: "number", name: "回复点数", value: event.点数 },
+        {
+          kind: "number",
+          name: "后续回复点数",
+          value: Math.max(0, event.点数 - 1),
+        },
+      ],
+    });
+  if (event?.种类 === "伤害结算后" && program.时机 === "造成或受到伤害后")
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        {
+          kind: "number",
+          name: "造成点数",
+          value: event.来源 === start.self ? event.点数 : 0,
+        },
+        {
+          kind: "number",
+          name: "受到点数",
+          value: event.角色 === start.self ? event.点数 : 0,
+        },
+      ],
+    });
   if (event?.种类 === "指定攻击牌目标后")
     return advanceProgram(game, {
       ...start,
@@ -349,7 +428,16 @@ function enqueue(game: Resolution, state: Execution) {
 }
 export function advanceProgram(game: Resolution, state: Execution) {
   const seat = seatOf(game, state.self);
+  const phase = state.locals.find(
+    (l) => l.kind === "character" && l.name === "阶段角色",
+  );
   const result = step(state, {
+    attached: !!game.state.fighters[seat].aura,
+    lostHp: game.limit(seat, "HP") - game.state.fighters[seat].hp,
+    zoneCount: zoneCount(
+      readContext(game, seat),
+      phase?.kind === "character" ? phase.value : undefined,
+    ),
     hp: game.state.fighters[seat].hp,
     ap: game.state.fighters[seat].ap,
     available: game.availableCards,
@@ -516,6 +604,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (
+    !(skill && (command.kind === "attach" || command.kind === "heal")) &&
     command.kind !== "draw" &&
     command.kind !== "gain" &&
     command.kind !== "move" &&
@@ -671,6 +760,9 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.state.restrictions.push({
         角色: command.target,
         ...command.rule,
+        ...(command.rule.操作 === "造成伤害"
+          ? { 操作: "造成伤害" as const, 对象: state.self }
+          : {}),
         ...("对象" in command.rule && command.rule.对象 === "本技能"
           ? { 对象: state.program }
           : {}),
@@ -703,6 +795,8 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "loseAP":
     case "shield":
       applyAttribute(game, seatOf(game, command.target), command);
+      if (skill && (command.kind === "attach" || command.kind === "heal"))
+        enqueue(game, next);
       break;
     default:
       command satisfies never;

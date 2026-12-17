@@ -6,6 +6,12 @@ const variable = z.strictObject({ kind: z.literal("variable"), name });
 export const numberNode = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
   variable,
+  z.strictObject({
+    kind: z.literal("zoneCount"),
+    owner: z.enum(["自己", "阶段角色"]),
+    pile: name.optional(),
+  }),
+  z.strictObject({ kind: z.literal("lostHp") }),
   z.strictObject({ kind: z.literal("length"), cards: variable }),
   z.strictObject({ kind: z.enum(["hp", "ap", "available", "playDamage"]) }),
   z.strictObject({
@@ -28,8 +34,16 @@ export const condition = z.strictObject({
   left: numberNode,
   right: numberNode,
 });
+const noAura = z.strictObject({ kind: z.literal("noAura") });
 const predicate = z.discriminatedUnion("kind", [
   condition,
+  noAura,
+  z.strictObject({
+    kind: z.literal("all"),
+    get terms() {
+      return z.array(predicate).min(1);
+    },
+  }),
   z.strictObject({ kind: z.literal("cardName"), name }),
   z.strictObject({
     kind: z.literal("exists"),
@@ -59,7 +73,7 @@ const input = z.discriminatedUnion("kind", [
       z.strictObject({ owner: actor, pile: name }),
       z.strictObject({ zones: z.array(z.enum(["手牌区", "装备区"])).min(1) }),
     ]),
-    minimum: z.int().positive(),
+    minimum: z.int().nonnegative(),
     maximum: numberNode.optional(),
     exact: z.literal(true).optional(),
     同组: z.literal("花色").optional(),
@@ -272,6 +286,7 @@ export const instruction = z.discriminatedUnion("kind", [
         操作: z.literal("发动普通技"),
         对象: z.literal("本技能").optional(),
       }),
+      z.strictObject({ 操作: z.literal("造成伤害"), 对象: z.literal("自己") }),
       z.strictObject({
         操作: z.literal("成为目标"),
         子类型: z.literal("攻击牌"),
@@ -339,7 +354,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("if"),
-    test: condition,
+    test: z.union([condition, noAura]),
     get consequent() {
       return instruction;
     },
@@ -358,6 +373,12 @@ const program = z.strictObject({
     "摸牌阶段",
     "进入开始阶段",
     "进入结束阶段",
+    "其他角色进入开始阶段",
+    "其他角色进入出牌阶段",
+    "其他角色进入结束阶段",
+    "附着元素后",
+    "回复生命点数后",
+    "造成或受到伤害后",
     "攻击牌指定目标后",
     "对其他存活角色造成伤害后",
     "指定或成为攻击牌目标后",
@@ -447,7 +468,11 @@ export function validateProgram(
   let hasSource =
     p.时机 === "受到有来源伤害前" || p.时机 === "受到其他角色伤害前";
   const beforeDamage = hasSource || p.时机 === "受到伤害前";
-  const symbols = new Map<string, Input["kind"]>();
+  const otherPhase =
+    p.时机 === "其他角色进入开始阶段" ||
+    p.时机 === "其他角色进入出牌阶段" ||
+    p.时机 === "其他角色进入结束阶段";
+  const symbols = new Map<string, Input["kind"] | "number">();
   if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
   const used = new Set<string>();
   const paid = new Set<string>();
@@ -458,13 +483,19 @@ export function validateProgram(
     const binding = symbols.get(id);
     if (
       type === "number"
-        ? binding !== "pay" && binding !== "spend"
+        ? binding !== "pay" && binding !== "spend" && binding !== "number"
         : binding !== type
     )
       fail(`绑定 ${id} 不属于 ${type}`);
   }
   function numeric(n: Numeric): void {
     switch (n.kind) {
+      case "lostHp":
+      case "zoneCount":
+        if (!("发动" in p)) fail("该查询需要技能程序");
+        if (n.kind === "zoneCount" && n.owner === "阶段角色" && !otherPhase)
+          fail("当前时机没有阶段角色");
+        return;
       case "length":
         requireSymbol(n.cards.name, "cards");
         return;
@@ -498,11 +529,20 @@ export function validateProgram(
     if (p.条件) {
       conditionScope(p.条件, false);
     }
-    if (beforeDamage) symbols.set("伤害", "spend");
+    if (beforeDamage) symbols.set("伤害", "number");
     for (const { input } of p.发动)
       if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
         numeric(input.maximum);
     symbols.delete("伤害");
+    if (otherPhase) symbols.set("阶段角色", "character");
+    if (p.时机 === "回复生命点数后") {
+      symbols.set("回复点数", "number");
+      symbols.set("后续回复点数", "number");
+    }
+    if (p.时机 === "造成或受到伤害后") {
+      symbols.set("造成点数", "number");
+      symbols.set("受到点数", "number");
+    }
     if (
       p.时机 === "对其他存活角色造成伤害后" ||
       p.时机 === "任意角色受到伤害前"
@@ -692,8 +732,10 @@ export function validateProgram(
         step.steps.forEach(check);
         return;
       case "if":
-        numeric(step.test.left);
-        numeric(step.test.right);
+        if (step.test.kind !== "noAura") {
+          numeric(step.test.left);
+          numeric(step.test.right);
+        }
         check(step.consequent);
         if (step.otherwise) check(step.otherwise);
         return;
@@ -792,6 +834,9 @@ export function validateProgram(
         if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
         conditionScope(node.body, true);
         break;
+      case "noAura":
+        break;
+      case "all":
       case "any":
         for (const child of node.terms) conditionScope(child, previous);
         break;

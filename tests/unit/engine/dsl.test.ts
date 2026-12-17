@@ -8,6 +8,7 @@ import {
 } from "../../../data/dsl";
 import * as lang from "../../../data/language";
 import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
+import cocoon from "../../../data/templates/skills/b/冰蛹";
 import chalk from "../../../data/templates/skills/b/白垩";
 import bloom from "../../../data/templates/skills/f/风花";
 import rejudge from "../../../data/templates/skills/g/改命";
@@ -1580,4 +1581,40 @@ test("连续判定", async () => {
     [3, 1],
     [3, 1],
   ]);
+});
+
+test("技能登记附着后先完成回复和摸牌，再结算附着", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: { ...rules.characters.a, skills: [cocoon.名称] },
+        b: rules.characters.a,
+      },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          game.state.fighters[0].hp = 2;
+          queueSkillTriggers(
+            game,
+            { 种类: "进入阶段", 阶段: "结束阶段", 角色: characterId(game, 0) },
+            [0],
+          );
+        },
+      },
+    },
+    [cocoon],
+  );
+  const { state } = await engine.start(["a", "b"], 12);
+  const result = await engine.dispatch(
+    state,
+    { kind: "answer", option: "activate", cards: [] },
+    0,
+  );
+  expect(
+    result.events
+      .map((e) => e.message.kind)
+      .filter((k) => ["healed", "drew", "attached"].includes(k)),
+  ).toEqual(["healed", "drew", "attached"]);
 });
