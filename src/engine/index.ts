@@ -57,6 +57,7 @@ import { resume } from "./journal";
 import { advanceProgram } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
+import { selectTargets } from "./targets";
 import {
   type Action,
   type ActionPrompt,
@@ -96,7 +97,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
     const context = readContext(game, seat, undefined, card);
     const action = cardAction(game, seat, card, "使用");
     const legacy = game.rules.cards[card.kind].use?.play;
-    const condition = action?.目标(context);
+    const condition = action ? selectTargets(action.目标, context) : undefined;
     const delayed = template?.子类型 === "延时锦囊牌";
     const candidates = condition
       ? targetsFor(game, condition).filter((target) => {
@@ -824,7 +825,7 @@ function resolveTrickTargets(
         if (!use || game.cost(responder, face) > state.fighters[responder].ap)
           return [];
         const context = readContext(game, responder, event, face);
-        const target = use.目标(context);
+        const target = selectTargets(use.目标, context);
         const { 最少, 最多 } = targetBounds(target);
         if (最少 > 1 || 最多 < 1) return [];
         return targetsFor(game, target)

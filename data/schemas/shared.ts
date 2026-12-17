@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { 元素 } from "../domain";
-import type { Context, EffectContext, Target } from "../dsl";
+import type { Context, EffectContext } from "../dsl";
 
 export const callback = <T extends (...args: never[]) => unknown>() =>
   z.custom<T>((value) => typeof value === "function");
@@ -12,4 +12,3 @@ export const action = {
   触发: callback<(context: Context) => boolean>(),
   效果: callback<(context: EffectContext) => void | Promise<void>>(),
 };
-export const target = { 目标: callback<(context: Context) => Target>() };

@@ -1,6 +1,9 @@
 import * as z from "zod";
 import { 点数, 花色 } from "../domain";
-import { action, named, skills, target } from "./shared";
+import { cardTiming, targetSelection } from "../language/targets";
+import { action, named, skills } from "./shared";
+
+const cardAction = { 描述: action.描述, 触发: cardTiming, 效果: action.效果 };
 
 const card = {
   ...named,
@@ -12,8 +15,23 @@ const card = {
 const playable = {
   ...card,
   费用: z.union([z.int().nonnegative(), z.literal("x")]),
-  打出: z.strictObject(action).optional(),
-  使用: z.strictObject({ ...action, ...target }).optional(),
+  打出: z.strictObject(cardAction).optional(),
+  使用: z
+    .strictObject({ ...cardAction, 目标: targetSelection })
+    .superRefine(({ 触发, 目标 }, ctx) => {
+      if (
+        目标.范围 === "伤害来源" &&
+        !(
+          typeof 触发 === "object" &&
+          "自己" in 触发 &&
+          触发.自己.every((kind) => kind === "受到有来源伤害后")
+        )
+      )
+        ctx.addIssue({ code: "custom", message: "当前触发无法读取伤害来源" });
+      if (目标.范围 === "锦囊目标" && 触发 !== "成为锦囊牌目标后")
+        ctx.addIssue({ code: "custom", message: "当前触发无法读取锦囊目标" });
+    })
+    .optional(),
 };
 export const cardSchema = z.union([
   z.strictObject({

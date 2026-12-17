@@ -2,9 +2,6 @@ import {
   type Activation,
   type Context,
   type Event,
-  任意一名角色,
-  其它角色,
-  攻击范围内的其它角色,
   本阶段发动次数,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
@@ -34,6 +31,7 @@ import {
   step,
   waitForOrder,
 } from "./interpreter";
+import { selectTargets } from "./targets";
 import type { Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
@@ -125,11 +123,16 @@ export function activationFor(
   for (const { input } of program.发动) {
     switch (input.kind) {
       case "character":
-        request.目标 = {
-          others: 其它角色,
-          living: 任意一名角色,
-          attackRange: 攻击范围内的其它角色,
-        }[input.pool](c);
+        request.目标 = selectTargets(
+          (
+            {
+              others: { 范围: "其它角色", 数量: 1 },
+              living: { 范围: "存活角色", 数量: 1 },
+              attackRange: { 范围: "其它角色", 距离: "攻击范围内", 数量: 1 },
+            } as const
+          )[input.pool],
+          c,
+        );
         break;
       case "cards": {
         const owner =

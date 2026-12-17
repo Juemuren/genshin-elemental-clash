@@ -23,6 +23,7 @@ import {
 import { Journal } from "./journal";
 import { activationFor, launch, listens } from "./program";
 import { query } from "./query";
+import { canAct, selectTargets } from "./targets";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
@@ -331,8 +332,8 @@ function conversionOffers(
       )
         return [];
       const context = readContext(game, seat, undefined, card);
-      if (!template.使用.触发(context)) return [];
-      const condition = template.使用.目标(context);
+      if (!canAct(template.使用.触发, context)) return [];
+      const condition = selectTargets(template.使用.目标, context);
       const { 最少, 最多 } = targetBounds(condition);
       const candidates = targetsFor(game, condition).filter((target) =>
         game.canBeTargeted(target, as),

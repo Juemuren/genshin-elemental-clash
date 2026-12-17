@@ -28,6 +28,7 @@ import { statusDamage, transferDamage } from "./elements";
 import { resume } from "./journal";
 import { resumeAllocation, resumeChoice, resumeCost } from "./program";
 import { isAttack } from "./rules";
+import { selectTargets } from "./targets";
 import type {
   Answer,
   AnswerHandler,
@@ -320,7 +321,10 @@ export function defend(game: Resolution, hit: Hit) {
             return false;
           const use = cardAction(game, seat, card, "使用", event);
           if (use && "目标" in use && hit.source !== undefined) {
-            const conditions = use.目标(readContext(game, seat, event, card));
+            const conditions = selectTargets(
+              use.目标,
+              readContext(game, seat, event, card),
+            );
             const { 最少, 最多 } = targetBounds(conditions);
             return (
               最少 <= 1 &&

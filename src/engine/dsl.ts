@@ -25,6 +25,7 @@ import {
 } from "./dsl-skills";
 import { Journal } from "./journal";
 import { isAttack } from "./rules";
+import { canAct } from "./targets";
 import type { Card, Distribution, Hit, Phase, Seat } from "./types";
 
 export const phases: Record<Phase, PhaseName> = {
@@ -314,7 +315,7 @@ export function cardAction<T extends "使用" | "打出">(
     )
   )
     return undefined;
-  return action?.触发(readContext(game, seat, event, card))
+  return action && canAct(action.触发, readContext(game, seat, event, card))
     ? action
     : undefined;
 }
