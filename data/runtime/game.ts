@@ -147,6 +147,12 @@ export interface DslRun {
 
 export type Frame =
   | Execution
+  | {
+      kind: "completeSkill";
+      seat: Seat;
+      skill: string;
+      period: { phase: string; turn: number; round: number };
+    }
   | DslRun
   | { kind: "afterPlay"; seat: Seat; card: Card }
   | {

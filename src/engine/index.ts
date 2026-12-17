@@ -605,6 +605,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
     case "resolving":
       advanceProgram(game, frame);
       break;
+    case "completeSkill":
+      game.recordActivation(frame.seat, frame.skill, frame.period);
+      break;
     case "dslRun":
       runDslSkill(game, frame);
       break;

@@ -157,6 +157,8 @@ export const 自己的 = {
   出牌阶段: "出牌阶段",
   出牌阶段使用手牌后: "出牌阶段使用手牌后",
   受到攻击牌伤害后: "受到攻击牌伤害后",
+  受到伤害前: "受到伤害前",
+  受到其他角色伤害前: "受到其他角色伤害前",
   受到有来源伤害前: "受到有来源伤害前",
   摸牌阶段: "摸牌阶段",
   行动点: new 数值(() => ({ kind: "ap" })),
@@ -237,14 +239,19 @@ export function 选择若干牌(
   };
 }
 type 自有牌区 = { zones: readonly ("手牌区" | "装备区")[] } | { pile: string };
-type 数量 = number | { 最少: number; 最多: Amount };
+type 数量 = Amount | { 最少: number; 最多: Amount };
 function 声明选牌(
   range: 自有牌区,
   count: 数量,
   discard: boolean,
+  同组?: "花色",
 ): Declaration<牌集合> {
   const { 最少, 最多 } =
-    typeof count === "number" ? { 最少: count, 最多: count } : count;
+    typeof count === "number"
+      ? { 最少: count, 最多: count }
+      : count instanceof 数值
+        ? { 最少: 1, 最多: count }
+        : count;
   return {
     input: {
       kind: "cards",
@@ -254,6 +261,8 @@ function 声明选牌(
           : { zones: [...range.zones] },
       minimum: 最少,
       maximum: numberOf(最多, new Map()),
+      ...(count instanceof 数值 ? { exact: true as const } : {}),
+      ...(同组 ? { 同组 } : {}),
       ...(discard ? { discard: true as const } : {}),
     },
     bind: (key) => new 牌集合((s) => reference(key, s)),
@@ -261,8 +270,12 @@ function 声明选牌(
 }
 export const 选取牌 = (range: 自有牌区, count: 数量) =>
   声明选牌(range, count, false);
-export function 弃置牌(range: 自有牌区, count: 数量): Declaration<数值> {
-  const choice = 声明选牌(range, count, true);
+export function 弃置牌(
+  range: 自有牌区,
+  count: 数量,
+  要求?: { 同组: "花色" },
+): Declaration<数值> {
+  const choice = 声明选牌(range, count, true, 要求?.同组);
   return { input: choice.input, bind: (key) => choice.bind(key).张数 };
 }
 function 抵消伤害(count: Amount): Step {
@@ -292,6 +305,10 @@ export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
 }
+const 伤害响应 = {
+  抵消伤害,
+  取消本次: () => ({ kind: "cancel", event: "伤害结算前" }) as const,
+};
 type Capabilities = {
   进入开始阶段: unknown;
   进入结束阶段: unknown;
@@ -300,7 +317,9 @@ type Capabilities = {
   摸牌阶段: unknown;
   出牌阶段使用手牌后: unknown;
   受到攻击牌伤害后: unknown;
-  受到有来源伤害前: { 抵消伤害: typeof 抵消伤害 };
+  受到伤害前: typeof 伤害响应;
+  受到其他角色伤害前: typeof 伤害响应;
+  受到有来源伤害前: typeof 伤害响应;
 };
 export function 定义技能<
   T extends Program["时机"],
@@ -326,7 +345,9 @@ export function 定义技能<
     摸牌阶段: {},
     出牌阶段使用手牌后: {},
     受到攻击牌伤害后: {},
-    受到有来源伤害前: { 抵消伤害 },
+    受到伤害前: 伤害响应,
+    受到其他角色伤害前: 伤害响应,
+    受到有来源伤害前: 伤害响应,
   };
   const { 发动, 效果, 条件, ...metadata } = definition;
   const current = Symbol("使用的牌");

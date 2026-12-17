@@ -1265,3 +1265,65 @@ test("拼点技能在任一方手牌耗尽时同时撤销候选与提交权限",
     expect((await engine.dispatch(changed, offer.action)).ok).toBe(false);
   }
 });
+
+import gift from "../../../data/templates/skills/m/卖萌";
+import mirror from "../../../data/templates/skills/s/水镜";
+
+test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: rules.characters.a,
+        b: { ...rules.characters.a, skills: [skill.名称] },
+      },
+      makeDeck: () =>
+        Array.from({ length: 14 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: {
+        ...rules.mode,
+        initialHand: [2, 3],
+        initialize(game) {
+          game.damage({
+            source: skill === gift ? 0 : undefined,
+            target: 1,
+            amount: 2,
+          });
+        },
+      },
+    },
+    [skill],
+  );
+  const start = await engine.start(["a", "b"], 12);
+  const { state } = start;
+  const actor = skill === gift ? 0 : 1;
+  const option = state.decision?.options.find((o) => o.selection);
+  expect(option?.selection?.count).toBe(skill === gift ? 1 : 3);
+  if (!option?.selection) throw Error();
+  expect(state.activations).toBeUndefined();
+  for (const pass of [true, false]) {
+    const action = {
+      kind: "answer",
+      option: pass ? "pass" : option.id,
+      cards: pass
+        ? []
+        : state.fighters[actor].hand
+            .slice(0, option.selection.count)
+            .map((c) => c.id),
+    };
+    const result = await engine.dispatch(state, action, actor);
+    expect(result.ok).toBe(true);
+    expect(
+      await engine.dispatch(JSON.parse(JSON.stringify(state)), action, actor),
+    ).toEqual(result);
+    expect(
+      result.state.activations?.filter((a) => a.skill === skill.名称) ?? [],
+    ).toHaveLength(pass && skill === mirror ? 0 : 1);
+    expect(result.state.fighters[1].hp).toBe(
+      pass ? (skill === gift ? 3 : 2) : skill === gift ? 2 : 4,
+    );
+  }
+});

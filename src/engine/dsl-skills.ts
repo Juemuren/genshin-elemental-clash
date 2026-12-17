@@ -544,7 +544,16 @@ export function activateSkill(
       !prepareSkill(game, seat, id)
     )
       return;
-    game.recordActivation(seat, id);
+    game.state.stack.push({
+      kind: "completeSkill",
+      seat,
+      skill: id,
+      period: {
+        phase: game.phaseId,
+        turn: game.turnNumber,
+        round: game.state.round,
+      },
+    });
     startSkillRun(game, {
       skill: id,
       seat,

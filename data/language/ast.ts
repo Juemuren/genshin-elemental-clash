@@ -60,6 +60,8 @@ const input = z.discriminatedUnion("kind", [
     ]),
     minimum: z.int().positive(),
     maximum: numberNode.optional(),
+    exact: z.literal(true).optional(),
+    同组: z.literal("花色").optional(),
     discard: z.literal(true).optional(),
   }),
   z.strictObject({ kind: z.literal("pay"), cost: z.int().positive() }),
@@ -278,6 +280,8 @@ const program = z.strictObject({
     "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
     "受到攻击牌伤害后",
+    "受到伤害前",
+    "受到其他角色伤害前",
     "受到有来源伤害前",
   ]),
   条件: predicate.optional(),
@@ -322,6 +326,9 @@ export function validateProgram(
     (p.发动.length || p.时机 === "出牌阶段" || p.时机 === "摸牌阶段")
   )
     fail("锁定技须由事件触发且不能要求玩家支付或选取目标");
+  const hasSource =
+    p.时机 === "受到有来源伤害前" || p.时机 === "受到其他角色伤害前";
+  const beforeDamage = hasSource || p.时机 === "受到伤害前";
   const symbols = new Map<string, Input["kind"]>();
   const used = new Set<string>();
   const paid = new Set<string>();
@@ -372,10 +379,18 @@ export function validateProgram(
     if (p.条件) {
       conditionScope(p.条件, false);
     }
+    if (beforeDamage) symbols.set("伤害", "spend");
     for (const { input } of p.发动)
       if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
         numeric(input.maximum);
+    symbols.delete("伤害");
     for (const { name, input } of p.发动) {
+      if (
+        input.kind === "cards" &&
+        input.exact &&
+        (!input.maximum || input.minimum !== 1)
+      )
+        fail("定量选牌需要明确张数");
       if (input.kind === "cards" && input.discard) paid.add(name);
       if (symbols.has(name)) fail(`重复绑定：${name}`);
       const slot =
@@ -397,7 +412,7 @@ export function validateProgram(
     }
   }
   function role(ref: z.infer<typeof actor>) {
-    if (ref.kind === "source" && p.时机 !== "受到有来源伤害前")
+    if (ref.kind === "source" && !hasSource)
       fail("当前时机没有已确定的伤害来源");
     if (ref.kind === "variable") requireSymbol(ref.name, "character");
   }
@@ -489,7 +504,7 @@ export function validateProgram(
         role(step.target);
         return;
       case "reduceDamage":
-        if (p.时机 !== "受到有来源伤害前") fail("伤害修正只能在伤害结算前使用");
+        if (!beforeDamage) fail("伤害修正只能在伤害结算前使用");
         numeric(step.count);
         return;
       case "sequence":
@@ -505,7 +520,11 @@ export function validateProgram(
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
         return;
       case "cancel":
-        if (typeof p.时机 === "string" || p.时机.事件 !== step.event)
+        if (
+          typeof p.时机 === "string"
+            ? !beforeDamage || step.event !== "伤害结算前"
+            : p.时机.事件 !== step.event
+        )
           fail("取消指令与当前事件不匹配");
         if (cancellation) fail("同一响应不能重复取消");
         cancellation = true;

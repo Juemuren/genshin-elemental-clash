@@ -5,7 +5,7 @@ import {
   本阶段发动次数,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
-import type { Predicate, Program } from "../../data/language/ast";
+import type { Numeric, Predicate, Program } from "../../data/language/ast";
 import type {
   Allocation,
   BranchChoice,
@@ -61,6 +61,8 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "使用手牌后";
     case "受到攻击牌伤害后":
       return event.种类 === "伤害结算后" && event.是攻击牌;
+    case "受到伤害前":
+    case "受到其他角色伤害前":
     case "受到有来源伤害前":
       return event.种类 === "伤害结算前";
     default:
@@ -129,13 +131,24 @@ export function activationFor(
       if (event.角色 !== c.自己) return;
       break;
     case "伤害结算前":
-      if (event.角色 !== c.自己 || !event.来源) return;
+      if (event.角色 !== c.自己) return;
+      if (program.时机 !== "受到伤害前" && !event.来源) return;
+      if (program.时机 === "受到其他角色伤害前" && event.来源 === c.自己)
+        return;
       break;
     default:
       return;
   }
   if (program.条件 && !matches(program.条件, c, event)) return;
   if (program.限制 && 本阶段发动次数(c) >= program.限制.每阶段) return;
+  const amount = (n: Numeric) =>
+    evaluate(
+      n,
+      activationFacts(c),
+      event.种类 === "伤害结算前"
+        ? [{ kind: "number", name: "伤害", value: event.点数 }]
+        : [],
+    );
   const request: Activation = {};
   for (const { input } of program.发动) {
     switch (input.kind) {
@@ -172,13 +185,15 @@ export function activationFor(
                 名称: input.range.pile,
               };
         const maximum = input.maximum
-          ? evaluate(input.maximum, activationFacts(c))
+          ? amount(input.maximum)
           : c.查询牌(range, { 仅计数: true });
         if (maximum < input.minimum) return;
         request.牌 = {
           ...range,
+          ...(input.同组 ? { 要求: { 同组: input.同组 } } : {}),
           数量:
-            input.maximum?.kind === "literal" && maximum === input.minimum
+            input.exact ||
+            (input.maximum?.kind === "literal" && maximum === input.minimum)
               ? maximum
               : { 最少: input.minimum, 最多: maximum },
           ...(input.discard ? { 去向: "弃牌堆" as const } : {}),
@@ -198,7 +213,7 @@ export function activationFor(
       case "spend":
         request.行动点数 = {
           最少: input.minimum,
-          最多: evaluate(input.maximum, activationFacts(c)),
+          最多: amount(input.maximum),
         };
         break;
       default:
