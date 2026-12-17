@@ -43,7 +43,16 @@ type Command =
       target: string;
       op: Extract<Instruction, { kind: "judge" }>;
     }
-  | Extract<Instruction, { kind: "pickTarget" }>
+  | {
+      kind: "pickTarget";
+      op: Extract<Instruction, { kind: "pickTarget" }>;
+      maximum: number;
+    }
+  | Extract<Instruction, { kind: "consume" | "endPhase" | "healTo" }>
+  | { kind: "loseHp"; count: number }
+  | (Extract<ReturnType<typeof directCommand>, { kind: "damage" }> & {
+      notDying: Instruction;
+    })
   | { kind: "each"; actors: readonly string[]; name: string; body: Instruction }
   | SelectionRequest
   | {
@@ -102,7 +111,7 @@ export function begin(
           !Number.isSafeInteger(input.paid) ||
           (declaration.kind === "pay"
             ? declaration.cost === "全部"
-              ? input.paid < 1
+              ? input.paid < 0
               : input.paid !== declaration.cost
             : input.paid < declaration.minimum)
         )
@@ -287,7 +296,25 @@ export function step(state: Execution, facts: Facts): Result {
       case "judge":
         return emit({ kind: "judge", target: actor(op.target), op });
       case "pickTarget":
+        return emit({
+          kind: op.kind,
+          op,
+          maximum: op.maximum ? number(op.maximum) : 1,
+        });
+      case "trackDamage": {
+        const hit = directCommand(op.damage, state, facts);
+        if (hit.kind !== "damage") throw new Error("需要伤害指令");
+        return emit({ ...hit, notDying: op.notDying });
+      }
+      case "consume":
+      case "endPhase":
+      case "healTo":
         return emit(op);
+      case "loseHp":
+        return emit({ kind: op.kind, count: number(op.count) });
+      case "ifSelf":
+        remaining = [actor(op.actor) === state.self ? op.yes : op.no, ...rest];
+        break;
       case "sequence":
         remaining = [...op.steps, ...rest];
         break;

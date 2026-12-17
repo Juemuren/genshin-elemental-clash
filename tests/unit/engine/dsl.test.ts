@@ -16,6 +16,7 @@ import thirst from "../../../data/templates/skills/k/渴血";
 import dawn from "../../../data/templates/skills/l/黎明";
 import gift from "../../../data/templates/skills/m/卖萌";
 import mirror from "../../../data/templates/skills/s/水镜";
+import burst from "../../../data/templates/skills/w/无想";
 import bird from "../../../data/templates/skills/x/巡翼";
 import cloud from "../../../data/templates/skills/y/云来";
 import protect from "../../../data/templates/skills/y/樱佑";
@@ -1618,3 +1619,56 @@ test("技能登记附着后先完成回复和摸牌，再结算附着", async ()
       .filter((k) => ["healed", "drew", "attached"].includes(k)),
   ).toEqual(["healed", "drew", "attached"]);
 });
+
+test.each([1, 2])(
+  "零 AP 伤害按命中时是否濒死安排奖励，受伤前 HP %i",
+  async (hp) => {
+    const engine = createEngine(
+      {
+        ...rules,
+        cards: {
+          [delayed.名称]: {
+            ...rules.cards[delayed.名称],
+            respond: { rescue: { amount: 1, selfOnly: false } },
+          },
+        },
+        characters: {
+          a: { ...rules.characters.a, skills: [burst.名称] },
+          b: rules.characters.a,
+        },
+        mode: { ...rules.mode, initialHand: [0, 1] },
+      },
+      [burst],
+    );
+    const start = await engine.start(["a", "b"], 12);
+    const { state } = await engine.dispatch(start.state, {
+      kind: "draw",
+      count: 0,
+    });
+    state.fighters[0].ap = 0;
+    state.fighters[1].hp = hp;
+    const hit = await engine.dispatch(
+      state,
+      { kind: "skill", skill: burst.名称, cards: [] },
+      0,
+    );
+    expect(hit.ok).toBe(true);
+    if (hp === 2) {
+      expect(hit.state.endPhaseEffects).toHaveLength(2);
+      return;
+    }
+    expect(hit.state.decision?.title.kind).toBe("rescuePrompt");
+    const action = {
+      kind: "answer",
+      option: String(state.fighters[1].hand[0].id),
+      cards: [],
+    };
+    const saved = await engine.dispatch(hit.state, action, 1);
+    expect(saved.ok).toBe(true);
+    expect(saved.state.fighters[1].hp).toBe(1);
+    expect(saved.state.endPhaseEffects).toBeUndefined();
+    expect(
+      await engine.dispatch(JSON.parse(JSON.stringify(hit.state)), action, 1),
+    ).toEqual(saved);
+  },
+);

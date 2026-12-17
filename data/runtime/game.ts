@@ -1,7 +1,6 @@
 import * as z from "zod";
 import type {
   Context,
-  DamageResult,
   EndPhaseEffect,
   Event,
   PhaseName,
@@ -102,7 +101,6 @@ export interface DslResults {
   settle: null;
   payment: null;
   answer: { 选项: string; 牌: string[] };
-  damage: DamageResult;
 }
 
 export type DslCheckpoint<K extends keyof DslResults = keyof DslResults> = {
@@ -113,9 +111,8 @@ export type DslCheckpoint<K extends keyof DslResults = keyof DslResults> = {
   };
 }[K];
 
-export type DslWait = "answer" | "damage";
-export interface Continuation<K extends DslWait> {
-  readonly kind: K;
+export interface Continuation {
+  readonly kind: "answer";
   readonly key: string;
   readonly run: DslRun;
 }
@@ -161,7 +158,7 @@ export type Frame =
   | {
       kind: "damageReceipt";
       receipt: number;
-      continuation: Continuation<"damage">;
+      continuation: Execution;
     }
   | { kind: "attack"; hit: Hit }
   | { kind: "attackResponse"; hit: Hit }
@@ -201,7 +198,7 @@ export type AnswerHandler =
       choices: Decision[];
       pending: Extract<Frame, { kind: "skillTrigger" }>[];
     }
-  | { kind: "dslDecision"; continuation: Continuation<"answer"> }
+  | { kind: "dslDecision"; continuation: Continuation }
   | { kind: "dslCard"; event: Event }
   | {
       kind: "trickResponse";

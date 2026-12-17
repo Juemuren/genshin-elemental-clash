@@ -34,6 +34,7 @@ import {
   seatOf,
   setTurnDistance,
   skipPhases,
+  targetSets,
   targetsFor,
 } from "./dsl";
 import { cardConversions, convertedCard, visionElement } from "./dsl-skills";
@@ -52,6 +53,8 @@ import type { Card, Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
+    case "进入濒死后":
+      return event.种类 === "进入状态" && event.状态 === "濒死状态";
     case "附着元素后":
     case "回复生命点数后":
       return event.种类 === timing;
@@ -168,6 +171,7 @@ export function activationFor(
       break;
     }
     case "附着元素后":
+    case "进入状态":
     case "回复生命点数后":
       if (event.角色 !== c.自己) return;
       break;
@@ -296,6 +300,7 @@ export function activationFor(
           ...range,
           ...(input.同组 ? { 要求: { 同组: input.同组 } } : {}),
           数量:
+            input.all ||
             input.exact ||
             (input.maximum?.kind === "literal" && maximum === input.minimum)
               ? maximum
@@ -331,7 +336,7 @@ export function activationFor(
       case "pay":
         request.行动点数 =
           input.cost === "全部" ? c.获取角色信息(c.自己).行动点数 : input.cost;
-        if (request.行动点数 < 1) return;
+
         break;
       case "spend":
         request.行动点数 = {
@@ -526,23 +531,50 @@ export function advanceProgram(game: Resolution, state: Execution) {
     });
     return;
   }
+  if (command.kind === "consume") {
+    const fighter = game.state.fighters[seat];
+    const r = command.resource;
+    const value =
+      r === "护盾"
+        ? fighter.sp
+        : discardInstances(
+            game,
+            seat,
+            scoped(game, {
+              持有者: state.self,
+              区域列表: [r === "装备区" ? "装备区" : "角色牌上方"],
+              名称: typeof r === "object" ? r.pile : undefined,
+            }).map(cardId),
+          );
+    if (r === "护盾") fighter.sp = 0;
+    enqueue(game, next);
+    enqueue(game, {
+      ...next,
+      remaining: [command.body],
+      locals: [...next.locals, { kind: "number", name: command.name, value }],
+    });
+    return;
+  }
   if (command.kind === "pickTarget") {
-    const candidates = targetCandidates(game, seat, command.pool);
-    if (!candidates.length) return enqueue(game, next);
+    const { op, maximum } = command;
+    const options = targetSets(
+      targetCandidates(game, seat, op.pool),
+      maximum,
+    ).filter((set) => set.length);
+    if (!options.length) return enqueue(game, next);
+    const [first, ...rest] = options.map((targets, i) => ({
+      id: String(i + (op.required ? 0 : 1)),
+      targets,
+      label: {
+        kind: "targetOption" as const,
+        characters: targets.map((t) => game.characterId(t)),
+      },
+    }));
     game.state.decision = {
       seat,
       title: { kind: "chooseSkillTarget", skill: state.program },
-      handler: { kind: "pickTarget", candidates, next, op: command },
-      options: withPass(
-        candidates.map((target, i) => ({
-          id: String(i + 1),
-          targets: [target],
-          label: {
-            kind: "targetOption",
-            characters: [game.characterId(target)],
-          },
-        })),
-      ),
+      handler: { kind: "pickTarget", options, next, op },
+      options: op.required ? [first, ...rest] : withPass([first, ...rest]),
     };
     return;
   }
@@ -604,7 +636,12 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (
-    !(skill && (command.kind === "attach" || command.kind === "heal")) &&
+    !(
+      skill &&
+      (command.kind === "attach" ||
+        command.kind === "heal" ||
+        command.kind === "healTo")
+    ) &&
     command.kind !== "draw" &&
     command.kind !== "gain" &&
     command.kind !== "move" &&
@@ -657,10 +694,39 @@ export function advanceProgram(game: Resolution, state: Execution) {
       );
       break;
     }
+    case "healTo":
+      game.heal(
+        seat,
+        Math.max(0, command.value - game.state.fighters[seat].hp),
+      );
+      enqueue(game, next);
+      break;
+    case "loseHp": {
+      const f = game.state.fighters[seat];
+      f.hp -= command.count;
+      if (f.hp <= 0) game.state.stack.push({ kind: "dying", seat });
+      break;
+    }
+    case "endPhase":
+      game.state.endPhaseEffects ??= [];
+      game.state.endPhaseEffects.push(
+        ...command.effects.map((effect) => ({ 角色: state.self, ...effect })),
+      );
+      break;
     case "damage": {
       const target = seatOf(game, command.target);
+      let receipt: number | undefined;
+      if ("notDying" in command) {
+        receipt = game.state.damageSerial = (game.state.damageSerial ?? 0) + 1;
+        game.state.stack.push({
+          kind: "damageReceipt",
+          receipt,
+          continuation: { ...next, remaining: [command.notDying] },
+        });
+      }
       if (!game.state.fighters[target].dead && command.count > 0) {
         const hit = {
+          ...(receipt === undefined ? {} : { receipt }),
           ...(state.card ? { card: state.card } : {}),
           source: seatOf(game, command.source),
           target,
@@ -1100,12 +1166,15 @@ function targetCandidates(
   seat: Seat,
   pool: TargetWait["op"]["pool"],
 ) {
-  const spec =
-    pool === "存活角色"
-      ? { 范围: "存活角色" as const }
-      : pool === "自己或距离为一"
-        ? { 范围: "存活角色" as const, 距离: pool }
-        : { 范围: "其它角色" as const, 距离: 1 as const };
+  const spec = (
+    {
+      存活角色: { 范围: "存活角色" },
+      其它角色: { 范围: "其它角色" },
+      距离为一的其它角色: { 范围: "其它角色", 距离: 1 },
+      自己或距离为一: { 范围: "存活角色", 距离: "自己或距离为一" },
+      攻击范围内的其它角色: { 范围: "其它角色", 距离: "攻击范围内" },
+    } as const
+  )[pool];
   return targetsFor(
     game,
     selectTargets({ ...spec, 数量: 1 }, readContext(game, seat)),
@@ -1113,23 +1182,28 @@ function targetCandidates(
 }
 export function resumeTarget(
   game: Resolution,
-  { op, next, candidates }: TargetWait,
+  { op, next, options }: TargetWait,
   option: string,
 ) {
-  if (option === "pass") return enqueue(game, next);
-  const target = candidates[Number(option) - 1];
-  if (
-    target === undefined ||
-    !targetCandidates(game, seatOf(game, next.self), op.pool).includes(target)
-  )
+  if (option === "pass" && !op.required) return enqueue(game, next);
+  const selected = options[Number(option) - (op.required ? 0 : 1)];
+  const seat = seatOf(game, next.self);
+  const legal = targetCandidates(game, seat, op.pool);
+  if (!selected?.every((t) => legal.includes(t)))
     throw new Error("选择目标失效");
   enqueue(game, next);
-  enqueue(game, {
-    ...next,
-    remaining: [op.body],
-    locals: [
-      ...next.locals,
-      { kind: "character", name: op.name, value: characterId(game, target) },
-    ],
-  });
+  for (const target of game.seatsFrom(seat).reverse())
+    if (selected.includes(target))
+      enqueue(game, {
+        ...next,
+        remaining: [op.body],
+        locals: [
+          ...next.locals,
+          {
+            kind: "character",
+            name: op.name,
+            value: characterId(game, target),
+          },
+        ],
+      });
 }

@@ -24,10 +24,19 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       if (!Object.hasOwn(rules.points, node.point))
         throw new Error(`引用了未知积分：${node.point}`);
       return;
+    case "trackDamage":
+      checkReferences(node.notDying, rules);
+      return;
+    case "loseHp":
+    case "healTo":
+    case "endPhase":
+      return;
+    case "ifSelf":
     case "judge":
       checkReferences(node.yes, rules);
       checkReferences(node.no, rules);
       return;
+    case "consume":
     case "each":
     case "repeat":
     case "pickTarget":

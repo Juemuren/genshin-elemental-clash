@@ -53,7 +53,7 @@ import {
   visionElement,
 } from "./dsl-skills";
 import { resolveReaction, statusDamage } from "./elements";
-import { resume } from "./journal";
+
 import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
@@ -611,11 +611,8 @@ function resolveFrame(game: Resolution, frame: Frame) {
       resolveTrickTargets(game, frame);
       break;
     case "damageReceipt":
-      state.stack.push(
-        resume(frame.continuation, {
-          濒死: state.damageDying?.[frame.receipt] ?? false,
-        }),
-      );
+      if (!state.damageDying?.[frame.receipt])
+        state.stack.push(frame.continuation);
       if (state.damageDying) delete state.damageDying[frame.receipt];
       break;
     case "skillTrigger":

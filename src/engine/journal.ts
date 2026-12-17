@@ -1,10 +1,4 @@
-import type {
-  Continuation,
-  DslCheckpoint,
-  DslResults,
-  DslRun,
-  DslWait,
-} from "./types";
+import type { Continuation, DslCheckpoint, DslResults, DslRun } from "./types";
 
 export class ReplayMismatch extends Error {
   constructor(skill: string, position: number) {
@@ -53,13 +47,12 @@ const entries: {
   settle: checkpoint("settle"),
   payment: checkpoint("payment"),
   answer: checkpoint("answer"),
-  damage: checkpoint("damage"),
 };
 
 // 恢复只追加本次返回值，旧快照与正在解释的局面互不共享可变记录。
-export function resume<K extends DslWait>(
-  { kind, key, run }: Continuation<K>,
-  value: NoInfer<DslResults[K]>,
+export function resume(
+  { kind, key, run }: Continuation,
+  value: DslResults["answer"],
 ): DslRun {
   return { ...run, history: [...run.history, entries[kind](key, value)] };
 }

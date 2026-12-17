@@ -125,7 +125,6 @@ export type EndPhaseEffect =
 
 type TurnResponse = {
   本回合禁止?: readonly RuleRestriction[];
-  本回合结束阶段?: readonly EndPhaseEffect[];
   免费用牌?: { 角色: string; 张数: number };
   攻击范围增加?: { 角色: string; 数量: number };
 };
@@ -293,7 +292,6 @@ export interface DamageRequest {
   元素?: ElementName;
   点数: number;
 }
-export type DamageResult = { 濒死: boolean };
 interface CardDestination {
   区域: Zone;
   持有者?: string;
@@ -326,12 +324,9 @@ export interface EffectContext extends Context {
   结算角色阵亡: (who: string) => void;
   支付代价: (...payments: Payment[]) => Promise<void>;
   选择目标: (条件: Target) => Promise<readonly string[] | undefined>;
-  造成伤害: {
-    (伤害: DamageRequest & { 记录结果: true }): Promise<DamageResult>;
-    (
-      伤害: Omit<DamageRequest, "目标"> & { 目标: string | readonly string[] },
-    ): Promise<undefined>;
-  };
+  造成伤害: (
+    伤害: Omit<DamageRequest, "目标"> & { 目标: string | readonly string[] },
+  ) => Promise<void>;
   修改点数: (修改: PointChange) => Promise<void>;
   附着元素: (who: string, element: ElementName) => Promise<void>;
   褪去元素: (who: string, element: ElementName) => Promise<void>;

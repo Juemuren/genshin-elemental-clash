@@ -181,6 +181,7 @@ export const 自己的 = {
   手牌数: 张数("自己"),
   角色牌上张数: (名称: string) => 张数("自己", 名称),
   已损失生命: new 数值(() => ({ kind: "lostHp" })),
+  进入濒死后: "进入濒死后",
   附着元素后: "附着元素后",
   回复生命点数后: "回复生命点数后",
   造成或受到伤害后: "造成或受到伤害后",
@@ -294,6 +295,18 @@ export function 选择角色(
     bind: (key) => new 角色((s) => reference(key, s)),
   };
 }
+export function 弃置全部牌(range: typeof 自己的.手牌或装备): Declaration<数值> {
+  return {
+    input: {
+      kind: "cards",
+      range: { zones: [...range.zones] },
+      minimum: 0,
+      all: true,
+      discard: true,
+    },
+    bind: (key) => new 牌集合((s) => reference(key, s)).张数,
+  };
+}
 export function 弃置一张牌(
   range: typeof 自己的.手牌 | typeof 自己的.手牌或装备,
   要求?: { 本回合不同类型: true },
@@ -326,9 +339,32 @@ export function 进行判定(target: 角色) {
     ) => compare(相同, 不同, { field, card }),
   };
 }
-export function 可选一名角色(
+export function 若为自己(actor: 角色, yes: Step, no: Step): Step {
+  return (s) => ({
+    kind: "ifSelf",
+    actor: actor.build(s),
+    yes: yes(s),
+    no: no(s),
+  });
+}
+type 选择范围 = Extract<Instruction, { kind: "pickTarget" }>["pool"];
+export function 必选一名角色(pool: 选择范围, 选中: (人: 角色) => Step): Step {
+  return 选取目标(pool, 选中, { required: true });
+}
+export function 至多选择(
+  pool: 选择范围,
+  maximum: Amount,
+  逐个: (人: 角色) => Step,
+): Step {
+  return 选取目标(pool, 逐个, { maximum });
+}
+export function 可选一名角色(pool: 选择范围, 选中: (人: 角色) => Step): Step {
+  return 选取目标(pool, 选中, {});
+}
+function 选取目标(
   pool: Extract<Instruction, { kind: "pickTarget" }>["pool"],
   选中: (人: 角色) => Step,
+  options: { maximum?: Amount; required?: true },
 ): Step {
   const key = Symbol("角色");
   const body = 选中(new 角色((s) => reference(key, s)));
@@ -336,6 +372,10 @@ export function 可选一名角色(
     const name = `角色${s.size}`;
     return {
       kind: "pickTarget",
+      ...(options.required ? { required: true as const } : {}),
+      ...(options.maximum !== undefined
+        ? { maximum: numberOf(options.maximum, s) }
+        : {}),
       pool,
       name,
       body: body(new Map(s).set(key, name)),
@@ -522,6 +562,7 @@ type Capabilities = {
   其他角色进入开始阶段: typeof 阶段事件;
   其他角色进入出牌阶段: typeof 阶段事件;
   其他角色进入结束阶段: typeof 阶段事件;
+  进入濒死后: unknown;
   附着元素后: unknown;
   回复生命点数后: typeof 回复事件;
   造成或受到伤害后: typeof 伤害事件;
@@ -561,6 +602,7 @@ export function 定义技能<
     其他角色进入开始阶段: 阶段事件,
     其他角色进入出牌阶段: 阶段事件,
     其他角色进入结束阶段: 阶段事件,
+    进入濒死后: {},
     附着元素后: {},
     回复生命点数后: 回复事件,
     造成或受到伤害后: 伤害事件,
@@ -881,24 +923,57 @@ export function 跳过摸牌阶段(): Step {
   return () => ({ kind: "skip", phase: "摸牌阶段" });
 }
 
+export function 流失生命(count: Amount): Step {
+  return (s) => ({ kind: "loseHp", count: numberOf(count, s) });
+}
+export function 回复生命至(value: number): Step {
+  return () => ({ kind: "healTo", value });
+}
+export function 消耗全部(
+  resource: Extract<Instruction, { kind: "consume" }>["resource"],
+  执行: (x: 数值) => Step,
+): Step {
+  const key = Symbol("消耗");
+  const body = 执行(new 数值((s) => reference(key, s)));
+  return (s) => {
+    const name = `消耗${s.size}`;
+    return {
+      kind: "consume",
+      resource,
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
+}
+type 结束效果 = Extract<Instruction, { kind: "endPhase" }>["effects"][number];
+export function 本回合结束阶段(first: 结束效果, ...rest: 结束效果[]): Step {
+  return () => ({ kind: "endPhase", effects: [first, ...rest] });
+}
 export function 造成伤害({
   来源 = 自己,
   目标,
   点数,
   元素,
+  若未进入濒死,
 }: {
+  若未进入濒死?: Step;
   来源?: 角色;
   目标: 角色;
   点数: Amount;
   元素?: ElementName | "神之眼";
 }): Step {
-  return (scope) => ({
-    kind: "damage",
-    source: 来源.build(scope),
-    target: 目标.build(scope),
-    count: numberOf(点数, scope),
-    ...(元素 ? { element: 元素 } : {}),
-  });
+  return (scope) => {
+    const damage = {
+      kind: "damage" as const,
+      source: 来源.build(scope),
+      target: 目标.build(scope),
+      count: numberOf(点数, scope),
+      ...(元素 ? { element: 元素 } : {}),
+    };
+    return 若未进入濒死
+      ? { kind: "trackDamage", damage, notDying: 若未进入濒死(scope) }
+      : damage;
+  };
 }
 function bindActor(name: "目标" | "事件角色", build: (actor: 角色) => Step) {
   const key = Symbol(name);

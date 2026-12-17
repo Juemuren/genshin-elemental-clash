@@ -699,10 +699,6 @@ function executeSkill(game: Resolution, run: DslRun) {
         game.state.restrictions ??= [];
         game.state.restrictions.push(...response.本回合禁止);
       }
-      if (response && "本回合结束阶段" in response && response.本回合结束阶段) {
-        game.state.endPhaseEffects ??= [];
-        game.state.endPhaseEffects.push(...response.本回合结束阶段);
-      }
       if (response && "免费用牌" in response && response.免费用牌) {
         const { 角色, 张数 } = response.免费用牌;
         const target = seatOf(game, 角色);

@@ -76,6 +76,7 @@ const input = z.discriminatedUnion("kind", [
     minimum: z.int().nonnegative(),
     maximum: numberNode.optional(),
     exact: z.literal(true).optional(),
+    all: z.literal(true).optional(),
     同组: z.literal("花色").optional(),
     discard: z.literal(true).optional(),
   }),
@@ -122,6 +123,13 @@ const lane = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Lane = z.infer<typeof lane>;
+const damage = z.strictObject({
+  kind: z.literal("damage"),
+  source: actor,
+  target: actor,
+  count: numberNode,
+  element: z.union([z.enum(元素), z.literal("神之眼")]).optional(),
+});
 export const direct = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("skipPhases"),
@@ -138,13 +146,7 @@ export const direct = z.discriminatedUnion("kind", [
     kind: z.enum(["clearStatuses", "clearAura"]),
     target: actor,
   }),
-  z.strictObject({
-    kind: z.literal("damage"),
-    source: actor,
-    target: actor,
-    count: numberNode,
-    element: z.union([z.enum(元素), z.literal("神之眼")]).optional(),
-  }),
+  damage,
   z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({
     kind: z.enum(["draw", "heal", "restoreAP", "shield", "loseAP"]),
@@ -153,7 +155,46 @@ export const direct = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Direct = z.infer<typeof direct>;
+const endEffect = z.union([
+  z.strictObject({ 摸取牌: z.int().positive() }),
+  z.strictObject({ 增加生命点数: z.int().positive() }),
+  z.strictObject({ 增加护盾点数: z.int().positive() }),
+]);
 export const instruction = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("trackDamage"),
+    damage,
+    get notDying() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("endPhase"),
+    effects: z.array(endEffect).min(1),
+  }),
+  z.strictObject({ kind: z.literal("loseHp"), count: numberNode }),
+  z.strictObject({ kind: z.literal("healTo"), value: z.int().positive() }),
+  z.strictObject({
+    kind: z.literal("consume"),
+    resource: z.union([
+      z.enum(["护盾", "装备区"]),
+      z.strictObject({ pile: name }),
+    ]),
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("ifSelf"),
+    actor,
+    get yes() {
+      return instruction;
+    },
+    get no() {
+      return instruction;
+    },
+  }),
   z.strictObject({
     kind: z.literal("each"),
     actors: variable,
@@ -185,7 +226,15 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("pickTarget"),
-    pool: z.enum(["存活角色", "距离为一的其它角色", "自己或距离为一"]),
+    pool: z.enum([
+      "存活角色",
+      "距离为一的其它角色",
+      "自己或距离为一",
+      "其它角色",
+      "攻击范围内的其它角色",
+    ]),
+    maximum: numberNode.optional(),
+    required: z.literal(true).optional(),
     name,
     get body() {
       return instruction;
@@ -377,6 +426,7 @@ const program = z.strictObject({
     "其他角色进入出牌阶段",
     "其他角色进入结束阶段",
     "附着元素后",
+    "进入濒死后",
     "回复生命点数后",
     "造成或受到伤害后",
     "攻击牌指定目标后",
@@ -556,6 +606,12 @@ export function validateProgram(
         (!input.maximum || input.minimum !== 1)
       )
         fail("定量选牌需要明确张数");
+      if (
+        input.kind === "cards" &&
+        input.all &&
+        (input.maximum || input.minimum || input.同组 || !input.discard)
+      )
+        fail("弃置全部不能另行指定张数或分组");
       if (input.kind === "cards" && input.discard) paid.add(name);
       if (symbols.has(name)) fail(`重复绑定：${name}`);
       if (
@@ -619,7 +675,35 @@ export function validateProgram(
         check(step.yes);
         check(step.no);
         return;
+      case "trackDamage":
+        check(step.damage);
+        check(step.notDying);
+        return;
+      case "ifSelf":
+        role(step.actor);
+        check(step.yes);
+        check(step.no);
+        return;
+      case "loseHp":
+        numeric(step.count);
+        return;
+      case "endPhase":
+      case "healTo":
+        return;
+      case "consume":
+        if (symbols.has(step.name)) {
+          fail("消耗数量不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "number");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
       case "pickTarget":
+        if (step.maximum) {
+          numeric(step.maximum);
+          if (step.required) fail("多目标选择不能指定单人必选");
+        }
         if (symbols.has(step.name)) {
           fail("目标不能遮蔽已有引用");
           return;

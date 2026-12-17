@@ -2,7 +2,6 @@ import {
   type CardTemplate,
   type Context,
   type DamageRequest,
-  type DamageResult,
   type DistributionRequest,
   type EffectContext,
   type Event,
@@ -563,24 +562,12 @@ export function effectContext(
       })),
     }).牌;
   };
-  async function damage(
-    request: DamageRequest & { 记录结果: true },
-  ): Promise<DamageResult>;
-  async function damage(
-    request: Omit<DamageRequest, "目标"> & { 目标: string | readonly string[] },
-  ): Promise<undefined>;
   async function damage({
     来源,
     目标,
     元素,
     点数,
-    记录结果,
-  }: Omit<DamageRequest, "目标"> & {
-    目标: string | readonly string[];
-    记录结果?: true;
-  }): Promise<DamageResult | undefined> {
-    if (记录结果 && typeof 目标 === "string")
-      return operations.记录伤害({ 来源, 目标, 元素, 点数 });
+  }: Omit<DamageRequest, "目标"> & { 目标: string | readonly string[] }) {
     const targets = typeof 目标 === "string" ? [目标] : [...目标];
     if (run) {
       for (const 目标 of targets)

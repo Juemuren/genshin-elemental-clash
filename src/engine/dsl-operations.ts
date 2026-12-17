@@ -1,4 +1,4 @@
-import type { DamageRequest, DamageResult, Payment } from "../../data/dsl";
+import type { DamageRequest, Payment } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
 import { type Resolution, withPass } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
@@ -29,7 +29,6 @@ type Operations = {
   观看牌堆顶: (count: number, requireFull?: boolean) => string[];
   支付: (...payments: Payment[]) => void;
   结算伤害: (hit: DamageRequest) => void;
-  记录伤害: (hit: DamageRequest) => DamageResult;
   结算: (args: readonly unknown[], operation: () => void) => void;
 };
 
@@ -134,25 +133,6 @@ export function interactiveOperations(
           element: 元素 && elementCodes[元素],
         };
         game.damage(hit);
-      }),
-    记录伤害: ({ 来源, 目标, 元素, 点数 }) =>
-      journal.step("damage", [来源, 目标, 元素, 点数], (key) => {
-        const current = frame();
-        state.damageSerial = (state.damageSerial ?? 0) + 1;
-        const receipt = state.damageSerial;
-        state.stack.push({
-          kind: "damageReceipt",
-          receipt,
-          continuation: { kind: "damage", key, run: current },
-        });
-        game.damage({
-          source: 来源 === undefined ? undefined : seatOf(game, 来源),
-          target: seatOf(game, 目标),
-          element: 元素 && elementCodes[元素],
-          amount: 点数,
-          receipt,
-        });
-        return journal.suspend();
       }),
   };
 }

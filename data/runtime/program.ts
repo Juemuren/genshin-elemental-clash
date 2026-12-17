@@ -42,7 +42,7 @@ export interface TargetWait {
   readonly kind: "pickTarget";
   readonly next: Execution;
   readonly op: Extract<Instruction, { kind: "pickTarget" }>;
-  readonly candidates: readonly number[];
+  readonly options: readonly (readonly number[])[];
 }
 export interface JudgmentWait {
   readonly next: Execution;
