@@ -15,6 +15,7 @@ import thirst from "../../../data/templates/skills/k/渴血";
 import dawn from "../../../data/templates/skills/l/黎明";
 import gift from "../../../data/templates/skills/m/卖萌";
 import mirror from "../../../data/templates/skills/s/水镜";
+import bird from "../../../data/templates/skills/x/巡翼";
 import protect from "../../../data/templates/skills/y/樱佑";
 import hunt from "../../../data/templates/skills/y/眼狩";
 import oracle from "../../../data/templates/skills/z/占卜";
@@ -1432,4 +1433,33 @@ test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重�
   ).toEqual(result);
   expect(result.state.fighters[0].hand).toHaveLength(0);
   expect(result.state.decision?.activationSkill).toBe(listener.名称);
+});
+
+test.each([true, false])("仅绑定响应者放置的牌，空集不发动 %s", async (own) => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: { ...rules.characters.a, skills: [bird.名称] },
+        b: rules.characters.a,
+      },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          const [first, second] = game.take(2);
+          game.placeInPile(1, "鸟", { ...first, placedBy: own ? 0 : 1 });
+          game.placeInPile(1, "鸟", { ...second, placedBy: 1 });
+          game.damage({ source: 1, target: 0, amount: 1 });
+        },
+      },
+    },
+    [bird],
+  );
+  const { state } = await engine.start(["a", "b"], 12);
+  expect(state.fighters[0].hp).toBe(own ? 4 : 3);
+  expect(state.fighters[1].piles.鸟.map((c) => c.placedBy)).toEqual(
+    own ? [1] : [1, 1],
+  );
+  expect(state.discard).toHaveLength(own ? 1 : 0);
 });

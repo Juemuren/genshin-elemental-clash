@@ -317,14 +317,32 @@ export const programSchema = program.superRefine((p, ctx) =>
   validateProgram(p, ctx),
 );
 const responseTiming = z.union([
-  z.literal("进入开始阶段"),
+  z.enum([
+    "进入开始阶段",
+    "装备后",
+    "失去装备",
+    "其他角色进入结束阶段",
+    "受到有来源伤害前",
+  ]),
   z.strictObject({
     事件: z.enum(["伤害结算前", "附着元素前"]),
     元素: z.enum(元素),
   }),
 ]);
 export const responses = z
-  .array(z.strictObject({ 时机: responseTiming, 效果: instruction }))
+  .array(
+    z.strictObject({
+      时机: responseTiming,
+      有牌: z
+        .strictObject({
+          持有者: z.enum(["自己", "阶段角色", "伤害来源"]),
+          名称: name,
+          自己放置: z.literal(true).optional(),
+        })
+        .optional(),
+      效果: instruction,
+    }),
+  )
   .min(1)
   .superRefine((entries, ctx) => {
     const seen = new Set<string>();
@@ -333,6 +351,12 @@ export const responses = z
       if (seen.has(key))
         ctx.addIssue({ code: "custom", message: "重复的自动响应时机" });
       seen.add(key);
+      if (
+        (entry.有牌?.持有者 === "阶段角色" &&
+          entry.时机 !== "其他角色进入结束阶段") ||
+        (entry.有牌?.持有者 === "伤害来源" && entry.时机 !== "受到有来源伤害前")
+      )
+        ctx.addIssue({ code: "custom", message: "当前响应无法确定牌的持有者" });
       validateProgram(entry, ctx);
     }
   });
@@ -352,6 +376,7 @@ export function validateProgram(
     p.时机 === "受到有来源伤害前" || p.时机 === "受到其他角色伤害前";
   const beforeDamage = hasSource || p.时机 === "受到伤害前";
   const symbols = new Map<string, Input["kind"]>();
+  if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
   const used = new Set<string>();
   const paid = new Set<string>();
   function requireSymbol(

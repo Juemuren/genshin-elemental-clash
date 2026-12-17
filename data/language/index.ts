@@ -297,9 +297,35 @@ type Bound<D extends Declarations> = {
   [K in keyof D]: ReturnType<D[K]["bind"]>;
 };
 export const 取消本次 = ({ 取消本次 }: { 取消本次: Step }) => 取消本次;
-export function 当(时机: "进入开始阶段", 效果: () => Step): AutomaticResponse;
+type 牌区条件 = NonNullable<AutomaticResponse["有牌"]>;
+type 响应时机 = Extract<AutomaticResponse["时机"], string>;
+export function 当有牌<T extends 响应时机>(
+  时机: T,
+  有牌: 牌区条件 & {
+    持有者:
+      | "自己"
+      | (T extends "其他角色进入结束阶段"
+          ? "阶段角色"
+          : T extends "受到有来源伤害前"
+            ? "伤害来源"
+            : never);
+  },
+  效果: (
+    牌: 牌集合,
+    能力: T extends "受到有来源伤害前" ? { 取消本次: Step } : unknown,
+  ) => Step,
+): AutomaticResponse {
+  const key = Symbol("区域牌");
+  const 取消本次: Step = () => ({ kind: "cancel", event: "伤害结算前" });
+  const step = 效果(new 牌集合((s) => reference(key, s)), { 取消本次 });
+  return { 时机, 有牌, 效果: step(new Map([[key, "区域牌"]])) };
+}
 export function 当(
-  时机: Exclude<AutomaticResponse["时机"], string>,
+  时机: Exclude<响应时机, "受到有来源伤害前">,
+  效果: () => Step,
+): AutomaticResponse;
+export function 当(
+  时机: Exclude<AutomaticResponse["时机"], string> | "受到有来源伤害前",
   效果: (能力: { 取消本次: Step }) => Step,
 ): AutomaticResponse;
 export function 当(
@@ -307,6 +333,8 @@ export function 当(
   效果: (能力: { 取消本次: Step }) => Step,
 ): AutomaticResponse {
   const 取消本次: Step = () => {
+    if (时机 === "受到有来源伤害前")
+      return { kind: "cancel", event: "伤害结算前" };
     if (typeof 时机 === "string") throw new Error("该时机不能取消");
     return { kind: "cancel", event: 时机.事件 };
   };
@@ -633,7 +661,7 @@ export function 对首名目标(build: (target: 角色) => Step) {
     body: body(new Map([[key, "首名目标"]])),
   };
 }
-export function 移入手牌(cards: 牌集合, target: 角色): Step {
+export function 移入手牌(cards: 牌集合, target = 自己): Step {
   return (s) => ({
     kind: "gain",
     cards: cards.build(s),

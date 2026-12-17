@@ -5,6 +5,7 @@ import type {
   EventEffects,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
+import type { Local } from "../../data/runtime/program";
 import { applyCard } from "./card-program";
 import { pass, type Resolution, selectCards, withPass } from "./core";
 import {
@@ -428,28 +429,67 @@ function prepareSkill(game: Resolution, seat: Seat, id: string) {
   return !game.state.result;
 }
 
+function responseAt(game: Resolution, seat: Seat, id: string, event: Event) {
+  const template = game.rules.skills[id].template;
+  if (!template || !("响应" in template) || !("角色" in event)) return;
+  const self = characterId(game, seat);
+  return template.响应?.find(({ 时机 }) => {
+    if (时机 === "其他角色进入结束阶段")
+      return (
+        event.种类 === "进入阶段" &&
+        event.阶段 === "结束阶段" &&
+        event.角色 !== self
+      );
+    if (event.角色 !== self) return false;
+    if (typeof 时机 !== "string")
+      return (
+        (event.种类 === "附着元素前" || event.种类 === "伤害结算前") &&
+        event.种类 === 时机.事件 &&
+        event.元素 === 时机.元素
+      );
+    switch (时机) {
+      case "装备后":
+      case "失去装备":
+        return event.种类 === 时机;
+      case "进入开始阶段":
+        return listens(时机, event);
+      case "受到有来源伤害前":
+        return event.种类 === "伤害结算前" && !!event.来源;
+      default:
+        return 时机 satisfies never;
+    }
+  });
+}
 function automaticResponse(
   game: Resolution,
   seat: Seat,
   id: string,
   event?: Event,
 ) {
-  const template = game.rules.skills[id].template;
-  if (
-    !event ||
-    !template ||
-    !("响应" in template) ||
-    !("角色" in event) ||
-    event.角色 !== characterId(game, seat)
-  )
-    return;
-  return template.响应?.find(({ 时机 }) =>
-    typeof 时机 === "string"
-      ? listens(时机, event)
-      : (event.种类 === "附着元素前" || event.种类 === "伤害结算前") &&
-        event.种类 === 时机.事件 &&
-        event.元素 === 时机.元素,
-  );
+  if (!event) return;
+  const rule = responseAt(game, seat, id, event);
+  if (!rule) return;
+  const locals: Local[] = [];
+  if (rule.有牌) {
+    const { 持有者, 名称, 自己放置 } = rule.有牌;
+    const owner =
+      持有者 === "自己"
+        ? characterId(game, seat)
+        : 持有者 === "阶段角色" && event.种类 === "进入阶段"
+          ? event.角色
+          : 持有者 === "伤害来源" && event.种类 === "伤害结算前"
+            ? event.来源
+            : undefined;
+    if (!owner) return;
+    const cards = scoped(game, {
+      持有者: owner,
+      名称,
+      区域列表: ["角色牌上方"],
+    }).filter((c) => !自己放置 || c.placedBy === seat);
+    if (!cards.length) return;
+    locals.push({ kind: "cards", name: "区域牌", value: cards.map(cardId) });
+  }
+  return { 效果: rule.效果, locals };
 }
 function startSkillRun(
   game: Resolution,
@@ -469,7 +509,8 @@ function startSkillRun(
       kind: "resolving",
       program: run.skill,
       self: characterId(game, run.seat),
-      locals: [],
+      locals: response.locals,
+      ...(run.event?.种类 === "伤害结算前" ? { source: run.event.来源 } : {}),
       remaining: [response.效果],
     });
   const program = game.rules.skills[run.skill].program;
@@ -740,7 +781,7 @@ export function queueSkillTriggers(
         return listens(program.时机, event)
           ? [{ kind: "skillTrigger" as const, batch, seat, skill, event }]
           : [];
-      if (automaticResponse(game, seat, skill, event))
+      if (responseAt(game, seat, skill, event))
         return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
       if (!template?.效果) return [];
       if (typeof template.效果 !== "function" && !template.效果[event.种类])
