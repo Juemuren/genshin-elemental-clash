@@ -4,6 +4,18 @@ import type { Rulebook } from "./rules";
 
 function checkReferences(node: Instruction, rules: Rulebook): void {
   switch (node.kind) {
+    case "status":
+      if (
+        node.status === rules.rescueStatus ||
+        !Object.hasOwn(rules.statuses, node.status)
+      )
+        throw new Error(`不能直接进入状态：${node.status}`);
+      return;
+    case "attach":
+    case "clearStatuses":
+    case "clearAura":
+    case "shield":
+      return;
     case "gainPoints":
       if (!Object.hasOwn(rules.points, node.point))
         throw new Error(`引用了未知积分：${node.point}`);
@@ -72,6 +84,16 @@ export function registerSkills(
     }
   }
   for (const [name, card] of Object.entries(rules.cards)) {
+    if (card.template && "费用" in card.template) {
+      for (const action of [card.template.使用, card.template.打出]) {
+        if (!Array.isArray(action?.效果)) continue;
+        for (const op of action.效果) {
+          if (op.kind === "bindActor") {
+            for (const step of op.body) checkReferences(step, rules);
+          } else if (op.kind === "status") checkReferences(op, rules);
+        }
+      }
+    }
     if (card.template?.类型 !== "装备牌") continue;
     for (const skill of card.template.技能) {
       if (!Object.hasOwn(skills, skill))

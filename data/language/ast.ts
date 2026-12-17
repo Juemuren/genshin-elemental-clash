@@ -89,6 +89,16 @@ const lane = z.discriminatedUnion("kind", [
 ]);
 export type Lane = z.infer<typeof lane>;
 export const direct = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("status"), target: actor, status: name }),
+  z.strictObject({
+    kind: z.literal("attach"),
+    target: actor,
+    element: z.enum(元素),
+  }),
+  z.strictObject({
+    kind: z.enum(["clearStatuses", "clearAura"]),
+    target: actor,
+  }),
   z.strictObject({
     kind: z.literal("damage"),
     source: actor,
@@ -98,7 +108,7 @@ export const direct = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({
-    kind: z.enum(["draw", "heal", "restoreAP"]),
+    kind: z.enum(["draw", "heal", "restoreAP", "shield"]),
     target: actor,
     count: numberNode,
   }),
@@ -172,7 +182,7 @@ export type Instruction = z.infer<typeof instruction>;
 const program = z.strictObject({
   名称: name,
   描述: z.string(),
-  类型: z.literal("普通技"),
+  类型: z.enum(["普通技", "锁定技"]),
   时机: z.enum([
     "出牌阶段",
     "摸牌阶段",
@@ -191,6 +201,11 @@ export type Program = z.infer<typeof program>;
 
 export const programSchema = program.superRefine((p, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+  if (
+    p.类型 === "锁定技" &&
+    (p.发动.length || p.时机 === "出牌阶段" || p.时机 === "摸牌阶段")
+  )
+    fail("锁定技须由事件触发且不能要求玩家支付或选取目标");
   const symbols = new Map<string, Input["kind"]>();
   const used = new Set<string>();
   const paid = new Set<string>();
@@ -308,6 +323,13 @@ export const programSchema = program.superRefine((p, ctx) => {
         role(step.from);
         role(step.to);
         return;
+      case "attach":
+      case "status":
+      case "clearAura":
+      case "clearStatuses":
+        role(step.target);
+        return;
+      case "shield":
       case "gainPoints":
       case "restoreAP":
       case "draw":

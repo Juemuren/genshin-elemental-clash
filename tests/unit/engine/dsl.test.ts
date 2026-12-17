@@ -1095,3 +1095,61 @@ test("主动用牌不可越过响应窗口操作伤害、取消目标或读取�
     ).toThrow(/当前时机/);
   }
 });
+
+test("开始阶段先执行锁定技，再给出普通技选择，暗将可放弃或确认亮将", async () => {
+  const shield = lang.定义技能({
+    名称: "盾",
+    类型: "锁定技",
+    描述: "",
+    时机: lang.自己的.进入开始阶段,
+    发动: lang.自动,
+    效果: () => lang.顺序(lang.增加护盾(1), lang.附着元素(lang.自己, "水")),
+  });
+  const bonus = lang.定义技能({
+    名称: "补给",
+    类型: "普通技",
+    描述: "",
+    时机: lang.自己的.进入开始阶段,
+    发动: lang.可选({}),
+    效果: () => lang.摸牌(1),
+  });
+  for (const required of [true, false]) {
+    const engine = createEngine(
+      {
+        ...rules,
+        characters: {
+          a: { ...rules.characters.a, skills: [bonus.名称, shield.名称] },
+        },
+        mode: { ...rules.mode, mandatorySkill: () => required },
+      },
+      [bonus, shield],
+    );
+    const { state } = await engine.start(["a", "a"], 12);
+    const check = (s: typeof state) => {
+      expect(s.decision?.activationSkill).toBe(bonus.名称);
+      expect(s.fighters[0]).toMatchObject({ sp: 1, aura: "hydro" });
+      expect(
+        s.activations?.filter((a) => a.skill === shield.名称),
+      ).toHaveLength(1);
+    };
+    if (required) {
+      check(state);
+      continue;
+    }
+    expect(state.decision?.activationSkill).toBe(shield.名称);
+    const pass = await engine.dispatch(state, {
+      kind: "answer",
+      option: "pass",
+      cards: [],
+    });
+    expect(pass.state.fighters[0].sp).toBe(0);
+    expect(pass.state.decision?.activationSkill).toBe(bonus.名称);
+    const confirmed = await engine.dispatch(JSON.parse(JSON.stringify(state)), {
+      kind: "answer",
+      option: "activate",
+      cards: [],
+    });
+    if (!confirmed.ok) throw new Error("未能确认锁定技");
+    check(confirmed.state);
+  }
+});

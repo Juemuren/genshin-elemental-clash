@@ -1,4 +1,3 @@
-import type { ElementName } from "../../data/domain";
 import type { Lane, Numeric, Program } from "../../data/language/ast";
 import type {
   Allocation,
@@ -13,16 +12,9 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
-  | {
-      kind: "damage";
-      target: string;
-      source: string;
-      count: number;
-      element?: ElementName | "神之眼";
-    }
+  | ReturnType<typeof directCommand>
   | { kind: "choose"; chooser: string; options: Branch[] }
   | { kind: "gain"; cards: readonly string[]; target: string }
-  | { kind: "reduceDamage"; count: number }
   | {
       kind: "move";
       cards: readonly string[];
@@ -32,7 +24,6 @@ type Command =
     }
   | { kind: "turnDistance"; from: string; to: string; distance: number }
   | { kind: "gainPoints"; target: string; point: string; count: number }
-  | { kind: "draw" | "heal" | "restoreAP"; target: string; count: number }
   | { kind: "skip"; phase: "摸牌阶段" | "出牌阶段" }
   | { kind: "preview"; count: number; lanes: Destination[] };
 
@@ -181,6 +172,12 @@ export function directCommand(
       };
     case "reduceDamage":
       return { ...op, count: number(op.count) };
+    case "status":
+    case "attach":
+    case "clearStatuses":
+    case "clearAura":
+      return { ...op, target: actor(op.target) };
+    case "shield":
     case "draw":
     case "heal":
     case "restoreAP":
@@ -212,6 +209,11 @@ export function step(state: Execution, facts: Facts): Result {
         remaining = branch ? [branch, ...rest] : rest;
         break;
       }
+      case "status":
+      case "attach":
+      case "clearStatuses":
+      case "clearAura":
+      case "shield":
       case "damage":
       case "reduceDamage":
       case "draw":

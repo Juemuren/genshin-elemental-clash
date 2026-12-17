@@ -12,6 +12,7 @@ import type {
   DiscardCost,
   Execution,
 } from "../../data/runtime/program";
+import { applyAttribute } from "./attributes";
 import type { Resolution } from "./core";
 import {
   cardId,
@@ -350,12 +351,14 @@ export function advanceProgram(game: Resolution, state: Execution) {
         command.count,
       );
       break;
+    case "clearAura":
+    case "clearStatuses":
+    case "attach":
+    case "status":
     case "restoreAP":
-      if (command.count > 0)
-        game.restoreAP(seatOf(game, command.target), command.count);
-      break;
     case "heal":
-      game.heal(seatOf(game, command.target), command.count);
+    case "shield":
+      applyAttribute(game, seatOf(game, command.target), command);
       break;
     default:
       command satisfies never;

@@ -24,6 +24,7 @@ import {
 import { Journal } from "./journal";
 import { activationFor, launch, listens } from "./program";
 import { query } from "./query";
+import { isLocked } from "./rules";
 import { canAct, selectTargets } from "./targets";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
@@ -501,6 +502,25 @@ export function activateSkill(
   count?: number,
 ) {
   const template = game.rules.skills[id].template;
+  const program = game.rules.skills[id].program;
+  if (program?.类型 === "锁定技") {
+    if (
+      !event ||
+      !activationFor(program, readContext(game, seat, event, undefined, id)) ||
+      !prepareSkill(game, seat, id)
+    )
+      return;
+    game.recordActivation(seat, id);
+    startSkillRun(game, {
+      skill: id,
+      seat,
+      event,
+      targets: [],
+      selected: [],
+      activation: { 牌: [], 行动点数: 0 },
+    });
+    return;
+  }
   if (template && !template.触发) {
     if (event && prepareSkill(game, seat, id)) {
       startSkillRun(game, {
@@ -728,11 +748,11 @@ export function queueSkillTriggers(
       return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
     }),
   );
-  const mandatory = matching.filter(
-    (frame) => game.rules.skills[frame.skill].template?.类型 === "锁定技",
+  const mandatory = matching.filter((frame) =>
+    isLocked(game.rules.skills[frame.skill]),
   );
   const optional = matching.filter(
-    (frame) => game.rules.skills[frame.skill].template?.类型 !== "锁定技",
+    (frame) => !isLocked(game.rules.skills[frame.skill]),
   );
   game.state.stack.push(...optional.reverse(), ...mandatory.reverse());
 }
@@ -746,7 +766,8 @@ export function collectSkillChoices(
   const initial = state.decision;
   if (initial?.handler.kind !== "dslSkill" || !initial.activationSkill) return;
   const eligible = (skill: string) => {
-    if (game.rules.skills[skill].program) return true;
+    if (game.rules.skills[skill].program)
+      return !isLocked(game.rules.skills[skill]);
     const template = game.rules.skills[skill].template;
     const effect = template?.效果;
     const entry =
@@ -808,7 +829,7 @@ export function triggerSkill(
   if (
     (!template && !game.rules.skills[id].program) ||
     game.state.fighters[seat].dead ||
-    (template?.类型 !== "锁定技" &&
+    (!isLocked(game.rules.skills[id]) &&
       (!game.canUseSkills(seat) || game.skillRestricted(seat, id))) ||
     (event.种类 !== "失去装备" && !game.skillIds(seat).includes(id))
   )
@@ -847,10 +868,11 @@ export function triggerSkill(
     });
     return;
   }
-  if (template && !template.触发) {
-    probeEffect(game, seat, id, event, () => {
+  const program = game.rules.skills[id].program;
+  if ((template && !template.触发) || program?.类型 === "锁定技") {
+    const trigger = () => {
       if (
-        template.类型 === "锁定技" &&
+        isLocked(game.rules.skills[id]) &&
         (game.rules.mode.mandatorySkill?.(game, seat, id) ?? true)
       ) {
         activateSkill(game, seat, id, [], event);
@@ -864,7 +886,11 @@ export function triggerSkill(
           handler: { kind: "dslSkill", skill: id, event, targets: [] },
         };
       }
-    });
+    };
+    if (program) {
+      if (activationFor(program, readContext(game, seat, event, undefined, id)))
+        trigger();
+    } else probeEffect(game, seat, id, event, trigger);
     return;
   }
   const available = activation(game, seat, id, event);

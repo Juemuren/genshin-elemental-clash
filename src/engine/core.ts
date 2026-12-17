@@ -1,7 +1,7 @@
 import type { EffectContext, Event, 规则事件 } from "../../data/dsl";
 import { cardId, characterId as instanceId, phases } from "./dsl";
 import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
-import { isAttack, type Rulebook } from "./rules";
+import { isAttack, isLocked, type Rulebook } from "./rules";
 import type {
   Action,
   Answer,
@@ -150,7 +150,7 @@ export class Resolution {
 
   activeSkillIds(seat: Seat) {
     return this.skillIds(seat).filter((id) =>
-      this.rules.skills[id].template?.类型 === "锁定技"
+      isLocked(this.rules.skills[id])
         ? (this.rules.mode.mandatorySkill?.(this, seat, id) ?? true)
         : this.canUseSkills(seat) && !this.skillRestricted(seat, id),
     );

@@ -81,6 +81,9 @@ export type SkillRule = { pointCost?: string } & (
     })
 );
 
+export function isLocked(skill: SkillRule | undefined) {
+  return (skill?.program ?? skill?.template)?.类型 === "锁定技";
+}
 export interface StatusRule {
   block?: readonly ("cards" | "skills" | "defense" | "damage" | "attachment")[];
   clearOnElement?: readonly string[] | "any";

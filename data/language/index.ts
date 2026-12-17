@@ -264,6 +264,7 @@ type Declarations = Record<string, Declaration<Binding>>;
 type Bound<D extends Declarations> = {
   [K in keyof D]: ReturnType<D[K]["bind"]>;
 };
+export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
 }
@@ -276,15 +277,21 @@ type Capabilities = {
   出牌阶段使用手牌后: unknown;
   受到有来源伤害前: { 抵消伤害: typeof 抵消伤害 };
 };
-export function 定义技能<D extends Declarations, T extends Program["时机"]>(
-  definition: Omit<Program, "时机" | "条件" | "发动" | "效果"> & {
-    时机: T;
-    发动: { fields: D };
-    条件?: T extends "出牌阶段使用手牌后"
-      ? (event: ReturnType<typeof cardEvent>) => Build<Predicate>
-      : () => Build<Predicate>;
-    效果: (bindings: Bound<D>, event: Capabilities[T]) => Step;
-  },
+export function 定义技能<
+  T extends Program["时机"],
+  D extends Declarations = Record<never, never>,
+>(
+  definition: Omit<Program, "类型" | "时机" | "条件" | "发动" | "效果"> &
+    (
+      | { 类型: "锁定技"; 发动: typeof 自动 }
+      | { 类型: "普通技"; 发动: { fields: D; automatic?: never } }
+    ) & {
+      时机: T;
+      条件?: T extends "出牌阶段使用手牌后"
+        ? (event: ReturnType<typeof cardEvent>) => Build<Predicate>
+        : () => Build<Predicate>;
+      效果: (bindings: Bound<D>, event: Capabilities[T]) => Step;
+    },
 ): Program {
   const capabilities: Capabilities = {
     进入开始阶段: {},
@@ -342,6 +349,26 @@ export function 摸牌(count: Amount, target = 自己): Step {
     count: numberOf(count, scope),
   });
 }
+export function 增加护盾(count: Amount, target = 自己): Step {
+  return (s) => ({
+    kind: "shield",
+    target: target.build(s),
+    count: numberOf(count, s),
+  });
+}
+export function 进入状态(target: 角色, status: string): Step {
+  return (s) => ({ kind: "status", target: target.build(s), status });
+}
+export function 附着元素(target: 角色, element: ElementName): Step {
+  return (s) => ({ kind: "attach", target: target.build(s), element });
+}
+export function 脱离全部状态(target: 角色): Step {
+  return (s) => ({ kind: "clearStatuses", target: target.build(s) });
+}
+export function 褪去附着元素(target: 角色): Step {
+  return (s) => ({ kind: "clearAura", target: target.build(s) });
+}
+export const 褪去本次附着 = { kind: "clearEventAura" } as const;
 export function 回复行动点(count: Amount, target = 自己): Step {
   return (scope) => ({
     kind: "restoreAP",
@@ -453,10 +480,11 @@ export function 造成伤害({
 function bindActor(name: "目标" | "事件角色", build: (actor: 角色) => Step) {
   const key = Symbol(name);
   const body = build(new 角色((scope) => reference(key, scope)));
+  const result = body(new Map([[key, name]]));
   return cardStep.parse({
     kind: "bindActor",
     binding: name,
-    body: body(new Map([[key, name]])),
+    body: result.kind === "sequence" ? result.steps : [result],
   });
 }
 export const 对每名目标 = (build: (target: 角色) => Step) =>

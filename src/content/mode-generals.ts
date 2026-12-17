@@ -1,6 +1,7 @@
 import type { 模式定义, 模式开局 } from "../../data/types/modes";
 import { pass, type Resolution, withPass } from "../engine/core";
 import type { CharacterRule, Mode } from "../engine/rules";
+import { isLocked } from "../engine/rules";
 import type { Offer, State } from "../engine/types";
 import { characters } from "./characters";
 
@@ -185,9 +186,7 @@ export function pairedSeats(
     offers(game, seat) {
       if (game.state.phase !== "play") return [];
       const eligible = (skills: readonly string[]) =>
-        skills.some(
-          (skill) => game.rules.skills[skill]?.template?.类型 === "锁定技",
-        );
+        skills.some((skill) => isLocked(game.rules.skills[skill]));
       const mainLock = eligible(pairs[seat].main.skills);
       const deputyLock = eligible(pairs[seat].second.skills);
       const choices = revealOptions(game.state, seat).filter((id) =>
