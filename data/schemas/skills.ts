@@ -8,6 +8,7 @@ import type {
   EventEffects,
 } from "../dsl";
 import { programSchema } from "../language/ast";
+import { queries } from "../language/query";
 import { action, callback, named } from "./shared";
 
 const eventEffects = z.custom<EventEffects>(
@@ -65,6 +66,7 @@ const 持续技能 = z
     类型: z.enum(["普通技", "锁定技"]),
     触发: z.never().optional(),
     发动: z.never().optional(),
+    修正: queries.optional(),
     当作手牌: z.array(cardConversion).min(1).optional(),
     效果: z
       .union([
@@ -73,7 +75,7 @@ const 持续技能 = z
       ])
       .optional(),
   })
-  .refine((skill) => !!skill.效果 || !!skill.当作手牌?.length);
+  .refine((skill) => !!skill.修正 || !!skill.效果 || !!skill.当作手牌?.length);
 
 export const skillSchema = z.union([行动技能, 持续技能, programSchema]);
 export type SkillTemplate = z.infer<typeof skillSchema>;

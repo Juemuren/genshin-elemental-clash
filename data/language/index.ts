@@ -21,10 +21,10 @@ function reference(key: symbol, scope: Scope) {
   return { kind: "variable", name } as const;
 }
 
-function numberOf(n: Amount, scope: Scope): Numeric {
+export function numberOf(n: Amount, scope: Scope): Numeric {
   return typeof n === "number" ? { kind: "literal", value: n } : n.build(scope);
 }
-class 数值 {
+export class 数值 {
   constructor(readonly build: Build<Numeric>) {}
   private combine(
     kind: "multiply" | "add" | "minimum" | "floorDivide",
@@ -53,6 +53,13 @@ class 数值 {
       kind: "equal",
       left: this.build(scope),
       right: numberOf(value, scope),
+    });
+  }
+  至多(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
+    return (scope) => ({
+      kind: "atLeast",
+      left: numberOf(value, scope),
+      right: this.build(scope),
     });
   }
   至少(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {

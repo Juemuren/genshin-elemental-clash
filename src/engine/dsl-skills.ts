@@ -22,6 +22,7 @@ import {
 } from "./dsl";
 import { Journal } from "./journal";
 import { activationFor, launch, listens } from "./program";
+import { query } from "./query";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
@@ -41,6 +42,41 @@ function eventEffect(
   return handler?.(context as never, activation);
 }
 
+function readModifier(
+  game: Resolution,
+  seat: Seat,
+  skill: string,
+  event: Event,
+) {
+  const template = game.rules.skills[skill].template;
+  if (
+    !template ||
+    !("修正" in template) ||
+    !template.修正?.some((r) => r.时机 === event.种类)
+  )
+    return;
+  const fighter = game.state.fighters[seat];
+  const target =
+    event.种类 === "计算增加伤害" || event.种类 === "计算每点伤害消耗护盾"
+      ? seatOf(game, event.角色)
+      : undefined;
+  return query(template.修正, event, {
+    self: characterId(game, seat),
+    ap: fighter.ap,
+    hp: fighter.hp,
+    available: game.availableCards,
+    playDamage: game.state.playDamage?.[seat] ?? 0,
+    target:
+      target === undefined
+        ? undefined
+        : {
+            hp: game.state.fighters[target].hp,
+            limit: game.limit(target, "HP"),
+            shield: game.state.fighters[target].sp,
+          },
+  });
+}
+
 export function visionElement(game: Resolution, seat: Seat) {
   const event = {
     种类: "确定神之眼属性",
@@ -48,6 +84,8 @@ export function visionElement(game: Resolution, seat: Seat) {
     生命点数: game.state.fighters[seat].hp,
   } as const;
   for (const skill of game.activeSkillIds(seat)) {
+    const modifier = readModifier(game, seat, skill, event);
+    if (modifier && "元素" in modifier) return elementCodes[modifier.元素];
     const effect = game.rules.skills[skill].template?.效果;
     if (!effect || typeof effect === "function") continue;
     const entry = effect.确定神之眼属性;
@@ -75,6 +113,8 @@ export function modifiedDamageElement(
     目标: characterId(game, target),
   } as const;
   for (const skill of game.activeSkillIds(source)) {
+    const modifier = readModifier(game, source, skill, event);
+    if (modifier && "元素" in modifier) return elementCodes[modifier.元素];
     const effects = game.rules.skills[skill].template?.效果;
     if (!effects || typeof effects === "function") continue;
     const context = guardedEffectContext(game, source, event, skill, () => {
@@ -322,6 +362,10 @@ export function ruleEffect(
   event: Event,
   remote = false,
 ) {
+  if (!remote) {
+    const modifier = readModifier(game, seat, skill, event);
+    if (modifier) return modifier;
+  }
   const effects = game.rules.skills[skill].template?.效果;
   if (!effects || typeof effects === "function") return;
   const handler = effects[event.种类];

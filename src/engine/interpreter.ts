@@ -98,6 +98,10 @@ function selected(locals: readonly Local[], name: string) {
   if (ref.kind !== "cards") throw new Error("需要牌集合");
   return ref.value;
 }
+function integer(n: number) {
+  if (!Number.isSafeInteger(n)) throw new Error("表达式结果不是安全整数");
+  return n;
+}
 function checked(n: number) {
   if (!Number.isSafeInteger(n) || n < 0)
     throw new Error("表达式结果不是安全非负整数");
@@ -124,16 +128,16 @@ export function evaluate(
     case "variable": {
       const ref = lookup(locals, node.name, "number");
       if (ref.kind !== "number") throw new Error("需要数值引用");
-      return checked(ref.value);
+      return integer(ref.value);
     }
     case "add":
-      return checked(read(node.left) + read(node.right));
+      return integer(read(node.left) + read(node.right));
     case "multiply":
-      return checked(read(node.left) * read(node.right));
+      return integer(read(node.left) * read(node.right));
     case "minimum":
       return Math.min(read(node.left), read(node.right));
     case "floorDivide":
-      return checked(Math.floor(read(node.left) / read(node.right)));
+      return integer(Math.floor(read(node.left) / read(node.right)));
     default:
       return node satisfies never;
   }
@@ -141,7 +145,7 @@ export function evaluate(
 
 // 只展开控制流。每次至多向领域层发出一个命令，下一步重新读取局面。
 export function step(state: Execution, facts: Facts): Result {
-  const number = (n: Numeric) => evaluate(n, facts, state.locals);
+  const number = (n: Numeric) => checked(evaluate(n, facts, state.locals));
   function id(name: string, kind: "character" | "card") {
     const ref = lookup(state.locals, name, kind);
     if (typeof ref.value !== "string") throw new Error("需要实例引用");

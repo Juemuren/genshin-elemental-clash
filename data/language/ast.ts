@@ -3,7 +3,7 @@ import { 元素, 花色 } from "../domain";
 
 const name = z.string().trim().min(1);
 const variable = z.strictObject({ kind: z.literal("variable"), name });
-const numberNode = z.discriminatedUnion("kind", [
+export const numberNode = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
   variable,
   z.strictObject({ kind: z.literal("length"), cards: variable }),
@@ -23,7 +23,7 @@ const actor = z.union([
   variable,
   z.strictObject({ kind: z.enum(["self", "source"]) }),
 ]);
-const condition = z.strictObject({
+export const condition = z.strictObject({
   kind: z.enum(["equal", "atLeast"]),
   left: numberNode,
   right: numberNode,
