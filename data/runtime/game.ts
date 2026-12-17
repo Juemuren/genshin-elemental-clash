@@ -14,6 +14,7 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  ResponseWait,
   SelectionWait,
 } from "./program";
 
@@ -132,8 +133,6 @@ export interface DslRun {
   kind: "dslRun";
   seat: Seat;
   skill: string;
-  card?: Card;
-  打出?: boolean;
   event?: Event;
   targets: Seat[];
   selected: number[];
@@ -190,6 +189,7 @@ export type Frame =
   | EffectFrame;
 
 export type AnswerHandler =
+  | ResponseWait
   | SelectionWait
   | BranchChoice
   | DiscardCost

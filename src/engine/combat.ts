@@ -30,6 +30,7 @@ import {
   resumeAllocation,
   resumeChoice,
   resumeCost,
+  resumeResponse,
   resumeSelection,
 } from "./program";
 import { isAttack } from "./rules";
@@ -538,6 +539,9 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "effect":
       game.runEffect(handler, action);
+      break;
+    case "alternate":
+      resumeResponse(game, handler, action.option, action.cards);
       break;
     case "selection":
       resumeSelection(game, handler, action.option, action.cards);

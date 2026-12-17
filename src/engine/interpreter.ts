@@ -28,6 +28,12 @@ type Command =
       平: Instruction;
       输: Instruction;
     }
+  | {
+      kind: "alternate";
+      op: Extract<Instruction, { kind: "alternate" }>;
+      first: string;
+      second: string;
+    }
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -250,6 +256,13 @@ export function step(state: Execution, facts: Facts): Result {
       case "heal":
       case "restoreAP":
         return emit(directCommand(op, state, facts));
+      case "alternate":
+        return emit({
+          kind: "alternate",
+          op,
+          first: actor(op.first),
+          second: actor(op.second),
+        });
       case "duel":
         return emit({
           ...op,

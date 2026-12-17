@@ -432,16 +432,15 @@ function startSkillRun(
   game: Resolution,
   run: Omit<DslRun, "kind" | "period" | "history">,
 ) {
-  if (!run.card)
-    game.log(
-      {
-        kind: "skillActivated",
-        character: game.characterId(run.seat),
-        skill: run.skill,
-      },
-      [run.seat, ...run.targets],
-    );
-  const program = !run.card && game.rules.skills[run.skill].program;
+  game.log(
+    {
+      kind: "skillActivated",
+      character: game.characterId(run.seat),
+      skill: run.skill,
+    },
+    [run.seat, ...run.targets],
+  );
+  const program = game.rules.skills[run.skill].program;
   if (program) {
     if (!run.activation) throw new Error("程序缺少发动结果");
     return launch(
@@ -468,7 +467,7 @@ function startSkillRun(
 export function runCardEffect(
   game: Resolution,
   seat: Seat,
-  card: NonNullable<DslRun["card"]>,
+  card: Card,
   targets: Seat[],
   event?: Event,
   打出?: boolean,
@@ -476,20 +475,8 @@ export function runCardEffect(
   const template = game.rules.cards[card.kind].template;
   if (template && "费用" in template) {
     const effect = (打出 ? template.打出 : template.使用)?.效果;
-    if (Array.isArray(effect)) {
-      applyCard(game, seat, effect, { card, targets, event });
-      return;
-    }
+    if (effect) applyCard(game, seat, effect, { card, targets, event });
   }
-  startSkillRun(game, {
-    seat,
-    skill: card.kind,
-    card,
-    打出,
-    targets,
-    event,
-    selected: [],
-  });
 }
 
 export function activateSkill(
@@ -583,27 +570,11 @@ export function runDslSkill(game: Resolution, run: DslRun) {
 }
 
 function executeSkill(game: Resolution, run: DslRun) {
-  const { seat, skill, card, event, selected, targets } = run;
-  const template = card
-    ? game.rules.cards[card.kind].template
-    : game.rules.skills[skill].template;
-  const effect =
-    template &&
-    ("费用" in template
-      ? (run.打出 ? template.打出 : template.使用)?.效果
-      : "效果" in template
-        ? template.效果
-        : undefined);
+  const { seat, skill, event, selected, targets } = run;
+  const effect = game.rules.skills[skill].template?.效果;
   if (!effect) return;
-  if (Array.isArray(effect)) throw new Error("即时指令不能重入旧结算帧");
   const completed = () => {
-    if (
-      !card &&
-      !run.recorded &&
-      !run.automatic &&
-      !run.declined &&
-      !game.state.result
-    )
+    if (!run.recorded && !run.automatic && !run.declined && !game.state.result)
       game.recordActivation(seat, skill, run.period);
   };
   const journal = new Journal(run);
@@ -613,8 +584,7 @@ function executeSkill(game: Resolution, run: DslRun) {
   try {
     const context = effectContext(game, seat, {
       event,
-      skill: card ? undefined : skill,
-      card,
+      skill,
       selected,
       targets,
       journal,

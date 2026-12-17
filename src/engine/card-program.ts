@@ -1,9 +1,9 @@
-import type { EffectContext, Event } from "../../data/dsl";
+import type { Event } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
 import type { CardStep } from "../../data/language/card-effects";
 import { applyAttribute } from "./attributes";
 import type { Resolution } from "./core";
-import { cardId, characterId, effectContext, readContext, seatOf } from "./dsl";
+import { cardId, characterId, readContext, seatOf } from "./dsl";
 import { visionElement } from "./dsl-skills";
 import { directCommand } from "./interpreter";
 import { advanceProgram } from "./program";
@@ -13,7 +13,7 @@ import type { Card, Hit, Seat } from "./types";
 export function applyCard(
   game: Resolution,
   seat: Seat,
-  effect: CardStep[] | ((c: EffectContext) => void | Promise<void>),
+  effect: CardStep[],
   options: {
     card: Card;
     targets?: readonly Seat[];
@@ -21,8 +21,6 @@ export function applyCard(
     hit?: Hit;
   },
 ) {
-  if (typeof effect === "function")
-    return game.runDsl(effect, effectContext(game, seat, options));
   const { card, targets = [], event } = options;
   let cancelled = false;
   const self = characterId(game, seat);

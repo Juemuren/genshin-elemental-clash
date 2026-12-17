@@ -3,7 +3,7 @@ import { elementCodes } from "../../data/encoding";
 import { type Resolution, withPass } from "./core";
 import { cardId, locations, seatOf } from "./dsl";
 import type { Journal } from "./journal";
-import { isAttack } from "./rules";
+
 import type { Card, GameMessage, Seat, Selection } from "./types";
 
 interface DecisionRequest {
@@ -140,17 +140,13 @@ export function interactiveOperations(
       }),
     结算伤害: ({ 来源, 目标, 元素, 点数 }) =>
       settle(["damage", 来源, 目标, 元素, 点数], () => {
-        const current = frame();
         const hit = {
           source: 来源 === undefined ? undefined : seatOf(game, 来源),
           target: seatOf(game, 目标),
           amount: 点数,
-          card: current.card,
           element: 元素 && elementCodes[元素],
         };
-        if (current.card && isAttack(game.rules.cards[current.card.kind]))
-          game.attack(hit);
-        else game.damage(hit);
+        game.damage(hit);
       }),
     记录伤害: ({ 来源, 目标, 元素, 点数 }) =>
       journal.step("damage", [来源, 目标, 元素, 点数], (key) => {

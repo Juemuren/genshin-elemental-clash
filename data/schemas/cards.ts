@@ -7,7 +7,7 @@ import { action, named, skills } from "./shared";
 const cardAction = {
   描述: action.描述,
   触发: cardTiming,
-  效果: z.union([z.array(cardStep), action.效果]),
+  效果: z.array(cardStep),
 };
 
 const card = {
@@ -23,7 +23,7 @@ const playable = {
   打出: z
     .strictObject(cardAction)
     .superRefine(({ 触发, 效果 }, ctx) => {
-      if (Array.isArray(效果)) validateSteps(效果, 触发, false, ctx);
+      validateSteps(效果, 触发, false, ctx);
     })
     .optional(),
   使用: z
@@ -70,7 +70,7 @@ export const cardSchema = z
     }),
   ])
   .superRefine((card, ctx) => {
-    if ("使用" in card && card.使用 && Array.isArray(card.使用.效果))
+    if ("使用" in card && card.使用)
       validateSteps(
         card.使用.效果,
         card.使用.触发,

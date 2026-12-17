@@ -493,6 +493,32 @@ export function 选取区域牌(
     };
   };
 }
+export function 轮流打出(
+  先手: 角色,
+  后手: 角色,
+  要求: { 名称: string } | { 子类型: "攻击牌" },
+  停止: (停止者: 角色, 另一方: 角色) => Step,
+): Step {
+  const a = Symbol("停止者"),
+    b = Symbol("另一方");
+  const body = 停止(
+    new 角色((s) => reference(a, s)),
+    new 角色((s) => reference(b, s)),
+  );
+  return (s) => {
+    const stopped = `停止者${s.size}`,
+      other = `另一方${s.size}`;
+    return {
+      kind: "alternate",
+      first: 先手.build(s),
+      second: 后手.build(s),
+      requirement: 要求,
+      stopped,
+      other,
+      body: body(new Map(s).set(a, stopped).set(b, other)),
+    };
+  };
+}
 export function 拼点(
   发起者: 角色,
   对手: 角色,

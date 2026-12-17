@@ -1,4 +1,4 @@
-import type { EffectContext, Event, 规则事件 } from "../../data/dsl";
+import type { Event, 规则事件 } from "../../data/dsl";
 import { cardId, characterId as instanceId, phases } from "./dsl";
 import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
 import { isAttack, isLocked, type Rulebook } from "./rules";
@@ -427,13 +427,6 @@ export class Resolution {
       await current;
       if (current === this.work) this.work = undefined;
     }
-  }
-
-  runDsl(
-    effect: (context: EffectContext) => void | Promise<void>,
-    context: EffectContext,
-  ) {
-    this.schedule(() => effect(context));
   }
 
   runEffect(frame: EffectFrame, answer?: Answer) {

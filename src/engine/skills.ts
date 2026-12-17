@@ -31,6 +31,14 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "toDiscard":
     case "discard":
       return;
+    case "alternate":
+      if (
+        "名称" in node.requirement &&
+        !Object.hasOwn(rules.cards, node.requirement.名称)
+      )
+        throw new Error("未知的打出牌名");
+      checkReferences(node.body, rules);
+      return;
     case "duel":
       checkReferences(node.赢, rules);
       checkReferences(node.平, rules);
@@ -106,7 +114,7 @@ export function registerSkills(
   for (const [name, card] of Object.entries(rules.cards)) {
     if (card.template && "费用" in card.template) {
       for (const action of [card.template.使用, card.template.打出]) {
-        if (!Array.isArray(action?.效果)) continue;
+        if (!action) continue;
         for (const op of action.效果.flatMap(branches)) {
           if (op.kind === "firstTarget") checkReferences(op.body, rules);
           else if (op.kind === "bindActor") {

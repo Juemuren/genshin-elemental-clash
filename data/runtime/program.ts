@@ -26,6 +26,13 @@ export type SelectionRequest = Omit<
   Extract<Instruction, { kind: "select" }>,
   "owner" | "chooser" | "count"
 > & { owner: string; chooser: string; count: number };
+export interface ResponseWait {
+  readonly kind: "alternate";
+  readonly op: Extract<Instruction, { kind: "alternate" }>;
+  readonly first: string;
+  readonly second: string;
+  readonly next: Execution;
+}
 export interface SelectionWait {
   readonly kind: "selection";
   readonly request: SelectionRequest;

@@ -11,24 +11,28 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  ResponseWait,
   SelectionRequest,
   SelectionWait,
 } from "../../data/runtime/program";
 import { applyAttribute } from "./attributes";
 import { type Resolution, selectCards, withPass } from "./core";
 import {
+  accepts,
+  cardAction,
   cardId,
   characterId,
   discardInstances,
   instanceFace,
   moveCards,
   pay,
+  readContext,
   scoped,
   seatOf,
   setTurnDistance,
   skipPhases,
 } from "./dsl";
-import { visionElement } from "./dsl-skills";
+import { cardConversions, convertedCard, visionElement } from "./dsl-skills";
 import {
   acceptCost,
   answer,
@@ -40,7 +44,7 @@ import {
 } from "./interpreter";
 import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
-import type { Distribution, DslRun, Seat } from "./types";
+import type { Card, Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
@@ -248,6 +252,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
       remaining: [command.body],
       locals: [...next.locals, { kind: "cards", name: command.name, value }],
     });
+    return;
+  }
+  if (command.kind === "alternate") {
+    promptResponse(game, { ...command, next });
     return;
   }
   if (command.kind === "duel") {
@@ -607,5 +615,119 @@ export function resumeSelection(
     ...next,
     remaining: [request.body],
     locals: [...next.locals, { kind: "cards", name: request.name, value }],
+  });
+}
+
+function responses(game: Resolution, wait: ResponseWait) {
+  const { first, op, next } = wait;
+  const target = seatOf(game, first);
+  const event = { 种类: "请求打出手牌", 角色: first, 来源: next.self } as const;
+  const context = readContext(game, seatOf(game, next.self), event);
+  const candidates = game.state.fighters[target].hand.filter(
+    (card) =>
+      accepts(op.requirement, context.获取卡牌信息(cardId(card))) &&
+      cardAction(game, target, card, "打出", event),
+  );
+  const conversions = game.skillIds(target).flatMap((skill) =>
+    cardConversions(game, target, skill, "打出").flatMap(
+      ({ cards, count, as }) => {
+        const virtual = convertedCard(game, cards.slice(0, count), as);
+        if (!cardAction(game, target, virtual, "打出", event)) return [];
+        const info = context.获取卡牌信息(cardId(cards[0]));
+        const 子类型 = game.rules.cards[as].template?.子类型;
+        return accepts(op.requirement, { ...info, 名称: as, 子类型 })
+          ? [{ cards, count, virtual }]
+          : [];
+      },
+    ),
+  );
+  return { candidates, conversions };
+}
+function stopResponses(
+  game: Resolution,
+  { op, first, second, next }: ResponseWait,
+) {
+  enqueue(game, next);
+  enqueue(game, {
+    ...next,
+    remaining: [op.body],
+    locals: [
+      ...next.locals,
+      { kind: "character", name: op.stopped, value: first },
+      { kind: "character", name: op.other, value: second },
+    ],
+  });
+}
+function promptResponse(game: Resolution, wait: ResponseWait) {
+  const seat = seatOf(game, wait.first);
+  if (!game.canUseCards(seat)) return stopResponses(game, wait);
+  const { candidates, conversions } = responses(game, wait);
+  if (
+    !candidates.length &&
+    !conversions.length &&
+    !game.rules.mode.concealResponses
+  )
+    return stopResponses(game, wait);
+  game.state.decision = {
+    seat,
+    title: { kind: "playResponse" },
+    handler: wait,
+    options: withPass([
+      ...candidates.map((face) => ({
+        id: cardId(face),
+        label: { kind: "card" as const, face },
+        responseCard: face.id,
+      })),
+      ...conversions.map(({ cards, count, virtual }, i) => ({
+        id: `当作:${i}`,
+        label: { kind: "playCard" as const, face: virtual },
+        selection: selectCards(cards, count),
+      })),
+    ]),
+  };
+}
+export function resumeResponse(
+  game: Resolution,
+  wait: ResponseWait,
+  option: string,
+  ids: number[],
+) {
+  if (option === "pass" && !ids.length) return stopResponses(game, wait);
+  const { op, first, next } = wait;
+  const seat = seatOf(game, first);
+  if (!game.canUseCards(seat)) throw new Error("无法打出手牌");
+  const { candidates, conversions } = responses(game, wait);
+  const conversion = conversions.find((_, i) => option === `当作:${i}`);
+  let face: Card | undefined;
+  if (conversion) {
+    if (
+      !ids.length ||
+      ids.length !== conversion.count ||
+      new Set(ids).size !== ids.length
+    )
+      throw new Error("打出材料数量无效");
+    const materials = ids.map((id) => {
+      const card = conversion.cards.find((c) => c.id === id);
+      if (!card) throw new Error("打出材料无效");
+      return card;
+    });
+    pay(game, seat, { 种类: "弃置牌", 牌: materials.map(cardId) });
+    // 转化牌实例标识取决于事件序号，必须在支付材料后生成。
+    face = convertedCard(game, materials, conversion.virtual.kind);
+  } else {
+    face = candidates.find((c) => cardId(c) === option);
+    if (!face || ids.length) throw new Error("打出的牌已离开手牌");
+    game.removeForUse(seat, face.id);
+  }
+  game.log(
+    { kind: "playedResponse", character: game.characterId(seat), face },
+    [seat, seatOf(game, next.self)],
+  );
+  enqueue(game, {
+    ...next,
+    remaining: [
+      { ...op, first: op.second, second: op.first },
+      ...next.remaining,
+    ],
   });
 }

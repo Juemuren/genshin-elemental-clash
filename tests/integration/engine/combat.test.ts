@@ -290,3 +290,69 @@ test("拼点双方分别读档选择，第二次确认后才弃置两张牌", as
   ).toEqual([1001, 1002]);
   expect(result.fighters[1].hp).toBe(state.fighters[1].hp);
 });
+
+test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async () => {
+  const match = createModeMatch("单挑模式", {
+    座位: [
+      { character: "迪卢克", local: true },
+      { character: "琴", local: false },
+    ],
+  });
+  const { state } = await match.dispatch((await match.start(42)).state, {
+    kind: "draw",
+    count: 0,
+  });
+  state.fighters[0].hand = [card("御前决斗"), card("普通攻击", 1001)];
+  state.fighters[1].hand = [card("普通攻击", 1002), card("普通攻击", 1003)];
+  let result = await match.dispatch(
+    state,
+    { kind: "play", card: 1000, target: 1 },
+    0,
+  );
+  for (
+    let i = 0;
+    i < 2 && result.state.decision?.title.kind === "useTrickResponse";
+    i++
+  ) {
+    result = await match.dispatch(
+      result.state,
+      { kind: "answer", option: "pass", cards: [] },
+      result.state.decision.seat,
+    );
+  }
+  for (const [seat, id] of [
+    [1, 1002],
+    [0, 1001],
+    [1, 0],
+  ]) {
+    const decision = result.state.decision;
+    expect(decision?.title.kind).toBe("playResponse");
+    expect(decision?.seat).toBe(seat);
+    const option =
+      decision?.options.find((o) => o.responseCard === id)?.id ?? "pass";
+    if (id) expect(option).not.toBe("pass");
+    const action = { kind: "answer" as const, option, cards: [] };
+    const direct = await match.dispatch(result.state, action, seat);
+    result = await match.dispatch(
+      JSON.parse(JSON.stringify(result.state)),
+      action,
+      seat,
+    );
+    expect(result).toEqual(direct);
+    expect(result.ok).toBe(true);
+  }
+  expect(result.state.decision?.title).toEqual({
+    kind: "guardPrompt",
+    amount: 2,
+  });
+  result = await match.dispatch(
+    result.state,
+    { kind: "answer", option: "pass", cards: [] },
+    1,
+  );
+  expect(result.state.fighters[1].hp).toBe(state.fighters[1].hp - 2);
+  expect(result.state.fighters.map((f) => f.hand.map((c) => c.id))).toEqual([
+    [],
+    [1003],
+  ]);
+});

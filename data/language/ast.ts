@@ -142,6 +142,20 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
+    kind: z.literal("alternate"),
+    first: actor,
+    second: actor,
+    requirement: z.union([
+      z.strictObject({ 名称: name }),
+      z.strictObject({ 子类型: z.literal("攻击牌") }),
+    ]),
+    stopped: name,
+    other: name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
     kind: z.literal("duel"),
     initiator: actor,
     opponent: actor,
@@ -365,6 +379,23 @@ export function validateProgram(
         symbols.set(step.name, "cards");
         check(step.body);
         symbols.delete(step.name);
+        return;
+      case "alternate":
+        role(step.first);
+        role(step.second);
+        if (
+          step.stopped === step.other ||
+          symbols.has(step.stopped) ||
+          symbols.has(step.other)
+        ) {
+          fail("轮流打出的角色绑定冲突");
+          return;
+        }
+        symbols.set(step.stopped, "character");
+        symbols.set(step.other, "character");
+        check(step.body);
+        symbols.delete(step.stopped);
+        symbols.delete(step.other);
         return;
       case "duel":
         role(step.initiator);
