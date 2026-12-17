@@ -54,6 +54,11 @@ type Command =
       face: "正面" | "背面";
       pile: string;
     }
+  | {
+      kind: "restrict";
+      target: string;
+      rule: Extract<Instruction, { kind: "restrict" }>["rule"];
+    }
   | { kind: "turnDistance"; from: string; to: string; distance: number }
   | { kind: "gainPoints"; target: string; point: string; count: number }
   | { kind: "skip"; phase: "摸牌阶段" | "出牌阶段" }
@@ -317,6 +322,8 @@ export function step(state: Execution, facts: Facts): Result {
           pile: op.pile,
           face: op.face,
         });
+      case "restrict":
+        return emit({ ...op, target: actor(op.target) });
       case "turnDistance":
         return emit({ ...op, from: actor(op.from), to: actor(op.to) });
       case "gainPoints":

@@ -71,6 +71,8 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("character"),
     pool: z.enum(["others", "living", "attackRange"]),
+    自己手牌至少: z.int().positive().optional(),
+    目标手牌至少: z.int().positive().optional(),
   }),
   z.strictObject({
     kind: z.literal("card"),
@@ -192,6 +194,17 @@ export const instruction = z.discriminatedUnion("kind", [
     count: numberNode,
   }),
   z.strictObject({
+    kind: z.literal("restrict"),
+    target: actor,
+    rule: z.union([
+      z.strictObject({ 操作: z.literal("发动普通技") }),
+      z.strictObject({
+        操作: z.literal("成为目标"),
+        子类型: z.literal("攻击牌"),
+      }),
+    ]),
+  }),
+  z.strictObject({
     kind: z.literal("turnDistance"),
     from: actor,
     to: actor,
@@ -234,7 +247,7 @@ export const instruction = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("sequence"),
     get steps() {
-      return z.array(instruction).min(1);
+      return z.array(instruction);
     },
   }),
   z.strictObject({
@@ -260,6 +273,7 @@ const program = z.strictObject({
     "进入结束阶段",
     "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
+    "受到攻击牌伤害后",
     "受到有来源伤害前",
   ]),
   条件: predicate.optional(),
@@ -463,6 +477,9 @@ export function validateProgram(
         return;
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
+        return;
+      case "restrict":
+        role(step.target);
         return;
       case "turnDistance":
         role(step.from);

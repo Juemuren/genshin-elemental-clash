@@ -152,6 +152,7 @@ export const 自己的 = {
   出牌阶段伤害: new 数值(() => ({ kind: "playDamage" })),
   出牌阶段: "出牌阶段",
   出牌阶段使用手牌后: "出牌阶段使用手牌后",
+  受到攻击牌伤害后: "受到攻击牌伤害后",
   受到有来源伤害前: "受到有来源伤害前",
   摸牌阶段: "摸牌阶段",
   行动点: new 数值(() => ({ kind: "ap" })),
@@ -199,10 +200,11 @@ export function 消耗行动点({
 export function 选择角色(
   pool: "others" | "living" | "attackRange",
   count: 1,
+  条件: { 自己手牌至少?: number; 目标手牌至少?: number } = {},
 ): Declaration<角色> {
   if (count !== 1) throw new Error("需要单个角色");
   return {
-    input: { kind: "character", pool },
+    input: { kind: "character", pool, ...条件 },
     bind: (key) => new 角色((s) => reference(key, s)),
   };
 }
@@ -277,6 +279,7 @@ type Capabilities = {
   出牌阶段: unknown;
   摸牌阶段: unknown;
   出牌阶段使用手牌后: unknown;
+  受到攻击牌伤害后: unknown;
   受到有来源伤害前: { 抵消伤害: typeof 抵消伤害 };
 };
 export function 定义技能<
@@ -302,6 +305,7 @@ export function 定义技能<
     出牌阶段: {},
     摸牌阶段: {},
     出牌阶段使用手牌后: {},
+    受到攻击牌伤害后: {},
     受到有来源伤害前: { 抵消伤害 },
   };
   const { 发动, 效果, 条件, ...metadata } = definition;
@@ -326,6 +330,13 @@ export function 定义技能<
   });
 }
 
+export function 本回合禁止(
+  target: 角色,
+  rule: Extract<Instruction, { kind: "restrict" }>["rule"],
+): Step {
+  return (s) => ({ kind: "restrict", target: target.build(s), rule });
+}
+export const 无操作: Step = () => ({ kind: "sequence", steps: [] });
 export function 顺序(first: Step, ...rest: Step[]): Step {
   return (scope) => ({
     kind: "sequence",

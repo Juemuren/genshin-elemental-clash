@@ -63,6 +63,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "draw":
     case "heal":
     case "restoreAP":
+    case "restrict":
     case "turnDistance":
     case "damage":
     case "distribute":

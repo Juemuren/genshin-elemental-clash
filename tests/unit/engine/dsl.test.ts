@@ -12,6 +12,7 @@ import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺�
 import bloom from "../../../data/templates/skills/f/风花";
 import dawn from "../../../data/templates/skills/l/黎明";
 import protect from "../../../data/templates/skills/y/樱佑";
+import hunt from "../../../data/templates/skills/y/眼狩";
 import oracle from "../../../data/templates/skills/z/占卜";
 import plan from "../../../data/templates/skills/z/智谋";
 import exchange from "../../../data/templates/skills/z/质变";
@@ -1238,4 +1239,29 @@ test("判定牌分支须穷尽牌面并且只在延时结算时可用", () => {
   // @ts-expect-error 每一种花色都必须有分支
   const invalid = () => lang.判定牌.按花色({ 红桃: [], 方片: [], 黑桃: [] });
   void invalid;
+});
+
+test("拼点技能在任一方手牌耗尽时同时撤销候选与提交权限", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [hunt.名称] } },
+      mode: { ...rules.mode, initialHand: [1, 1] },
+    },
+    [hunt],
+  );
+  const { state } = await engine.start(["a", "a"], 12);
+  const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
+  const find = (s: typeof ready.state) =>
+    engine
+      .legalActions(s, 0)
+      .find((o) => o.action.kind === "skill" && o.action.skill === hunt.名称);
+  const offer = find(ready.state);
+  if (!offer) throw new Error("双方有手牌时应能拼点");
+  for (const seat of [0, 1]) {
+    const changed = structuredClone(ready.state);
+    changed.discard.push(...changed.fighters[seat].hand.splice(0));
+    expect(find(changed)).toBeUndefined();
+    expect((await engine.dispatch(changed, offer.action)).ok).toBe(false);
+  }
 });

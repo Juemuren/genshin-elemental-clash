@@ -59,6 +59,8 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "选择行动";
     case "出牌阶段使用手牌后":
       return event.种类 === "使用手牌后";
+    case "受到攻击牌伤害后":
+      return event.种类 === "伤害结算后" && event.是攻击牌;
     case "受到有来源伤害前":
       return event.种类 === "伤害结算前";
     default:
@@ -123,6 +125,9 @@ export function activationFor(
     case "使用手牌后":
       if (event.角色 !== c.自己 || c.当前阶段?.名称 !== "出牌阶段") return;
       break;
+    case "伤害结算后":
+      if (event.角色 !== c.自己) return;
+      break;
     case "伤害结算前":
       if (event.角色 !== c.自己 || !event.来源) return;
       break;
@@ -136,13 +141,17 @@ export function activationFor(
     switch (input.kind) {
       case "character":
         request.目标 = selectTargets(
-          (
-            {
-              others: { 范围: "其它角色", 数量: 1 },
-              living: { 范围: "存活角色", 数量: 1 },
-              attackRange: { 范围: "其它角色", 距离: "攻击范围内", 数量: 1 },
-            } as const
-          )[input.pool],
+          {
+            自己手牌至少: input.自己手牌至少,
+            目标手牌至少: input.目标手牌至少,
+            ...(
+              {
+                others: { 范围: "其它角色", 数量: 1 },
+                living: { 范围: "存活角色", 数量: 1 },
+                attackRange: { 范围: "其它角色", 距离: "攻击范围内", 数量: 1 },
+              } as const
+            )[input.pool],
+          },
           c,
         );
         break;
@@ -427,6 +436,13 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.draw(target, command.count);
       break;
     }
+    case "restrict":
+      game.state.restrictions ??= [];
+      game.state.restrictions.push({
+        角色: command.target,
+        ...command.rule,
+      });
+      break;
     case "turnDistance":
       setTurnDistance(
         game,
