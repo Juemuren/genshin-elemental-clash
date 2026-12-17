@@ -1,12 +1,12 @@
 import { elementCodes } from "../../data/encoding";
 import { reactionAt } from "../../data/language/elements";
+import { applyCard } from "./card-program";
 import { pass, type Resolution, withPass } from "./core";
 import {
   cardAction,
   cardId,
   characterId,
   dodgeEvent,
-  effectContext,
   guardEvent,
   locations,
   pay,
@@ -628,18 +628,8 @@ export function reply(game: Resolution, action: Answer) {
         const card = takeResponseCard();
         const event = dodgeEvent(game, handler.hit);
         const response = cardAction(game, seat, card, "打出", event);
-        if (response) {
-          const hitFrame = { kind: "hit", hit: handler.hit } as const;
-          state.stack.push(hitFrame);
-          const cancel = () => {
-            const index = state.stack.indexOf(hitFrame);
-            if (index >= 0) state.stack.splice(index, 1);
-          };
-          game.runDsl(
-            response.效果,
-            effectContext(game, seat, { event, card, cancel }),
-          );
-        }
+        if (response && !applyCard(game, seat, response.效果, { event, card }))
+          state.stack.push({ kind: "hit", hit: handler.hit });
         game.log(
           {
             kind: "dodged",
@@ -660,15 +650,12 @@ export function reply(game: Resolution, action: Answer) {
         const response = event && cardAction(game, seat, card, "使用", event);
         game.payForCard(seat, card);
         if (response && handler.hit.source !== undefined)
-          game.runDsl(
-            response.效果,
-            effectContext(game, seat, {
-              event,
-              card,
-              hit: handler.hit,
-              targets: [handler.hit.source],
-            }),
-          );
+          applyCard(game, seat, response.效果, {
+            event,
+            card,
+            hit: handler.hit,
+            targets: [handler.hit.source],
+          });
         else handler.hit.amount -= rule.use?.duringDamage?.reduce ?? 0;
         game.log(
           {
@@ -716,11 +703,7 @@ export function reply(game: Resolution, action: Answer) {
         );
         const event = rescueEvent(game, handler.target);
         const response = cardAction(game, seat, card, "打出", event);
-        if (response)
-          game.runDsl(
-            response.效果,
-            effectContext(game, seat, { event, card }),
-          );
+        if (response) applyCard(game, seat, response.效果, { event, card });
         else game.heal(handler.target, rule.respond?.rescue?.amount ?? 0);
         if (game.hasWork || state.fighters[handler.target].hp <= 0)
           state.stack.push(handler);

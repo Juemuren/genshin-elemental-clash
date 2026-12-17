@@ -18,7 +18,7 @@ type Command =
       target: string;
       source: string;
       count: number;
-      element?: ElementName;
+      element?: ElementName | "神之眼";
     }
   | { kind: "choose"; chooser: string; options: Branch[] }
   | { kind: "gain"; cards: readonly string[]; target: string }
@@ -147,8 +147,10 @@ export function evaluate(
   }
 }
 
-// 只展开控制流。每次至多向领域层发出一个命令，下一步重新读取局面。
-export function step(state: Execution, facts: Facts): Result {
+function readers(
+  state: Pick<Execution, "self" | "source" | "locals">,
+  facts: Facts,
+) {
   const number = (n: Numeric) => checked(evaluate(n, facts, state.locals));
   function id(name: string, kind: "character" | "card") {
     const ref = lookup(state.locals, name, kind);
@@ -161,6 +163,35 @@ export function step(state: Execution, facts: Facts): Result {
     if (!state.source) throw new Error("伤害来源未绑定");
     return state.source;
   };
+  return { actor, number, id };
+}
+export function directCommand(
+  op: import("../../data/language/ast").Direct,
+  state: Pick<Execution, "self" | "source" | "locals">,
+  facts: Facts,
+) {
+  const { actor, number } = readers(state, facts);
+  switch (op.kind) {
+    case "damage":
+      return {
+        ...op,
+        source: actor(op.source),
+        target: actor(op.target),
+        count: number(op.count),
+      };
+    case "reduceDamage":
+      return { ...op, count: number(op.count) };
+    case "draw":
+    case "heal":
+    case "restoreAP":
+      return { ...op, target: actor(op.target), count: number(op.count) };
+    default:
+      return op satisfies never;
+  }
+}
+// 只展开控制流。每次至多向领域层发出一个命令，下一步重新读取局面。
+export function step(state: Execution, facts: Facts): Result {
+  const { actor, number, id } = readers(state, facts);
   let remaining = state.remaining;
   while (remaining.length) {
     const [op, ...rest] = remaining;
@@ -182,13 +213,11 @@ export function step(state: Execution, facts: Facts): Result {
         break;
       }
       case "damage":
-        return emit({
-          kind: "damage",
-          source: actor(op.source),
-          target: actor(op.target),
-          count: number(op.count),
-          ...(op.element ? { element: op.element } : {}),
-        });
+      case "reduceDamage":
+      case "draw":
+      case "heal":
+      case "restoreAP":
+        return emit(directCommand(op, state, facts));
       case "choose":
         return emit({
           kind: "choose",
@@ -205,8 +234,6 @@ export function step(state: Execution, facts: Facts): Result {
           target: actor(op.target),
           cards: selected(state.locals, op.cards.name),
         });
-      case "reduceDamage":
-        return emit({ kind: op.kind, count: number(op.count) });
       case "move":
         return emit({
           kind: op.kind,
@@ -224,14 +251,6 @@ export function step(state: Execution, facts: Facts): Result {
       case "gainPoints":
         return emit({
           ...op,
-          target: actor(op.target),
-          count: number(op.count),
-        });
-      case "restoreAP":
-      case "draw":
-      case "heal":
-        return emit({
-          kind: op.kind,
           target: actor(op.target),
           count: number(op.count),
         });

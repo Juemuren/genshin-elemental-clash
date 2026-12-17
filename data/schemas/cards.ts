@@ -1,9 +1,14 @@
 import * as z from "zod";
 import { 点数, 花色 } from "../domain";
+import { cardStep, validateSteps } from "../language/card-effects";
 import { cardTiming, targetSelection } from "../language/targets";
 import { action, named, skills } from "./shared";
 
-const cardAction = { 描述: action.描述, 触发: cardTiming, 效果: action.效果 };
+const cardAction = {
+  描述: action.描述,
+  触发: cardTiming,
+  效果: z.union([z.array(cardStep), action.效果]),
+};
 
 const card = {
   ...named,
@@ -15,10 +20,16 @@ const card = {
 const playable = {
   ...card,
   费用: z.union([z.int().nonnegative(), z.literal("x")]),
-  打出: z.strictObject(cardAction).optional(),
+  打出: z
+    .strictObject(cardAction)
+    .superRefine(({ 触发, 效果 }, ctx) => {
+      if (Array.isArray(效果)) validateSteps(效果, 触发, false, ctx);
+    })
+    .optional(),
   使用: z
     .strictObject({ ...cardAction, 目标: targetSelection })
-    .superRefine(({ 触发, 目标 }, ctx) => {
+    .superRefine(({ 触发, 目标, 效果 }, ctx) => {
+      if (Array.isArray(效果)) validateSteps(效果, 触发, true, ctx);
       if (
         目标.范围 === "伤害来源" &&
         !(

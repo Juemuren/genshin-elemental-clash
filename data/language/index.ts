@@ -8,6 +8,7 @@ import {
   type Program,
   programSchema,
 } from "./ast";
+import { cardStep } from "./card-effects";
 
 // 构建器只在定义阶段运行。每次定义独享符号表，AST 只保存局部名。
 type Scope = ReadonlyMap<symbol, string>;
@@ -439,7 +440,7 @@ export function 造成伤害({
   来源?: 角色;
   目标: 角色;
   点数: Amount;
-  元素?: ElementName;
+  元素?: ElementName | "神之眼";
 }): Step {
   return (scope) => ({
     kind: "damage",
@@ -449,6 +450,23 @@ export function 造成伤害({
     ...(元素 ? { element: 元素 } : {}),
   });
 }
+function bindActor(name: "目标" | "事件角色", build: (actor: 角色) => Step) {
+  const key = Symbol(name);
+  const body = build(new 角色((scope) => reference(key, scope)));
+  return cardStep.parse({
+    kind: "bindActor",
+    binding: name,
+    body: body(new Map([[key, name]])),
+  });
+}
+export const 对每名目标 = (build: (target: 角色) => Step) =>
+  bindActor("目标", build);
+export const 对事件角色 = (build: (target: 角色) => Step) =>
+  bindActor("事件角色", build);
+export const 立即执行 = (step: Step) => cardStep.parse(step(new Map()));
+export const 抵消本次伤害 = (count: Amount) => 立即执行(抵消伤害(count));
+export const 移除所选目标 = { kind: "removeTargets" } as const;
+export const 移除自己这个目标 = { kind: "cancelTarget" } as const;
 export function 选项(label: string, body: Step, cost?: { 弃置手牌: Amount }) {
   return (scope: Scope) => ({
     label,

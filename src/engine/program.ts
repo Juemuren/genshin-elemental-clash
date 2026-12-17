@@ -22,6 +22,7 @@ import {
   setTurnDistance,
   skipPhases,
 } from "./dsl";
+import { visionElement } from "./dsl-skills";
 import {
   acceptCost,
   answer,
@@ -301,7 +302,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
           source: seatOf(game, command.source),
           target,
           amount: command.count,
-          element: command.element && elementCodes[command.element],
+          element:
+            command.element === "神之眼"
+              ? visionElement(game, seatOf(game, command.source))
+              : command.element && elementCodes[command.element],
         });
       break;
     }

@@ -5,6 +5,7 @@ import type {
   EventEffects,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
+import { applyCard } from "./card-program";
 import { pass, type Resolution, selectCards, withPass } from "./core";
 import {
   cardGroups,
@@ -471,6 +472,14 @@ export function runCardEffect(
   event?: Event,
   打出?: boolean,
 ) {
+  const template = game.rules.cards[card.kind].template;
+  if (template && "费用" in template) {
+    const effect = (打出 ? template.打出 : template.使用)?.效果;
+    if (Array.isArray(effect)) {
+      applyCard(game, seat, effect, { card, targets, event });
+      return;
+    }
+  }
   startSkillRun(game, {
     seat,
     skill: card.kind,
@@ -566,6 +575,7 @@ function executeSkill(game: Resolution, run: DslRun) {
         ? template.效果
         : undefined);
   if (!effect) return;
+  if (Array.isArray(effect)) throw new Error("即时指令不能重入旧结算帧");
   const completed = () => {
     if (
       !card &&

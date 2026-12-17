@@ -1,4 +1,5 @@
 import type { SkillTemplate } from "../../data/dsl";
+import { applyCard } from "./card-program";
 import {
   adjustedDamage,
   afterAttachment,
@@ -31,7 +32,6 @@ import {
 import {
   cardAction,
   cardId,
-  effectContext,
   characterId as instanceId,
   locations,
   pay,
@@ -784,7 +784,7 @@ function play(
     });
     return;
   } else if (use) {
-    game.runDsl(use.效果, effectContext(game, seat, { card, targets }));
+    applyCard(game, seat, use.效果, { card, targets });
   } else game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
   game.schedule(() => afterPlay(game, seat, card));
 }

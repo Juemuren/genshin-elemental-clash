@@ -378,8 +378,6 @@ export interface EffectContext extends Context {
     距离: number;
     期限: "本回合";
   }) => Promise<void>;
-  减少此次伤害: (amount: number) => Promise<void>;
-  移除目标: (角色: string, 卡牌?: string) => Promise<void>;
 }
 
 export function 角色的牌区(持有者: string, ...区域列表: Zone[]): Scope {

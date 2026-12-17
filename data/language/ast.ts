@@ -88,6 +88,22 @@ const lane = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Lane = z.infer<typeof lane>;
+export const direct = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("damage"),
+    source: actor,
+    target: actor,
+    count: numberNode,
+    element: z.union([z.enum(元素), z.literal("神之眼")]).optional(),
+  }),
+  z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
+  z.strictObject({
+    kind: z.enum(["draw", "heal", "restoreAP"]),
+    target: actor,
+    count: numberNode,
+  }),
+]);
+export type Direct = z.infer<typeof direct>;
 const instruction = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("gainPoints"),
@@ -101,13 +117,7 @@ const instruction = z.discriminatedUnion("kind", [
     to: actor,
     distance: z.int().positive(),
   }),
-  z.strictObject({
-    kind: z.literal("damage"),
-    source: actor,
-    target: actor,
-    count: numberNode,
-    element: z.enum(元素).optional(),
-  }),
+  ...direct.options,
   z.strictObject({
     kind: z.literal("choose"),
     chooser: actor,
@@ -123,13 +133,7 @@ const instruction = z.discriminatedUnion("kind", [
         .min(2);
     },
   }),
-  z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({ kind: z.literal("gain"), cards: variable, target: actor }),
-  z.strictObject({
-    kind: z.enum(["draw", "heal", "restoreAP"]),
-    target: actor,
-    count: numberNode,
-  }),
   z.strictObject({
     kind: z.literal("move"),
     card: variable,

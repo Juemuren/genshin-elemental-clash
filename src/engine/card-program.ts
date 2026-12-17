@@ -1,0 +1,105 @@
+import type { EffectContext, Event } from "../../data/dsl";
+import { elementCodes } from "../../data/encoding";
+import type { CardStep } from "../../data/language/card-effects";
+import type { Resolution } from "./core";
+import { cardId, characterId, effectContext, seatOf } from "./dsl";
+import { visionElement } from "./dsl-skills";
+import { directCommand } from "./interpreter";
+import { isAttack } from "./rules";
+import type { Card, Hit, Seat } from "./types";
+
+export function applyCard(
+  game: Resolution,
+  seat: Seat,
+  effect: CardStep[] | ((c: EffectContext) => void | Promise<void>),
+  options: {
+    card: Card;
+    targets?: readonly Seat[];
+    event?: Event;
+    hit?: Hit;
+  },
+) {
+  if (typeof effect === "function")
+    return game.runDsl(effect, effectContext(game, seat, options));
+  const { card, targets = [], event } = options;
+  let cancelled = false;
+  const self = characterId(game, seat);
+  const fighter = game.state.fighters[seat];
+  for (const node of effect) {
+    const op = node.kind === "bindActor" ? node.body : node;
+    if (op.kind === "removeTargets") {
+      if (event?.种类 !== "成为锦囊牌目标后")
+        throw new Error("缺少锦囊响应事件");
+      const frame = [...game.state.stack]
+        .reverse()
+        .find(
+          (f) => f.kind === "trickTargets" && cardId(f.card) === event.卡牌,
+        );
+      if (frame?.kind === "trickTargets")
+        frame.targets = frame.targets.filter((t) => !targets.includes(t));
+      continue;
+    }
+    if (op.kind === "cancelTarget") {
+      cancelled = true;
+      continue;
+    }
+    const ref = node.kind === "bindActor" ? node.binding : undefined;
+    const who = event && "角色" in event ? event.角色 : undefined;
+    if (ref === "事件角色" && !who) throw new Error("缺少响应角色");
+    const ids =
+      ref === "目标"
+        ? targets.map((t) => characterId(game, t))
+        : [ref === "事件角色" && who ? who : self];
+    // 攻击效果同时压栈，按目标选择顺序结算。
+    if (op.kind === "damage") ids.reverse();
+    for (const id of ids) {
+      const command = directCommand(
+        op,
+        {
+          self,
+          locals: ref ? [{ name: ref, kind: "character", value: id }] : [],
+        },
+        {
+          hp: fighter.hp,
+          ap: fighter.ap,
+          available: game.availableCards,
+          playDamage: game.state.playDamage?.[seat] ?? 0,
+        },
+      );
+      switch (command.kind) {
+        case "damage": {
+          const hit = {
+            source: seat,
+            target: seatOf(game, command.target),
+            amount: command.count,
+            card,
+            element:
+              command.element === "神之眼"
+                ? visionElement(game, seat)
+                : command.element && elementCodes[command.element],
+          };
+          if (isAttack(game.rules.cards[card.kind])) game.attack(hit);
+          else game.damage(hit);
+          break;
+        }
+        case "reduceDamage":
+          if (!options.hit) throw new Error("缺少伤害响应");
+          options.hit.amount -= command.count;
+          break;
+        case "heal":
+          game.heal(seatOf(game, command.target), command.count);
+          break;
+        case "restoreAP":
+          if (command.count)
+            game.restoreAP(seatOf(game, command.target), command.count);
+          break;
+        case "draw":
+          game.draw(seatOf(game, command.target), command.count);
+          break;
+        default:
+          command satisfies never;
+      }
+    }
+  }
+  return cancelled;
+}

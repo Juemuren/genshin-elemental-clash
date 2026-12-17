@@ -440,8 +440,6 @@ export function effectContext(
     targets?: readonly Seat[];
     selected?: readonly number[];
     journal?: Journal;
-    hit?: Hit;
-    cancel?: () => void;
   } = {},
 ): EffectContext {
   const { state } = game;
@@ -1060,26 +1058,6 @@ export function effectContext(
     修改距离: async ({ 从, 到, 距离 }) =>
       once(["distance", 从, 到, 距离], () => {
         setTurnDistance(game, seat, options.skill, 从, 到, 距离);
-      }),
-    减少此次伤害: async (amount) =>
-      once(["reduce", amount], () => {
-        if (options.hit) options.hit.amount -= amount;
-      }),
-    移除目标: async (target, card) =>
-      once(["removeTarget", target, card], () => {
-        if (card === undefined) {
-          if (target === context.自己) options.cancel?.();
-          return;
-        }
-        const frame = [...state.stack]
-          .reverse()
-          .find(
-            (entry) =>
-              entry.kind === "trickTargets" && cardId(entry.card) === card,
-          );
-        if (frame?.kind !== "trickTargets") return;
-        const position = seatOf(game, target);
-        frame.targets = frame.targets.filter((seat) => seat !== position);
       }),
   };
 }

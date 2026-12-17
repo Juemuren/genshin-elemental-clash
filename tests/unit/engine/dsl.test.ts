@@ -1026,3 +1026,72 @@ test("石化按解除前的同状态角色数造成伤害，恢复回合时不�
   expect(drawn.ok).toBe(true);
   expect(drawn.state.fighters[0].hp).toBe(2);
 });
+
+test("目标遍历次数独立于效果是否引用目标，支付与读档后仍按实际人数执行", async () => {
+  const template = 定义手牌({
+    名称: "逐人补牌",
+    类型: "锦囊牌",
+    子类型: "即时锦囊牌",
+    费用: 1,
+    变体: [{ 花色: "梅花", 点数: "A" }],
+    使用: {
+      描述: "每名角色令自己摸一张牌",
+      触发: "自己的出牌阶段",
+      目标: { 范围: "存活角色", 数量: "全部" },
+      效果: [lang.对每名目标(() => lang.摸牌(1))],
+    },
+  });
+  const engine = createEngine({
+    ...rules,
+    cards: {
+      [template.名称]: { template: JSON.parse(JSON.stringify(template)) },
+    },
+    makeDeck: () =>
+      Array.from({ length: 6 }, (_, i) => ({
+        ...rules.makeDeck()[0],
+        kind: template.名称,
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
+  });
+  const start = await engine.start(["a", "a"], 12);
+  const { state } = await engine.dispatch(start.state, {
+    kind: "draw",
+    count: 0,
+  });
+  const play = engine
+    .legalActions(state, 0)
+    .find((o) => o.action.kind === "play");
+  if (!play) throw new Error("缺少用牌候选");
+  const used = await engine.dispatch(
+    JSON.parse(JSON.stringify(state)),
+    play.action,
+  );
+  expect(used.ok).toBe(true);
+  expect(used.state.fighters[0].hand).toHaveLength(2);
+  expect(used.state.fighters[1].hand).toHaveLength(0);
+});
+test("主动用牌不可越过响应窗口操作伤害、取消目标或读取事件角色", () => {
+  for (const effect of [
+    lang.抵消本次伤害(1),
+    lang.移除所选目标,
+    lang.移除自己这个目标,
+    lang.对事件角色((角色) => lang.回复生命(1, 角色)),
+  ]) {
+    expect(() =>
+      定义手牌({
+        名称: "越界响应",
+        类型: "基本牌",
+        子类型: "防御牌",
+        费用: 1,
+        变体: [{ 花色: "梅花", 点数: "A" }],
+        使用: {
+          描述: "",
+          触发: "自己的出牌阶段",
+          目标: { 范围: "自己", 数量: 1 },
+          效果: [effect],
+        },
+      }),
+    ).toThrow(/当前时机/);
+  }
+});
