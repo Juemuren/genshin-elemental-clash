@@ -236,3 +236,17 @@ test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () =>
     "摸鱼真好",
   ]);
 });
+
+test("展示牌堆顶后按花色筛选，未取得的牌仍在堆顶", async () => {
+  const state = await playing();
+  state.fighters[0].hand = [card("梦迹逸风")];
+  state.fighters[1].hand = [];
+  const first = card("普通攻击", 1001, "heart"),
+    middle = card("普通攻击", 1002, "club"),
+    last = card("普通攻击", 1003, "heart");
+  state.deck.unshift(first, middle, last);
+  const result = await send(state, { kind: "play", card: 1000, target: 1 });
+  expect(result.fighters[0].hand.map((c) => c.id)).toEqual([1001, 1003]);
+  expect(result.deck[0].id).toBe(1002);
+  expect(result.deck.slice(1)).toEqual(state.deck.slice(3));
+});

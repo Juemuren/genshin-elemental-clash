@@ -23,6 +23,12 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       if (!Object.hasOwn(rules.points, node.point))
         throw new Error(`引用了未知积分：${node.point}`);
       return;
+    case "filterSuit":
+    case "revealTop":
+      checkReferences(node.body, rules);
+      return;
+    case "reveal":
+    case "toDiscard":
     case "discard":
       return;
     case "select":

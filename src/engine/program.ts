@@ -20,6 +20,7 @@ import {
   cardId,
   characterId,
   discardInstances,
+  instanceFace,
   moveCards,
   pay,
   scoped,
@@ -226,6 +227,29 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (result.kind === "done") return;
   const { next, command } = result;
   const skill = state.card ? undefined : state.program;
+  if (command.kind === "revealTop" || command.kind === "filterSuit") {
+    let value: string[];
+    if (command.kind === "revealTop") {
+      const cards = game.take(command.count);
+      game.returnToDeck(cards, "top");
+      for (const face of cards) game.log({ kind: "card", face }, [seat]);
+      value = cards.map(cardId);
+    } else {
+      const suits = command.cards.map((id) => instanceFace(game, id).suit);
+      value = command.cards.filter((_, i) =>
+        command.match === "current"
+          ? suits[i] === state.card?.suit
+          : suits.indexOf(suits[i]) !== suits.lastIndexOf(suits[i]),
+      );
+    }
+    enqueue(game, next);
+    enqueue(game, {
+      ...next,
+      remaining: [command.body],
+      locals: [...next.locals, { kind: "cards", name: command.name, value }],
+    });
+    return;
+  }
   if (command.kind === "select") {
     promptSelection(game, command, next);
     return;
@@ -290,10 +314,22 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (
     command.kind !== "gain" &&
     command.kind !== "move" &&
+    command.kind !== "toDiscard" &&
     command.kind !== "discard"
   )
     enqueue(game, next);
   switch (command.kind) {
+    case "reveal":
+      for (const id of command.cards)
+        game.log({ kind: "card", face: instanceFace(game, id) }, [seat]);
+      break;
+    case "toDiscard":
+      moveCards(game, seat, skill, {
+        来源: command.cards,
+        去向: { 区域: "弃牌堆" },
+      });
+      enqueue(game, next);
+      break;
     case "discard":
       discardInstances(game, seat, command.cards);
       enqueue(game, next);

@@ -1,4 +1,9 @@
-import type { Lane, Numeric, Program } from "../../data/language/ast";
+import type {
+  Instruction,
+  Lane,
+  Numeric,
+  Program,
+} from "../../data/language/ast";
 import type {
   Allocation,
   Branch,
@@ -14,7 +19,15 @@ import type {
 
 type Command =
   | SelectionRequest
-  | { kind: "discard"; cards: readonly string[] }
+  | {
+      kind: "filterSuit";
+      match: "current" | "repeated";
+      cards: readonly string[];
+      name: string;
+      body: Instruction;
+    }
+  | { kind: "revealTop"; count: number; name: string; body: Instruction }
+  | { kind: "reveal" | "toDiscard" | "discard"; cards: readonly string[] }
   | ReturnType<typeof directCommand>
   | { kind: "choose"; chooser: string; options: Branch[] }
   | { kind: "gain"; cards: readonly string[]; target: string }
@@ -234,9 +247,15 @@ export function step(state: Execution, facts: Facts): Result {
           chooser: actor(op.chooser),
           count: number(op.count),
         });
+      case "filterSuit":
+        return emit({ ...op, cards: selected(state.locals, op.cards.name) });
+      case "revealTop":
+        return emit({ ...op, count: number(op.count) });
+      case "reveal":
+      case "toDiscard":
       case "discard":
         return emit({
-          kind: "discard",
+          kind: op.kind,
           cards: selected(state.locals, op.cards.name),
         });
       case "choose":

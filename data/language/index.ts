@@ -428,6 +428,37 @@ export function 回复生命(count: Amount, target = 自己): Step {
     count: numberOf(count, scope),
   });
 }
+export function 移入弃牌堆(cards: 牌集合): Step {
+  return (s) => ({ kind: "toDiscard", cards: cards.build(s) });
+}
+export function 展示牌(cards: 牌集合): Step {
+  return (s) => ({ kind: "reveal", cards: cards.build(s) });
+}
+function bindCards(build: (牌: 牌集合) => Step) {
+  const key = Symbol("牌集合");
+  const body = build(new 牌集合((s) => reference(key, s)));
+  return (scope: Scope) => {
+    const name = `牌集合${scope.size}`;
+    return { name, body: body(new Map(scope).set(key, name)) };
+  };
+}
+export function 展示牌堆顶(count: Amount, build: (牌: 牌集合) => Step): Step {
+  const bind = bindCards(build);
+  return (s) => ({ kind: "revealTop", count: numberOf(count, s), ...bind(s) });
+}
+export function 筛选花色(
+  cards: 牌集合,
+  条件: "与当前卡牌相同" | "在集合中重复",
+  build: (牌: 牌集合) => Step,
+): Step {
+  const bind = bindCards(build);
+  return (s) => ({
+    kind: "filterSuit",
+    cards: cards.build(s),
+    match: 条件 === "与当前卡牌相同" ? "current" : "repeated",
+    ...bind(s),
+  });
+}
 export function 弃置(cards: 牌集合): Step {
   return (scope) => ({ kind: "discard", cards: cards.build(scope) });
 }

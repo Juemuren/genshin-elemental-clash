@@ -78,6 +78,11 @@ export function locations(game: Resolution) {
   ];
 }
 
+export function instanceFace(game: Resolution, id: string) {
+  const face = locate(game, id)?.cards.find((c) => cardId(c) === id);
+  if (!face) throw new Error("找不到牌实例");
+  return face;
+}
 function locate(game: Resolution, id: string) {
   return locations(game).find(({ cards }) =>
     cards.some((card) => cardId(card) === id),

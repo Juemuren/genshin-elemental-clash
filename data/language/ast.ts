@@ -120,7 +120,27 @@ export const direct = z.discriminatedUnion("kind", [
 ]);
 export type Direct = z.infer<typeof direct>;
 export const instruction = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("discard"), cards: variable }),
+  z.strictObject({
+    kind: z.enum(["discard", "toDiscard", "reveal"]),
+    cards: variable,
+  }),
+  z.strictObject({
+    kind: z.literal("revealTop"),
+    count: numberNode,
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("filterSuit"),
+    cards: variable,
+    match: z.enum(["current", "repeated"]),
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
   z.strictObject({
     kind: z.literal("select"),
     owner: actor,
@@ -314,6 +334,22 @@ export function validateProgram(
   }
   function check(step: Instruction): void {
     switch (step.kind) {
+      case "filterSuit":
+      case "revealTop":
+        if (step.kind === "filterSuit") {
+          if (step.match === "current" && p.时机 !== "用牌")
+            fail("缺少当前卡牌");
+          if (paid.has(step.cards.name)) fail("已支付的牌只能引用张数");
+          requireSymbol(step.cards.name, "cards");
+        } else numeric(step.count);
+        if (symbols.has(step.name)) {
+          fail("牌集合不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "cards");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
       case "select":
         role(step.owner);
         role(step.chooser);
@@ -329,6 +365,8 @@ export function validateProgram(
         symbols.delete(step.name);
         if (step.otherwise) check(step.otherwise);
         return;
+      case "reveal":
+      case "toDiscard":
       case "discard":
         if (paid.has(step.cards.name)) fail("已支付的牌只能引用张数");
         requireSymbol(step.cards.name, "cards");
