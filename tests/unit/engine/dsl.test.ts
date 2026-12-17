@@ -864,3 +864,74 @@ test("退还的牌能在原伤害造成濒死后用于救援，读档不重复�
     await engine.dispatch(JSON.parse(JSON.stringify(rescue.state)), action, 0),
   ).toEqual(saved);
 });
+
+test("试炼的选择者独立于发动者，弃牌与伤害分支读档后只执行所选效果", async () => {
+  const skill = lang.定义技能({
+    名称: "试炼",
+    描述: "目标选择弃牌或受伤",
+    类型: "普通技",
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({ 目标: lang.选择角色(lang.其它角色, 1) }),
+    效果: ({ 目标 }) =>
+      lang
+        .令(目标)
+        .选择其一(
+          lang.选项("弃置两张手牌", lang.摸牌(1), { 弃置手牌: 2 }),
+          lang.选项(
+            "受到火元素伤害",
+            lang.造成伤害({ 目标, 元素: "火", 点数: 1 }),
+          ),
+        ),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
+      makeDeck: () =>
+        Array.from({ length: 8 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: { ...rules.mode, initialHand: [0, 2] },
+    },
+    [skill],
+  );
+  const initial = await engine.start(["a", "a"], 12);
+  const play = await engine.dispatch(initial.state, { kind: "draw", count: 0 });
+  const wait = await engine.dispatch(play.state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  expect(wait.state.decision?.seat).toBe(1);
+  const choice = { kind: "answer", option: "0", cards: [] };
+  expect((await engine.dispatch(wait.state, choice, 0)).ok).toBe(false);
+  const cost = await engine.dispatch(wait.state, choice, 1);
+  expect(cost.state.decision?.seat).toBe(1);
+  expect(cost.state.fighters[0].hand).toHaveLength(0);
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(wait.state)), choice, 1),
+  ).toEqual(cost);
+  const cards = cost.state.fighters[1].hand.map((c) => c.id);
+  const action = { kind: "answer", option: "confirm", cards };
+  const discarded = await engine.dispatch(cost.state, action, 1);
+  expect(discarded.ok).toBe(true);
+  expect(discarded.state.fighters[1].hand).toHaveLength(0);
+  expect(discarded.state.fighters[0].hand).toHaveLength(1);
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(cost.state)), action, 1),
+  ).toEqual(discarded);
+  const hurt = await engine.dispatch(wait.state, { ...choice, option: "1" }, 1);
+  expect(hurt.state.fighters[1].hp).toBe(3);
+  expect(hurt.state.fighters[1].hand).toHaveLength(2);
+  expect(hurt.state.fighters[0].hand).toHaveLength(0);
+  const again = await engine.dispatch(discarded.state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+  });
+  expect(again.state.decision?.options.map((o) => o.label)).toEqual([
+    { kind: "effectOption", option: "受到火元素伤害" },
+  ]);
+});

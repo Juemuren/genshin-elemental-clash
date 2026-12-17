@@ -7,6 +7,7 @@ export type Local =
 
 export interface Facts {
   readonly ap: number;
+  readonly playDamage: number;
   readonly available: number;
 }
 export interface Execution {
@@ -32,4 +33,21 @@ export interface Allocation {
 export interface Order {
   readonly kind: "order";
   readonly ids: readonly number[];
+}
+
+export interface Branch {
+  readonly label: string;
+  readonly discard: number;
+  readonly body: Instruction;
+}
+export interface BranchChoice {
+  readonly kind: "branchChoice";
+  readonly next: Execution;
+  readonly options: readonly Branch[];
+}
+export interface DiscardCost {
+  readonly kind: "discardCost";
+  readonly next: Execution;
+  readonly count: number;
+  readonly candidates: readonly number[];
 }

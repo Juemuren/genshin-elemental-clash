@@ -9,7 +9,12 @@ import type {
   Zone,
 } from "../dsl";
 import type { GameMessage } from "./game-message";
-import type { Allocation, Execution } from "./program";
+import type {
+  Allocation,
+  BranchChoice,
+  DiscardCost,
+  Execution,
+} from "./program";
 
 export const seatSchema = z.int().nonnegative();
 export type Seat = z.infer<typeof seatSchema>;
@@ -184,6 +189,8 @@ export type Frame =
   | EffectFrame;
 
 export type AnswerHandler =
+  | BranchChoice
+  | DiscardCost
   | Allocation
   | {
       kind: "skillChoices";

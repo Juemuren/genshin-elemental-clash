@@ -1,7 +1,11 @@
+import type { ElementName } from "../../data/domain";
 import type { Lane, Numeric, Program } from "../../data/language/ast";
 import type {
   Allocation,
+  Branch,
+  BranchChoice,
   Destination,
+  DiscardCost,
   Execution,
   Facts,
   Local,
@@ -9,6 +13,14 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
+  | {
+      kind: "damage";
+      target: string;
+      source: string;
+      count: number;
+      element?: ElementName;
+    }
+  | { kind: "choose"; chooser: string; options: Branch[] }
   | { kind: "gain"; cards: readonly string[]; target: string }
   | { kind: "reduceDamage"; count: number }
   | {
@@ -105,6 +117,8 @@ export function evaluate(
       return checked(node.value);
     case "ap":
       return checked(facts.ap);
+    case "playDamage":
+      return checked(facts.playDamage);
     case "available":
       return checked(facts.available);
     case "variable": {
@@ -159,6 +173,24 @@ export function step(state: Execution, facts: Facts): Result {
         remaining = branch ? [branch, ...rest] : rest;
         break;
       }
+      case "damage":
+        return emit({
+          kind: "damage",
+          source: actor(op.source),
+          target: actor(op.target),
+          count: number(op.count),
+          ...(op.element ? { element: op.element } : {}),
+        });
+      case "choose":
+        return emit({
+          kind: "choose",
+          chooser: actor(op.chooser),
+          options: op.options.map((o) => ({
+            label: o.label,
+            body: o.body,
+            discard: o.discard ? number(o.discard) : 0,
+          })),
+        });
       case "gain":
         return emit({
           kind: op.kind,
@@ -242,4 +274,38 @@ export function answer(state: Allocation, order: Order) {
     return { lane, cards };
   });
   return { ok: true, groups, next: state.next } as const;
+}
+
+export function chooseBranch(
+  waiting: BranchChoice,
+  input: { kind: "choose"; index: number },
+  hand: readonly number[],
+): Execution | DiscardCost | undefined {
+  const branch = waiting.options[input.index];
+  if (!branch || branch.discard > hand.length) return;
+  const next = {
+    ...waiting.next,
+    remaining: [branch.body, ...waiting.next.remaining],
+  };
+  if (!branch.discard) return next;
+  return {
+    kind: "discardCost",
+    count: branch.discard,
+    candidates: [...hand],
+    next,
+  };
+}
+
+export function acceptCost(
+  waiting: DiscardCost,
+  input: { kind: "discard"; cards: readonly number[] },
+) {
+  const { cards } = input;
+  if (
+    cards.length !== waiting.count ||
+    new Set(cards).size !== cards.length ||
+    !cards.every((id) => waiting.candidates.includes(id))
+  )
+    return;
+  return waiting.next;
 }

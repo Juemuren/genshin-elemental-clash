@@ -24,7 +24,7 @@ import {
   runDslSkill,
 } from "./dsl-skills";
 import { resume } from "./journal";
-import { resumeAllocation } from "./program";
+import { resumeAllocation, resumeChoice, resumeCost } from "./program";
 import { isAttack } from "./rules";
 import type {
   Answer,
@@ -526,6 +526,12 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "effect":
       game.runEffect(handler, action);
+      break;
+    case "branchChoice":
+      resumeChoice(game, seat, handler, action.option);
+      break;
+    case "discardCost":
+      resumeCost(game, seat, handler, action.cards);
       break;
     case "allocation":
       resumeAllocation(game, handler, action.cards);

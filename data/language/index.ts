@@ -1,4 +1,4 @@
-import type { 花色 } from "../domain";
+import type { ElementName, 花色 } from "../domain";
 import {
   type Input,
   type Instruction,
@@ -47,6 +47,13 @@ class 数值 {
   }
   取小(value: Amount) {
     return this.combine("minimum", value);
+  }
+  等于(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
+    return (scope) => ({
+      kind: "equal",
+      left: this.build(scope),
+      right: numberOf(value, scope),
+    });
   }
   至少(value: Amount): Build<Extract<Instruction, { kind: "if" }>["test"]> {
     return (scope) => ({
@@ -129,6 +136,10 @@ function cardEvent(current: symbol) {
 export const 伤害来源 = new 角色(() => ({ kind: "source" }));
 export const 自己 = new 角色(() => ({ kind: "self" }));
 export const 自己的 = {
+  进入开始阶段: "进入开始阶段",
+  进入结束阶段: "进入结束阶段",
+  指定或成为攻击牌目标后: "指定或成为攻击牌目标后",
+  出牌阶段伤害: new 数值(() => ({ kind: "playDamage" })),
   出牌阶段: "出牌阶段",
   出牌阶段使用手牌后: "出牌阶段使用手牌后",
   受到有来源伤害前: "受到有来源伤害前",
@@ -211,6 +222,9 @@ export function 可选<D extends Declarations>(fields: D) {
   return { fields };
 }
 type Capabilities = {
+  进入开始阶段: unknown;
+  进入结束阶段: unknown;
+  指定或成为攻击牌目标后: unknown;
   出牌阶段: unknown;
   摸牌阶段: unknown;
   出牌阶段使用手牌后: unknown;
@@ -222,11 +236,14 @@ export function 定义技能<D extends Declarations, T extends Program["时机"]
     发动: { fields: D };
     条件?: T extends "出牌阶段使用手牌后"
       ? (event: ReturnType<typeof cardEvent>) => Build<Predicate>
-      : never;
+      : () => Build<Predicate>;
     效果: (bindings: Bound<D>, event: Capabilities[T]) => Step;
   },
 ): Program {
   const capabilities: Capabilities = {
+    进入开始阶段: {},
+    进入结束阶段: {},
+    指定或成为攻击牌目标后: {},
     出牌阶段: {},
     摸牌阶段: {},
     出牌阶段使用手牌后: {},
@@ -335,4 +352,43 @@ export function 观看({ count, source }: ReturnType<typeof 牌堆顶>) {
 }
 export function 跳过摸牌阶段(): Step {
   return () => ({ kind: "skip", phase: "摸牌阶段" });
+}
+
+export function 造成伤害({
+  来源 = 自己,
+  目标,
+  点数,
+  元素,
+}: {
+  来源?: 角色;
+  目标: 角色;
+  点数: Amount;
+  元素?: ElementName;
+}): Step {
+  return (scope) => ({
+    kind: "damage",
+    source: 来源.build(scope),
+    target: 目标.build(scope),
+    count: numberOf(点数, scope),
+    ...(元素 ? { element: 元素 } : {}),
+  });
+}
+export function 选项(label: string, body: Step, cost?: { 弃置手牌: Amount }) {
+  return (scope: Scope) => ({
+    label,
+    body: body(scope),
+    ...(cost ? { discard: numberOf(cost.弃置手牌, scope) } : {}),
+  });
+}
+type Option = ReturnType<typeof 选项>;
+export function 令(chooser: 角色) {
+  return {
+    选择其一:
+      (first: Option, second: Option, ...others: Option[]): Step =>
+      (scope) => ({
+        kind: "choose",
+        chooser: chooser.build(scope),
+        options: [first, second, ...others].map((build) => build(scope)),
+      }),
+  };
 }

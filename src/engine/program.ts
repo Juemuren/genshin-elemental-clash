@@ -6,15 +6,35 @@ import {
   其它角色,
   本阶段发动次数,
 } from "../../data/dsl";
+import { elementCodes } from "../../data/encoding";
 import type { Predicate, Program } from "../../data/language/ast";
-import type { Allocation, Execution } from "../../data/runtime/program";
+import type {
+  Allocation,
+  BranchChoice,
+  DiscardCost,
+  Execution,
+} from "../../data/runtime/program";
 import type { Resolution } from "./core";
-import { cardId, characterId, moveCards, seatOf, skipPhases } from "./dsl";
-import { answer, begin, evaluate, step, waitForOrder } from "./interpreter";
+import { cardId, characterId, moveCards, pay, seatOf, skipPhases } from "./dsl";
+import {
+  acceptCost,
+  answer,
+  begin,
+  chooseBranch,
+  evaluate,
+  step,
+  waitForOrder,
+} from "./interpreter";
 import type { Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
+    case "进入开始阶段":
+      return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
+    case "进入结束阶段":
+      return event.种类 === "进入阶段" && event.阶段 === "结束阶段";
+    case "指定或成为攻击牌目标后":
+      return event.种类 === "指定攻击牌目标后";
     case "出牌阶段":
     case "摸牌阶段":
       return event.种类 === "选择行动";
@@ -27,17 +47,26 @@ export function listens(timing: Program["时机"], event: Event) {
   }
 }
 
-function matches(
-  p: Predicate,
-  c: Context,
-  event: Extract<Event, { 种类: "使用手牌后" }>,
-): boolean {
+function matches(p: Predicate, c: Context, event: Event): boolean {
   switch (p.kind) {
+    case "equal":
+    case "atLeast": {
+      const facts = {
+        ap: c.获取角色信息(c.自己).行动点数,
+        available: c.查询牌({ 区域列表: ["牌堆", "弃牌堆"] }, { 仅计数: true }),
+        playDamage: c.查询出牌阶段伤害(c.自己),
+      };
+      const l = evaluate(p.left, facts),
+        r = evaluate(p.right, facts);
+      return p.kind === "equal" ? l === r : l >= r;
+    }
     case "exists":
+      if (event.种类 !== "使用手牌后") return false;
       return !!event.上一张牌 && matches(p.body, c, event);
     case "any":
       return p.terms.some((term) => matches(term, c, event));
     case "same": {
+      if (event.种类 !== "使用手牌后") return false;
       const face = (which: "previous" | "current") => {
         const id = which === "current" ? event.卡牌 : event.上一张牌;
         if (!id) throw new Error("未绑定的历史牌面");
@@ -56,17 +85,19 @@ export function activationFor(
 ): Activation | undefined {
   const event = c.事件;
   if (!listens(program.时机, event)) return;
+
   switch (event.种类) {
+    case "进入阶段":
+      if (event.角色 !== c.自己) return;
+      break;
+    case "指定攻击牌目标后":
+      if (event.来源 !== c.自己 && event.目标 !== c.自己) return;
+      break;
     case "选择行动":
       if (c.当前角色 !== c.自己 || c.当前阶段?.名称 !== program.时机) return;
       break;
     case "使用手牌后":
-      if (
-        event.角色 !== c.自己 ||
-        c.当前阶段?.名称 !== "出牌阶段" ||
-        (program.条件 && !matches(program.条件, c, event))
-      )
-        return;
+      if (event.角色 !== c.自己 || c.当前阶段?.名称 !== "出牌阶段") return;
       break;
     case "伤害结算前":
       if (event.角色 !== c.自己 || !event.来源) return;
@@ -74,6 +105,7 @@ export function activationFor(
     default:
       return;
   }
+  if (program.条件 && !matches(program.条件, c, event)) return;
   if (program.限制 && 本阶段发动次数(c) >= program.限制.每阶段) return;
   const request: Activation = {};
   for (const { input } of program.发动) {
@@ -114,6 +146,7 @@ export function activationFor(
           最少: input.minimum,
           最多: evaluate(input.maximum, {
             ap: c.获取角色信息(c.自己).行动点数,
+            playDamage: c.查询出牌阶段伤害(c.自己),
             available: c.查询牌(
               { 区域列表: ["牌堆", "弃牌堆"] },
               { 仅计数: true },
@@ -154,10 +187,29 @@ export function advanceProgram(game: Resolution, state: Execution) {
   const result = step(state, {
     ap: game.state.fighters[seat].ap,
     available: game.availableCards,
+    playDamage: game.state.playDamage?.[seat] ?? 0,
   });
   if (result.kind === "done") return;
   const { next, command } = result;
   const skill = state.program;
+  if (command.kind === "choose") {
+    const who = seatOf(game, command.chooser);
+    const options = command.options.filter(
+      (branch) => branch.discard <= game.state.fighters[who].hand.length,
+    );
+    const [first, ...rest] = options.map(({ label }, i) => ({
+      id: String(i),
+      label: { kind: "effectOption" as const, option: label },
+    }));
+    if (!first) throw new Error("选择缺少合法分支");
+    game.state.decision = {
+      seat: who,
+      title: { kind: "chooseEffectOption" },
+      handler: { kind: "branchChoice", next, options },
+      options: [first, ...rest],
+    };
+    return;
+  }
   if (command.kind === "preview") {
     const preview = game.take(command.count);
     if (game.state.result) return;
@@ -213,6 +265,17 @@ export function advanceProgram(game: Resolution, state: Execution) {
       if (parent?.kind !== "defend" || parent.hit.target !== seat)
         throw new Error("缺少对应的伤害帧");
       parent.hit.amount = Math.max(0, parent.hit.amount - command.count);
+      break;
+    }
+    case "damage": {
+      const target = seatOf(game, command.target);
+      if (!game.state.fighters[target].dead && command.count > 0)
+        game.damage({
+          source: seatOf(game, command.source),
+          target,
+          amount: command.count,
+          element: command.element && elementCodes[command.element],
+        });
       break;
     }
     case "skip":
@@ -272,5 +335,51 @@ export function resumeAllocation(
     }),
   );
   moveCards(game, seatOf(game, next.self), next.program, ...moves);
+  enqueue(game, next);
+}
+
+export function resumeChoice(
+  game: Resolution,
+  seat: Seat,
+  waiting: BranchChoice,
+  option: string,
+) {
+  const result = chooseBranch(
+    waiting,
+    { kind: "choose", index: Number(option) },
+    game.state.fighters[seat].hand.map((c) => c.id),
+  );
+  if (!result) throw new Error("未校验的分支选择");
+  if (result.kind === "resolving") {
+    enqueue(game, result);
+    return;
+  }
+  game.state.decision = {
+    seat,
+    title: { kind: "selectCards", skill: result.next.program },
+    handler: result,
+    options: [
+      {
+        id: "confirm",
+        label: { kind: "confirmCardSelection" },
+        selection: { count: result.count, cards: [...result.candidates] },
+      },
+    ],
+  };
+}
+export function resumeCost(
+  game: Resolution,
+  seat: Seat,
+  waiting: DiscardCost,
+  cards: number[],
+) {
+  const next = acceptCost(waiting, { kind: "discard", cards });
+  if (!next) throw new Error("未校验的弃牌");
+  const ids = cards.map((id) => {
+    const face = game.state.fighters[seat].hand.find((c) => c.id === id);
+    if (!face) throw new Error("选择的手牌已移区");
+    return cardId(face);
+  });
+  pay(game, seat, { 种类: "弃置牌", 牌: ids });
   enqueue(game, next);
 }

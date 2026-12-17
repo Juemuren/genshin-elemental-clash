@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { 花色 } from "../domain";
+import { 元素, 花色 } from "../domain";
 
 const name = z.string().trim().min(1);
 const variable = z.strictObject({ kind: z.literal("variable"), name });
@@ -7,7 +7,7 @@ const numberNode = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
   variable,
   z.strictObject({ kind: z.literal("length"), cards: variable }),
-  z.strictObject({ kind: z.enum(["ap", "available"]) }),
+  z.strictObject({ kind: z.enum(["ap", "available", "playDamage"]) }),
   z.strictObject({
     kind: z.enum(["add", "multiply", "minimum", "floorDivide"]),
     get left() {
@@ -29,6 +29,7 @@ const condition = z.strictObject({
   right: numberNode,
 });
 const predicate = z.discriminatedUnion("kind", [
+  condition,
   z.strictObject({
     kind: z.literal("exists"),
     ref: z.literal("previous"),
@@ -84,6 +85,28 @@ const lane = z.discriminatedUnion("kind", [
 ]);
 export type Lane = z.infer<typeof lane>;
 const instruction = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("damage"),
+    source: actor,
+    target: actor,
+    count: numberNode,
+    element: z.enum(元素).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal("choose"),
+    chooser: actor,
+    get options() {
+      return z
+        .array(
+          z.strictObject({
+            label: name,
+            discard: numberNode.optional(),
+            body: instruction,
+          }),
+        )
+        .min(2);
+    },
+  }),
   z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({ kind: z.literal("gain"), cards: variable, target: actor }),
   z.strictObject({
@@ -133,6 +156,9 @@ const program = z.strictObject({
   时机: z.enum([
     "出牌阶段",
     "摸牌阶段",
+    "进入开始阶段",
+    "进入结束阶段",
+    "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
     "受到有来源伤害前",
   ]),
@@ -166,6 +192,7 @@ export const programSchema = program.superRefine((p, ctx) => {
         return;
       case "literal":
       case "ap":
+      case "playDamage":
       case "available":
         return;
       case "variable":
@@ -186,6 +213,9 @@ export const programSchema = program.superRefine((p, ctx) => {
       default:
         n satisfies never;
     }
+  }
+  if (p.条件) {
+    conditionScope(p.条件, false);
   }
   for (const { input } of p.发动)
     if (input.kind === "spend") numeric(input.maximum);
@@ -213,6 +243,20 @@ export const programSchema = program.superRefine((p, ctx) => {
   }
   function check(step: Instruction): void {
     switch (step.kind) {
+      case "choose":
+        role(step.chooser);
+        if (step.options.every((branch) => branch.discard))
+          fail("选择至少需要一个无需弃牌的分支");
+        for (const branch of step.options) {
+          if (branch.discard) numeric(branch.discard);
+          check(branch.body);
+        }
+        return;
+      case "damage":
+        role(step.source);
+        role(step.target);
+        numeric(step.count);
+        return;
       case "gain":
         requireSymbol(step.cards.name, "cards");
         role(step.target);
@@ -255,13 +299,20 @@ export const programSchema = program.superRefine((p, ctx) => {
   }
   function conditionScope(node: Predicate, previous: boolean): void {
     switch (node.kind) {
+      case "equal":
+      case "atLeast":
+        numeric(node.left);
+        numeric(node.right);
+        break;
       case "exists":
+        if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
         conditionScope(node.body, true);
         break;
       case "any":
         for (const child of node.terms) conditionScope(child, previous);
         break;
       case "same":
+        if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
         if (
           !previous &&
           (node.left === "previous" || node.right === "previous")
@@ -271,10 +322,6 @@ export const programSchema = program.superRefine((p, ctx) => {
       default:
         node satisfies never;
     }
-  }
-  if (p.条件) {
-    if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
-    conditionScope(p.条件, false);
   }
   check(p.效果);
 });
