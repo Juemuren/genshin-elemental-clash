@@ -100,6 +100,22 @@ export function scoped(game: Resolution, scope: Scope) {
   });
 }
 
+function accepts(
+  rule: NonNullable<
+    import("../../data/language/cards").CardRequirement["每张"]
+  >,
+  face: ReturnType<Context["获取卡牌信息"]>,
+): boolean {
+  if ("名称" in rule) return face.名称 === rule.名称;
+  if ("子类型" in rule) return face.子类型 === rule.子类型;
+  if ("花色" in rule) return face.花色 === rule.花色;
+  if ("花色属于" in rule) return rule.花色属于.includes(face.花色);
+  if ("点数" in rule) return rule.点数 === face.点数;
+  if ("放置者" in rule) return rule.放置者 === face.放置者;
+  if ("类型不属于" in rule) return !rule.类型不属于.includes(face.类型 ?? null);
+  return rule satisfies never;
+}
+
 export function cardGroups<T>(
   cards: readonly T[],
   info: (card: T) => ReturnType<Context["获取卡牌信息"]>,
@@ -110,8 +126,8 @@ export function cardGroups<T>(
   const groups = new Map<string | undefined, T[]>();
   for (const card of cards) {
     const face = info(card);
-    if (每张 && !每张(face)) continue;
-    const key = 同组?.(face);
+    if (每张 && !accepts(每张, face)) continue;
+    const key = 同组 ? face[同组] : undefined;
     const group = groups.get(key) ?? [];
     group.push(card);
     groups.set(key, group);
@@ -658,7 +674,7 @@ export function effectContext(
       ? cardGroups(
           preview,
           (id) => journal.step("card", [id], () => context.获取卡牌信息(id)),
-          { 同组: (face) => face[分组] },
+          { 同组: 分组 },
         ).map((group) => [...group.cards])
       : undefined;
     const plans = distributionPlans(去向, preview, blocks);
@@ -874,7 +890,7 @@ export function effectContext(
         state.fighters[target].hand
           .filter(
             (card) =>
-              要求(context.获取卡牌信息(cardId(card))) &&
+              accepts(要求, context.获取卡牌信息(cardId(card))) &&
               cardAction(game, target, card, "打出", event),
           )
           .map(cardId),
@@ -887,7 +903,7 @@ export function effectContext(
               if (!cardAction(game, target, virtual, "打出", event)) return [];
               const info = context.获取卡牌信息(cardId(cards[0]));
               const 子类型 = game.rules.cards[as].template?.子类型;
-              if (!要求({ ...info, 名称: as, 子类型 })) return [];
+              if (!accepts(要求, { ...info, 名称: as, 子类型 })) return [];
               return [{ cards: cards.map(cardId), count, virtual }];
             },
           ),

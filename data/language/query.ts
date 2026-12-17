@@ -1,16 +1,11 @@
 import * as z from "zod";
 import { 元素, 阶段 } from "../domain";
-import { cardSchema } from "../schemas/cards";
 import { condition, type Numeric, numberNode } from "./ast";
+import { subtype } from "./cards";
 import { numberOf, 数值 } from "./index";
 
 const name = z.string().min(1);
-const subtype = z.union([
-  cardSchema.options[0].shape.子类型,
-  cardSchema.options[1].shape.子类型,
-  cardSchema.options[2].shape.子类型,
-  cardSchema.options[3].shape.子类型,
-]);
+
 const test = z.discriminatedUnion("kind", [
   condition,
   z.strictObject({ kind: z.enum(["attack", "hasCard", "fromSelf", "toSelf"]) }),

@@ -44,3 +44,27 @@ test("注册拒绝跨事件读取与错误结果种类", () => {
   ])
     expect(queries.safeParse([rule]).success).toBe(false);
 });
+
+import { cardRequirement } from "../../../data/language/cards";
+import { cardGroups } from "../../../src/engine/dsl";
+
+test("选牌条件经 JSON 往返后先过滤再按指定字段分组，保留组内顺序", () => {
+  const rule = cardRequirement.parse(
+    JSON.parse(
+      JSON.stringify({ 每张: { 花色属于: ["黑桃", "梅花"] }, 同组: "颜色" }),
+    ),
+  );
+  const suits = ["梅花", "红桃", "黑桃"] as const;
+  expect(
+    cardGroups(
+      [0, 1, 2],
+      (i) => ({
+        名称: "普通攻击",
+        花色: suits[i],
+        点数: "K",
+        颜色: i === 1 ? "红色" : "黑色",
+      }),
+      rule,
+    ),
+  ).toEqual([{ key: "黑色", cards: [0, 2] }]);
+});

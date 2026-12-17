@@ -1,6 +1,6 @@
 import { 定义技能 } from "../../../dsl";
 
-const 方片 = { 每张: ({ 花色 }: { 花色: string }) => 花色 === "方片" };
+const 方片 = { 每张: { 花色: "方片" as const } };
 export default 定义技能({
   名称: "优雅",
   类型: "普通技",

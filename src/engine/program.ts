@@ -135,7 +135,7 @@ export function activationFor(
         request.牌 = {
           区域列表: input.zones,
           数量: 1,
-          要求: { 每张: (face) => face.花色 === input.suit },
+          要求: { 每张: { 花色: input.suit } },
         };
         break;
       case "pay":

@@ -1,4 +1,5 @@
 import type { ElementName, PhaseName, 点数, 花色 } from "./domain";
+import type { CardRequirement } from "./language/cards";
 import { type CardTemplate, cardSchema } from "./schemas/cards";
 import { type CharacterTemplate, characterSchema } from "./schemas/characters";
 import { type PointTemplate, pointSchema } from "./schemas/points";
@@ -240,10 +241,9 @@ type CardInfo = {
   点数: (typeof 点数)[number];
   颜色: "红色" | "黑色";
 };
-export interface CardRequirement {
-  每张?: (牌: CardInfo) => boolean;
-  同组?: (牌: CardInfo) => string;
-}
+
+export type { CardRequirement } from "./language/cards";
+
 export interface CardConversion {
   方式: "使用" | "打出";
   当作: string;

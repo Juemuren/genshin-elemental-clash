@@ -2,12 +2,12 @@ import * as z from "zod";
 import type {
   Activation,
   ActivationResult,
-  CardRequirement,
   Context,
   EffectContext,
   EventEffects,
 } from "../dsl";
 import { programSchema } from "../language/ast";
+import { cardRequirement } from "../language/cards";
 import { queries } from "../language/query";
 import { action, callback, named } from "./shared";
 
@@ -35,12 +35,7 @@ const cardConversion = z.strictObject({
     .min(1)
     .readonly()
     .optional(),
-  要求: z
-    .strictObject({
-      每张: callback<NonNullable<CardRequirement["每张"]>>().optional(),
-      同组: callback<NonNullable<CardRequirement["同组"]>>().optional(),
-    })
-    .optional(),
+  要求: cardRequirement.optional(),
 });
 
 const 行动技能 = z.strictObject({
