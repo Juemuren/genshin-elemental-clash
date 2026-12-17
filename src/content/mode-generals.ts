@@ -150,7 +150,7 @@ export function pairedSeats(
         if (shown) Object.assign(points, pair.bonus);
         else
           for (const [name, rule] of Object.entries(game.rules.points))
-            if (rule.skillType) points[name] = 0;
+            if (rule.技能类型) points[name] = 0;
         return { shown };
       });
       game.state.revealedSeats = [...(revealOrder ?? [])];

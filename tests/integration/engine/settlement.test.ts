@@ -310,3 +310,36 @@ test("附着响应指明元素，打出净化重置后恢复结算", async () =>
   expect(result.state.fighters[0].hand).not.toContainEqual(reset);
   expect(result.state.decision).toBeUndefined();
 });
+
+test("加班回复受 AP 上限约束，行动积分可超限，回合结束消耗磨损积分", async () => {
+  const state = await playing("甘雨");
+  const player = state.fighters[0];
+  player.ap = 4;
+  player.points.行动积分 = 1;
+  player.hand = [];
+  const worked = await dispatch(state, {
+    kind: "skill",
+    skill: "加班",
+    cards: [],
+  });
+  expect(worked.ok).toBe(true);
+  expect(worked.state.fighters[0]).toMatchObject({
+    ap: 5,
+    points: { 磨损积分: 1 },
+  });
+  const spent = await dispatch(worked.state, {
+    kind: "point",
+    point: "行动积分",
+  });
+  expect(spent.ok).toBe(true);
+  expect(spent.state.fighters[0]).toMatchObject({
+    ap: 7,
+    points: { 行动积分: 0 },
+  });
+  const ended = await dispatch(spent.state, { kind: "end" });
+  expect(ended.ok).toBe(true);
+  expect(ended.state.fighters[0]).toMatchObject({
+    hp: player.hp - 1,
+    points: { 磨损积分: 0 },
+  });
+});

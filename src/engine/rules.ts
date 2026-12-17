@@ -2,6 +2,7 @@ import type * as z from "zod";
 import type {
   CardTemplate,
   CharacterTemplate,
+  PointTemplate,
   SkillTemplate,
 } from "../../data/dsl";
 import type { Resolution } from "./core";
@@ -159,11 +160,7 @@ export function defineEffect<T extends EffectFrame["data"]>(
   };
 }
 
-export interface PointRule {
-  skillType?: SkillTemplate["类型"];
-  use?: { cost: number; apply: (game: Resolution, seat: Seat) => void };
-  endPhase?: { cost: number; apply: (game: Resolution, seat: Seat) => void };
-}
+export type PointRule = Readonly<PointTemplate>;
 
 export interface Rulebook {
   rescueStatus: string;

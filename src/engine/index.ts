@@ -277,8 +277,8 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   const { prompt } = control;
   extra.push(...(rules.mode.offers?.(game, seat) ?? []));
   if (state.phase === "play")
-    for (const [point, { use }] of Object.entries(rules.points)) {
-      if (use && (state.fighters[seat].points[point] ?? 0) >= use.cost)
+    for (const [point, { 出牌阶段: use }] of Object.entries(rules.points)) {
+      if (use && (state.fighters[seat].points[point] ?? 0) >= use.消耗)
         extra.push({
           key: point,
           label: { kind: "usePoint", point },
@@ -444,9 +444,23 @@ function advance(game: Resolution) {
             fighter.sp = Math.min(8, fighter.sp + effect.增加护盾点数);
         }
         delete state.endPhaseEffects;
-        for (const [point, { endPhase }] of Object.entries(rules.points)) {
-          if (endPhase && game.spendPoints(seat, point, endPhase.cost))
-            endPhase.apply(game, seat);
+        for (const [point, { 结束阶段: endPhase }] of Object.entries(
+          rules.points,
+        )) {
+          if (!endPhase || !game.spendPoints(seat, point, endPhase.消耗))
+            continue;
+          const amount = endPhase.流失生命点数;
+          game.state.fighters[seat].hp -= amount;
+          game.log(
+            {
+              kind: "pointHpLost",
+              point,
+              amount,
+              character: game.characterId(seat),
+            },
+            [seat],
+          );
+          dying(game, seat);
         }
       }
       break;
@@ -980,9 +994,19 @@ export function createEngine(
         );
         break;
       case "point": {
-        const use = rules.points[action.point].use;
-        if (use && game.spendPoints(seat, action.point, use.cost))
-          use.apply(game, seat);
+        const use = rules.points[action.point].出牌阶段;
+        if (use && game.spendPoints(seat, action.point, use.消耗)) {
+          switch (use.增加) {
+            case "HP":
+              game.heal(seat, use.点数);
+              break;
+            case "AP":
+              game.state.fighters[seat].ap += use.点数;
+              break;
+            default:
+              use.增加 satisfies never;
+          }
+        }
         break;
       }
       case "mode":

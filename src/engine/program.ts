@@ -16,7 +16,15 @@ import type {
   Execution,
 } from "../../data/runtime/program";
 import type { Resolution } from "./core";
-import { cardId, characterId, moveCards, pay, seatOf, skipPhases } from "./dsl";
+import {
+  cardId,
+  characterId,
+  moveCards,
+  pay,
+  seatOf,
+  setTurnDistance,
+  skipPhases,
+} from "./dsl";
 import {
   acceptCost,
   answer,
@@ -318,6 +326,27 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.draw(target, command.count);
       break;
     }
+    case "turnDistance":
+      setTurnDistance(
+        game,
+        seat,
+        skill,
+        command.from,
+        command.to,
+        command.distance,
+      );
+      break;
+    case "gainPoints":
+      game.changePoints(
+        seatOf(game, command.target),
+        command.point,
+        command.count,
+      );
+      break;
+    case "restoreAP":
+      if (command.count > 0)
+        game.restoreAP(seatOf(game, command.target), command.count);
+      break;
     case "heal":
       game.heal(seatOf(game, command.target), command.count);
       break;

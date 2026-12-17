@@ -1058,21 +1058,7 @@ export function effectContext(
       }),
     修改距离: async ({ 从, 到, 距离 }) =>
       once(["distance", 从, 到, 距离], () => {
-        if (!Number.isSafeInteger(距离) || 距离 < 1)
-          throw new Error("无效的距离");
-        const target = seatOf(game, 到);
-        state.distances ??= {};
-        state.distances[`${seatOf(game, 从)}:${target}`] = 距离;
-        if (options.skill)
-          game.log(
-            {
-              kind: "distanceSet",
-              skill: options.skill,
-              distance: 距离,
-              character: game.characterId(target),
-            },
-            [target, seat],
-          );
+        setTurnDistance(game, seat, options.skill, 从, 到, 距离);
       }),
     减少此次伤害: async (amount) =>
       once(["reduce", amount], () => {
@@ -1121,6 +1107,30 @@ export function rescueEvent(game: Resolution, target: Seat): Event {
   };
 }
 
+export function setTurnDistance(
+  game: Resolution,
+  seat: Seat,
+  skill: string | undefined,
+  从: string,
+  到: string,
+  距离: number,
+) {
+  const { state } = game;
+  if (!Number.isSafeInteger(距离) || 距离 < 1) throw new Error("无效的距离");
+  const target = seatOf(game, 到);
+  state.distances ??= {};
+  state.distances[`${seatOf(game, 从)}:${target}`] = 距离;
+  if (skill)
+    game.log(
+      {
+        kind: "distanceSet",
+        skill: skill,
+        distance: 距离,
+        character: game.characterId(target),
+      },
+      [target, seat],
+    );
+}
 export function moveCards(
   game: Resolution,
   seat: Seat,
@@ -1209,7 +1219,7 @@ export function moveCards(
         game.log(
           {
             kind: "skillCardsGained",
-            skill: skill,
+            skill,
             count,
           },
           seat === undefined ? [actor] : [actor, seat],

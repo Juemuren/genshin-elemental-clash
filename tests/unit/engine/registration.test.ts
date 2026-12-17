@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import * as z from "zod";
+import * as lang from "../../../data/language";
 import { createEngine } from "../../../src/engine";
 import {
   cardTargets,
@@ -81,6 +82,24 @@ function registeredRules() {
   } satisfies Rulebook;
   return rules;
 }
+
+test("未执行的选项也要在注册时检查积分引用", () => {
+  const skill = lang.定义技能({
+    名称: "奖励",
+    类型: "普通技",
+    描述: "",
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({}),
+    效果: () =>
+      lang
+        .令(lang.自己)
+        .选择其一(
+          lang.选项("摸牌", lang.摸牌(1)),
+          lang.选项("积分", lang.获得积分("未定义积分", 1)),
+        ),
+  });
+  expect(() => createEngine(registeredRules(), [skill])).toThrow(/未知积分/);
+});
 
 test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", async () => {
   const engine = createEngine(registeredRules());

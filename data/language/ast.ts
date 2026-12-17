@@ -90,6 +90,18 @@ const lane = z.discriminatedUnion("kind", [
 export type Lane = z.infer<typeof lane>;
 const instruction = z.discriminatedUnion("kind", [
   z.strictObject({
+    kind: z.literal("gainPoints"),
+    target: actor,
+    point: name,
+    count: numberNode,
+  }),
+  z.strictObject({
+    kind: z.literal("turnDistance"),
+    from: actor,
+    to: actor,
+    distance: z.int().positive(),
+  }),
+  z.strictObject({
     kind: z.literal("damage"),
     source: actor,
     target: actor,
@@ -114,7 +126,7 @@ const instruction = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({ kind: z.literal("gain"), cards: variable, target: actor }),
   z.strictObject({
-    kind: z.enum(["draw", "heal"]),
+    kind: z.enum(["draw", "heal", "restoreAP"]),
     target: actor,
     count: numberNode,
   }),
@@ -288,6 +300,12 @@ export const programSchema = program.superRefine((p, ctx) => {
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
         return;
+      case "turnDistance":
+        role(step.from);
+        role(step.to);
+        return;
+      case "gainPoints":
+      case "restoreAP":
       case "draw":
       case "heal":
         role(step.target);

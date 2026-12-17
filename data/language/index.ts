@@ -341,6 +341,37 @@ export function 摸牌(count: Amount, target = 自己): Step {
     count: numberOf(count, scope),
   });
 }
+export function 回复行动点(count: Amount, target = 自己): Step {
+  return (scope) => ({
+    kind: "restoreAP",
+    target: target.build(scope),
+    count: numberOf(count, scope),
+  });
+}
+export function 获得积分(point: string, count: Amount, target = 自己): Step {
+  return (scope) => ({
+    kind: "gainPoints",
+    point,
+    target: target.build(scope),
+    count: numberOf(count, scope),
+  });
+}
+export function 本回合距离({
+  从,
+  到,
+  设为,
+}: {
+  从: 角色;
+  到: 角色;
+  设为: number;
+}): Step {
+  return (scope) => ({
+    kind: "turnDistance",
+    from: 从.build(scope),
+    to: 到.build(scope),
+    distance: 设为,
+  });
+}
 export function 回复生命(count: Amount, target = 自己): Step {
   return (scope) => ({
     kind: "heal",

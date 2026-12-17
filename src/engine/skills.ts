@@ -1,16 +1,47 @@
 import type { SkillTemplate } from "../../data/dsl";
-import { programSchema } from "../../data/language/ast";
+import { type Instruction, programSchema } from "../../data/language/ast";
 import type { Rulebook } from "./rules";
 
+function checkReferences(node: Instruction, rules: Rulebook): void {
+  switch (node.kind) {
+    case "gainPoints":
+      if (!Object.hasOwn(rules.points, node.point))
+        throw new Error(`引用了未知积分：${node.point}`);
+      return;
+    case "sequence":
+      for (const step of node.steps) checkReferences(step, rules);
+      return;
+    case "if":
+      checkReferences(node.consequent, rules);
+      if (node.otherwise) checkReferences(node.otherwise, rules);
+      return;
+    case "choose":
+      for (const option of node.options) checkReferences(option.body, rules);
+      return;
+    case "skip":
+    case "move":
+    case "draw":
+    case "heal":
+    case "restoreAP":
+    case "turnDistance":
+    case "damage":
+    case "distribute":
+    case "reduceDamage":
+    case "gain":
+      return;
+    default:
+      node satisfies never;
+  }
+}
 export function registerSkills(
   rules: Rulebook,
   templates: Iterable<SkillTemplate>,
 ): Rulebook {
   const costs = new Map<string, string>();
   for (const [name, rule] of Object.entries(rules.points)) {
-    if (!rule.skillType) continue;
-    if (costs.has(rule.skillType)) throw new Error("同类技能不能绑定多种积分");
-    costs.set(rule.skillType, name);
+    if (!rule.技能类型) continue;
+    if (costs.has(rule.技能类型)) throw new Error("同类技能不能绑定多种积分");
+    costs.set(rule.技能类型, name);
   }
   const skills = { ...rules.skills };
   for (const [name, rule] of Object.entries(skills)) {
@@ -32,6 +63,8 @@ export function registerSkills(
       },
     });
   }
+  for (const skill of Object.values(skills))
+    if (skill.program) checkReferences(skill.program.效果, rules);
   for (const [name, character] of Object.entries(rules.characters)) {
     for (const skill of character.skills) {
       if (!Object.hasOwn(skills, skill))

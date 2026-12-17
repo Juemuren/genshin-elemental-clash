@@ -30,7 +30,9 @@ type Command =
       face: "正面" | "背面";
       pile: string;
     }
-  | { kind: "draw" | "heal"; target: string; count: number }
+  | { kind: "turnDistance"; from: string; to: string; distance: number }
+  | { kind: "gainPoints"; target: string; point: string; count: number }
+  | { kind: "draw" | "heal" | "restoreAP"; target: string; count: number }
   | { kind: "skip"; phase: "摸牌阶段" | "出牌阶段" }
   | { kind: "preview"; count: number; lanes: Destination[] };
 
@@ -217,6 +219,15 @@ export function step(state: Execution, facts: Facts): Result {
           pile: op.pile,
           face: op.face,
         });
+      case "turnDistance":
+        return emit({ ...op, from: actor(op.from), to: actor(op.to) });
+      case "gainPoints":
+        return emit({
+          ...op,
+          target: actor(op.target),
+          count: number(op.count),
+        });
+      case "restoreAP":
       case "draw":
       case "heal":
         return emit({
