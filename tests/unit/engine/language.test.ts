@@ -25,7 +25,7 @@ import {
   附着元素,
   顺序,
 } from "../../../data/language";
-import { programSchema } from "../../../data/language/ast";
+import { programSchema, responses } from "../../../data/language/ast";
 import {
   answer,
   begin,
@@ -268,4 +268,20 @@ test("弃置费用只绑定数量，反序列化拒绝将已支付的牌再次�
       },
     }),
   ).toThrow(/已支付/);
+});
+
+test("自动响应拒绝错配的取消、重复取消和重复时机", () => {
+  const 时机 = { 事件: "伤害结算前", 元素: "火" };
+  const 效果 = { kind: "cancel", event: "伤害结算前" };
+  expect(responses.safeParse([{ 时机, 效果 }]).success).toBe(true);
+  for (const entries of [
+    [{ 时机, 效果: { ...效果, event: "附着元素前" } }],
+    [{ 时机: "进入开始阶段", 效果 }],
+    [{ 时机, 效果: { kind: "sequence", steps: [效果, 效果] } }],
+    [
+      { 时机, 效果 },
+      { 时机, 效果 },
+    ],
+  ])
+    expect(responses.safeParse(entries).success).toBe(false);
 });

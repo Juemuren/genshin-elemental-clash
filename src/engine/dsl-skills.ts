@@ -22,7 +22,7 @@ import {
   targetsFor,
 } from "./dsl";
 import { Journal } from "./journal";
-import { activationFor, launch, listens } from "./program";
+import { activationFor, advanceProgram, launch, listens } from "./program";
 import { query } from "./query";
 import { isLocked } from "./rules";
 import { canAct, selectTargets } from "./targets";
@@ -428,6 +428,29 @@ function prepareSkill(game: Resolution, seat: Seat, id: string) {
   return !game.state.result;
 }
 
+function automaticResponse(
+  game: Resolution,
+  seat: Seat,
+  id: string,
+  event?: Event,
+) {
+  const template = game.rules.skills[id].template;
+  if (
+    !event ||
+    !template ||
+    !("响应" in template) ||
+    !("角色" in event) ||
+    event.角色 !== characterId(game, seat)
+  )
+    return;
+  return template.响应?.find(({ 时机 }) =>
+    typeof 时机 === "string"
+      ? listens(时机, event)
+      : (event.种类 === "附着元素前" || event.种类 === "伤害结算前") &&
+        event.种类 === 时机.事件 &&
+        event.元素 === 时机.元素,
+  );
+}
 function startSkillRun(
   game: Resolution,
   run: Omit<DslRun, "kind" | "period" | "history">,
@@ -440,6 +463,15 @@ function startSkillRun(
     },
     [run.seat, ...run.targets],
   );
+  const response = automaticResponse(game, run.seat, run.skill, run.event);
+  if (response)
+    return advanceProgram(game, {
+      kind: "resolving",
+      program: run.skill,
+      self: characterId(game, run.seat),
+      locals: [],
+      remaining: [response.效果],
+    });
   const program = game.rules.skills[run.skill].program;
   if (program) {
     if (!run.activation) throw new Error("程序缺少发动结果");
@@ -490,6 +522,21 @@ export function activateSkill(
 ) {
   const template = game.rules.skills[id].template;
   const program = game.rules.skills[id].program;
+  if (template && "响应" in template && template.响应) {
+    if (
+      !automaticResponse(game, seat, id, event) ||
+      !prepareSkill(game, seat, id)
+    )
+      return;
+    game.recordActivation(seat, id);
+    return startSkillRun(game, {
+      skill: id,
+      seat,
+      event,
+      targets: [],
+      selected: [],
+    });
+  }
   if (program?.类型 === "锁定技") {
     if (
       !event ||
@@ -712,6 +759,8 @@ export function queueSkillTriggers(
         return listens(program.时机, event)
           ? [{ kind: "skillTrigger" as const, batch, seat, skill, event }]
           : [];
+      if (automaticResponse(game, seat, skill, event))
+        return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
       if (!template?.效果) return [];
       if (typeof template.效果 !== "function" && !template.效果[event.种类])
         return [];
@@ -860,6 +909,8 @@ export function triggerSkill(
     if (program) {
       if (activationFor(program, readContext(game, seat, event, undefined, id)))
         trigger();
+    } else if (template && "响应" in template && template.响应) {
+      if (automaticResponse(game, seat, id, event)) trigger();
     } else probeEffect(game, seat, id, event, trigger);
     return;
   }

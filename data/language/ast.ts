@@ -194,6 +194,10 @@ export const instruction = z.discriminatedUnion("kind", [
     count: numberNode,
   }),
   z.strictObject({
+    kind: z.literal("cancel"),
+    event: z.enum(["伤害结算前", "附着元素前"]),
+  }),
+  z.strictObject({
     kind: z.literal("restrict"),
     target: actor,
     rule: z.union([
@@ -286,13 +290,34 @@ export type Program = z.infer<typeof program>;
 export const programSchema = program.superRefine((p, ctx) =>
   validateProgram(p, ctx),
 );
+const responseTiming = z.union([
+  z.literal("进入开始阶段"),
+  z.strictObject({
+    事件: z.enum(["伤害结算前", "附着元素前"]),
+    元素: z.enum(元素),
+  }),
+]);
+export const responses = z
+  .array(z.strictObject({ 时机: responseTiming, 效果: instruction }))
+  .min(1)
+  .superRefine((entries, ctx) => {
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      const key = JSON.stringify(entry.时机);
+      if (seen.has(key))
+        ctx.addIssue({ code: "custom", message: "重复的自动响应时机" });
+      seen.add(key);
+      validateProgram(entry, ctx);
+    }
+  });
+export type AutomaticResponse = z.infer<typeof responses>[number];
 export function validateProgram(
-  p: Program | { 时机: "用牌"; 效果: Instruction },
+  p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
   ctx: z.RefinementCtx,
 ) {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   if (
-    p.时机 !== "用牌" &&
+    "发动" in p &&
     p.类型 === "锁定技" &&
     (p.发动.length || p.时机 === "出牌阶段" || p.时机 === "摸牌阶段")
   )
@@ -343,7 +368,7 @@ export function validateProgram(
     }
   }
   if (p.时机 === "用牌") symbols.set("首名目标", "character");
-  else {
+  else if ("发动" in p) {
     if (p.条件) {
       conditionScope(p.条件, false);
     }
@@ -376,6 +401,7 @@ export function validateProgram(
       fail("当前时机没有已确定的伤害来源");
     if (ref.kind === "variable") requireSymbol(ref.name, "character");
   }
+  let cancellation = false;
   function check(step: Instruction): void {
     switch (step.kind) {
       case "filterSuit":
@@ -477,6 +503,12 @@ export function validateProgram(
         return;
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
+        return;
+      case "cancel":
+        if (typeof p.时机 === "string" || p.时机.事件 !== step.event)
+          fail("取消指令与当前事件不匹配");
+        if (cancellation) fail("同一响应不能重复取消");
+        cancellation = true;
         return;
       case "restrict":
         role(step.target);

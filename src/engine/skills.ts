@@ -1,6 +1,7 @@
 import type { SkillTemplate } from "../../data/dsl";
 import { type Instruction, programSchema } from "../../data/language/ast";
 import { branches } from "../../data/language/card-effects";
+import { skillSchema } from "../../data/schemas/skills";
 import type { Rulebook } from "./rules";
 
 function checkReferences(node: Instruction, rules: Rulebook): void {
@@ -63,6 +64,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "draw":
     case "heal":
     case "restoreAP":
+    case "cancel":
     case "restrict":
     case "turnDistance":
     case "damage":
@@ -91,7 +93,8 @@ export function registerSkills(
     if (program.名称 !== name) throw new Error("规则名与程序名不一致");
     skills[name] = { program, pointCost: rule.pointCost };
   }
-  for (const template of templates) {
+  for (const input of templates) {
+    const template = "响应" in input ? skillSchema.parse(input) : input;
     const name = template.名称;
     if (Object.hasOwn(skills, name)) throw new Error(`重复的技能名称：${name}`);
     Object.defineProperty(skills, name, {
@@ -106,6 +109,9 @@ export function registerSkills(
   }
   for (const skill of Object.values(skills))
     if (skill.program) checkReferences(skill.program.效果, rules);
+    else if (skill.template && "响应" in skill.template)
+      for (const entry of skill.template.响应 ?? [])
+        checkReferences(entry.效果, rules);
   for (const [name, character] of Object.entries(rules.characters)) {
     for (const skill of character.skills) {
       if (!Object.hasOwn(skills, skill))

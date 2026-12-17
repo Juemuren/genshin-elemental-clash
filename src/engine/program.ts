@@ -436,6 +436,20 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.draw(target, command.count);
       break;
     }
+    case "cancel": {
+      const kind =
+        command.event === "附着元素前" ? "applyAttachment" : "defend";
+      const index = game.state.stack.findLastIndex(
+        (frame) => frame.kind === kind,
+      );
+      const frame = game.state.stack[index];
+      if (!skill || frame?.kind !== kind || frame.hit.target !== seat)
+        throw new Error("没有对应的待取消事件");
+      game.state.stack.splice(index, 1);
+      if (kind === "defend")
+        game.log({ kind: "damagePrevented", skill }, [seat]);
+      break;
+    }
     case "restrict":
       game.state.restrictions ??= [];
       game.state.restrictions.push({

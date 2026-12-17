@@ -34,6 +34,7 @@ type Command =
       first: string;
       second: string;
     }
+  | Extract<Instruction, { kind: "cancel" }>
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -322,6 +323,8 @@ export function step(state: Execution, facts: Facts): Result {
           pile: op.pile,
           face: op.face,
         });
+      case "cancel":
+        return emit(op);
       case "restrict":
         return emit({ ...op, target: actor(op.target) });
       case "turnDistance":

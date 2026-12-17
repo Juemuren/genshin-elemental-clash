@@ -1,5 +1,6 @@
 import type { ElementName, 花色 } from "../domain";
 import {
+  type AutomaticResponse,
   type Input,
   type Instruction,
   type Lane,
@@ -146,6 +147,9 @@ function cardEvent(current: symbol) {
 export const 伤害来源 = new 角色(() => ({ kind: "source" }));
 export const 自己 = new 角色(() => ({ kind: "self" }));
 export const 自己的 = {
+  受到元素伤害前: (元素: ElementName) =>
+    ({ 事件: "伤害结算前", 元素 }) as const,
+  附着元素前: (元素: ElementName) => ({ 事件: "附着元素前", 元素 }) as const,
   进入开始阶段: "进入开始阶段",
   进入结束阶段: "进入结束阶段",
   指定或成为攻击牌目标后: "指定或成为攻击牌目标后",
@@ -268,6 +272,22 @@ type Declarations = Record<string, Declaration<Binding>>;
 type Bound<D extends Declarations> = {
   [K in keyof D]: ReturnType<D[K]["bind"]>;
 };
+export const 取消本次 = ({ 取消本次 }: { 取消本次: Step }) => 取消本次;
+export function 当(时机: "进入开始阶段", 效果: () => Step): AutomaticResponse;
+export function 当(
+  时机: Exclude<AutomaticResponse["时机"], string>,
+  效果: (能力: { 取消本次: Step }) => Step,
+): AutomaticResponse;
+export function 当(
+  时机: AutomaticResponse["时机"],
+  效果: (能力: { 取消本次: Step }) => Step,
+): AutomaticResponse {
+  const 取消本次: Step = () => {
+    if (typeof 时机 === "string") throw new Error("该时机不能取消");
+    return { kind: "cancel", event: 时机.事件 };
+  };
+  return { 时机, 效果: 效果({ 取消本次 })(new Map()) };
+}
 export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
