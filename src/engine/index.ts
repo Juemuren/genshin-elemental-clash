@@ -52,6 +52,7 @@ import {
   triggerSkill,
   visionElement,
 } from "./dsl-skills";
+import { resolveReaction, statusDamage } from "./elements";
 import { resume } from "./journal";
 import { advanceProgram } from "./program";
 import type { Rulebook } from "./rules";
@@ -373,16 +374,20 @@ function advance(game: Resolution) {
       state.previous = undefined;
       state.penultimate = undefined;
       state.used = [];
-      for (const { rule } of game.statuses(seat)) {
-        const result = rule?.beforeTurn?.(game, seat);
-        if (result === "resume") return;
-        if (result === "skip") {
-          game.log({ kind: "skippedTurn", character: game.characterId(seat) }, [
-            seat,
-          ]);
-          changeTurn(game);
+      for (const { id, rule } of game.statuses(seat)) {
+        const effect = rule?.beforeTurn;
+        if (!effect) continue;
+        if (effect !== "跳过回合") {
+          state.stack.push({ kind: "advance" });
+          statusDamage(game, seat, id, effect, true);
           return;
         }
+        game.clearStatus(seat, id);
+        game.log({ kind: "skippedTurn", character: game.characterId(seat) }, [
+          seat,
+        ]);
+        changeTurn(game);
+        return;
       }
       if (rules.mode.prepare?.(game, seat)) {
         state.stack.push({ kind: "advance" });
@@ -555,8 +560,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
       break;
     case "afterTurnStatus": {
       const fighter = state.fighters[frame.seat];
-      if (!fighter.dead && fighter.statuses.includes(frame.status))
-        rules.statuses[frame.status]?.afterTurn?.(game, frame.seat);
+      const effect = rules.statuses[frame.status]?.afterTurn;
+      if (effect && !fighter.dead && fighter.statuses.includes(frame.status))
+        statusDamage(game, frame.seat, frame.status, effect, true);
       break;
     }
     case "attack":
@@ -581,9 +587,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       applyHit(game, frame.hit);
       break;
     case "reaction":
-      rules
-        .reaction(frame.previous, frame.incoming)
-        ?.resolve?.(game, frame.target, frame.previous, frame.incoming);
+      resolveReaction(game, frame.target, frame.previous, frame.incoming);
       break;
     case "attach":
       attach(game, { target: frame.target, amount: 0 }, frame.element, true);

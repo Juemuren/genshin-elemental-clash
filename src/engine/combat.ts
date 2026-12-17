@@ -1,4 +1,5 @@
 import { elementCodes } from "../../data/encoding";
+import { reactionAt } from "../../data/language/elements";
 import { pass, type Resolution, withPass } from "./core";
 import {
   cardAction,
@@ -23,6 +24,7 @@ import {
   runCardEffect,
   runDslSkill,
 } from "./dsl-skills";
+import { statusDamage, transferDamage } from "./elements";
 import { resume } from "./journal";
 import { resumeAllocation, resumeChoice, resumeCost } from "./program";
 import { isAttack } from "./rules";
@@ -186,7 +188,8 @@ export function applyAttachment(
     },
     [seat],
   );
-  const reaction = previous && game.rules.reaction(previous, incoming);
+  const reaction =
+    previous && reactionAt(game.rules.reactions, previous, incoming);
   const element = elementalName(incoming);
   const notify = () => {
     if (!element) return;
@@ -401,8 +404,8 @@ export function applyHit(game: Resolution, hit: Hit) {
     hit.source === undefined ? [seat] : [seat, hit.source],
   );
   if (hit.element)
-    for (const { rule } of game.statuses(seat))
-      rule?.afterElementalDamage?.(game, hit);
+    for (const { id, rule } of game.statuses(seat))
+      if (rule?.afterElementalDamage) transferDamage(game, id, hit);
   queueSkillTriggers(
     game,
     {
@@ -686,8 +689,10 @@ export function reply(game: Resolution, action: Answer) {
           },
           game.seatsFrom(seat),
         );
-        for (const { rule } of game.statuses(seat))
-          rule?.afterUse?.(game, seat);
+        if (game.state.turn !== seat)
+          for (const { id, rule } of game.statuses(seat))
+            if (rule?.afterUse)
+              statusDamage(game, seat, id, rule.afterUse, false);
       }
       break;
     case "rescue":

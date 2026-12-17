@@ -69,10 +69,9 @@ function registeredRules() {
     points: {},
     rescueStatus: "濒死状态",
     effects: { charge },
-    reaction: (previous, incoming) =>
-      previous === "signal" && incoming === "pulse"
-        ? { name: "resonance", bonus: { pulse: 1 } }
-        : undefined,
+    reactions: {
+      signal: { pulse: { name: "resonance", bonus: { pulse: 1 } } },
+    },
     makeDeck: () => [{ id: 1, kind: "pulse", rank: 1, suit: "synthetic" }],
     mode: {
       initialHand: [1, 0],

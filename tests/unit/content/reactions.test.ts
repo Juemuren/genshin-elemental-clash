@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { 定义元素反应 } from "../../../data/dsl";
+import { reactionAt } from "../../../data/language/elements";
 import { reactionTemplates } from "../../../data/templates/reactions";
 import {
   type Element,
@@ -82,4 +83,20 @@ test("反应不能绕过救援流程直接施加濒死状态", () => {
     效果: { 进入状态: "濒死状态" },
   });
   expect(() => loadReactions([invalid])).toThrow(/濒死状态/);
+});
+
+test("反应表脱离构建器后仍按附着顺序解析元素和增伤", () => {
+  const table = JSON.parse(
+    JSON.stringify(loadReactions([reactionTemplates.蒸发反应])),
+  );
+  for (const [previous, incoming, amount] of [
+    ["hydro", "pyro", 1],
+    ["pyro", "hydro", 2],
+  ] as const) {
+    const rule = reactionAt(table, previous, incoming);
+    expect(rule?.steps).toEqual([
+      { kind: "damage", element: incoming, count: 1, pool: "self" },
+    ]);
+    expect(rule?.bonus?.[incoming]).toBe(amount);
+  }
 });

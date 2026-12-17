@@ -6,7 +6,7 @@ import type { CharacterRule, Mode } from "../engine/rules";
 import type { Seat, State } from "../engine/types";
 import { cards, createDeck } from "./cards";
 import { characters } from "./characters";
-import { reactionRule } from "./elements";
+import { reactions } from "./elements";
 import { points } from "./points";
 import { rescueStatus, statuses } from "./statuses";
 
@@ -21,7 +21,7 @@ export function createModeEngine(
       statuses,
       skills: {},
       effects: {},
-      reaction: reactionRule,
+      reactions,
       makeDeck: createDeck,
       points,
       rescueStatus,

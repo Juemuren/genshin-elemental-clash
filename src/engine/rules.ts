@@ -4,6 +4,7 @@ import type {
   CharacterTemplate,
   PointTemplate,
   SkillTemplate,
+  StatusTemplate,
 } from "../../data/dsl";
 import type { Resolution } from "./core";
 import type {
@@ -86,23 +87,11 @@ export interface StatusRule {
   clearOnDamage?: number;
   clearOnDying?: boolean;
   boostDamage?: number;
-  beforeTurn?: (game: Resolution, seat: Seat) => "skip" | "resume" | undefined;
-  afterTurn?: (game: Resolution, seat: Seat) => void;
-  afterElementalDamage?: (game: Resolution, hit: Hit) => void;
-  afterUse?: (game: Resolution, seat: Seat) => void;
+  beforeTurn?: StatusTemplate["回合开始前解除"];
+  afterTurn?: StatusTemplate["任意回合结束后解除"];
+  afterUse?: StatusTemplate["回合外用牌后"];
+  afterElementalDamage?: StatusTemplate["受到元素伤害后"];
 }
-
-export interface ReactionRule {
-  name: string;
-  bonus?: Readonly<Record<string, number>>;
-  resolve?: (
-    game: Resolution,
-    target: Seat,
-    previous: string,
-    incoming: string,
-  ) => void;
-}
-
 export interface Mode {
   roundLimit?: number;
   objectiveMet?: (state: State) => boolean;
@@ -170,7 +159,7 @@ export interface Rulebook {
   skills: Readonly<Record<string, SkillRule>>;
   statuses: Readonly<Record<string, StatusRule>>;
   effects: Readonly<Record<string, { run: EffectRunner }>>;
-  reaction: (previous: string, incoming: string) => ReactionRule | undefined;
+  reactions: import("../../data/language/elements").Reactions;
   makeDeck: () => Card[];
   mode: Mode;
 }

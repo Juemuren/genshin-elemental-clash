@@ -14,6 +14,7 @@ import protect from "../../../data/templates/skills/y/樱佑";
 import oracle from "../../../data/templates/skills/z/占卜";
 import plan from "../../../data/templates/skills/z/智谋";
 import exchange from "../../../data/templates/skills/z/质变";
+import { statuses } from "../../../src/content/statuses";
 import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
 import { characterId, effectContext } from "../../../src/engine/dsl";
@@ -57,7 +58,7 @@ const rules = {
   points: {},
   rescueStatus: "濒死状态",
   effects: {},
-  reaction: () => undefined,
+  reactions: {},
   makeDeck: () =>
     delayed.变体.map((_, index) => ({
       id: index + 1,
@@ -982,4 +983,26 @@ test("弃牌费用受生命上限约束，无效提交不支付，按实际支�
           action.kind === "skill" && action.skill === exchange.名称,
       ),
   ).toBe(false);
+});
+
+test("石化按解除前的同状态角色数造成伤害，恢复回合时不重复结算", async () => {
+  const engine = createEngine({
+    ...rules,
+    statuses: JSON.parse(JSON.stringify(statuses)),
+    mode: {
+      ...rules.mode,
+      initialize(game) {
+        for (const f of game.state.fighters) f.statuses = ["石化状态"];
+      },
+    },
+  });
+  const { state } = await engine.start(["a", "a"], 12);
+  expect(state.fighters[0]).toMatchObject({ hp: 2, statuses: [] });
+  expect(state.fighters[1]).toMatchObject({ hp: 4, statuses: ["石化状态"] });
+  const drawn = await engine.dispatch(JSON.parse(JSON.stringify(state)), {
+    kind: "draw",
+    count: 0,
+  });
+  expect(drawn.ok).toBe(true);
+  expect(drawn.state.fighters[0].hp).toBe(2);
 });
