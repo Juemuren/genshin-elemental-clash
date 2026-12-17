@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { createModeMatch } from "../../../src/content/mode-match";
 import { queueFrames } from "../../fixtures/frames";
 import { card, playing, send } from "../../fixtures/training";
 import {
@@ -249,4 +250,43 @@ test("展示牌堆顶后按花色筛选，未取得的牌仍在堆顶", async ()
   expect(result.fighters[0].hand.map((c) => c.id)).toEqual([1001, 1003]);
   expect(result.deck[0].id).toBe(1002);
   expect(result.deck.slice(1)).toEqual(state.deck.slice(3));
+});
+
+test("拼点双方分别读档选择，第二次确认后才弃置两张牌", async () => {
+  const state = await playing();
+  state.fighters[0].hand = [card("蔓生飞叶"), card("普通攻击", 1001)];
+  state.fighters[1].hand = [card("普通攻击", 1002)];
+  const first = await send(state, { kind: "play", card: 1000, target: 1 });
+  expect(first.decision?.seat).toBe(0);
+  const answer = (id: number) => ({
+    kind: "answer" as const,
+    option: "confirm",
+    cards: [id],
+  });
+  const match = createModeMatch("训练模式", {
+    座位: state.fighters.map(({ character }, i) => ({
+      character,
+      local: i === 0,
+    })),
+  });
+  const { state: second } = await match.dispatch(
+    JSON.parse(JSON.stringify(first)),
+    answer(1001),
+    0,
+  );
+  expect(second.decision?.seat).toBe(1);
+  expect(second.fighters.map((f) => f.hand.map((c) => c.id))).toEqual([
+    [1001],
+    [1002],
+  ]);
+  const { state: result } = await match.dispatch(
+    JSON.parse(JSON.stringify(second)),
+    answer(1002),
+    1,
+  );
+  expect(result).toEqual((await match.dispatch(second, answer(1002), 1)).state);
+  expect(
+    result.discard.filter((c) => [1001, 1002].includes(c.id)).map((c) => c.id),
+  ).toEqual([1001, 1002]);
+  expect(result.fighters[1].hp).toBe(state.fighters[1].hp);
 });

@@ -31,6 +31,11 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "toDiscard":
     case "discard":
       return;
+    case "duel":
+      checkReferences(node.赢, rules);
+      checkReferences(node.平, rules);
+      checkReferences(node.输, rules);
+      return;
     case "select":
       checkReferences(node.body, rules);
       if (node.otherwise) checkReferences(node.otherwise, rules);

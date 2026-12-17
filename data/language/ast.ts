@@ -142,6 +142,22 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
+    kind: z.literal("duel"),
+    initiator: actor,
+    opponent: actor,
+    first: variable,
+    second: variable,
+    get 赢() {
+      return instruction;
+    },
+    get 平() {
+      return instruction;
+    },
+    get 输() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
     kind: z.literal("select"),
     owner: actor,
     chooser: actor,
@@ -349,6 +365,17 @@ export function validateProgram(
         symbols.set(step.name, "cards");
         check(step.body);
         symbols.delete(step.name);
+        return;
+      case "duel":
+        role(step.initiator);
+        role(step.opponent);
+        for (const ref of [step.first, step.second]) {
+          if (paid.has(ref.name)) fail("已支付的牌只能引用张数");
+          requireSymbol(ref.name, "cards");
+        }
+        check(step.赢);
+        check(step.平);
+        check(step.输);
         return;
       case "select":
         role(step.owner);

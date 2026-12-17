@@ -250,6 +250,31 @@ export function advanceProgram(game: Resolution, state: Execution) {
     });
     return;
   }
+  if (command.kind === "duel") {
+    const a = seatOf(game, command.initiator),
+      b = seatOf(game, command.opponent);
+    const from = game.state.fighters[a].hand.find(
+      (c) => cardId(c) === command.first,
+    );
+    const to = game.state.fighters[b].hand.find(
+      (c) => cardId(c) === command.second,
+    );
+    if (!from || !to || from === to) throw new Error("拼点需要双方各一张手牌");
+    game.log(
+      { kind: "duel", first: from.rank, second: to.rank },
+      [a, b],
+      [from, to],
+    );
+    discardInstances(game, seat, [command.first, command.second]);
+    const branch =
+      from.rank === to.rank
+        ? command.平
+        : from.rank > to.rank
+          ? command.赢
+          : command.输;
+    enqueue(game, { ...next, remaining: [branch, ...next.remaining] });
+    return;
+  }
   if (command.kind === "select") {
     promptSelection(game, command, next);
     return;

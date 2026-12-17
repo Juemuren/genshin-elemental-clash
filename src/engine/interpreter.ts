@@ -18,6 +18,16 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
+  | {
+      kind: "duel";
+      initiator: string;
+      opponent: string;
+      first: string;
+      second: string;
+      赢: Instruction;
+      平: Instruction;
+      输: Instruction;
+    }
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -240,6 +250,14 @@ export function step(state: Execution, facts: Facts): Result {
       case "heal":
       case "restoreAP":
         return emit(directCommand(op, state, facts));
+      case "duel":
+        return emit({
+          ...op,
+          initiator: actor(op.initiator),
+          opponent: actor(op.opponent),
+          first: single(selected(state.locals, op.first.name)),
+          second: single(selected(state.locals, op.second.name)),
+        });
       case "select":
         return emit({
           ...op,
