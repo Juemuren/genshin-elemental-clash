@@ -21,7 +21,7 @@ import {
   targetsFor,
 } from "./dsl";
 import { Journal } from "./journal";
-import { activationFor, launch } from "./program";
+import { activationFor, launch, listens } from "./program";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
@@ -237,7 +237,7 @@ export function cardConversions(
     !template ||
     !("当作手牌" in template) ||
     game.skillRestricted(seat, skill) ||
-    (template.类型 !== "锁定技" && !game.canUseSkills(seat))
+    (template?.类型 !== "锁定技" && !game.canUseSkills(seat))
   )
     return [];
   const context = readContext(game, seat);
@@ -397,7 +397,14 @@ function startSkillRun(
   const program = !run.card && game.rules.skills[run.skill].program;
   if (program) {
     if (!run.activation) throw new Error("程序缺少发动结果");
-    return launch(game, program, run.seat, run.targets, run.activation);
+    return launch(
+      game,
+      program,
+      run.seat,
+      run.targets,
+      run.activation,
+      run.event,
+    );
   }
   runDslSkill(game, {
     ...run,
@@ -655,6 +662,11 @@ export function queueSkillTriggers(
   const matching = seats.flatMap((seat) =>
     game.skillIds(seat).flatMap((skill) => {
       const template = game.rules.skills[skill].template;
+      const program = game.rules.skills[skill].program;
+      if (program)
+        return listens(program.时机, event)
+          ? [{ kind: "skillTrigger" as const, batch, seat, skill, event }]
+          : [];
       if (!template?.效果) return [];
       if (typeof template.效果 !== "function" && !template.效果[event.种类])
         return [];
@@ -679,6 +691,7 @@ export function collectSkillChoices(
   const initial = state.decision;
   if (initial?.handler.kind !== "dslSkill" || !initial.activationSkill) return;
   const eligible = (skill: string) => {
+    if (game.rules.skills[skill].program) return true;
     const template = game.rules.skills[skill].template;
     const effect = template?.效果;
     const entry =
@@ -738,9 +751,9 @@ export function triggerSkill(
 ) {
   const template = game.rules.skills[id].template;
   if (
-    !template ||
+    (!template && !game.rules.skills[id].program) ||
     game.state.fighters[seat].dead ||
-    (template.类型 !== "锁定技" &&
+    (template?.类型 !== "锁定技" &&
       (!game.canUseSkills(seat) || game.skillRestricted(seat, id))) ||
     (event.种类 !== "失去装备" && !game.skillIds(seat).includes(id))
   )

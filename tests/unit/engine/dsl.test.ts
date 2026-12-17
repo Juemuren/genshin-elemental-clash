@@ -8,13 +8,18 @@ import {
   花色点数对,
 } from "../../../data/dsl";
 import * as lang from "../../../data/language";
+import bloom from "../../../data/templates/skills/f/风花";
 import dawn from "../../../data/templates/skills/l/黎明";
+import protect from "../../../data/templates/skills/y/樱佑";
 import oracle from "../../../data/templates/skills/z/占卜";
 import plan from "../../../data/templates/skills/z/智谋";
 import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
-import { effectContext } from "../../../src/engine/dsl";
-import { queueSkillTriggers } from "../../../src/engine/dsl-skills";
+import { characterId, effectContext } from "../../../src/engine/dsl";
+import {
+  convertedCard,
+  queueSkillTriggers,
+} from "../../../src/engine/dsl-skills";
 import { ReplayMismatch } from "../../../src/engine/journal";
 import type { Rulebook } from "../../../src/engine/rules";
 
@@ -715,4 +720,147 @@ test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不�
       .map((c) => c.id)
       .sort(),
   ).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
+test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继续原伤害", async () => {
+  const nested = 定义技能({
+    名称: "移牌响应",
+    类型: "普通技",
+    描述: "移牌后可摸牌",
+    触发: ({ 事件, 自己 }) =>
+      事件.种类 === "牌移动后" && 事件.牌.length === 2 && 事件.角色 === 自己,
+    效果: ({ 自己, 摸取牌 }) => 摸取牌(自己, 1),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: { ...rules.characters.a, skills: [nested.名称] },
+        b: { ...rules.characters.a, skills: [protect.名称] },
+      },
+      makeDeck: () =>
+        Array.from({ length: 12 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          for (const card of game.take(2)) game.placeInPile(0, "樱", card);
+          game.damage({ source: 0, target: 1, amount: 3 });
+        },
+      },
+    },
+    [protect, nested],
+  );
+  const { state } = await engine.start(["a", "b"], 12);
+  const cards = state.fighters[0].piles.樱.map((c) => c.id);
+  const pass = await engine.dispatch(
+    state,
+    { kind: "answer", option: "pass", cards: [] },
+    1,
+  );
+  expect(pass.state.fighters[1].hp).toBe(1);
+  const option = state.decision?.options.find(
+    (o) => o.selection?.count === 2,
+  )?.id;
+  const pick = { kind: "answer", option, cards };
+  const moved = await engine.dispatch(state, pick, 1);
+  expect(moved.ok).toBe(true);
+  expect(moved.state.decision?.activationSkill).toBe(nested.名称);
+  expect(moved.state.fighters[1].hp).toBe(4);
+  expect(
+    moved.state.stack.find((frame) => frame.kind === "defend"),
+  ).toMatchObject({ hit: { amount: 1 } });
+  expect(moved.state.fighters[0].hand.map((c) => c.id)).toEqual(cards);
+  const answer = { kind: "answer", option: "activate", cards: [] };
+  const result = await engine.dispatch(moved.state, answer);
+  expect(result.state.fighters[1].hp).toBe(3);
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(moved.state)), answer),
+  ).toEqual(result);
+});
+
+test("风花忽略首张牌，根据已经离开原区域的上一张牌面触发", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [bloom.名称] } },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          game.state.phase = "play";
+          const [first, second] = game.take(2);
+          const virtual = convertedCard(game, [second], delayed.名称);
+          game.state.previous = virtual;
+          game.state.penultimate = first;
+          const event = {
+            种类: "使用手牌后",
+            角色: characterId(game, 0),
+            卡牌: virtual.instanceId ?? "",
+          } as const;
+          queueSkillTriggers(
+            game,
+            { ...event, 上一张牌: first.instanceId },
+            [0],
+          );
+          queueSkillTriggers(game, event, [0]);
+        },
+      },
+    },
+    [bloom],
+  );
+  const { state } = await engine.start(["a", "a"], 12);
+  expect(state.decision?.activationSkill).toBe(bloom.名称);
+  const result = await engine.dispatch(state, {
+    kind: "answer",
+    option: "pass",
+    cards: [],
+  });
+  expect(result.state.decision?.activationSkill).not.toBe(bloom.名称);
+});
+
+test("退还的牌能在原伤害造成濒死后用于救援，读档不重复移动", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      cards: {
+        [delayed.名称]: {
+          ...rules.cards[delayed.名称],
+          respond: { rescue: { amount: 1, selfOnly: false } },
+        },
+      },
+      characters: {
+        a: rules.characters.a,
+        b: { ...rules.characters.a, skills: [protect.名称] },
+      },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          game.placeInPile(0, "樱", game.take(1)[0]);
+          game.damage({ source: 0, target: 1, amount: 5 });
+        },
+      },
+    },
+    [protect],
+  );
+  const { state } = await engine.start(["a", "b"], 12);
+  const id = state.fighters[0].piles.樱[0].id;
+  const pick = { kind: "answer", option: "activate", cards: [id] };
+  const rescue = await engine.dispatch(state, pick, 1);
+  expect(rescue.ok).toBe(true);
+  expect(rescue.state.decision?.title.kind).toBe("rescuePrompt");
+  expect(rescue.state.fighters[1].hp).toBe(0);
+  const action = { kind: "answer", option: String(id), cards: [] };
+  const saved = await engine.dispatch(rescue.state, action, 0);
+  expect(saved.ok).toBe(true);
+  expect(saved.state.fighters[1].hp).toBe(1);
+  expect(saved.state.fighters[0].hand).toHaveLength(0);
+  expect(
+    await engine.dispatch(JSON.parse(JSON.stringify(rescue.state)), action, 0),
+  ).toEqual(saved);
 });

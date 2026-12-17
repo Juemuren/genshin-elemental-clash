@@ -9,6 +9,8 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
+  | { kind: "gain"; cards: readonly string[]; target: string }
+  | { kind: "reduceDamage"; count: number }
   | {
       kind: "move";
       card: string;
@@ -32,7 +34,12 @@ function single(values: readonly string[]) {
 export function begin(
   program: Program,
   self: string,
-  input: { paid: number; targets: readonly string[]; cards: readonly string[] },
+  input: {
+    source?: string;
+    paid: number;
+    targets: readonly string[];
+    cards: readonly string[];
+  },
 ): Execution {
   const locals = program.发动.map(({ name, input: declaration }): Local => {
     switch (declaration.kind) {
@@ -48,6 +55,10 @@ export function begin(
         return { kind: "number", name, value: input.paid };
       case "character":
         return { kind: "character", name, value: single(input.targets) };
+      case "cards":
+        if (input.cards.length < declaration.minimum)
+          throw new Error("选牌不足");
+        return { kind: "cards", name, value: [...input.cards] };
       case "card":
         return { kind: "card", name, value: single(input.cards) };
       default:
@@ -58,6 +69,7 @@ export function begin(
     kind: "resolving",
     program: program.名称,
     self,
+    ...(input.source ? { source: input.source } : {}),
     locals,
     remaining: [structuredClone(program.效果)],
   };
@@ -68,6 +80,11 @@ function lookup(locals: readonly Local[], name: string, kind: Local["kind"]) {
   if (!found || found.kind !== kind)
     throw new Error(`找不到 ${kind} 绑定 ${name}`);
   return found;
+}
+function selected(locals: readonly Local[], name: string) {
+  const ref = lookup(locals, name, "cards");
+  if (ref.kind !== "cards") throw new Error("需要牌集合");
+  return ref.value;
 }
 function checked(n: number) {
   if (!Number.isSafeInteger(n) || n < 0)
@@ -82,6 +99,8 @@ export function evaluate(
 ): number {
   const read = (n: Numeric) => evaluate(n, facts, locals);
   switch (node.kind) {
+    case "length":
+      return selected(locals, node.cards.name).length;
     case "literal":
       return checked(node.value);
     case "ap":
@@ -111,11 +130,15 @@ export function step(state: Execution, facts: Facts): Result {
   const number = (n: Numeric) => evaluate(n, facts, state.locals);
   function id(name: string, kind: "character" | "card") {
     const ref = lookup(state.locals, name, kind);
-    if (ref.kind === "number") throw new Error("需要实例引用");
+    if (typeof ref.value !== "string") throw new Error("需要实例引用");
     return ref.value;
   }
-  const actor = (a: Extract<Lane, { kind: "hand" }>["owner"]) =>
-    a.kind === "self" ? state.self : id(a.name, "character");
+  const actor = (a: Extract<Lane, { kind: "hand" }>["owner"]) => {
+    if (a.kind === "variable") return id(a.name, "character");
+    if (a.kind === "self") return state.self;
+    if (!state.source) throw new Error("伤害来源未绑定");
+    return state.source;
+  };
   let remaining = state.remaining;
   while (remaining.length) {
     const [op, ...rest] = remaining;
@@ -136,6 +159,14 @@ export function step(state: Execution, facts: Facts): Result {
         remaining = branch ? [branch, ...rest] : rest;
         break;
       }
+      case "gain":
+        return emit({
+          kind: op.kind,
+          target: actor(op.target),
+          cards: selected(state.locals, op.cards.name),
+        });
+      case "reduceDamage":
+        return emit({ kind: op.kind, count: number(op.count) });
       case "move":
         return emit({
           kind: op.kind,

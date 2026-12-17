@@ -4,6 +4,7 @@ import {
   type Instruction,
   type Lane,
   type Numeric,
+  type Predicate,
   type Program,
   programSchema,
 } from "./ast";
@@ -58,7 +59,9 @@ class 数值 {
 class 角色 {
   readonly kind = "角色";
   constructor(
-    readonly build: Build<{ kind: "self" } | ReturnType<typeof reference>>,
+    readonly build: Build<
+      { kind: "self" | "source" } | ReturnType<typeof reference>
+    >,
   ) {}
 }
 class 单牌 {
@@ -66,9 +69,69 @@ class 单牌 {
   constructor(readonly build: Build<ReturnType<typeof reference>>) {}
 }
 
+class 牌集合 {
+  readonly kind = "牌集合";
+  constructor(readonly build: Build<ReturnType<typeof reference>>) {}
+  get 张数() {
+    return new 数值((s) => ({ kind: "length", cards: this.build(s) }));
+  }
+}
+
+class 牌面 {
+  constructor(
+    private readonly field: "current" | "previous",
+    private readonly key: symbol,
+  ) {}
+  private read(scope: Scope) {
+    if (!scope.has(this.key)) throw new Error("牌面引用超出作用域");
+    return this.field;
+  }
+  private same(field: "花色" | "点数", other: 牌面): Build<Predicate> {
+    return (s) => ({
+      kind: "same",
+      field,
+      left: this.read(s),
+      right: other.read(s),
+    });
+  }
+  花色相同(other: 牌面) {
+    return this.same("花色", other);
+  }
+  点数相同(other: 牌面) {
+    return this.same("点数", other);
+  }
+}
+export function 或(
+  first: Build<Predicate>,
+  ...rest: Build<Predicate>[]
+): Build<Predicate> {
+  return (scope) => ({
+    kind: "any",
+    terms: [first, ...rest].map((test) => test(scope)),
+  });
+}
+function cardEvent(current: symbol) {
+  return {
+    使用的牌: new 牌面("current", current),
+    上一张牌: {
+      存在且(body: (previous: 牌面) => Build<Predicate>): Build<Predicate> {
+        const key = Symbol("上一张牌");
+        const test = body(new 牌面("previous", key));
+        return (scope) => ({
+          kind: "exists",
+          ref: "previous",
+          body: test(new Map(scope).set(key, "previous")),
+        });
+      },
+    },
+  };
+}
+export const 伤害来源 = new 角色(() => ({ kind: "source" }));
 export const 自己 = new 角色(() => ({ kind: "self" }));
 export const 自己的 = {
   出牌阶段: "出牌阶段",
+  出牌阶段使用手牌后: "出牌阶段使用手牌后",
+  受到有来源伤害前: "受到有来源伤害前",
   摸牌阶段: "摸牌阶段",
   行动点: new 数值(() => ({ kind: "ap" })),
   手牌或装备: {
@@ -84,7 +147,7 @@ export const 每阶段 = (每阶段: number) => ({ 每阶段 });
 export const 其它角色 = "others";
 export const 存活角色 = "living";
 
-type Binding = 数值 | 角色 | 单牌;
+type Binding = 数值 | 角色 | 单牌 | 牌集合;
 interface Declaration<T extends Binding> {
   input: Input;
   bind: (key: symbol) => T;
@@ -127,6 +190,19 @@ export function 选择牌(
     bind: (key) => new 单牌((s) => reference(key, s)),
   };
 }
+export function 选择若干牌(
+  owner: 角色,
+  pile: string,
+  minimum = 1,
+): Declaration<牌集合> {
+  return {
+    input: { kind: "cards", owner: owner.build(new Map()), pile, minimum },
+    bind: (key) => new 牌集合((s) => reference(key, s)),
+  };
+}
+function 抵消伤害(count: Amount): Step {
+  return (scope) => ({ kind: "reduceDamage", count: numberOf(count, scope) });
+}
 type Declarations = Record<string, Declaration<Binding>>;
 type Bound<D extends Declarations> = {
   [K in keyof D]: ReturnType<D[K]["bind"]>;
@@ -134,13 +210,30 @@ type Bound<D extends Declarations> = {
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
 }
-export function 定义技能<D extends Declarations>(
-  definition: Omit<Program, "发动" | "效果"> & {
+type Capabilities = {
+  出牌阶段: unknown;
+  摸牌阶段: unknown;
+  出牌阶段使用手牌后: unknown;
+  受到有来源伤害前: { 抵消伤害: typeof 抵消伤害 };
+};
+export function 定义技能<D extends Declarations, T extends Program["时机"]>(
+  definition: Omit<Program, "时机" | "条件" | "发动" | "效果"> & {
+    时机: T;
     发动: { fields: D };
-    效果: (bindings: Bound<D>) => Step;
+    条件?: T extends "出牌阶段使用手牌后"
+      ? (event: ReturnType<typeof cardEvent>) => Build<Predicate>
+      : never;
+    效果: (bindings: Bound<D>, event: Capabilities[T]) => Step;
   },
 ): Program {
-  const { 发动, 效果, ...metadata } = definition;
+  const capabilities: Capabilities = {
+    出牌阶段: {},
+    摸牌阶段: {},
+    出牌阶段使用手牌后: {},
+    受到有来源伤害前: { 抵消伤害 },
+  };
+  const { 发动, 效果, 条件, ...metadata } = definition;
+  const current = Symbol("使用的牌");
   const scope = new Map<symbol, string>();
   const inputs: Program["发动"] = [];
   const bindings = Object.fromEntries(
@@ -154,7 +247,10 @@ export function 定义技能<D extends Declarations>(
   return programSchema.parse({
     ...metadata,
     发动: inputs,
-    效果: 效果(bindings)(scope),
+    ...(条件
+      ? { 条件: 条件(cardEvent(current))(new Map([[current, "current"]])) }
+      : {}),
+    效果: 效果(bindings, capabilities[definition.时机])(scope),
   });
 }
 
@@ -188,6 +284,13 @@ export function 回复生命(count: Amount, target = 自己): Step {
     kind: "heal",
     target: target.build(scope),
     count: numberOf(count, scope),
+  });
+}
+export function 移入手牌(cards: 牌集合, target: 角色): Step {
+  return (s) => ({
+    kind: "gain",
+    cards: cards.build(s),
+    target: target.build(s),
   });
 }
 export function 将(card: 单牌) {

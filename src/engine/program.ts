@@ -1,27 +1,79 @@
 import {
   type Activation,
   type Context,
+  type Event,
   任意一名角色,
   其它角色,
   本阶段发动次数,
 } from "../../data/dsl";
-import type { Program } from "../../data/language/ast";
+import type { Predicate, Program } from "../../data/language/ast";
 import type { Allocation, Execution } from "../../data/runtime/program";
 import type { Resolution } from "./core";
 import { cardId, characterId, moveCards, seatOf, skipPhases } from "./dsl";
 import { answer, begin, evaluate, step, waitForOrder } from "./interpreter";
 import type { Distribution, DslRun, Seat } from "./types";
 
+export function listens(timing: Program["时机"], event: Event) {
+  switch (timing) {
+    case "出牌阶段":
+    case "摸牌阶段":
+      return event.种类 === "选择行动";
+    case "出牌阶段使用手牌后":
+      return event.种类 === "使用手牌后";
+    case "受到有来源伤害前":
+      return event.种类 === "伤害结算前";
+    default:
+      return timing satisfies never;
+  }
+}
+
+function matches(
+  p: Predicate,
+  c: Context,
+  event: Extract<Event, { 种类: "使用手牌后" }>,
+): boolean {
+  switch (p.kind) {
+    case "exists":
+      return !!event.上一张牌 && matches(p.body, c, event);
+    case "any":
+      return p.terms.some((term) => matches(term, c, event));
+    case "same": {
+      const face = (which: "previous" | "current") => {
+        const id = which === "current" ? event.卡牌 : event.上一张牌;
+        if (!id) throw new Error("未绑定的历史牌面");
+        return c.获取卡牌信息(id)[p.field];
+      };
+      return face(p.left) === face(p.right);
+    }
+    default:
+      return p satisfies never;
+  }
+}
+
 export function activationFor(
   program: Program,
   c: Context,
 ): Activation | undefined {
-  if (
-    c.事件.种类 !== "选择行动" ||
-    c.当前角色 !== c.自己 ||
-    c.当前阶段?.名称 !== program.时机
-  )
-    return;
+  const event = c.事件;
+  if (!listens(program.时机, event)) return;
+  switch (event.种类) {
+    case "选择行动":
+      if (c.当前角色 !== c.自己 || c.当前阶段?.名称 !== program.时机) return;
+      break;
+    case "使用手牌后":
+      if (
+        event.角色 !== c.自己 ||
+        c.当前阶段?.名称 !== "出牌阶段" ||
+        (program.条件 && !matches(program.条件, c, event))
+      )
+        return;
+      break;
+    case "伤害结算前":
+      if (event.角色 !== c.自己 || !event.来源) return;
+      break;
+    default:
+      return;
+  }
   if (program.限制 && 本阶段发动次数(c) >= program.限制.每阶段) return;
   const request: Activation = {};
   for (const { input } of program.发动) {
@@ -29,6 +81,24 @@ export function activationFor(
       case "character":
         request.目标 = input.pool === "others" ? 其它角色(c) : 任意一名角色(c);
         break;
+      case "cards": {
+        const owner =
+          input.owner.kind === "self"
+            ? c.自己
+            : event.种类 === "伤害结算前"
+              ? event.来源
+              : undefined;
+        if (!owner) return;
+        const range = {
+          持有者: owner,
+          区域列表: ["角色牌上方"],
+          名称: input.pile,
+        } as const;
+        const maximum = c.查询牌(range, { 仅计数: true });
+        if (maximum < input.minimum) return;
+        request.牌 = { ...range, 数量: { 最少: input.minimum, 最多: maximum } };
+        break;
+      }
       case "card":
         request.牌 = {
           区域列表: input.zones,
@@ -64,8 +134,10 @@ export function launch(
   seat: Seat,
   targets: Seat[],
   activation: NonNullable<DslRun["activation"]>,
+  event?: Event,
 ) {
   const start = begin(program, characterId(game, seat), {
+    source: event?.种类 === "伤害结算前" ? event.来源 : undefined,
     paid: activation.行动点数,
     cards: activation.牌,
     targets: targets.map((t) => characterId(game, t)),
@@ -73,7 +145,7 @@ export function launch(
   advanceProgram(game, start);
 }
 
-// 先放入父帧，再执行可能压入子帧的领域操作。
+// 子结算开始前保存父帧。同步移牌只登记后续通知，先完成当前指令序列。
 function enqueue(game: Resolution, state: Execution) {
   if (state.remaining.length) game.state.stack.push(state);
 }
@@ -125,8 +197,24 @@ export function advanceProgram(game: Resolution, state: Execution) {
     };
     return;
   }
-  enqueue(game, next);
+  if (command.kind !== "gain" && command.kind !== "move") enqueue(game, next);
   switch (command.kind) {
+    case "gain":
+      moveCards(game, seat, skill, {
+        来源: command.cards,
+        去向: { 区域: "手牌区", 持有者: command.target },
+      });
+      enqueue(game, next);
+      break;
+    case "reduceDamage": {
+      const parent = [...game.state.stack]
+        .reverse()
+        .find((frame) => frame.kind === "defend");
+      if (parent?.kind !== "defend" || parent.hit.target !== seat)
+        throw new Error("缺少对应的伤害帧");
+      parent.hit.amount = Math.max(0, parent.hit.amount - command.count);
+      break;
+    }
     case "skip":
       skipPhases(game, state.self, command.phase);
       break;
@@ -140,6 +228,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
           朝向: command.face,
         },
       });
+      enqueue(game, next);
       break;
     case "draw": {
       const target = seatOf(game, command.target);
@@ -182,6 +271,6 @@ export function resumeAllocation(
           : { 区域: "牌堆", 位置: lane.kind === "top" ? "顶" : "底" },
     }),
   );
-  enqueue(game, next);
   moveCards(game, seatOf(game, next.self), next.program, ...moves);
+  enqueue(game, next);
 }
