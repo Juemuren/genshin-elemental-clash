@@ -1,0 +1,214 @@
+import type { Lane, Numeric, Program } from "../../data/language/ast";
+import type {
+  Allocation,
+  Destination,
+  Execution,
+  Facts,
+  Local,
+  Order,
+} from "../../data/runtime/program";
+
+type Command =
+  | {
+      kind: "move";
+      card: string;
+      target: string;
+      face: "正面" | "背面";
+      pile: string;
+    }
+  | { kind: "draw" | "heal"; target: string; count: number }
+  | { kind: "skip"; phase: "摸牌阶段" | "出牌阶段" }
+  | { kind: "preview"; count: number; lanes: Destination[] };
+
+type Result =
+  | { kind: "done" }
+  | { kind: "emit"; command: Command; next: Execution };
+
+function single(values: readonly string[]) {
+  if (values.length !== 1) throw new Error("发动参数必须是单个实例");
+  return values[0];
+}
+
+export function begin(
+  program: Program,
+  self: string,
+  input: { paid: number; targets: readonly string[]; cards: readonly string[] },
+): Execution {
+  const locals = program.发动.map(({ name, input: declaration }): Local => {
+    switch (declaration.kind) {
+      case "pay":
+      case "spend":
+        if (
+          !Number.isSafeInteger(input.paid) ||
+          (declaration.kind === "pay"
+            ? input.paid !== declaration.cost
+            : input.paid < declaration.minimum)
+        )
+          throw new Error("支付结果与发动声明不一致");
+        return { kind: "number", name, value: input.paid };
+      case "character":
+        return { kind: "character", name, value: single(input.targets) };
+      case "card":
+        return { kind: "card", name, value: single(input.cards) };
+      default:
+        return declaration satisfies never;
+    }
+  });
+  return {
+    kind: "resolving",
+    program: program.名称,
+    self,
+    locals,
+    remaining: [structuredClone(program.效果)],
+  };
+}
+
+function lookup(locals: readonly Local[], name: string, kind: Local["kind"]) {
+  const found = locals.find((item) => item.name === name);
+  if (!found || found.kind !== kind)
+    throw new Error(`找不到 ${kind} 绑定 ${name}`);
+  return found;
+}
+function checked(n: number) {
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new Error("表达式结果不是安全非负整数");
+  return n;
+}
+
+export function evaluate(
+  node: Numeric,
+  facts: Facts,
+  locals: readonly Local[] = [],
+): number {
+  const read = (n: Numeric) => evaluate(n, facts, locals);
+  switch (node.kind) {
+    case "literal":
+      return checked(node.value);
+    case "ap":
+      return checked(facts.ap);
+    case "available":
+      return checked(facts.available);
+    case "variable": {
+      const ref = lookup(locals, node.name, "number");
+      if (ref.kind !== "number") throw new Error("需要数值引用");
+      return checked(ref.value);
+    }
+    case "add":
+      return checked(read(node.left) + read(node.right));
+    case "multiply":
+      return checked(read(node.left) * read(node.right));
+    case "minimum":
+      return Math.min(read(node.left), read(node.right));
+    case "floorDivide":
+      return checked(Math.floor(read(node.left) / read(node.right)));
+    default:
+      return node satisfies never;
+  }
+}
+
+// 只展开控制流。每次至多向领域层发出一个命令，下一步重新读取局面。
+export function step(state: Execution, facts: Facts): Result {
+  const number = (n: Numeric) => evaluate(n, facts, state.locals);
+  function id(name: string, kind: "character" | "card") {
+    const ref = lookup(state.locals, name, kind);
+    if (ref.kind === "number") throw new Error("需要实例引用");
+    return ref.value;
+  }
+  const actor = (a: Extract<Lane, { kind: "hand" }>["owner"]) =>
+    a.kind === "self" ? state.self : id(a.name, "character");
+  let remaining = state.remaining;
+  while (remaining.length) {
+    const [op, ...rest] = remaining;
+    const emit = (command: Command): Result => ({
+      kind: "emit",
+      command,
+      next: { ...state, remaining: rest },
+    });
+    switch (op.kind) {
+      case "sequence":
+        remaining = [...op.steps, ...rest];
+        break;
+      case "if": {
+        const left = number(op.test.left),
+          right = number(op.test.right);
+        const pass = op.test.kind === "equal" ? left === right : left >= right;
+        const branch = pass ? op.consequent : op.otherwise;
+        remaining = branch ? [branch, ...rest] : rest;
+        break;
+      }
+      case "move":
+        return emit({
+          kind: op.kind,
+          card: id(op.card.name, "card"),
+          target: actor(op.target),
+          pile: op.pile,
+          face: op.face,
+        });
+      case "draw":
+      case "heal":
+        return emit({
+          kind: op.kind,
+          target: actor(op.target),
+          count: number(op.count),
+        });
+      case "skip":
+        return emit({ kind: op.kind, phase: op.phase });
+      case "distribute": {
+        const count = number(op.count);
+        const lanes = op.lanes.map(
+          (lane): Destination =>
+            lane.kind === "hand"
+              ? {
+                  kind: "hand",
+                  owner: actor(lane.owner),
+                  count: number(lane.count),
+                }
+              : { kind: lane.kind, count: number(lane.count) },
+        );
+        if (
+          count > facts.available ||
+          count !== lanes.reduce((sum, lane) => sum + lane.count, 0)
+        )
+          throw new Error("分配数量与可预览牌数不一致");
+        if (count === 0) {
+          remaining = rest;
+          break;
+        }
+        return emit({ kind: "preview", count, lanes });
+      }
+      default:
+        return op satisfies never;
+    }
+  }
+  return { kind: "done" };
+}
+
+export function waitForOrder(
+  next: Execution,
+  lanes: readonly Destination[],
+  preview: readonly number[],
+): Allocation {
+  if (
+    preview.length !== lanes.reduce((n, l) => n + l.count, 0) ||
+    new Set(preview).size !== preview.length
+  )
+    throw new Error("无效的牌堆预览");
+  return { kind: "allocation", next, lanes, preview: [...preview] };
+}
+
+export function answer(state: Allocation, order: Order) {
+  const { ids } = order;
+  const pending = new Set(state.preview);
+  if (
+    ids.length !== state.preview.length ||
+    !ids.every((id) => pending.delete(id))
+  )
+    return { ok: false, state } as const;
+  let offset = 0;
+  const groups = state.lanes.map((lane) => {
+    const cards = ids.slice(offset, offset + lane.count);
+    offset += lane.count;
+    return { lane, cards };
+  });
+  return { ok: true, groups, next: state.next } as const;
+}

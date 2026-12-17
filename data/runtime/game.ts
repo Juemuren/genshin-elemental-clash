@@ -9,6 +9,7 @@ import type {
   Zone,
 } from "../dsl";
 import type { GameMessage } from "./game-message";
+import type { Allocation, Execution } from "./program";
 
 export const seatSchema = z.int().nonnegative();
 export type Seat = z.infer<typeof seatSchema>;
@@ -140,6 +141,7 @@ export interface DslRun {
 }
 
 export type Frame =
+  | Execution
   | DslRun
   | { kind: "afterPlay"; seat: Seat; card: Card }
   | {
@@ -182,6 +184,7 @@ export type Frame =
   | EffectFrame;
 
 export type AnswerHandler =
+  | Allocation
   | {
       kind: "skillChoices";
       choices: Decision[];

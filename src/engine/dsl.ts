@@ -586,108 +586,7 @@ export function effectContext(
   }
   const move: EffectContext["移动牌"] = async (...移动) =>
     once(["move", 移动], () => {
-      const seen = new Set<string>();
-      const changes = 移动.map(({ 来源, 去向 }) => {
-        const seat =
-          去向.持有者 === undefined ? undefined : seatOf(game, 去向.持有者);
-        const target = zone(game, 去向.区域, seat, 去向.名称);
-        const ids = "持有者" in 来源 ? scoped(game, 来源).map(cardId) : 来源;
-        const cards = ids.map((id) => {
-          const entry = locate(game, id);
-          const face = entry?.cards.find((card) => cardId(card) === id);
-          if (!entry || !face || seen.has(id))
-            throw new Error("移动牌包含无效或重复的卡牌");
-          seen.add(id);
-          if (
-            去向.区域 === "装备区" &&
-            game.rules.cards[face.kind].template?.类型 !== "装备牌"
-          )
-            throw new Error("装备区只能移入装备牌");
-          return { source: entry.cards, entry, face };
-        });
-        return { cards, target, seat, 去向 };
-      });
-      for (const { cards } of changes) {
-        for (const { source, entry, face } of cards) {
-          source.splice(source.indexOf(face), 1);
-          if ("seat" in entry && entry.name === "装备区")
-            game.equipmentChanged(entry.seat, face, "失去装备");
-        }
-      }
-      const actor = seat;
-      for (const { cards, target, seat, 去向 } of changes) {
-        const faces = cards.map(({ face }): Card => {
-          if (去向.区域 === "角色牌上方")
-            return {
-              ...face,
-              faceDown: 去向.朝向 === "背面",
-              placedBy: face.placedBy ?? seatOf(game, context.自己),
-            };
-          const { faceDown: _faceDown, ...shown } = face;
-          return shown;
-        });
-        if (去向.区域 === "装备区" && seat !== undefined) {
-          for (const face of faces) {
-            if (game.canEquip(seat, face)) game.equip(seat, face);
-            else game.discardCards(actor, [face]);
-          }
-        } else if (去向.区域 === "弃牌堆") game.discardCards(actor, faces);
-        else if (去向.位置 === "顶") target.unshift(...faces);
-        else target.push(...faces);
-        if (去向.区域 === "手牌区" && seat !== undefined) {
-          const counts = new Map<Seat, number>();
-          for (const { entry } of cards) {
-            if ("seat" in entry && entry.seat !== seat)
-              counts.set(entry.seat, (counts.get(entry.seat) ?? 0) + 1);
-          }
-          for (const [from, count] of counts)
-            game.log(
-              {
-                kind: "gainedCardsFrom",
-                character: game.characterId(seat),
-                opponent: game.characterId(from),
-                count,
-              },
-              [seat, from],
-            );
-        }
-        if (options.skill && 去向.区域 === "角色牌上方") {
-          const pile = 去向.名称 ?? "角色牌上方";
-          for (const face of faces)
-            game.log(
-              face.faceDown
-                ? { kind: "placedAboveHidden", skill: options.skill, pile }
-                : { kind: "placedAbove", skill: options.skill, face, pile },
-              seat === undefined ? [actor] : [actor, seat],
-            );
-        }
-        if (options.skill && 去向.区域 === "手牌区") {
-          const count = cards.filter(
-            ({ source }) => source === state.deck,
-          ).length;
-          if (count)
-            game.log(
-              {
-                kind: "skillCardsGained",
-                skill: options.skill,
-                count,
-              },
-              seat === undefined ? [actor] : [actor, seat],
-            );
-        }
-        if (seat !== undefined && faces.length)
-          queueSkillTriggers(
-            game,
-            {
-              种类: "牌移动后",
-              角色: characterId(game, seat),
-              区域: 去向.区域,
-              名称: 去向.名称,
-              牌: faces.map(cardId),
-            },
-            game.seatsFrom(seat),
-          );
-      }
+      moveCards(game, seat, options.skill, ...移动);
     });
   const distribute: EffectContext["选择分配"] = async ({
     来源,
@@ -1139,25 +1038,7 @@ export function effectContext(
     },
     跳过阶段: async (who, request) =>
       once(["skip", who, request], () => {
-        const target = seatOf(game, who);
-        const requested = typeof request === "string" ? [request] : request;
-        const phasesToSkip = [...new Set(requested)].filter((phase) =>
-          game.permits(target, { 种类: "检查跳过阶段", 阶段: phase }),
-        );
-        if (!phasesToSkip.length) return;
-        const current = phases[state.phase];
-        const endCurrent =
-          target === state.turn &&
-          phasesToSkip.includes(current) &&
-          (state.phase === "draw" ||
-            state.phase === "play" ||
-            state.phase === "discard");
-        if (endCurrent) state.stack.push({ kind: "advance" });
-        state.skippedPhases ??= {};
-        state.skippedPhases[target] ??= [];
-        state.skippedPhases[target].push(
-          ...phasesToSkip.filter((phase) => !endCurrent || phase !== current),
-        );
+        skipPhases(game, who, request);
       }),
     修改距离: async ({ 从, 到, 距离 }) =>
       once(["distance", 从, 到, 距离], () => {
@@ -1222,4 +1103,138 @@ export function rescueEvent(game: Resolution, target: Seat): Event {
     角色: characterId(game, target),
     状态: game.rules.rescueStatus,
   };
+}
+
+export function moveCards(
+  game: Resolution,
+  seat: Seat,
+  skill: string | undefined,
+  ...移动: Parameters<EffectContext["移动牌"]>
+) {
+  const { state } = game;
+  const seen = new Set<string>();
+  const changes = 移动.map(({ 来源, 去向 }) => {
+    const seat =
+      去向.持有者 === undefined ? undefined : seatOf(game, 去向.持有者);
+    const target = zone(game, 去向.区域, seat, 去向.名称);
+    const ids = "持有者" in 来源 ? scoped(game, 来源).map(cardId) : 来源;
+    const cards = ids.map((id) => {
+      const entry = locate(game, id);
+      const face = entry?.cards.find((card) => cardId(card) === id);
+      if (!entry || !face || seen.has(id))
+        throw new Error("移动牌包含无效或重复的卡牌");
+      seen.add(id);
+      if (
+        去向.区域 === "装备区" &&
+        game.rules.cards[face.kind].template?.类型 !== "装备牌"
+      )
+        throw new Error("装备区只能移入装备牌");
+      return { source: entry.cards, entry, face };
+    });
+    return { cards, target, seat, 去向 };
+  });
+  for (const { cards } of changes) {
+    for (const { source, entry, face } of cards) {
+      source.splice(source.indexOf(face), 1);
+      if ("seat" in entry && entry.name === "装备区")
+        game.equipmentChanged(entry.seat, face, "失去装备");
+    }
+  }
+  const actor = seat;
+  for (const { cards, target, seat, 去向 } of changes) {
+    const faces = cards.map(({ face }): Card => {
+      if (去向.区域 === "角色牌上方")
+        return {
+          ...face,
+          faceDown: 去向.朝向 === "背面",
+          placedBy: face.placedBy ?? actor,
+        };
+      const { faceDown: _faceDown, ...shown } = face;
+      return shown;
+    });
+    if (去向.区域 === "装备区" && seat !== undefined) {
+      for (const face of faces) {
+        if (game.canEquip(seat, face)) game.equip(seat, face);
+        else game.discardCards(actor, [face]);
+      }
+    } else if (去向.区域 === "弃牌堆") game.discardCards(actor, faces);
+    else if (去向.位置 === "顶") target.unshift(...faces);
+    else target.push(...faces);
+    if (去向.区域 === "手牌区" && seat !== undefined) {
+      const counts = new Map<Seat, number>();
+      for (const { entry } of cards) {
+        if ("seat" in entry && entry.seat !== seat)
+          counts.set(entry.seat, (counts.get(entry.seat) ?? 0) + 1);
+      }
+      for (const [from, count] of counts)
+        game.log(
+          {
+            kind: "gainedCardsFrom",
+            character: game.characterId(seat),
+            opponent: game.characterId(from),
+            count,
+          },
+          [seat, from],
+        );
+    }
+    if (skill && 去向.区域 === "角色牌上方") {
+      const pile = 去向.名称 ?? "角色牌上方";
+      for (const face of faces)
+        game.log(
+          face.faceDown
+            ? { kind: "placedAboveHidden", skill: skill, pile }
+            : { kind: "placedAbove", skill: skill, face, pile },
+          seat === undefined ? [actor] : [actor, seat],
+        );
+    }
+    if (skill && 去向.区域 === "手牌区") {
+      const count = cards.filter(({ source }) => source === state.deck).length;
+      if (count)
+        game.log(
+          {
+            kind: "skillCardsGained",
+            skill: skill,
+            count,
+          },
+          seat === undefined ? [actor] : [actor, seat],
+        );
+    }
+    if (seat !== undefined && faces.length)
+      queueSkillTriggers(
+        game,
+        {
+          种类: "牌移动后",
+          角色: characterId(game, seat),
+          区域: 去向.区域,
+          名称: 去向.名称,
+          牌: faces.map(cardId),
+        },
+        game.seatsFrom(seat),
+      );
+  }
+}
+export function skipPhases(
+  game: Resolution,
+  ...[who, request]: Parameters<EffectContext["跳过阶段"]>
+) {
+  const { state } = game;
+  const target = seatOf(game, who);
+  const requested = typeof request === "string" ? [request] : request;
+  const phasesToSkip = [...new Set(requested)].filter((phase) =>
+    game.permits(target, { 种类: "检查跳过阶段", 阶段: phase }),
+  );
+  if (!phasesToSkip.length) return;
+  const current = phases[state.phase];
+  const endCurrent =
+    target === state.turn &&
+    phasesToSkip.includes(current) &&
+    (state.phase === "draw" ||
+      state.phase === "play" ||
+      state.phase === "discard");
+  if (endCurrent) state.stack.push({ kind: "advance" });
+  state.skippedPhases ??= {};
+  state.skippedPhases[target] ??= [];
+  state.skippedPhases[target].push(
+    ...phasesToSkip.filter((phase) => !endCurrent || phase !== current),
+  );
 }

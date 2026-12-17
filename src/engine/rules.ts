@@ -55,9 +55,9 @@ export interface CharacterRule {
   skills: readonly string[];
 }
 
-export interface SkillRule {
-  template?: SkillTemplate;
-  pointCost?: string;
+interface CallbackSkill {
+  template?: Exclude<SkillTemplate, { 时机: unknown }>;
+
   offers?: (game: Resolution, seat: Seat) => Offer[];
   activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
   onStart?: (game: Resolution, seat: Seat) => void;
@@ -71,6 +71,13 @@ export interface SkillRule {
     card: Card,
   ) => void;
 }
+
+export type SkillRule = { pointCost?: string } & (
+  | (CallbackSkill & { program?: never })
+  | ({ program: Extract<SkillTemplate, { 时机: unknown }> } & {
+      [K in keyof CallbackSkill]?: never;
+    })
+);
 
 export interface StatusRule {
   block?: readonly ("cards" | "skills" | "defense" | "damage" | "attachment")[];

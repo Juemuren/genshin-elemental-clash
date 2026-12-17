@@ -53,6 +53,7 @@ import {
   visionElement,
 } from "./dsl-skills";
 import { resume } from "./journal";
+import { advanceProgram } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
 import {
@@ -581,6 +582,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
       break;
     case "judge":
       reveal(game, frame);
+      break;
+    case "resolving":
+      advanceProgram(game, frame);
       break;
     case "dslRun":
       runDslSkill(game, frame);

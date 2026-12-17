@@ -1,4 +1,5 @@
 import type { SkillTemplate } from "../../data/dsl";
+import { programSchema } from "../../data/language/ast";
 import type { Rulebook } from "./rules";
 
 export function registerSkills(
@@ -12,12 +13,23 @@ export function registerSkills(
     costs.set(rule.skillType, name);
   }
   const skills = { ...rules.skills };
+  for (const [name, rule] of Object.entries(skills)) {
+    if (!rule.program) continue;
+    const program = programSchema.parse(rule.program);
+    if (program.名称 !== name) throw new Error("规则名与程序名不一致");
+    skills[name] = { program, pointCost: rule.pointCost };
+  }
   for (const template of templates) {
     const name = template.名称;
     if (Object.hasOwn(skills, name)) throw new Error(`重复的技能名称：${name}`);
     Object.defineProperty(skills, name, {
       enumerable: true,
-      value: { template, pointCost: costs.get(template.类型) },
+      value: {
+        ...("时机" in template
+          ? { program: programSchema.parse(template) }
+          : { template }),
+        pointCost: costs.get(template.类型),
+      },
     });
   }
   for (const [name, character] of Object.entries(rules.characters)) {

@@ -21,6 +21,7 @@ import {
   targetsFor,
 } from "./dsl";
 import { Journal } from "./journal";
+import { activationFor, launch } from "./program";
 import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
 
 type EffectResult = ReturnType<
@@ -88,7 +89,8 @@ export function modifiedDamageElement(
 
 function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   const template = game.rules.skills[id].template;
-  if (!template?.触发) return;
+  const program = game.rules.skills[id].program;
+  if (!template?.触发 && !program) return;
   const cost = game.rules.skills[id].pointCost;
   if (
     cost &&
@@ -107,14 +109,18 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   )
     return;
   if (
-    template.类型 === "限定技" &&
+    template?.类型 === "限定技" &&
     game.state.activations?.some(
       (entry) => entry.seat === seat && entry.skill === id,
     )
   )
     return;
-  if (!template.触发(context)) return;
-  const request = template.发动?.(context) ?? {};
+  const request = program
+    ? activationFor(program, context)
+    : template?.触发?.(context)
+      ? (template.发动?.(context) ?? {})
+      : undefined;
+  if (!request) return;
   const ap = game.state.fighters[seat].ap;
   const variants = (request.备选 ?? [request]).flatMap(
     ({ 牌, 行动点数 = 0, 目标 }) => {
@@ -388,6 +394,11 @@ function startSkillRun(
       },
       [run.seat, ...run.targets],
     );
+  const program = !run.card && game.rules.skills[run.skill].program;
+  if (program) {
+    if (!run.activation) throw new Error("程序缺少发动结果");
+    return launch(game, program, run.seat, run.targets, run.activation);
+  }
   runDslSkill(game, {
     ...run,
     kind: "dslRun",

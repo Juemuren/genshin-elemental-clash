@@ -24,6 +24,7 @@ import {
   runDslSkill,
 } from "./dsl-skills";
 import { resume } from "./journal";
+import { resumeAllocation } from "./program";
 import { isAttack } from "./rules";
 import type {
   Answer,
@@ -525,6 +526,9 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "effect":
       game.runEffect(handler, action);
+      break;
+    case "allocation":
+      resumeAllocation(game, handler, action.cards);
       break;
     case "dslDecision": {
       const cards = action.cards.map((id) => {

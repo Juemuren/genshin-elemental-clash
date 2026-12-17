@@ -7,6 +7,7 @@ import {
   定义技能,
   花色点数对,
 } from "../../../data/dsl";
+import * as lang from "../../../data/language";
 import dawn from "../../../data/templates/skills/l/黎明";
 import oracle from "../../../data/templates/skills/z/占卜";
 import plan from "../../../data/templates/skills/z/智谋";
@@ -630,4 +631,88 @@ test("等量同色的不同花色按整组分配，组内顺序由玩家决定",
   const done = await submit("1", [14, 12, 13, 11]);
   expect(done.ok).toBe(true);
   expect(done.state.deck.map((c) => c.id)).toEqual([14, 12, 15, 13, 11]);
+});
+
+test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不重做前缀", async () => {
+  const skill = lang.定义技能({
+    名称: "两次分配",
+    类型: "普通技",
+    描述: "",
+    时机: lang.自己的.摸牌阶段,
+    发动: lang.可选({
+      x: lang.消耗行动点({ 最少: 1, 最多: lang.可摸牌数.整除(3) }),
+    }),
+    效果: ({ x }) =>
+      lang.顺序(
+        lang
+          .观看(lang.牌堆顶(x.乘以(3)))
+          .分配为(lang.获取(x), lang.置于牌堆底(x.乘以(2), lang.任意顺序)),
+        lang
+          .观看(lang.牌堆顶(x.乘以(2)))
+          .分配为(lang.获取(x), lang.置于牌堆底(x, lang.任意顺序)),
+        lang.摸牌(x),
+        lang.跳过摸牌阶段(),
+      ),
+  });
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
+      mode: {
+        ...rules.mode,
+        initialHand: [0, 0],
+        initialize(game) {
+          game.state.discard.push(...game.state.deck.splice(1));
+        },
+      },
+      makeDeck: () =>
+        Array.from({ length: 6 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+    },
+    [JSON.parse(JSON.stringify(skill))],
+  );
+  const { state } = await engine.start(["a", "a"], 12);
+  const before = JSON.stringify(state);
+  let current = await engine.dispatch(state, {
+    kind: "skill",
+    skill: skill.名称,
+    cards: [],
+    count: 1,
+  });
+  expect(JSON.stringify(state)).toBe(before);
+  expect(
+    current.events.filter((e) => e.message.kind === "reshuffled"),
+  ).toHaveLength(1);
+  for (const count of [3, 2]) {
+    const waiting = current.state;
+    const json = JSON.stringify(waiting);
+    const cards = waiting.decision?.preview?.map((c) => c.id).reverse() ?? [];
+    expect(cards).toHaveLength(count);
+    const action = { kind: "answer", option: "confirm", cards };
+    const bad = await engine.dispatch(waiting, {
+      ...action,
+      cards: cards.map(() => cards[0]),
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.events).toEqual([]);
+    expect(bad.state).toBe(waiting);
+    current = await engine.dispatch(waiting, action);
+    expect(current.ok).toBe(true);
+    expect(await engine.dispatch(JSON.parse(json), action)).toEqual(current);
+    expect(JSON.stringify(waiting)).toBe(json);
+    expect(current.state.fighters[0].ap).toBe(2);
+    expect(current.events.some((e) => e.message.kind === "reshuffled")).toBe(
+      false,
+    );
+  }
+  expect(current.state.phase).toBe("play");
+  expect(current.state.fighters[0].hand.length).toBe(3);
+  expect(
+    [...current.state.deck, ...current.state.fighters[0].hand]
+      .map((c) => c.id)
+      .sort(),
+  ).toEqual([1, 2, 3, 4, 5, 6]);
 });
