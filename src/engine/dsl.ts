@@ -1010,22 +1010,6 @@ export function effectContext(
       return ids;
     },
     移动牌: move,
-    进行判定: async (who) => {
-      if (run) return operations.进行判定(who);
-      const judged = seatOf(game, who);
-      const [face] = game.take(1);
-      if (!face) throw new Error("牌堆已耗尽");
-      game.log(
-        {
-          kind: "judged",
-          skill: options.skill ?? options.card?.kind ?? "",
-          face,
-        },
-        [seat, judged],
-      );
-      state.discard.push(face);
-      return cardId(face);
-    },
     进行拼点: async (initiator, opponent) => {
       const [from] = await select({
         选择者: initiator,

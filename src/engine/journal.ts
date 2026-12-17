@@ -53,7 +53,6 @@ const entries: {
   settle: checkpoint("settle"),
   payment: checkpoint("payment"),
   answer: checkpoint("answer"),
-  judgment: checkpoint("judgment"),
   damage: checkpoint("damage"),
 };
 

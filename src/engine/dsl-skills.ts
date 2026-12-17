@@ -154,7 +154,7 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   )
     return;
   if (
-    template?.类型 === "限定技" &&
+    (template?.类型 ?? program?.类型) === "限定技" &&
     game.state.activations?.some(
       (entry) => entry.seat === seat && entry.skill === id,
     )

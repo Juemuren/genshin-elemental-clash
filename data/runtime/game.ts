@@ -14,8 +14,10 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  JudgmentWait,
   ResponseWait,
   SelectionWait,
+  TargetWait,
 } from "./program";
 
 export const seatSchema = z.int().nonnegative();
@@ -100,7 +102,6 @@ export interface DslResults {
   settle: null;
   payment: null;
   answer: { 选项: string; 牌: string[] };
-  judgment: string;
   damage: DamageResult;
 }
 
@@ -112,22 +113,16 @@ export type DslCheckpoint<K extends keyof DslResults = keyof DslResults> = {
   };
 }[K];
 
-export type DslWait = "answer" | "judgment" | "damage";
+export type DslWait = "answer" | "damage";
 export interface Continuation<K extends DslWait> {
   readonly kind: K;
   readonly key: string;
   readonly run: DslRun;
 }
 
-export const judgmentSchema = z.object({
-  seat: seatSchema,
-  target: seatSchema,
-  result: z.string().optional(),
-  delayed: cardSchema.optional(),
-  continuation: z.custom<Continuation<"judgment">>().optional(),
-  skill: z.string(),
-});
-export type Judgment = z.infer<typeof judgmentSchema>;
+export type Judgment =
+  | { kind: "delayed"; seat: Seat; skill: string; delayed: Card }
+  | { kind: "program"; seat: Seat; skill: string; continuation: JudgmentWait };
 
 export interface DslRun {
   kind: "dslRun";
@@ -196,6 +191,7 @@ export type Frame =
 
 export type AnswerHandler =
   | ResponseWait
+  | TargetWait
   | SelectionWait
   | BranchChoice
   | DiscardCost

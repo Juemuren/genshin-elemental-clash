@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import {
   减少行动点数,
   可主动出牌,
-  增加生命点数,
   定义手牌,
   定义技能,
   花色点数对,
@@ -17,6 +16,7 @@ import dawn from "../../../data/templates/skills/l/黎明";
 import gift from "../../../data/templates/skills/m/卖萌";
 import mirror from "../../../data/templates/skills/s/水镜";
 import bird from "../../../data/templates/skills/x/巡翼";
+import cloud from "../../../data/templates/skills/y/云来";
 import protect from "../../../data/templates/skills/y/樱佑";
 import hunt from "../../../data/templates/skills/y/眼狩";
 import oracle from "../../../data/templates/skills/z/占卜";
@@ -366,16 +366,16 @@ test("恢复时拒绝参数不同的同类操作和提前结束的技能，原�
 });
 
 test.each([oracle, rejudge])("判定响应 $名称", async (response) => {
-  const skill = 定义技能({
+  const skill = lang.定义技能({
     名称: "测试判定",
     类型: "普通技",
     描述: "支付一点 AP 后判定，红色回复一点生命。",
-    触发: 可主动出牌,
-    发动: () => ({ 行动点数: 1 }),
-    效果: async ({ 修改点数, 自己, 进行判定, 获取卡牌信息 }) => {
-      if (获取卡牌信息(await 进行判定(自己)).颜色 === "红色")
-        await 修改点数(增加生命点数(自己, 1));
-    },
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({ 消耗: lang.行动点(1) }),
+    效果: () =>
+      lang
+        .进行判定(lang.自己)
+        .按颜色({ 红色: lang.回复生命(1), 黑色: lang.无操作 }),
   });
   const engine = createEngine(
     {
@@ -1523,3 +1523,61 @@ test.each([true, false])(
     }
   },
 );
+test("连续判定", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: {
+        a: { ...rules.characters.a, skills: [cloud.名称] },
+        b: rules.characters.a,
+        c: rules.characters.a,
+      },
+      makeDeck: () =>
+        Array.from({ length: 24 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: { ...rules.mode, initialHand: [3, 2, 2] },
+    },
+    [cloud],
+  );
+  const start = await engine.start(["a", "b", "c"], 12);
+  const play = await engine.dispatch(start.state, { kind: "draw", count: 0 });
+  let state: import("../../../src/engine").State = play.state;
+  state.fighters[0].ap = 2;
+  state.deck.forEach((card, i) => {
+    card.suit = i % 2 === 0 ? "club" : "heart";
+  });
+  async function submit(action: unknown, seat = 0) {
+    const result = await engine.dispatch(state, action, seat);
+    expect(result.ok).toBe(true);
+    expect(
+      await engine.dispatch(JSON.parse(JSON.stringify(state)), action, seat),
+    ).toEqual(result);
+    state = result.state;
+  }
+  await submit({
+    kind: "skill",
+    skill: cloud.名称,
+    cards: state.fighters[0].hand.slice(0, 2).map((c) => c.id),
+    targets: [1, 2],
+  });
+  for (const seat of [1, 2]) {
+    expect(state.decision?.seat).toBe(seat);
+    await submit(
+      {
+        kind: "answer",
+        option: "confirm",
+        cards: [state.fighters[seat].hand[0].id],
+      },
+      seat,
+    );
+  }
+  expect(state.decision).toBeUndefined();
+  expect(state.fighters[0].ap).toBe(0);
+  expect(state.fighters.slice(1).map((f) => [f.hp, f.hand.length])).toEqual([
+    [3, 1],
+    [3, 1],
+  ]);
+});

@@ -28,7 +28,6 @@ type Operations = {
   决定: (request: DecisionRequest) => { 选项: string; 牌: string[] };
   观看牌堆顶: (count: number, requireFull?: boolean) => string[];
   支付: (...payments: Payment[]) => void;
-  进行判定: (who: string) => string;
   结算伤害: (hit: DamageRequest) => void;
   记录伤害: (hit: DamageRequest) => DamageResult;
   结算: (args: readonly unknown[], operation: () => void) => void;
@@ -126,18 +125,6 @@ export function interactiveOperations(
         return null;
       });
     },
-    进行判定: (who) =>
-      journal.step("judgment", [who], (key) => {
-        const current = frame();
-        const target = seatOf(game, who);
-        game.judge(1, {
-          seat: target,
-          target,
-          skill: current.skill,
-          continuation: { kind: "judgment", key, run: current },
-        });
-        return journal.suspend();
-      }),
     结算伤害: ({ 来源, 目标, 元素, 点数 }) =>
       settle(["damage", 来源, 目标, 元素, 点数], () => {
         const hit = {

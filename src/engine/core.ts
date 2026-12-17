@@ -565,18 +565,6 @@ export class Resolution {
     this.state.stack.push({ kind: "judge", remaining, judgment });
   }
 
-  resolveJudgment(judgment: Judgment, card: Card) {
-    this.state.stack.push({ kind: "judgeResult", judgment, card });
-  }
-
-  replaceJudgment(seat: Seat, card: Card, replacement: number) {
-    const [result] = this.remove(seat, [replacement]);
-    if (!result) return card;
-    this.state.discard.pop();
-    this.state.discard.push(card);
-    return result;
-  }
-
   phase(value: State["phase"]) {
     this.state.phase = value;
     const skips = this.state.skippedPhases?.[this.activeSeat];

@@ -354,7 +354,6 @@ export interface EffectContext extends Context {
   弃置牌: (cards: readonly string[] | Scope) => Promise<number>;
   展示牌: (来源: string | { 牌堆顶: number }) => string[];
   移动牌: (...移动: CardMove[]) => Promise<void>;
-  进行判定: (who: string) => Promise<string>;
   进行拼点: (
     initiator: string,
     opponent: string,

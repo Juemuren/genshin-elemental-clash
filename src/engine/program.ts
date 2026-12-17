@@ -12,9 +12,11 @@ import type {
   BranchChoice,
   DiscardCost,
   Execution,
+  JudgmentWait,
   ResponseWait,
   SelectionRequest,
   SelectionWait,
+  TargetWait,
 } from "../../data/runtime/program";
 import { applyAttribute } from "./attributes";
 import { type Resolution, selectCards, withPass } from "./core";
@@ -32,6 +34,7 @@ import {
   seatOf,
   setTurnDistance,
   skipPhases,
+  targetsFor,
 } from "./dsl";
 import { cardConversions, convertedCard, visionElement } from "./dsl-skills";
 import {
@@ -197,6 +200,21 @@ export function activationFor(
   const request: Activation = {};
   for (const { input } of program.发动) {
     switch (input.kind) {
+      case "characters": {
+        const candidates = selectTargets(
+          {
+            范围: input.pool === "living" ? "存活角色" : "其它角色",
+            距离: input.pool === "attackRange" ? "攻击范围内" : input.distance,
+            数量: 1,
+          },
+          c,
+        );
+        request.目标 = {
+          候选: candidates.候选,
+          数量: { 最少: input.minimum, 最多: input.maximum },
+        };
+        break;
+      }
       case "character":
         request.目标 = selectTargets(
           {
@@ -245,6 +263,23 @@ export function activationFor(
         };
         break;
       }
+      case "paidCard": {
+        const previous =
+          input.本回合不同类型 && c.当前回合 !== undefined
+            ? c
+                .查询技能发动选牌(c.自己, program.名称, c.当前回合)
+                .map((id) => c.获取卡牌信息(id).类型 ?? null)
+            : [];
+        request.牌 = {
+          区域列表: input.zones,
+          数量: 1,
+          去向: "弃牌堆",
+          ...(input.本回合不同类型
+            ? { 要求: { 每张: { 类型不属于: previous } } }
+            : {}),
+        };
+        break;
+      }
       case "card":
         request.牌 = {
           区域列表: input.zones,
@@ -253,7 +288,9 @@ export function activationFor(
         };
         break;
       case "pay":
-        request.行动点数 = input.cost;
+        request.行动点数 =
+          input.cost === "全部" ? c.获取角色信息(c.自己).行动点数 : input.cost;
+        if (request.行动点数 < 1) return;
         break;
       case "spend":
         request.行动点数 = {
@@ -283,7 +320,14 @@ export function launch(
     targets: targets.map((t) => characterId(game, t)),
   });
   if (event?.种类 === "指定攻击牌目标后")
-    return advanceProgram(game, { ...start, attackCard: event.卡牌 });
+    return advanceProgram(game, {
+      ...start,
+      attackCard: event.卡牌,
+      locals: [
+        ...start.locals,
+        { kind: "character", name: "攻击目标", value: event.目标 },
+      ],
+    });
   if (
     (program.时机 === "对其他存活角色造成伤害后" &&
       event?.种类 === "伤害结算后") ||
@@ -368,6 +412,50 @@ export function advanceProgram(game: Resolution, state: Execution) {
   }
   if (command.kind === "select") {
     promptSelection(game, command, next);
+    return;
+  }
+  if (command.kind === "each") {
+    enqueue(game, next);
+    for (const value of [...command.actors].reverse())
+      enqueue(game, {
+        ...next,
+        locals: [
+          ...next.locals,
+          { kind: "character", name: command.name, value },
+        ],
+        remaining: [command.body],
+      });
+    return;
+  }
+  if (command.kind === "judge") {
+    if (!skill) throw new Error("技能判定缺少来源");
+    const target = seatOf(game, command.target);
+    game.judge(1, {
+      kind: "program",
+      seat: target,
+      skill,
+      continuation: { next, op: command.op },
+    });
+    return;
+  }
+  if (command.kind === "pickTarget") {
+    const candidates = targetCandidates(game, seat, command.pool);
+    if (!candidates.length) return enqueue(game, next);
+    game.state.decision = {
+      seat,
+      title: { kind: "chooseSkillTarget", skill: state.program },
+      handler: { kind: "pickTarget", candidates, next, op: command },
+      options: withPass(
+        candidates.map((target, i) => ({
+          id: String(i + 1),
+          targets: [target],
+          label: {
+            kind: "targetOption",
+            characters: [game.characterId(target)],
+          },
+        })),
+      ),
+    };
     return;
   }
   if (command.kind === "choose") {
@@ -583,6 +671,9 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.state.restrictions.push({
         角色: command.target,
         ...command.rule,
+        ...("对象" in command.rule && command.rule.对象 === "本技能"
+          ? { 对象: state.program }
+          : {}),
       });
       break;
     case "turnDistance":
@@ -886,6 +977,65 @@ export function resumeResponse(
     remaining: [
       { ...op, first: op.second, second: op.first },
       ...next.remaining,
+    ],
+  });
+}
+
+export function resumeJudgment(
+  game: Resolution,
+  { op, next }: JudgmentWait,
+  face: Card,
+) {
+  const c = readContext(game, seatOf(game, next.self));
+  const judged = c.获取卡牌信息(cardId(face));
+  const test = op.test;
+  let matches: boolean;
+  if (test === "黑色") matches = judged.颜色 === "黑色";
+  else {
+    const paid = next.locals.find((x) => x.name === test.card.name);
+    if (paid?.kind !== "card") throw new Error("缺少判定比较的支付牌");
+    matches = judged[test.field] === c.获取卡牌信息(paid.value)[test.field];
+  }
+  enqueue(game, {
+    ...next,
+    remaining: [matches ? op.yes : op.no, ...next.remaining],
+  });
+}
+function targetCandidates(
+  game: Resolution,
+  seat: Seat,
+  pool: TargetWait["op"]["pool"],
+) {
+  const spec =
+    pool === "存活角色"
+      ? { 范围: "存活角色" as const }
+      : pool === "自己或距离为一"
+        ? { 范围: "存活角色" as const, 距离: pool }
+        : { 范围: "其它角色" as const, 距离: 1 as const };
+  return targetsFor(
+    game,
+    selectTargets({ ...spec, 数量: 1 }, readContext(game, seat)),
+  );
+}
+export function resumeTarget(
+  game: Resolution,
+  { op, next, candidates }: TargetWait,
+  option: string,
+) {
+  if (option === "pass") return enqueue(game, next);
+  const target = candidates[Number(option) - 1];
+  if (
+    target === undefined ||
+    !targetCandidates(game, seatOf(game, next.self), op.pool).includes(target)
+  )
+    throw new Error("选择目标失效");
+  enqueue(game, next);
+  enqueue(game, {
+    ...next,
+    remaining: [op.body],
+    locals: [
+      ...next.locals,
+      { kind: "character", name: op.name, value: characterId(game, target) },
     ],
   });
 }

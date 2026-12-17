@@ -38,6 +38,13 @@ type Command =
   | { kind: "replaceJudgment"; card?: string }
   | Extract<Instruction, { kind: "boostAttack" | "infuseAttack" }>
   | { kind: "increaseDamage"; count: number }
+  | {
+      kind: "judge";
+      target: string;
+      op: Extract<Instruction, { kind: "judge" }>;
+    }
+  | Extract<Instruction, { kind: "pickTarget" }>
+  | { kind: "each"; actors: readonly string[]; name: string; body: Instruction }
   | SelectionRequest
   | {
       kind: "filterSuit";
@@ -94,17 +101,28 @@ export function begin(
         if (
           !Number.isSafeInteger(input.paid) ||
           (declaration.kind === "pay"
-            ? input.paid !== declaration.cost
+            ? declaration.cost === "全部"
+              ? input.paid < 1
+              : input.paid !== declaration.cost
             : input.paid < declaration.minimum)
         )
           throw new Error("支付结果与发动声明不一致");
         return { kind: "number", name, value: input.paid };
+      case "characters":
+        if (
+          input.targets.length < declaration.minimum ||
+          input.targets.length > declaration.maximum ||
+          new Set(input.targets).size !== input.targets.length
+        )
+          throw new Error("目标集合无效");
+        return { kind: "characters", name, value: [...input.targets] };
       case "character":
         return { kind: "character", name, value: single(input.targets) };
       case "cards":
         if (input.cards.length < declaration.minimum)
           throw new Error("选牌不足");
         return { kind: "cards", name, value: [...input.cards] };
+      case "paidCard":
       case "card":
         return { kind: "card", name, value: single(input.cards) };
       default:
@@ -241,6 +259,29 @@ export function step(state: Execution, facts: Facts): Result {
       next: { ...state, remaining: rest },
     });
     switch (op.kind) {
+      case "each": {
+        const group = lookup(state.locals, op.actors.name, "characters");
+        if (group.kind !== "characters") throw new Error("需要角色集合");
+        return emit({ ...op, actors: group.value });
+      }
+      case "repeat": {
+        const n = number(op.count);
+        remaining =
+          n === 0
+            ? rest
+            : n === 1
+              ? [op.body, ...rest]
+              : [
+                  op.body,
+                  { ...op, count: { kind: "literal", value: n - 1 } },
+                  ...rest,
+                ];
+        break;
+      }
+      case "judge":
+        return emit({ kind: "judge", target: actor(op.target), op });
+      case "pickTarget":
+        return emit(op);
       case "sequence":
         remaining = [...op.steps, ...rest];
         break;

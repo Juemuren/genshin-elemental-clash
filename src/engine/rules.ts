@@ -12,7 +12,6 @@ import type {
   Card,
   EffectFrame,
   Hit,
-  Judgment,
   Offer,
   Result,
   Seat,
@@ -66,12 +65,6 @@ interface CallbackSkill {
   afterPlay?: (game: Resolution, seat: Seat, card: Card) => void;
   beforeDefense?: (game: Resolution, seat: Seat, hit: Hit) => void;
   onDying?: (game: Resolution, seat: Seat) => boolean;
-  beforeJudgment?: (
-    game: Resolution,
-    seat: Seat,
-    judgment: Judgment,
-    card: Card,
-  ) => void;
 }
 
 export type SkillRule = { pointCost?: string } & (

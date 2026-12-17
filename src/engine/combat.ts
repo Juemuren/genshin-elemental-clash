@@ -32,6 +32,7 @@ import {
   resumeCost,
   resumeResponse,
   resumeSelection,
+  resumeTarget,
 } from "./program";
 import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
@@ -542,6 +543,9 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "alternate":
       resumeResponse(game, handler, action.option, action.cards);
+      break;
+    case "pickTarget":
+      resumeTarget(game, handler, action.option);
       break;
     case "selection":
       resumeSelection(game, handler, action.option, action.cards);

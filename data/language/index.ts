@@ -187,12 +187,51 @@ export const 攻击范围内的其它角色 = "attackRange";
 export const 其它角色 = "others";
 export const 存活角色 = "living";
 
-type Binding = 数值 | 角色 | 单牌 | 牌集合;
+class 已弃单牌 {
+  readonly kind = "已弃单牌";
+  constructor(readonly build: Build<ReturnType<typeof reference>>) {}
+}
+class 角色集合 {
+  readonly kind = "角色集合";
+  constructor(readonly build: Build<ReturnType<typeof reference>>) {}
+}
+export function 选择多名角色(
+  pool: "others" | "living" | "attackRange",
+  范围: { 最少: number; 最多: number; 距离?: 1 },
+): Declaration<角色集合> {
+  return {
+    input: {
+      kind: "characters",
+      pool,
+      minimum: 范围.最少,
+      maximum: 范围.最多,
+      ...(范围.距离 ? { distance: 范围.距离 } : {}),
+    },
+    bind: (key) => new 角色集合((s) => reference(key, s)),
+  };
+}
+export function 依次(集合: 角色集合, 执行: (人: 角色) => Step): Step {
+  const key = Symbol("逐个角色");
+  const body = 执行(new 角色((s) => reference(key, s)));
+  return (s) => {
+    const name = `逐个角色${s.size}`;
+    return {
+      kind: "each",
+      actors: 集合.build(s),
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
+}
+export function 重复(count: Amount, body: Step): Step {
+  return (s) => ({ kind: "repeat", count: numberOf(count, s), body: body(s) });
+}
+type Binding = 角色集合 | 已弃单牌 | 数值 | 角色 | 单牌 | 牌集合;
 interface Declaration<T extends Binding> {
   input: Input;
   bind: (key: symbol) => T;
 }
-export function 行动点(cost: number): Declaration<数值> {
+export function 行动点(cost: number | "全部"): Declaration<数值> {
   return {
     input: { kind: "pay", cost },
     bind: (key) => new 数值((s) => reference(key, s)),
@@ -219,6 +258,54 @@ export function 选择角色(
   return {
     input: { kind: "character", pool, ...条件 },
     bind: (key) => new 角色((s) => reference(key, s)),
+  };
+}
+export function 弃置一张牌(
+  range: typeof 自己的.手牌 | typeof 自己的.手牌或装备,
+  要求?: { 本回合不同类型: true },
+): Declaration<已弃单牌> {
+  return {
+    input: { kind: "paidCard", zones: [...range.zones], ...要求 },
+    bind: (key) => new 已弃单牌((s) => reference(key, s)),
+  };
+}
+export function 进行判定(target: 角色) {
+  function compare(
+    yes: Step,
+    no: Step,
+    ref?: { field: "花色" | "颜色"; card: 已弃单牌 },
+  ): Step {
+    return (s) => ({
+      kind: "judge",
+      target: target.build(s),
+      test: ref ? { field: ref.field, card: ref.card.build(s) } : "黑色",
+      yes: yes(s),
+      no: no(s),
+    });
+  }
+  return {
+    按颜色: ({ 黑色, 红色 }: { 黑色: Step; 红色: Step }) => compare(黑色, 红色),
+    比较: (
+      card: 已弃单牌,
+      field: "花色" | "颜色",
+      { 相同, 不同 }: { 相同: Step; 不同: Step },
+    ) => compare(相同, 不同, { field, card }),
+  };
+}
+export function 可选一名角色(
+  pool: Extract<Instruction, { kind: "pickTarget" }>["pool"],
+  选中: (人: 角色) => Step,
+): Step {
+  const key = Symbol("角色");
+  const body = 选中(new 角色((s) => reference(key, s)));
+  return (s) => {
+    const name = `角色${s.size}`;
+    return {
+      kind: "pickTarget",
+      pool,
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
   };
 }
 export function 选择牌(
@@ -361,6 +448,7 @@ const 判定响应 = {
     (scope) => ({ kind: "replaceJudgment", card: 牌.build(scope) }),
 };
 const 攻击响应 = {
+  攻击目标: new 角色(() => ({ kind: "variable", name: "攻击目标" })),
   增加伤害:
     (amount: number): Step =>
     () => ({ kind: "boostAttack", amount }),
@@ -408,7 +496,7 @@ export function 定义技能<
   definition: Omit<Program, "类型" | "时机" | "条件" | "发动" | "效果"> &
     (
       | { 类型: "锁定技"; 发动: typeof 自动 }
-      | { 类型: "普通技"; 发动: { fields: D; automatic?: never } }
+      | { 类型: "普通技" | "限定技"; 发动: { fields: D; automatic?: never } }
     ) & {
       时机: T;
       条件?: T extends "出牌阶段使用手牌后"

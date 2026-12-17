@@ -65,17 +65,32 @@ const input = z.discriminatedUnion("kind", [
     同组: z.literal("花色").optional(),
     discard: z.literal(true).optional(),
   }),
-  z.strictObject({ kind: z.literal("pay"), cost: z.int().positive() }),
+  z.strictObject({
+    kind: z.literal("pay"),
+    cost: z.union([z.int().positive(), z.literal("全部")]),
+  }),
   z.strictObject({
     kind: z.literal("spend"),
     minimum: z.int().positive(),
     maximum: numberNode,
   }),
   z.strictObject({
+    kind: z.literal("characters"),
+    pool: z.enum(["others", "living", "attackRange"]),
+    distance: z.literal(1).optional(),
+    minimum: z.int().positive(),
+    maximum: z.int().positive(),
+  }),
+  z.strictObject({
     kind: z.literal("character"),
     pool: z.enum(["others", "living", "attackRange"]),
     自己手牌至少: z.int().positive().optional(),
     目标手牌至少: z.int().positive().optional(),
+  }),
+  z.strictObject({
+    kind: z.literal("paidCard"),
+    zones: z.array(z.enum(["手牌区", "装备区"])).min(1),
+    本回合不同类型: z.literal(true).optional(),
   }),
   z.strictObject({
     kind: z.literal("card"),
@@ -125,6 +140,43 @@ export const direct = z.discriminatedUnion("kind", [
 ]);
 export type Direct = z.infer<typeof direct>;
 export const instruction = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("each"),
+    actors: variable,
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("repeat"),
+    count: numberNode,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("judge"),
+    target: actor,
+    test: z.union([
+      z.literal("黑色"),
+      z.strictObject({ field: z.enum(["花色", "颜色"]), card: variable }),
+    ]),
+    get yes() {
+      return instruction;
+    },
+    get no() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("pickTarget"),
+    pool: z.enum(["存活角色", "距离为一的其它角色", "自己或距离为一"]),
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
   z.strictObject({
     kind: z.enum(["discard", "toDiscard", "reveal"]),
     cards: variable,
@@ -216,7 +268,10 @@ export const instruction = z.discriminatedUnion("kind", [
     kind: z.literal("restrict"),
     target: actor,
     rule: z.union([
-      z.strictObject({ 操作: z.literal("发动普通技") }),
+      z.strictObject({
+        操作: z.literal("发动普通技"),
+        对象: z.literal("本技能").optional(),
+      }),
       z.strictObject({
         操作: z.literal("成为目标"),
         子类型: z.literal("攻击牌"),
@@ -297,7 +352,7 @@ export type Instruction = z.infer<typeof instruction>;
 const program = z.strictObject({
   名称: name,
   描述: z.string(),
-  类型: z.enum(["普通技", "锁定技"]),
+  类型: z.enum(["普通技", "限定技", "锁定技"]),
   时机: z.enum([
     "出牌阶段",
     "摸牌阶段",
@@ -453,6 +508,7 @@ export function validateProgram(
       p.时机 === "任意角色受到伤害前"
     )
       symbols.set("伤害目标", "character");
+    if (p.时机 === "攻击牌指定目标后") symbols.set("攻击目标", "character");
     for (const { name, input } of p.发动) {
       if (
         input.kind === "cards" &&
@@ -462,12 +518,22 @@ export function validateProgram(
         fail("定量选牌需要明确张数");
       if (input.kind === "cards" && input.discard) paid.add(name);
       if (symbols.has(name)) fail(`重复绑定：${name}`);
+      if (
+        input.kind === "characters" &&
+        input.pool === "attackRange" &&
+        input.distance
+      )
+        fail("不能同时指定两种距离条件");
+      if (input.kind === "characters" && input.minimum > input.maximum)
+        fail("目标数量范围无效");
       const slot =
-        input.kind === "spend"
-          ? "pay"
-          : input.kind === "cards"
-            ? "card"
-            : input.kind;
+        input.kind === "characters"
+          ? "character"
+          : input.kind === "spend"
+            ? "pay"
+            : input.kind === "cards" || input.kind === "paidCard"
+              ? "card"
+              : input.kind;
       if (input.kind === "cards" && "owner" in input.range) {
         if (input.discard && input.range.owner.kind !== "self")
           fail("不能用他人的牌支付费用");
@@ -488,6 +554,40 @@ export function validateProgram(
   let cancellation = false;
   function check(step: Instruction): void {
     switch (step.kind) {
+      case "each":
+        if (symbols.get(step.actors.name) !== "characters")
+          fail("遍历需要角色集合");
+        if (symbols.has(step.name)) {
+          fail("遍历角色不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "character");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
+      case "repeat":
+        numeric(step.count);
+        check(step.body);
+        return;
+      case "judge":
+        role(step.target);
+        if (
+          typeof step.test !== "string" &&
+          symbols.get(step.test.card.name) !== "paidCard"
+        )
+          fail("判定比较需要已支付的单牌");
+        check(step.yes);
+        check(step.no);
+        return;
+      case "pickTarget":
+        if (symbols.has(step.name)) {
+          fail("目标不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "character");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
       case "filterSuit":
       case "revealTop":
         if (step.kind === "filterSuit") {

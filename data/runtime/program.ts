@@ -1,6 +1,7 @@
 import type { Instruction } from "../language/ast";
 import type { Card } from "./game";
 export type Local =
+  | { kind: "characters"; name: string; value: readonly string[] }
   | { kind: "cards"; name: string; value: readonly string[] }
   | { kind: "number"; name: string; value: number }
   | { kind: "character"; name: string; value: string }
@@ -33,6 +34,16 @@ export interface ResponseWait {
   readonly first: string;
   readonly second: string;
   readonly next: Execution;
+}
+export interface TargetWait {
+  readonly kind: "pickTarget";
+  readonly next: Execution;
+  readonly op: Extract<Instruction, { kind: "pickTarget" }>;
+  readonly candidates: readonly number[];
+}
+export interface JudgmentWait {
+  readonly next: Execution;
+  readonly op: Extract<Instruction, { kind: "judge" }>;
 }
 export interface SelectionWait {
   readonly kind: "selection";

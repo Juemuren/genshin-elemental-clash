@@ -54,7 +54,7 @@ import {
 } from "./dsl-skills";
 import { resolveReaction, statusDamage } from "./elements";
 import { resume } from "./journal";
-import { advanceProgram } from "./program";
+import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
 import { selectTargets } from "./targets";
@@ -524,20 +524,13 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
     {
       kind: "judged",
       skill: judgment.skill,
-      delayed: judgment.delayed,
+      delayed: judgment.kind === "delayed" ? judgment.delayed : undefined,
       face: card,
     },
     [judgment.seat],
   );
   if (remaining > 1)
     game.state.stack.push({ ...frame, remaining: remaining - 1 });
-  for (const seat of game.seatsFrom(judgment.seat)) {
-    if (!game.canUseSkills(seat)) continue;
-    for (const skill of game.skills(seat)) {
-      skill.beforeJudgment?.(game, seat, judgment, card);
-      if (game.state.decision) return;
-    }
-  }
   game.state.stack.push({ kind: "judgeResult", judgment, card });
   queueSkillTriggers(
     game,
@@ -646,7 +639,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       if (index >= 0)
         game.judge(1, {
           seat: frame.seat,
-          target: frame.seat,
+          kind: "delayed",
           skill: frame.card.kind,
           delayed: frame.card,
         });
@@ -660,9 +653,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
         角色: instanceId(game, judgment.seat),
         判定牌: cardId(frame.card),
       } as const;
-      if (judgment.continuation) {
-        state.stack.push(resume(judgment.continuation, cardId(frame.card)));
-      } else if (judgment.delayed) {
+      if (judgment.kind === "program") {
+        resumeJudgment(game, judgment.continuation, frame.card);
+      } else {
         const card = judgment.delayed;
         const pile = state.fighters[judgment.seat].piles.判定区;
         const index = pile?.findIndex((entry) => entry.id === card.id) ?? -1;
@@ -679,13 +672,6 @@ function resolveFrame(game: Resolution, frame: Frame) {
             event,
           );
         }
-      } else if (judgment.result) {
-        game.runEffect({
-          kind: "effect",
-          id: judgment.result,
-          seat: judgment.seat,
-          data: { card: frame.card, target: judgment.target },
-        });
       }
       queueSkillTriggers(game, event, game.seatsFrom(judgment.seat));
       break;
