@@ -254,6 +254,14 @@ export function activationFor(
           },
           c,
         );
+        if (input.maximum === "paid") {
+          request.行动点数 = {
+            最少: input.minimum,
+            最多: candidates.候选.length,
+          };
+          request.目标 = (数量) => ({ 候选: candidates.候选, 数量 });
+          break;
+        }
         request.目标 = {
           候选: candidates.候选,
           数量: { 最少: input.minimum, 最多: input.maximum },
@@ -309,6 +317,20 @@ export function activationFor(
         };
         break;
       }
+      case "alternative":
+        return {
+          备选: [
+            {
+              牌: {
+                区域列表: ["手牌区", "装备区"],
+                数量: 1,
+                去向: "弃牌堆",
+                要求: { 每张: { 子类型: input.子类型 } },
+              },
+            },
+            { 行动点数: input.cost },
+          ],
+        };
       case "paidCard": {
         const previous =
           input.本回合不同类型 && c.当前回合 !== undefined
@@ -320,6 +342,7 @@ export function activationFor(
           区域列表: input.zones,
           数量: 1,
           去向: "弃牌堆",
+          ...(input.子类型 ? { 要求: { 每张: { 子类型: input.子类型 } } } : {}),
           ...(input.本回合不同类型
             ? { 要求: { 每张: { 类型不属于: previous } } }
             : {}),
@@ -505,6 +528,30 @@ export function advanceProgram(game: Resolution, state: Execution) {
   }
   if (command.kind === "select") {
     promptSelection(game, command, next);
+    return;
+  }
+  if (command.kind === "swapEquipment") {
+    const [a, b] = command.actors;
+    const equipment = (owner: string) =>
+      game.state.fighters[seatOf(game, owner)].piles.装备区 ?? [];
+    const value = Math.abs(equipment(a).length - equipment(b).length);
+    const transfer = (from: string, to: string) => ({
+      来源: { 持有者: from, 区域列表: ["装备区"] as const },
+      去向: { 区域: "装备区" as const, 持有者: to },
+    });
+    moveCards(
+      game,
+      seatOf(game, next.self),
+      skill,
+      transfer(a, b),
+      transfer(b, a),
+    );
+    enqueue(game, next);
+    enqueue(game, {
+      ...next,
+      locals: [...next.locals, { kind: "number", name: command.name, value }],
+      remaining: [command.body],
+    });
     return;
   }
   if (command.kind === "each") {

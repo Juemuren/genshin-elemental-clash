@@ -53,6 +53,12 @@ type Command =
   | (Extract<ReturnType<typeof directCommand>, { kind: "damage" }> & {
       notDying: Instruction;
     })
+  | {
+      kind: "swapEquipment";
+      actors: readonly string[];
+      name: string;
+      body: Instruction;
+    }
   | { kind: "each"; actors: readonly string[]; name: string; body: Instruction }
   | SelectionRequest
   | {
@@ -105,6 +111,15 @@ export function begin(
 ): Execution {
   const locals = program.发动.map(({ name, input: declaration }): Local => {
     switch (declaration.kind) {
+      case "alternative":
+        if (
+          !(
+            (input.paid === 0 && input.cards.length === 1) ||
+            (input.paid === declaration.cost && !input.cards.length)
+          )
+        )
+          throw new Error("备选费用无效");
+        return { kind: "number", name, value: input.paid };
       case "pay":
       case "spend":
         if (
@@ -120,7 +135,9 @@ export function begin(
       case "characters":
         if (
           input.targets.length < declaration.minimum ||
-          input.targets.length > declaration.maximum ||
+          (declaration.maximum === "paid"
+            ? input.targets.length !== input.paid
+            : input.targets.length > declaration.maximum) ||
           new Set(input.targets).size !== input.targets.length
         )
           throw new Error("目标集合无效");
@@ -274,6 +291,7 @@ export function step(state: Execution, facts: Facts): Result {
       next: { ...state, remaining: rest },
     });
     switch (op.kind) {
+      case "swapEquipment":
       case "each": {
         const group = lookup(state.locals, op.actors.name, "characters");
         if (group.kind !== "characters") throw new Error("需要角色集合");

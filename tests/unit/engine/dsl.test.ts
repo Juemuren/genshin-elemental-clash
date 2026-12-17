@@ -1672,3 +1672,80 @@ test.each([1, 2])(
     ).toEqual(saved);
   },
 );
+
+import sword from "../../../data/templates/cards/装备牌/武器牌/黑剑";
+import armor from "../../../data/templates/cards/装备牌/防具牌/雨帘剑";
+import shield from "../../../data/templates/skills/d/盾术";
+import swapGear from "../../../data/templates/skills/g/公英";
+import spear from "../../../data/templates/skills/q/枪术";
+
+test.each([shield, spear, swapGear])(
+  "多目标与备选费用按候选支付并结算 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const low of [false, true]) {
+      const card = n === "盾术" ? armor : sword;
+      const engine = createEngine(
+        {
+          ...rules,
+          cards: { [card.名称]: { template: { ...card, 技能: [] } } },
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+            c: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 20 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              kind: card.名称,
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: { ...rules.mode, initialHand: [2, 2, 2] },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b", "c"], 12);
+      const play = await engine.dispatch(
+        start.state,
+        { kind: "draw", count: 0 },
+        0,
+      );
+      if (!play.ok) throw new Error("无法进入出牌阶段");
+      const state = play.state;
+      state.fighters[0].hp = 3;
+      if (n === "公英")
+        state.fighters[0].piles.装备区 = state.fighters[0].hand.splice(
+          0,
+          low ? 0 : 1,
+        );
+      const offers = engine
+        .legalActions(state, 0)
+        .filter((o) => o.action.kind === "skill" && o.action.skill === n);
+      const offer = low ? offers.at(-1) : offers[0];
+      if (!offer) throw new Error("缺少候选");
+      const action = {
+        ...offer.action,
+        cards: offer.selection?.cards.slice(0, offer.selection.count) ?? [],
+      };
+      const result = await engine.dispatch(state, action, 0);
+      expect(result.ok).toBe(true);
+      expect(
+        await engine.dispatch(JSON.parse(JSON.stringify(state)), action, 0),
+      ).toEqual(result);
+      const self = result.state.fighters[0];
+      if (n === "公英") {
+        expect(self.hp).toBe(low ? 4 : 3);
+        expect(self.piles.装备区 ?? []).toHaveLength(0);
+      } else if (n === "枪术") {
+        expect(self.ap).toBe(low ? 1 : 2);
+        expect(result.state.fighters.filter((f) => f.hp < 4)).toHaveLength(
+          low ? 3 : 2,
+        );
+      } else {
+        expect(self.ap).toBe(low ? 0 : 3);
+        expect(self.hand).toHaveLength(low ? 2 : 1);
+      }
+    }
+  },
+);

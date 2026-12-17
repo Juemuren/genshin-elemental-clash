@@ -37,6 +37,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       checkReferences(node.no, rules);
       return;
     case "consume":
+    case "swapEquipment":
     case "each":
     case "repeat":
     case "pickTarget":

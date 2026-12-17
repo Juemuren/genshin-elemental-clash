@@ -94,7 +94,12 @@ const input = z.discriminatedUnion("kind", [
     pool: z.enum(["others", "living", "attackRange"]),
     distance: z.literal(1).optional(),
     minimum: z.int().positive(),
-    maximum: z.int().positive(),
+    maximum: z.union([z.int().positive(), z.literal("paid")]),
+  }),
+  z.strictObject({
+    kind: z.literal("alternative"),
+    cost: z.int().positive(),
+    子类型: z.enum(["防具牌", "武器牌"]),
   }),
   z.strictObject({
     kind: z.literal("character"),
@@ -105,6 +110,7 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("paidCard"),
     zones: z.array(z.enum(["手牌区", "装备区"])).min(1),
+    子类型: z.enum(["防具牌", "武器牌"]).optional(),
     本回合不同类型: z.literal(true).optional(),
   }),
   z.strictObject({
@@ -196,7 +202,7 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
-    kind: z.literal("each"),
+    kind: z.enum(["each", "swapEquipment"]),
     actors: variable,
     name,
     get body() {
@@ -620,8 +626,20 @@ export function validateProgram(
         input.distance
       )
         fail("不能同时指定两种距离条件");
-      if (input.kind === "characters" && input.minimum > input.maximum)
+      if (
+        input.kind === "characters" &&
+        typeof input.maximum === "number" &&
+        input.minimum > input.maximum
+      )
         fail("目标数量范围无效");
+      if (input.kind === "alternative" && p.发动.length !== 1)
+        fail("备选费用须独立声明");
+      if (input.kind === "paidCard" && input.子类型 && input.本回合不同类型)
+        fail("单牌条件冲突");
+      if (input.kind === "characters" && input.maximum === "paid") {
+        if (used.has("pay")) fail("按人数付费不能重复声明行动点");
+        used.add("pay");
+      }
       const slot =
         input.kind === "characters"
           ? "character"
@@ -639,7 +657,7 @@ export function validateProgram(
       }
       if (used.has(slot)) fail(`当前发动协议仅支持一个同类输入：${slot}`);
       used.add(slot);
-      symbols.set(name, input.kind);
+      symbols.set(name, input.kind === "alternative" ? "number" : input.kind);
     }
   }
   function role(ref: z.infer<typeof actor>) {
@@ -650,6 +668,26 @@ export function validateProgram(
   let cancellation = false;
   function check(step: Instruction): void {
     switch (step.kind) {
+      case "swapEquipment":
+        if (
+          !("发动" in p) ||
+          !p.发动.some(
+            ({ name, input }) =>
+              name === step.actors.name &&
+              input.kind === "characters" &&
+              input.minimum === 2 &&
+              input.maximum === 2,
+          )
+        )
+          fail("交换装备需要两名角色");
+        if (symbols.has(step.name)) {
+          fail("牌数差不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "number");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
       case "each":
         if (symbols.get(step.actors.name) !== "characters")
           fail("遍历需要角色集合");

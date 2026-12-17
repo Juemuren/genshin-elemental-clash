@@ -232,14 +232,14 @@ class 角色集合 {
 }
 export function 选择多名角色(
   pool: "others" | "living" | "attackRange",
-  范围: { 最少: number; 最多: number; 距离?: 1 },
+  范围: { 最少: number; 最多: number | "每人消耗一点行动点"; 距离?: 1 },
 ): Declaration<角色集合> {
   return {
     input: {
       kind: "characters",
       pool,
       minimum: 范围.最少,
-      maximum: 范围.最多,
+      maximum: typeof 范围.最多 === "number" ? 范围.最多 : "paid",
       ...(范围.距离 ? { distance: 范围.距离 } : {}),
     },
     bind: (key) => new 角色集合((s) => reference(key, s)),
@@ -265,6 +265,28 @@ type Binding = 角色集合 | 已弃单牌 | 数值 | 角色 | 单牌 | 牌集�
 interface Declaration<T extends Binding> {
   input: Input;
   bind: (key: symbol) => T;
+}
+export function 弃牌或消耗行动点(
+  子类型: "防具牌" | "武器牌",
+  cost: number,
+): Declaration<数值> {
+  return {
+    input: { kind: "alternative", 子类型, cost },
+    bind: (key) => new 数值((s) => reference(key, s)),
+  };
+}
+export function 交换装备(双方: 角色集合, 然后: (牌数差: 数值) => Step): Step {
+  const key = Symbol("牌数差");
+  const body = 然后(new 数值((s) => reference(key, s)));
+  return (s) => {
+    const name = `牌数差${s.size}`;
+    return {
+      kind: "swapEquipment",
+      actors: 双方.build(s),
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
 }
 export function 行动点(cost: number | "全部"): Declaration<数值> {
   return {
@@ -309,7 +331,7 @@ export function 弃置全部牌(range: typeof 自己的.手牌或装备): Declar
 }
 export function 弃置一张牌(
   range: typeof 自己的.手牌 | typeof 自己的.手牌或装备,
-  要求?: { 本回合不同类型: true },
+  要求?: { 本回合不同类型: true } | { 子类型: "武器牌" | "防具牌" },
 ): Declaration<已弃单牌> {
   return {
     input: { kind: "paidCard", zones: [...range.zones], ...要求 },
