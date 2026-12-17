@@ -9,6 +9,7 @@ import {
   如果,
   定义技能,
   将,
+  弃置牌,
   摸牌,
   每阶段,
   消耗行动点,
@@ -166,12 +167,14 @@ test("雷樱的单牌和角色绑定保持各自的实例标识", () => {
     "甲",
     { targets: ["乙"], cards: ["实例-1"], paid: 1 },
   );
-  expect(step(start, { playDamage: 0, ap: 0, available: 0 })).toMatchObject({
+  expect(
+    step(start, { hp: 4, playDamage: 0, ap: 0, available: 0 }),
+  ).toMatchObject({
     kind: "emit",
     command: {
       kind: "move",
       target: "乙",
-      card: "实例-1",
+      cards: ["实例-1"],
       face: "正面",
       pile: "樱",
     },
@@ -194,7 +197,7 @@ test("恢复分配后从剩余指令继续，保留绑定并重新读取局面",
     { targets: [], cards: [], paid: 2 },
   );
   const before = structuredClone(start);
-  const result = step(start, { playDamage: 0, ap: 1, available: 4 });
+  const result = step(start, { hp: 4, playDamage: 0, ap: 1, available: 4 });
   expect(start).toEqual(before);
   if (result.kind !== "emit" || result.command.kind !== "preview")
     throw new Error("缺少预览");
@@ -222,7 +225,7 @@ test("恢复分配后从剩余指令继续，保留绑定并重新读取局面",
     [14, 12],
     [13, 11],
   ]);
-  const facts = { playDamage: 0, ap: 0, available: 2 };
+  const facts = { hp: 4, playDamage: 0, ap: 0, available: 2 };
   const follow = step(resumed.next, facts);
   if (follow.kind !== "emit") throw new Error("缺少后续指令");
   expect(follow.command).toEqual({ kind: "draw", count: 2, target: "甲" });
@@ -240,4 +243,27 @@ test("恢复分配后从剩余指令继续，保留绑定并重新读取局面",
     answer(wait, { kind: "end" });
   }
   void invalidTransitions;
+});
+
+test("弃置费用只绑定数量，反序列化拒绝将已支付的牌再次移入手牌", () => {
+  const cost = 定义技能({
+    ...play,
+    发动: 可选({ 张数: 弃置牌(自己的.手牌, 1) }),
+    效果: ({ 张数 }) => {
+      // @ts-expect-error 已支付的牌不能再次移动
+      const invalid = () => 将(张数);
+      void invalid;
+      return 摸牌(张数);
+    },
+  });
+  expect(() =>
+    programSchema.parse({
+      ...cost,
+      效果: {
+        kind: "gain",
+        cards: { kind: "variable", name: "张数" },
+        target: { kind: "self" },
+      },
+    }),
+  ).toThrow(/已支付/);
 });

@@ -25,7 +25,7 @@ type Command =
   | { kind: "reduceDamage"; count: number }
   | {
       kind: "move";
-      card: string;
+      cards: readonly string[];
       target: string;
       face: "正面" | "背面";
       pile: string;
@@ -119,6 +119,8 @@ export function evaluate(
       return selected(locals, node.cards.name).length;
     case "literal":
       return checked(node.value);
+    case "hp":
+      return integer(facts.hp);
     case "ap":
       return checked(facts.ap);
     case "playDamage":
@@ -206,7 +208,11 @@ export function step(state: Execution, facts: Facts): Result {
       case "move":
         return emit({
           kind: op.kind,
-          card: id(op.card.name, "card"),
+          cards: state.locals.some(
+            (x) => x.name === op.card.name && x.kind === "cards",
+          )
+            ? selected(state.locals, op.card.name)
+            : [id(op.card.name, "card")],
           target: actor(op.target),
           pile: op.pile,
           face: op.face,

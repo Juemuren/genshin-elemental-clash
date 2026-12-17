@@ -7,7 +7,6 @@ import { evaluate } from "./interpreter";
 
 interface Inputs extends Facts {
   self: string;
-  hp: number;
   target?: { hp: number; limit: number; shield: number };
 }
 
@@ -22,9 +21,7 @@ export function query(
   | { 禁止: true }
   | { 元素: ElementName }
   | undefined {
-  const variables: Local[] = [
-    { kind: "number", name: "生命", value: facts.hp },
-  ];
+  const variables: Local[] = [];
   if (facts.target)
     variables.push(
       { kind: "number", name: "目标生命", value: facts.target.hp },

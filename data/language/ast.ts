@@ -7,7 +7,7 @@ export const numberNode = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
   variable,
   z.strictObject({ kind: z.literal("length"), cards: variable }),
-  z.strictObject({ kind: z.enum(["ap", "available", "playDamage"]) }),
+  z.strictObject({ kind: z.enum(["hp", "ap", "available", "playDamage"]) }),
   z.strictObject({
     kind: z.enum(["add", "multiply", "minimum", "floorDivide"]),
     get left() {
@@ -54,9 +54,13 @@ export type Predicate = z.infer<typeof predicate>;
 const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("cards"),
-    owner: actor,
-    pile: name,
+    range: z.union([
+      z.strictObject({ owner: actor, pile: name }),
+      z.strictObject({ zones: z.array(z.enum(["手牌区", "装备区"])).min(1) }),
+    ]),
     minimum: z.int().positive(),
+    maximum: numberNode.optional(),
+    discard: z.literal(true).optional(),
   }),
   z.strictObject({ kind: z.literal("pay"), cost: z.int().positive() }),
   z.strictObject({
@@ -66,7 +70,7 @@ const input = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("character"),
-    pool: z.enum(["others", "living"]),
+    pool: z.enum(["others", "living", "attackRange"]),
   }),
   z.strictObject({
     kind: z.literal("card"),
@@ -173,6 +177,7 @@ export const programSchema = program.superRefine((p, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   const symbols = new Map<string, Input["kind"]>();
   const used = new Set<string>();
+  const paid = new Set<string>();
   function requireSymbol(
     id: string,
     type: "character" | "card" | "cards" | "number",
@@ -191,6 +196,7 @@ export const programSchema = program.superRefine((p, ctx) => {
         requireSymbol(n.cards.name, "cards");
         return;
       case "literal":
+      case "hp":
       case "ap":
       case "playDamage":
       case "available":
@@ -218,8 +224,10 @@ export const programSchema = program.superRefine((p, ctx) => {
     conditionScope(p.条件, false);
   }
   for (const { input } of p.发动)
-    if (input.kind === "spend") numeric(input.maximum);
+    if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
+      numeric(input.maximum);
   for (const { name, input } of p.发动) {
+    if (input.kind === "cards" && input.discard) paid.add(name);
     if (symbols.has(name)) fail(`重复绑定：${name}`);
     const slot =
       input.kind === "spend"
@@ -227,10 +235,12 @@ export const programSchema = program.superRefine((p, ctx) => {
         : input.kind === "cards"
           ? "card"
           : input.kind;
-    if (input.kind === "cards") {
-      if (input.owner.kind === "variable")
+    if (input.kind === "cards" && "owner" in input.range) {
+      if (input.discard && input.range.owner.kind !== "self")
+        fail("不能用他人的牌支付费用");
+      if (input.range.owner.kind === "variable")
         fail("选牌范围不能引用尚未选择的角色");
-      role(input.owner);
+      role(input.range.owner);
     }
     if (used.has(slot)) fail(`当前发动协议仅支持一个同类输入：${slot}`);
     used.add(slot);
@@ -258,6 +268,7 @@ export const programSchema = program.superRefine((p, ctx) => {
         numeric(step.count);
         return;
       case "gain":
+        if (paid.has(step.cards.name)) fail("已支付的牌只能引用张数");
         requireSymbol(step.cards.name, "cards");
         role(step.target);
         return;
@@ -283,7 +294,11 @@ export const programSchema = program.superRefine((p, ctx) => {
         numeric(step.count);
         return;
       case "move":
-        requireSymbol(step.card.name, "card");
+        if (paid.has(step.card.name)) fail("已支付的牌只能引用张数");
+        requireSymbol(
+          step.card.name,
+          symbols.get(step.card.name) === "cards" ? "cards" : "card",
+        );
         role(step.target);
         return;
       case "distribute":

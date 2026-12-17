@@ -152,7 +152,11 @@ export const 自己的 = {
   受到有来源伤害前: "受到有来源伤害前",
   摸牌阶段: "摸牌阶段",
   行动点: new 数值(() => ({ kind: "ap" })),
+  生命: new 数值(() => ({ kind: "hp" })),
+  手牌: { zones: ["手牌区"] },
+  角色牌上: (pile: string) => ({ pile }),
   手牌或装备: {
+    zones: ["手牌区", "装备区"],
     花色为: (suit: (typeof 花色)[number]) => ({
       suit,
       zones: ["手牌区", "装备区"] as const,
@@ -162,6 +166,7 @@ export const 自己的 = {
 export const 可摸牌数 = new 数值(() => ({ kind: "available" }));
 export const 取较小值 = (a: 数值, b: Amount) => a.取小(b);
 export const 每阶段 = (每阶段: number) => ({ 每阶段 });
+export const 攻击范围内的其它角色 = "attackRange";
 export const 其它角色 = "others";
 export const 存活角色 = "living";
 
@@ -189,7 +194,7 @@ export function 消耗行动点({
   };
 }
 export function 选择角色(
-  pool: "others" | "living",
+  pool: "others" | "living" | "attackRange",
   count: 1,
 ): Declaration<角色> {
   if (count !== 1) throw new Error("需要单个角色");
@@ -214,9 +219,42 @@ export function 选择若干牌(
   minimum = 1,
 ): Declaration<牌集合> {
   return {
-    input: { kind: "cards", owner: owner.build(new Map()), pile, minimum },
+    input: {
+      kind: "cards",
+      range: { owner: owner.build(new Map()), pile },
+      minimum,
+    },
     bind: (key) => new 牌集合((s) => reference(key, s)),
   };
+}
+type 自有牌区 = { zones: readonly ("手牌区" | "装备区")[] } | { pile: string };
+type 数量 = number | { 最少: number; 最多: Amount };
+function 声明选牌(
+  range: 自有牌区,
+  count: 数量,
+  discard: boolean,
+): Declaration<牌集合> {
+  const { 最少, 最多 } =
+    typeof count === "number" ? { 最少: count, 最多: count } : count;
+  return {
+    input: {
+      kind: "cards",
+      range:
+        "pile" in range
+          ? { owner: { kind: "self" }, pile: range.pile }
+          : { zones: [...range.zones] },
+      minimum: 最少,
+      maximum: numberOf(最多, new Map()),
+      ...(discard ? { discard: true as const } : {}),
+    },
+    bind: (key) => new 牌集合((s) => reference(key, s)),
+  };
+}
+export const 选取牌 = (range: 自有牌区, count: 数量) =>
+  声明选牌(range, count, false);
+export function 弃置牌(range: 自有牌区, count: 数量): Declaration<数值> {
+  const choice = 声明选牌(range, count, true);
+  return { input: choice.input, bind: (key) => choice.bind(key).张数 };
 }
 function 抵消伤害(count: Amount): Step {
   return (scope) => ({ kind: "reduceDamage", count: numberOf(count, scope) });
@@ -317,7 +355,7 @@ export function 移入手牌(cards: 牌集合, target: 角色): Step {
     target: target.build(s),
   });
 }
-export function 将(card: 单牌) {
+export function 将(card: 单牌 | 牌集合) {
   const facing = (face: "正面" | "背面") => ({
     置于角色牌上: (target: 角色) => ({
       称为:

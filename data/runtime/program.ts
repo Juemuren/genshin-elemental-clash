@@ -6,6 +6,7 @@ export type Local =
   | { kind: "card"; name: string; value: string };
 
 export interface Facts {
+  readonly hp: number;
   readonly ap: number;
   readonly playDamage: number;
   readonly available: number;

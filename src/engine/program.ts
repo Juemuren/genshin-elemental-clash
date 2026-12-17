@@ -4,6 +4,7 @@ import {
   type Event,
   任意一名角色,
   其它角色,
+  攻击范围内的其它角色,
   本阶段发动次数,
 } from "../../data/dsl";
 import { elementCodes } from "../../data/encoding";
@@ -47,15 +48,20 @@ export function listens(timing: Program["时机"], event: Event) {
   }
 }
 
+function activationFacts(c: Context) {
+  const self = c.获取角色信息(c.自己);
+  return {
+    hp: self.生命点数,
+    ap: self.行动点数,
+    available: c.查询牌({ 区域列表: ["牌堆", "弃牌堆"] }, { 仅计数: true }),
+    playDamage: c.查询出牌阶段伤害(c.自己),
+  };
+}
 function matches(p: Predicate, c: Context, event: Event): boolean {
   switch (p.kind) {
     case "equal":
     case "atLeast": {
-      const facts = {
-        ap: c.获取角色信息(c.自己).行动点数,
-        available: c.查询牌({ 区域列表: ["牌堆", "弃牌堆"] }, { 仅计数: true }),
-        playDamage: c.查询出牌阶段伤害(c.自己),
-      };
+      const facts = activationFacts(c);
       const l = evaluate(p.left, facts),
         r = evaluate(p.right, facts);
       return p.kind === "equal" ? l === r : l >= r;
@@ -111,24 +117,40 @@ export function activationFor(
   for (const { input } of program.发动) {
     switch (input.kind) {
       case "character":
-        request.目标 = input.pool === "others" ? 其它角色(c) : 任意一名角色(c);
+        request.目标 = {
+          others: 其它角色,
+          living: 任意一名角色,
+          attackRange: 攻击范围内的其它角色,
+        }[input.pool](c);
         break;
       case "cards": {
         const owner =
-          input.owner.kind === "self"
-            ? c.自己
-            : event.种类 === "伤害结算前"
+          "owner" in input.range && input.range.owner.kind === "source"
+            ? event.种类 === "伤害结算前"
               ? event.来源
-              : undefined;
+              : undefined
+            : c.自己;
         if (!owner) return;
-        const range = {
-          持有者: owner,
-          区域列表: ["角色牌上方"],
-          名称: input.pile,
-        } as const;
-        const maximum = c.查询牌(range, { 仅计数: true });
+        const range =
+          "zones" in input.range
+            ? { 持有者: owner, 区域列表: input.range.zones }
+            : {
+                持有者: owner,
+                区域列表: ["角色牌上方"] as const,
+                名称: input.range.pile,
+              };
+        const maximum = input.maximum
+          ? evaluate(input.maximum, activationFacts(c))
+          : c.查询牌(range, { 仅计数: true });
         if (maximum < input.minimum) return;
-        request.牌 = { ...range, 数量: { 最少: input.minimum, 最多: maximum } };
+        request.牌 = {
+          ...range,
+          数量:
+            input.maximum?.kind === "literal" && maximum === input.minimum
+              ? maximum
+              : { 最少: input.minimum, 最多: maximum },
+          ...(input.discard ? { 去向: "弃牌堆" as const } : {}),
+        };
         break;
       }
       case "card":
@@ -144,14 +166,7 @@ export function activationFor(
       case "spend":
         request.行动点数 = {
           最少: input.minimum,
-          最多: evaluate(input.maximum, {
-            ap: c.获取角色信息(c.自己).行动点数,
-            playDamage: c.查询出牌阶段伤害(c.自己),
-            available: c.查询牌(
-              { 区域列表: ["牌堆", "弃牌堆"] },
-              { 仅计数: true },
-            ),
-          }),
+          最多: evaluate(input.maximum, activationFacts(c)),
         };
         break;
       default:
@@ -185,6 +200,7 @@ function enqueue(game: Resolution, state: Execution) {
 export function advanceProgram(game: Resolution, state: Execution) {
   const seat = seatOf(game, state.self);
   const result = step(state, {
+    hp: game.state.fighters[seat].hp,
     ap: game.state.fighters[seat].ap,
     available: game.availableCards,
     playDamage: game.state.playDamage?.[seat] ?? 0,
@@ -283,7 +299,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       break;
     case "move":
       moveCards(game, seat, skill, {
-        来源: [command.card],
+        来源: command.cards,
         去向: {
           区域: "角色牌上方",
           持有者: command.target,

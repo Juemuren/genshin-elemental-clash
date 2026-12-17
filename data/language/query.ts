@@ -77,7 +77,6 @@ export const queries = z
       function check(n: Numeric): void {
         switch (n.kind) {
           case "variable":
-            if (n.name === "生命") return;
             if (
               opponent &&
               ["目标生命", "目标生命上限", "目标护盾"].includes(n.name)
@@ -87,6 +86,7 @@ export const queries = z
             invalid(n.name);
             break;
           case "literal":
+          case "hp":
           case "ap":
           case "available":
           case "playDamage":
@@ -145,7 +145,7 @@ export const queries = z
   });
 
 const field = (name: string) => new 数值(() => ({ kind: "variable", name }));
-export const 生命 = field("生命"),
+export const 生命 = new 数值(() => ({ kind: "hp" })),
   目标生命 = field("目标生命"),
   目标生命上限 = field("目标生命上限"),
   目标护盾 = field("目标护盾"),

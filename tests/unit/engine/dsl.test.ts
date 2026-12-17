@@ -13,6 +13,7 @@ import dawn from "../../../data/templates/skills/l/黎明";
 import protect from "../../../data/templates/skills/y/樱佑";
 import oracle from "../../../data/templates/skills/z/占卜";
 import plan from "../../../data/templates/skills/z/智谋";
+import exchange from "../../../data/templates/skills/z/质变";
 import { createEngine } from "../../../src/engine";
 import { Resolution } from "../../../src/engine/core";
 import { characterId, effectContext } from "../../../src/engine/dsl";
@@ -934,4 +935,51 @@ test("试炼的选择者独立于发动者，弃牌与伤害分支读档后只�
   expect(again.state.decision?.options.map((o) => o.label)).toEqual([
     { kind: "effectOption", option: "受到火元素伤害" },
   ]);
+});
+
+test("弃牌费用受生命上限约束，无效提交不支付，按实际支付张数补牌且限次", async () => {
+  const engine = createEngine(
+    {
+      ...rules,
+      characters: { a: { ...rules.characters.a, skills: [exchange.名称] } },
+      makeDeck: () =>
+        Array.from({ length: 10 }, (_, i) => ({
+          ...rules.makeDeck()[0],
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
+      mode: {
+        ...rules.mode,
+        initialHand: [3, 0],
+        initialize(game) {
+          game.state.fighters[0].hp = 2;
+        },
+      },
+    },
+    [exchange],
+  );
+  const start = await engine.start(["a", "a"], 12);
+  const { state } = await engine.dispatch(start.state, {
+    kind: "draw",
+    count: 0,
+  });
+  const ids = state.fighters[0].hand.map((c) => c.id);
+  const snapshot = structuredClone(state);
+  const submit = (cards: number[]) =>
+    engine.dispatch(state, { kind: "skill", skill: exchange.名称, cards });
+  for (const invalid of [[], ids, [ids[0], ids[0]]])
+    expect((await submit(invalid)).ok).toBe(false);
+  expect(state).toEqual(snapshot);
+  const used = await submit(ids.slice(0, 2));
+  expect(used.ok).toBe(true);
+  expect(used.state.discard.map((c) => c.id)).toEqual(ids.slice(0, 2));
+  expect(used.state.fighters[0].hand).toHaveLength(3);
+  expect(
+    engine
+      .legalActions(used.state, 0)
+      .some(
+        ({ action }) =>
+          action.kind === "skill" && action.skill === exchange.名称,
+      ),
+  ).toBe(false);
 });
