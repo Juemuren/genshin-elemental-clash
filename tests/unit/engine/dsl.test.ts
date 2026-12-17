@@ -35,15 +35,19 @@ const delayed = 定义手牌({
     描述: "判定后减少 AP 并跳过摸牌阶段",
     触发: "自己的出牌阶段",
     目标: { 范围: "其它角色", 数量: 1 },
-    效果: async ({ 修改点数, 事件, 获取卡牌信息, 跳过阶段 }) => {
-      if (
-        事件.种类 !== "判定结果生效后" ||
-        获取卡牌信息(事件.判定牌).颜色 !== "红色"
-      )
-        return;
-      await 修改点数(减少行动点数(事件.角色, 2));
-      await 跳过阶段(事件.角色, "摸牌阶段");
-    },
+    效果: [
+      lang.判定牌.按颜色({
+        红色: [
+          lang.对每名目标((角色) =>
+            lang.顺序(
+              lang.减少行动点(2, 角色),
+              lang.跳过阶段(角色, "摸牌阶段"),
+            ),
+          ),
+        ],
+        黑色: [],
+      }),
+    ],
   },
 });
 
@@ -192,7 +196,7 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", async () =>
   expect(game.distance(0, 2)).toBe(2);
 });
 
-test("延时锦囊经 JSON 恢复后在目标的判定阶段异步结算", async () => {
+test("延时锦囊经 JSON 恢复后在目标的判定阶段按最终牌面结算", async () => {
   const engine = createEngine(rules);
   const { state } = await engine.start(["a", "a"], 12);
   expect(state.fighters.map(({ instanceId }) => instanceId)).toEqual([
@@ -1152,4 +1156,29 @@ test("开始阶段先执行锁定技，再给出普通技选择，暗将可放�
     if (!confirmed.ok) throw new Error("未能确认锁定技");
     check(confirmed.state);
   }
+});
+
+test("判定牌分支须穷尽牌面并且只在延时结算时可用", () => {
+  const select = lang.判定牌.按颜色({ 红色: [], 黑色: [] });
+  const make = (子类型: "即时锦囊牌" | "延时锦囊牌", 效果: (typeof select)[]) =>
+    定义手牌({
+      名称: "判定分支",
+      类型: "锦囊牌",
+      子类型,
+      费用: 1,
+      变体: delayed.变体,
+      使用: {
+        描述: "",
+        触发: "自己的出牌阶段",
+        目标: { 范围: "自己", 数量: 1 },
+        效果,
+      },
+    });
+  expect(() => make("即时锦囊牌", [select])).toThrow(/没有判定牌绑定/);
+  const incomplete = JSON.parse(JSON.stringify(select));
+  delete incomplete.cases.黑色;
+  expect(() => make("延时锦囊牌", [incomplete])).toThrow();
+  // @ts-expect-error 每一种花色都必须有分支
+  const invalid = () => lang.判定牌.按花色({ 红桃: [], 方片: [], 黑桃: [] });
+  void invalid;
 });

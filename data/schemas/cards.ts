@@ -28,8 +28,7 @@ const playable = {
     .optional(),
   使用: z
     .strictObject({ ...cardAction, 目标: targetSelection })
-    .superRefine(({ 触发, 目标, 效果 }, ctx) => {
-      if (Array.isArray(效果)) validateSteps(效果, 触发, true, ctx);
+    .superRefine(({ 触发, 目标 }, ctx) => {
       if (
         目标.范围 === "伤害来源" &&
         !(
@@ -44,29 +43,40 @@ const playable = {
     })
     .optional(),
 };
-export const cardSchema = z.union([
-  z.strictObject({
-    ...playable,
-    类型: z.literal("基本牌"),
-    子类型: z.enum(["攻击牌", "防御牌", "恢复牌"]),
-  }),
-  z.strictObject({
-    ...playable,
-    类型: z.literal("锦囊牌"),
-    子类型: z.enum(["即时锦囊牌", "延时锦囊牌"]),
-  }),
-  z.strictObject({
-    ...card,
-    ...skills,
-    类型: z.literal("装备牌"),
-    子类型: z.literal("武器牌"),
-    攻击范围: z.int().positive(),
-  }),
-  z.strictObject({
-    ...card,
-    ...skills,
-    类型: z.literal("装备牌"),
-    子类型: z.enum(["防具牌", "翅膀牌", "宝物牌"]),
-  }),
-]);
+export const cardSchema = z
+  .union([
+    z.strictObject({
+      ...playable,
+      类型: z.literal("基本牌"),
+      子类型: z.enum(["攻击牌", "防御牌", "恢复牌"]),
+    }),
+    z.strictObject({
+      ...playable,
+      类型: z.literal("锦囊牌"),
+      子类型: z.enum(["即时锦囊牌", "延时锦囊牌"]),
+    }),
+    z.strictObject({
+      ...card,
+      ...skills,
+      类型: z.literal("装备牌"),
+      子类型: z.literal("武器牌"),
+      攻击范围: z.int().positive(),
+    }),
+    z.strictObject({
+      ...card,
+      ...skills,
+      类型: z.literal("装备牌"),
+      子类型: z.enum(["防具牌", "翅膀牌", "宝物牌"]),
+    }),
+  ])
+  .superRefine((card, ctx) => {
+    if ("使用" in card && card.使用 && Array.isArray(card.使用.效果))
+      validateSteps(
+        card.使用.效果,
+        card.使用.触发,
+        true,
+        ctx,
+        card.子类型 === "延时锦囊牌",
+      );
+  });
 export type CardTemplate = z.infer<typeof cardSchema>;

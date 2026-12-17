@@ -1,5 +1,6 @@
 import type { SkillTemplate } from "../../data/dsl";
 import { type Instruction, programSchema } from "../../data/language/ast";
+import { branches } from "../../data/language/card-effects";
 import type { Rulebook } from "./rules";
 
 function checkReferences(node: Instruction, rules: Rulebook): void {
@@ -14,6 +15,8 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "attach":
     case "clearStatuses":
     case "clearAura":
+    case "skipPhases":
+    case "loseAP":
     case "shield":
       return;
     case "gainPoints":
@@ -87,7 +90,7 @@ export function registerSkills(
     if (card.template && "费用" in card.template) {
       for (const action of [card.template.使用, card.template.打出]) {
         if (!Array.isArray(action?.效果)) continue;
-        for (const op of action.效果) {
+        for (const op of action.效果.flatMap(branches)) {
           if (op.kind === "bindActor") {
             for (const step of op.body) checkReferences(step, rules);
           } else if (op.kind === "status") checkReferences(op, rules);

@@ -357,6 +357,8 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "status":
     case "restoreAP":
     case "heal":
+    case "skipPhases":
+    case "loseAP":
     case "shield":
       applyAttribute(game, seatOf(game, command.target), command);
       break;

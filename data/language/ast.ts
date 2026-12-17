@@ -89,6 +89,11 @@ const lane = z.discriminatedUnion("kind", [
 ]);
 export type Lane = z.infer<typeof lane>;
 export const direct = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("skipPhases"),
+    target: actor,
+    phases: z.array(z.enum(["摸牌阶段", "出牌阶段", "弃牌阶段"])).min(1),
+  }),
   z.strictObject({ kind: z.literal("status"), target: actor, status: name }),
   z.strictObject({
     kind: z.literal("attach"),
@@ -108,7 +113,7 @@ export const direct = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("reduceDamage"), count: numberNode }),
   z.strictObject({
-    kind: z.enum(["draw", "heal", "restoreAP", "shield"]),
+    kind: z.enum(["draw", "heal", "restoreAP", "shield", "loseAP"]),
     target: actor,
     count: numberNode,
   }),
@@ -323,12 +328,18 @@ export const programSchema = program.superRefine((p, ctx) => {
         role(step.from);
         role(step.to);
         return;
+      case "skipPhases":
+        if (p.时机 !== "进入开始阶段" || step.target.kind !== "self")
+          fail("只能在自己的开始阶段预定后续跳过");
+        role(step.target);
+        return;
       case "attach":
       case "status":
       case "clearAura":
       case "clearStatuses":
         role(step.target);
         return;
+      case "loseAP":
       case "shield":
       case "gainPoints":
       case "restoreAP":

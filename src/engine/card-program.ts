@@ -3,7 +3,7 @@ import { elementCodes } from "../../data/encoding";
 import type { CardStep } from "../../data/language/card-effects";
 import { applyAttribute } from "./attributes";
 import type { Resolution } from "./core";
-import { cardId, characterId, effectContext, seatOf } from "./dsl";
+import { cardId, characterId, effectContext, readContext, seatOf } from "./dsl";
 import { visionElement } from "./dsl-skills";
 import { directCommand } from "./interpreter";
 import { isAttack } from "./rules";
@@ -26,7 +26,21 @@ export function applyCard(
   let cancelled = false;
   const self = characterId(game, seat);
   const fighter = game.state.fighters[seat];
-  for (const node of effect) {
+  const operations = effect.flatMap((node) => {
+    if (!("cases" in node)) return [node];
+    const id =
+      node.ref === "当前卡牌"
+        ? cardId(card)
+        : event?.种类 === "判定结果生效后"
+          ? event.判定牌
+          : undefined;
+    if (!id) throw new Error("未绑定的判定牌");
+    const face = readContext(game, seat, event, card).获取卡牌信息(id);
+    return node.kind === "bySuit"
+      ? node.cases[face.花色]
+      : node.cases[face.颜色];
+  });
+  for (const node of operations) {
     if (node.kind === "clearEventAura") {
       if (event?.种类 !== "附着元素后") throw new Error("缺少本次附着");
       if (fighter.aura === elementCodes[event.元素]) delete fighter.aura;

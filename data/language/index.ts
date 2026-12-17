@@ -8,7 +8,9 @@ import {
   type Program,
   programSchema,
 } from "./ast";
-import { cardStep } from "./card-effects";
+import { simpleCardStep } from "./card-effects";
+
+export { 判定牌, 当前卡牌 } from "./card-effects";
 
 // 构建器只在定义阶段运行。每次定义独享符号表，AST 只保存局部名。
 type Scope = ReadonlyMap<symbol, string>;
@@ -369,6 +371,25 @@ export function 褪去附着元素(target: 角色): Step {
   return (s) => ({ kind: "clearAura", target: target.build(s) });
 }
 export const 褪去本次附着 = { kind: "clearEventAura" } as const;
+export function 减少行动点(count: Amount, target = 自己): Step {
+  return (scope) => ({
+    kind: "loseAP",
+    target: target.build(scope),
+    count: numberOf(count, scope),
+  });
+}
+type 可跳过阶段 = "摸牌阶段" | "出牌阶段" | "弃牌阶段";
+export function 跳过阶段(
+  target: 角色,
+  first: 可跳过阶段,
+  ...rest: 可跳过阶段[]
+): Step {
+  return (scope) => ({
+    kind: "skipPhases",
+    target: target.build(scope),
+    phases: [first, ...rest],
+  });
+}
 export function 回复行动点(count: Amount, target = 自己): Step {
   return (scope) => ({
     kind: "restoreAP",
@@ -481,7 +502,7 @@ function bindActor(name: "目标" | "事件角色", build: (actor: 角色) => St
   const key = Symbol(name);
   const body = build(new 角色((scope) => reference(key, scope)));
   const result = body(new Map([[key, name]]));
-  return cardStep.parse({
+  return simpleCardStep.parse({
     kind: "bindActor",
     binding: name,
     body: result.kind === "sequence" ? result.steps : [result],
@@ -491,7 +512,7 @@ export const 对每名目标 = (build: (target: 角色) => Step) =>
   bindActor("目标", build);
 export const 对事件角色 = (build: (target: 角色) => Step) =>
   bindActor("事件角色", build);
-export const 立即执行 = (step: Step) => cardStep.parse(step(new Map()));
+export const 立即执行 = (step: Step) => simpleCardStep.parse(step(new Map()));
 export const 抵消本次伤害 = (count: Amount) => 立即执行(抵消伤害(count));
 export const 移除所选目标 = { kind: "removeTargets" } as const;
 export const 移除自己这个目标 = { kind: "cancelTarget" } as const;

@@ -1,5 +1,6 @@
 import { elementCodes } from "../../data/encoding";
 import type { Resolution } from "./core";
+import { skipPhases } from "./dsl";
 import type { directCommand } from "./interpreter";
 import type { Seat } from "./types";
 
@@ -30,6 +31,12 @@ export function applyAttribute(
         target,
         element: elementCodes[command.element],
       });
+      break;
+    case "skipPhases":
+      skipPhases(game, command.target, command.phases);
+      break;
+    case "loseAP":
+      fighter.ap = Math.max(0, fighter.ap - command.count);
       break;
     case "shield":
       fighter.sp = Math.min(8, fighter.sp + command.count);

@@ -172,11 +172,13 @@ export function directCommand(
       };
     case "reduceDamage":
       return { ...op, count: number(op.count) };
+    case "skipPhases":
     case "status":
     case "attach":
     case "clearStatuses":
     case "clearAura":
       return { ...op, target: actor(op.target) };
+    case "loseAP":
     case "shield":
     case "draw":
     case "heal":
@@ -209,10 +211,12 @@ export function step(state: Execution, facts: Facts): Result {
         remaining = branch ? [branch, ...rest] : rest;
         break;
       }
+      case "skipPhases":
       case "status":
       case "attach":
       case "clearStatuses":
       case "clearAura":
+      case "loseAP":
       case "shield":
       case "damage":
       case "reduceDamage":
