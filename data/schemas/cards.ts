@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { 点数, 花色 } from "../domain";
 import { cardStep, validateSteps } from "../language/card-effects";
+import { subtype } from "../language/cards";
 import { cardTiming, targetSelection } from "../language/targets";
 import { action, named, skills } from "./shared";
 
@@ -48,25 +49,25 @@ export const cardSchema = z
     z.strictObject({
       ...playable,
       类型: z.literal("基本牌"),
-      子类型: z.enum(["攻击牌", "防御牌", "恢复牌"]),
+      子类型: subtype.options[0],
     }),
     z.strictObject({
       ...playable,
       类型: z.literal("锦囊牌"),
-      子类型: z.enum(["即时锦囊牌", "延时锦囊牌"]),
+      子类型: subtype.options[1],
     }),
     z.strictObject({
       ...card,
       ...skills,
       类型: z.literal("装备牌"),
-      子类型: z.literal("武器牌"),
+      子类型: subtype.options[2],
       攻击范围: z.int().positive(),
     }),
     z.strictObject({
       ...card,
       ...skills,
       类型: z.literal("装备牌"),
-      子类型: z.enum(["防具牌", "翅膀牌", "宝物牌"]),
+      子类型: subtype.options[3],
     }),
   ])
   .superRefine((card, ctx) => {

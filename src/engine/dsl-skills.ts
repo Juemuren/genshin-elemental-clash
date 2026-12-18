@@ -52,8 +52,10 @@ function readModifier(
   seat: Seat,
   skill: string,
   event: Event,
+  remote = false,
 ) {
-  const template = game.rules.skills[skill].template;
+  const { template: legacy, program } = game.rules.skills[skill];
+  const template = program ?? legacy;
   if (
     !template ||
     !("修正" in template) ||
@@ -70,6 +72,21 @@ function readModifier(
       ? seatOf(game, event.来源)
       : undefined;
   return query(template.修正, event, {
+    remote,
+    get usedThisTurn() {
+      return !!game.state.activations?.some(
+        (a) =>
+          a.seat === seat && a.skill === skill && a.turn === game.turnNumber,
+      );
+    },
+    placedCount: (pile) =>
+      event.种类 === "计算攻击范围" && event.角色
+        ? scoped(game, {
+            持有者: event.角色,
+            名称: pile,
+            区域列表: ["角色牌上方"],
+          }).filter((c) => c.placedBy === seat).length
+        : 0,
     source:
       source === undefined
         ? undefined
@@ -379,10 +396,8 @@ export function ruleEffect(
   event: Event,
   remote = false,
 ) {
-  if (!remote) {
-    const modifier = readModifier(game, seat, skill, event);
-    if (modifier) return modifier;
-  }
+  const modifier = readModifier(game, seat, skill, event, remote);
+  if (modifier) return modifier;
   const effects = game.rules.skills[skill].template?.效果;
   if (!effects || typeof effects === "function") return;
   const handler = effects[event.种类];

@@ -49,6 +49,7 @@ type Command =
       maximum: number;
     }
   | Extract<Instruction, { kind: "consume" | "endPhase" | "healTo" }>
+  | { kind: "freeCards" | "extraRanges"; count: number }
   | { kind: "reduceAPLimit"; count: number }
   | { kind: "loseHp"; count: number }
   | (Extract<ReturnType<typeof directCommand>, { kind: "damage" }> & {
@@ -332,6 +333,8 @@ export function step(state: Execution, facts: Facts): Result {
       case "endPhase":
       case "healTo":
         return emit(op);
+      case "freeCards":
+      case "extraRanges":
       case "reduceAPLimit":
       case "loseHp":
         return emit({ kind: op.kind, count: number(op.count) });

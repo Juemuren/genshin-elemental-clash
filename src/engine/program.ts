@@ -60,6 +60,7 @@ export function listens(timing: Program["时机"], event: Event) {
     case "附着元素后":
     case "回复生命点数后":
       return event.种类 === timing;
+    case "受到伤害后":
     case "造成或受到伤害后":
       return event.种类 === "伤害结算后";
     case "其他角色进入出牌阶段":
@@ -381,6 +382,7 @@ export function activationFor(
             : [];
         request.牌 = {
           区域列表: input.zones,
+          ...(input.花色 ? { 要求: { 每张: { 花色: input.花色 } } } : {}),
           ...(suits ? { 要求: { 每张: { 花色属于: suits } } } : {}),
           数量: 1,
           去向: "弃牌堆",
@@ -458,6 +460,18 @@ export function launch(
         {
           kind: "number",
           name: "后续回复点数",
+          value: Math.max(0, event.点数 - 1),
+        },
+      ],
+    });
+  if (event?.种类 === "伤害结算后" && program.时机 === "受到伤害后")
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        {
+          kind: "number",
+          name: "后续受到点数",
           value: Math.max(0, event.点数 - 1),
         },
       ],
@@ -818,11 +832,17 @@ export function advanceProgram(game: Resolution, state: Execution) {
       );
       enqueue(game, next);
       break;
+    case "freeCards":
+    case "extraRanges": {
+      const amounts = game.state[command.kind] ?? {};
+      game.state[command.kind] = amounts;
+      amounts[seat] = (amounts[seat] ?? 0) + command.count;
+      break;
+    }
     case "reduceAPLimit": {
       const f = game.state.fighters[seat];
       f.apLimit = Math.max(0, game.limit(seat, "AP") - command.count);
       f.ap = Math.min(f.ap, f.apLimit);
-      enqueue(game, next);
       break;
     }
     case "loseHp": {

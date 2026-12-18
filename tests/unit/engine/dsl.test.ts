@@ -2019,3 +2019,109 @@ test.each([boom, bull, firework])(
     }
   },
 );
+
+import bomb from "../../../data/templates/skills/b/蹦蹦";
+import oni from "../../../data/templates/skills/g/鬼王";
+import grudge from "../../../data/templates/skills/j/记仇";
+import { modifiedDamageElement } from "../../../src/engine/dsl-skills";
+import { registerSkills } from "../../../src/engine/skills";
+
+test.each([oni, grudge, bomb])(
+  "混合技能分别结算效果和修正 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const ok of [true, false]) {
+      const config: Rulebook = {
+        ...rules,
+        cards: {
+          ...rules.cards,
+          [sword.名称]: { template: { ...sword, 技能: [] } },
+        },
+        characters: {
+          a: { ...rules.characters.a, skills: [n] },
+          b: rules.characters.a,
+        },
+        makeDeck: () =>
+          Array.from({ length: 18 }, (_, i) => ({
+            ...rules.makeDeck()[0],
+            kind: sword.名称,
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
+        mode: {
+          ...rules.mode,
+          initialHand: [3, 3],
+          initialize(game) {
+            if (n === "记仇")
+              queueSkillTriggers(
+                game,
+                {
+                  种类: "伤害结算后",
+                  角色: characterId(game, 0),
+                  来源: characterId(game, 1),
+                  是攻击牌: false,
+                  点数: ok ? 2 : 1,
+                },
+                [0],
+              );
+            if (n === "鬼王" && ok)
+              for (const c of game.take(2)) game.placeInPile(0, "牛", c);
+            if (n === "蹦蹦")
+              game.placeInPile(1, "蹦", {
+                ...game.take(1)[0],
+                placedBy: ok ? 0 : 1,
+              });
+          },
+        },
+      };
+      const engine = createEngine(config, [skill]);
+      const start = await engine.start(["a", "b"], 12);
+      let state: import("../../../src/engine/types").State = start.state;
+      async function submit(action: unknown, seat = 0) {
+        const result = await engine.dispatch(state, action, seat);
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(
+            JSON.parse(JSON.stringify(state)),
+            action,
+            seat,
+          ),
+        ).toEqual(result);
+        state = result.state;
+      }
+      if (n !== "记仇") {
+        await submit({ kind: "draw", count: 0 });
+        const offer = engine
+          .legalActions(state, 0)
+          .find((o) => o.action.kind === "skill" && o.action.skill === n);
+        if (!offer?.selection) throw new Error("缺少费用候选");
+        await submit({
+          ...offer.action,
+          cards: offer.selection.cards.slice(0, 1),
+        });
+      }
+      for (let i = 0; state.decision && i < 6; i++) {
+        const opt =
+          state.decision.options.find((o) => o.selection?.count === 2) ??
+          state.decision.options[0];
+        await submit(
+          {
+            kind: "answer",
+            option: opt.id,
+            cards: opt.selection?.cards.slice(0, opt.selection.count) ?? [],
+          },
+          state.decision.seat,
+        );
+      }
+      expect(state.decision).toBeUndefined();
+
+      const game = new Resolution(state, registerSkills(config, [skill]));
+      if (n === "鬼王") {
+        expect(state.freeCards?.[0]).toBe(ok ? 2 : 0);
+        expect(state.extraRanges?.[0]).toBe(ok ? 2 : 0);
+        expect(modifiedDamageElement(game, 0, 1)).toBe("geo");
+      } else if (n === "蹦蹦") expect(game.range(1)).toBe(ok ? 3 : 2);
+      else expect(state.fighters[0].piles.仇).toHaveLength(ok ? 2 : 1);
+    }
+  },
+);

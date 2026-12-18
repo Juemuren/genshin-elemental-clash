@@ -1,12 +1,10 @@
 import * as z from "zod";
 import { 点数, 花色 } from "../domain";
-import { cardSchema } from "../schemas/cards";
-
 export const subtype = z.union([
-  cardSchema.options[0].shape.子类型,
-  cardSchema.options[1].shape.子类型,
-  cardSchema.options[2].shape.子类型,
-  cardSchema.options[3].shape.子类型,
+  z.enum(["攻击牌", "防御牌", "恢复牌"]),
+  z.enum(["即时锦囊牌", "延时锦囊牌"]),
+  z.literal("武器牌"),
+  z.enum(["防具牌", "翅膀牌", "宝物牌"]),
 ]);
 const predicate = z.union([
   z.strictObject({ 名称: z.string().min(1) }),

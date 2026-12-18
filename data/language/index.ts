@@ -338,6 +338,7 @@ export function 弃置全部牌(range: typeof 自己的.手牌或装备): Declar
 export function 弃置一张牌(
   range: typeof 自己的.手牌 | typeof 自己的.手牌或装备,
   要求?:
+    | { 花色: (typeof 花色)[number] }
     | { 与自己放置的牌同花色: string }
     | { 本回合不同类型: true }
     | { 子类型: EquipmentSubtype },
@@ -626,6 +627,7 @@ type Capabilities = {
   进入濒死后: unknown;
   附着元素后: unknown;
   回复生命点数后: typeof 回复事件;
+  受到伤害后: { 后续受到点数: 数值 };
   造成或受到伤害后: typeof 伤害事件;
   任意角色受到伤害前: typeof 全场伤害响应;
   攻击牌指定目标后: typeof 攻击响应;
@@ -671,6 +673,7 @@ export function 定义技能<
     进入濒死后: {},
     附着元素后: {},
     回复生命点数后: 回复事件,
+    受到伤害后: { 后续受到点数: 事件数值("后续受到点数") },
     造成或受到伤害后: 伤害事件,
     任意角色受到伤害前: 全场伤害响应,
     攻击牌指定目标后: 攻击响应,
@@ -712,6 +715,12 @@ export function 定义技能<
   });
 }
 
+export const 免费用牌 =
+  (count: Amount): Step =>
+  (s) => ({ kind: "freeCards", count: numberOf(count, s) });
+export const 本回合增加攻击范围 =
+  (count: Amount): Step =>
+  (s) => ({ kind: "extraRanges", count: numberOf(count, s) });
 export function 本回合禁止(
   target: 角色,
   rule: Extract<Instruction, { kind: "restrict" }>["rule"],

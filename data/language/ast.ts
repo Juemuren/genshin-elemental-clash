@@ -4,39 +4,17 @@ import { 元素, 花色 } from "../domain";
 const equipmentSubtype = z.enum(["武器牌", "防具牌", "翅膀牌", "宝物牌"]);
 export type EquipmentSubtype = z.infer<typeof equipmentSubtype>;
 const name = z.string().trim().min(1);
-const variable = z.strictObject({ kind: z.literal("variable"), name });
-export const numberNode = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
-  variable,
-  z.strictObject({ kind: z.literal("phaseAP") }),
-  z.strictObject({
-    kind: z.literal("zoneCount"),
-    owner: z.enum(["自己", "阶段角色"]),
-    pile: name.optional(),
-  }),
-  z.strictObject({ kind: z.literal("lostHp") }),
-  z.strictObject({ kind: z.literal("length"), cards: variable }),
-  z.strictObject({ kind: z.enum(["hp", "ap", "available", "playDamage"]) }),
-  z.strictObject({
-    kind: z.enum(["add", "multiply", "minimum", "floorDivide"]),
-    get left() {
-      return numberNode;
-    },
-    get right() {
-      return numberNode;
-    },
-  }),
-]);
-export type Numeric = z.infer<typeof numberNode>;
+
+import { condition, type Numeric, numberNode, variable } from "./numeric";
+
+export { condition, type Numeric, numberNode };
+
+import { queries } from "./query-schema";
+
 const actor = z.union([
   variable,
   z.strictObject({ kind: z.enum(["self", "source"]) }),
 ]);
-export const condition = z.strictObject({
-  kind: z.enum(["equal", "atLeast"]),
-  left: numberNode,
-  right: numberNode,
-});
 const noAura = z.strictObject({ kind: z.literal("noAura") });
 const predicate = z.discriminatedUnion("kind", [
   condition,
@@ -119,6 +97,7 @@ const input = z.discriminatedUnion("kind", [
     zones: z.array(z.enum(["手牌区", "装备区"])).min(1),
     子类型: equipmentSubtype.optional(),
     与自己放置的牌同花色: name.optional(),
+    花色: z.enum(花色).optional(),
     本回合不同类型: z.literal(true).optional(),
   }),
   z.strictObject({
@@ -185,6 +164,10 @@ export const instruction = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("endPhase"),
     effects: z.array(endEffect).min(1),
+  }),
+  z.strictObject({
+    kind: z.enum(["freeCards", "extraRanges"]),
+    count: numberNode,
   }),
   z.strictObject({ kind: z.literal("reduceAPLimit"), count: numberNode }),
   z.strictObject({ kind: z.literal("loseHp"), count: numberNode }),
@@ -435,6 +418,7 @@ export const instruction = z.discriminatedUnion("kind", [
 ]);
 export type Instruction = z.infer<typeof instruction>;
 const program = z.strictObject({
+  修正: queries.optional(),
   名称: name,
   描述: z.string(),
   类型: z.enum(["普通技", "限定技", "锁定技"]),
@@ -451,6 +435,7 @@ const program = z.strictObject({
     "摸牌阶段外获得牌后",
     "进入濒死后",
     "回复生命点数后",
+    "受到伤害后",
     "造成或受到伤害后",
     "攻击牌指定目标后",
     "对其他角色造成伤害后",
@@ -640,6 +625,7 @@ export function validateProgram(
       symbols.set("回复点数", "number");
       symbols.set("后续回复点数", "number");
     }
+    if (p.时机 === "受到伤害后") symbols.set("后续受到点数", "number");
     if (p.时机 === "造成或受到伤害后") {
       symbols.set("造成点数", "number");
       symbols.set("受到点数", "number");
@@ -676,6 +662,12 @@ export function validateProgram(
         fail("目标数量范围无效");
       if (input.kind === "alternative" && p.发动.length !== 1)
         fail("备选费用须独立声明");
+      if (
+        input.kind === "paidCard" &&
+        input.花色 &&
+        (input.子类型 || input.本回合不同类型 || input.与自己放置的牌同花色)
+      )
+        fail("单牌条件冲突");
       if (input.kind === "paidCard" && input.子类型 && input.本回合不同类型)
         fail("单牌条件冲突");
       if (input.kind === "characters" && input.maximum === "paid") {
@@ -770,6 +762,8 @@ export function validateProgram(
         check(step.yes);
         check(step.no);
         return;
+      case "freeCards":
+      case "extraRanges":
       case "reduceAPLimit":
       case "loseHp":
         numeric(step.count);

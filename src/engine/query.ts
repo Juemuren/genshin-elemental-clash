@@ -7,6 +7,9 @@ import { evaluate } from "./interpreter";
 
 interface Inputs extends Facts {
   self: string;
+  usedThisTurn?: boolean;
+  remote?: boolean;
+  placedCount?: (pile: string) => number;
   source?: { distance: number; piles: Inputs["piles"] };
   piles?: Readonly<Record<string, readonly unknown[]>>;
   target?: { hp: number; limit: number; shield: number };
@@ -45,6 +48,8 @@ export function query(
         return !!facts.source && facts.source.distance >= term.minimum;
       case "sourcePile":
         return !!facts.source?.piles?.[term.pile]?.length;
+      case "usedThisTurn":
+        return !!facts.usedThisTurn;
       case "fromSelf":
         return event.种类 === "计算距离" && event.从 === facts.self;
       case "toSelf":
@@ -73,14 +78,23 @@ export function query(
     }
   }
   const result = rules.find(
-    (r) => r.时机 === event.种类 && r.条件.every(matches),
+    (r) =>
+      r.时机 === event.种类 &&
+      (!facts.remote ||
+        (typeof r.结果 === "object" &&
+          "value" in r.结果 &&
+          r.结果.value.kind === "pileCount" &&
+          r.结果.value.自己放置于事件角色)) &&
+      r.条件.every(matches),
   )?.结果;
   if (!result) return;
   if (result === "禁止") return { 禁止: true } as const;
   if ("元素" in result) return result;
   const amount =
     result.value.kind === "pileCount"
-      ? (facts.piles?.[result.value.pile]?.length ?? 0)
+      ? result.value.自己放置于事件角色
+        ? (facts.placedCount?.(result.value.pile) ?? 0)
+        : (facts.piles?.[result.value.pile]?.length ?? 0)
       : read(result.value);
   switch (result.kind) {
     case "increase":
