@@ -1,6 +1,8 @@
 import * as z from "zod";
 import { 元素, 花色 } from "../domain";
 
+const equipmentSubtype = z.enum(["武器牌", "防具牌", "翅膀牌", "宝物牌"]);
+export type EquipmentSubtype = z.infer<typeof equipmentSubtype>;
 const name = z.string().trim().min(1);
 const variable = z.strictObject({ kind: z.literal("variable"), name });
 export const numberNode = z.discriminatedUnion("kind", [
@@ -38,6 +40,10 @@ const noAura = z.strictObject({ kind: z.literal("noAura") });
 const predicate = z.discriminatedUnion("kind", [
   condition,
   noAura,
+  z.strictObject({
+    kind: z.literal("equipped"),
+    subtype: equipmentSubtype.optional(),
+  }),
   z.strictObject({
     kind: z.literal("all"),
     get terms() {
@@ -99,7 +105,7 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("alternative"),
     cost: z.int().positive(),
-    子类型: z.enum(["防具牌", "武器牌"]),
+    子类型: equipmentSubtype,
   }),
   z.strictObject({
     kind: z.literal("character"),
@@ -110,7 +116,8 @@ const input = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("paidCard"),
     zones: z.array(z.enum(["手牌区", "装备区"])).min(1),
-    子类型: z.enum(["防具牌", "武器牌"]).optional(),
+    子类型: equipmentSubtype.optional(),
+    与自己放置的牌同花色: name.optional(),
     本回合不同类型: z.literal(true).optional(),
   }),
   z.strictObject({
@@ -299,6 +306,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("select"),
+    subtype: equipmentSubtype.optional(),
     owner: actor,
     chooser: actor,
     zones: z.array(z.enum(["手牌区", "装备区", "判定区"])).min(1),
@@ -436,6 +444,8 @@ const program = z.strictObject({
     "回复生命点数后",
     "造成或受到伤害后",
     "攻击牌指定目标后",
+    "对其他角色造成伤害后",
+    "存活角色受到伤害后",
     "对其他存活角色造成伤害后",
     "指定或成为攻击牌目标后",
     "出牌阶段使用手牌后",
@@ -580,6 +590,11 @@ export function validateProgram(
         n satisfies never;
     }
   }
+  const damaged =
+    p.时机 === "对其他角色造成伤害后" ||
+    p.时机 === "存活角色受到伤害后" ||
+    p.时机 === "攻击牌造成伤害后" ||
+    p.时机 === "对其他存活角色造成伤害后";
   if (p.时机 === "用牌") symbols.set("首名目标", "character");
   else if ("发动" in p) {
     if (p.条件) {
@@ -599,10 +614,7 @@ export function validateProgram(
       symbols.set("造成点数", "number");
       symbols.set("受到点数", "number");
     }
-    if (
-      p.时机 === "对其他存活角色造成伤害后" ||
-      p.时机 === "任意角色受到伤害前"
-    )
+    if (damaged || p.时机 === "任意角色受到伤害前")
       symbols.set("伤害目标", "character");
     if (p.时机 === "攻击牌指定目标后") symbols.set("攻击目标", "character");
     for (const { name, input } of p.发动) {
@@ -640,6 +652,12 @@ export function validateProgram(
         if (used.has("pay")) fail("按人数付费不能重复声明行动点");
         used.add("pay");
       }
+      if (
+        input.kind === "paidCard" &&
+        input.与自己放置的牌同花色 &&
+        (!damaged || input.子类型 || input.本回合不同类型)
+      )
+        fail("同花色费用需要唯一条件和伤害目标");
       const slot =
         input.kind === "characters"
           ? "character"
@@ -955,6 +973,9 @@ export function validateProgram(
       case "exists":
         if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
         conditionScope(node.body, true);
+        break;
+      case "equipped":
+        if (!damaged) fail("当前时机没有伤害目标");
         break;
       case "noAura":
         break;

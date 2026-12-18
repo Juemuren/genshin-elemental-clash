@@ -78,6 +78,8 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "使用手牌后";
     case "判定结果生效前":
       return event.种类 === timing;
+    case "对其他角色造成伤害后":
+    case "存活角色受到伤害后":
     case "对其他存活角色造成伤害后":
       return event.种类 === "伤害结算后";
     case "攻击牌造成伤害后":
@@ -134,6 +136,13 @@ function matches(p: Predicate, c: Context, event: Event): boolean {
     case "exists":
       if (event.种类 !== "使用手牌后") return false;
       return !!event.上一张牌 && matches(p.body, c, event);
+    case "equipped":
+      return (
+        event.种类 === "伤害结算后" &&
+        c
+          .查询牌({ 持有者: event.角色, 区域列表: ["装备区"] })
+          .some((id) => !p.subtype || c.获取卡牌信息(id).子类型 === p.subtype)
+      );
     case "noAura":
       return !c.获取角色信息(c.自己).附着元素;
     case "all":
@@ -198,6 +207,14 @@ export function activationFor(
     case "伤害结算后":
       if (program.时机 === "造成或受到伤害后") {
         if (event.来源 !== c.自己 && event.角色 !== c.自己) return;
+        break;
+      }
+      if (program.时机 === "存活角色受到伤害后") {
+        if (!c.获取角色信息(event.角色).存活) return;
+        break;
+      }
+      if (program.时机 === "对其他角色造成伤害后") {
+        if (event.来源 !== c.自己 || event.角色 === c.自己) return;
         break;
       }
       if (program.时机 === "对其他存活角色造成伤害后") {
@@ -332,6 +349,19 @@ export function activationFor(
           ],
         };
       case "paidCard": {
+        const suits =
+          input.与自己放置的牌同花色 && event.种类 === "伤害结算后"
+            ? c
+                .查询牌({
+                  持有者: event.角色,
+                  区域列表: ["角色牌上方"],
+                  名称: input.与自己放置的牌同花色,
+                })
+                .map((id) => c.获取卡牌信息(id))
+                .filter((face) => face.放置者 === c.自己)
+                .map((face) => face.花色)
+            : undefined;
+        if (suits && !suits.length) return;
         const previous =
           input.本回合不同类型 && c.当前回合 !== undefined
             ? c
@@ -340,6 +370,7 @@ export function activationFor(
             : [];
         request.牌 = {
           区域列表: input.zones,
+          ...(suits ? { 要求: { 每张: { 花色属于: suits } } } : {}),
           数量: 1,
           去向: "弃牌堆",
           ...(input.子类型 ? { 要求: { 每张: { 子类型: input.子类型 } } } : {}),
@@ -436,7 +467,10 @@ export function launch(
       ],
     });
   if (
-    (program.时机 === "对其他存活角色造成伤害后" &&
+    ((program.时机 === "对其他角色造成伤害后" ||
+      program.时机 === "存活角色受到伤害后" ||
+      program.时机 === "攻击牌造成伤害后" ||
+      program.时机 === "对其他存活角色造成伤害后") &&
       event?.种类 === "伤害结算后") ||
     (program.时机 === "任意角色受到伤害前" && event?.种类 === "伤害结算前")
   )
@@ -991,7 +1025,15 @@ export function resumeCost(
 }
 
 function inRange(game: Resolution, request: SelectionRequest) {
-  return scoped(game, { 持有者: request.owner, 区域列表: request.zones });
+  const cards = scoped(game, {
+    持有者: request.owner,
+    区域列表: request.zones,
+  });
+  if (!request.subtype) return cards;
+  const c = readContext(game, seatOf(game, request.chooser));
+  return cards.filter(
+    (card) => c.获取卡牌信息(cardId(card)).子类型 === request.subtype,
+  );
 }
 function promptSelection(
   game: Resolution,

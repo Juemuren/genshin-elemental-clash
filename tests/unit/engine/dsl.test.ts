@@ -1749,3 +1749,105 @@ test.each([shield, spear, swapGear])(
     }
   },
 );
+
+import thunderbird from "../../../data/templates/skills/l/雷鸟";
+import whip from "../../../data/templates/skills/m/魔鞭";
+import hunting from "../../../data/templates/skills/s/狩猎";
+
+test.each([hunting, whip, thunderbird])(
+  "伤害响应核对来源、装备类型与放置者并可读档 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    const wing = (
+      await import("../../../data/templates/cards/装备牌/翅膀牌/雪隐之翼")
+    ).default;
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          cards: {
+            ...rules.cards,
+            [sword.名称]: { template: { ...sword, 技能: [] } },
+            [wing.名称]: { template: { ...wing, 技能: [] } },
+          },
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [3, 3],
+            initialize(game) {
+              game.state.fighters[0].hp = 2;
+              const self = characterId(game, 0),
+                other = characterId(game, 1);
+              game.placeInPile(1, "装备区", {
+                ...game.take(1)[0],
+                kind: wing.名称,
+              });
+              game.placeInPile(1, "装备区", {
+                ...game.take(1)[0],
+                kind: sword.名称,
+              });
+              game.placeInPile(1, "鸟", {
+                ...game.take(1)[0],
+                placedBy: ok ? 0 : 1,
+              });
+              queueSkillTriggers(
+                game,
+                {
+                  种类: "伤害结算后",
+                  角色: other,
+                  来源: ok ? self : other,
+                  点数: 1,
+                  是攻击牌: ok,
+                },
+                [0],
+              );
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b"], 12);
+      expect(!!start.state.decision).toBe(ok);
+      if (!ok) continue;
+      let state:
+        | typeof start.state
+        | Awaited<ReturnType<typeof engine.dispatch>>["state"] = start.state;
+      for (let i = 0; state.decision && i < 4; i++) {
+        const opt = state.decision.options[0];
+        if (n === "狩猎" && opt.selection)
+          expect(opt.selection.cards).toHaveLength(1);
+        const action = {
+          kind: "answer",
+          option: opt.id,
+          cards: opt.selection?.cards.slice(0, opt.selection.count) ?? [],
+        };
+        const result = await engine.dispatch(
+          state,
+          action,
+          state.decision.seat,
+        );
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(
+            JSON.parse(JSON.stringify(state)),
+            action,
+            state.decision.seat,
+          ),
+        ).toEqual(result);
+        state = result.state;
+      }
+      expect(state.decision).toBeUndefined();
+      if (n === "雷鸟") expect(state.fighters[1].hp).toBe(3);
+      else expect(state.fighters[1].piles.装备区).toHaveLength(1);
+    }
+  },
+);

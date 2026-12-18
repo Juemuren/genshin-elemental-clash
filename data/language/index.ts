@@ -1,6 +1,7 @@
 import type { ElementName, 花色 } from "../domain";
 import {
   type AutomaticResponse,
+  type EquipmentSubtype,
   type Input,
   type Instruction,
   type Lane,
@@ -216,6 +217,9 @@ export const 自己的 = {
 } as const;
 export const 可摸牌数 = new 数值(() => ({ kind: "available" }));
 export const 取较小值 = (a: 数值, b: Amount) => a.取小(b);
+export const 伤害目标有装备 =
+  (subtype?: EquipmentSubtype): Build<Predicate> =>
+  () => ({ kind: "equipped", ...(subtype ? { subtype } : {}) });
 export const 每回合 = (每回合: number) => ({ 每回合 });
 export const 每阶段 = (每阶段: number) => ({ 每阶段 });
 export const 攻击范围内的其它角色 = "attackRange";
@@ -267,7 +271,7 @@ interface Declaration<T extends Binding> {
   bind: (key: symbol) => T;
 }
 export function 弃牌或消耗行动点(
-  子类型: "防具牌" | "武器牌",
+  子类型: EquipmentSubtype,
   cost: number,
 ): Declaration<数值> {
   return {
@@ -331,7 +335,10 @@ export function 弃置全部牌(range: typeof 自己的.手牌或装备): Declar
 }
 export function 弃置一张牌(
   range: typeof 自己的.手牌 | typeof 自己的.手牌或装备,
-  要求?: { 本回合不同类型: true } | { 子类型: "武器牌" | "防具牌" },
+  要求?:
+    | { 与自己放置的牌同花色: string }
+    | { 本回合不同类型: true }
+    | { 子类型: EquipmentSubtype },
 ): Declaration<已弃单牌> {
   return {
     input: { kind: "paidCard", zones: [...range.zones], ...要求 },
@@ -592,7 +599,10 @@ type Capabilities = {
   攻击牌指定目标后: typeof 攻击响应;
   对其他存活角色造成伤害后: { 伤害目标: 角色 };
   判定结果生效前: typeof 判定响应;
-  攻击牌造成伤害后: unknown;
+  攻击牌造成伤害后: { 伤害目标: 角色 };
+  对其他角色造成伤害后: { 伤害目标: 角色 };
+  存活角色受到伤害后: { 伤害目标: 角色 };
+
   进入开始阶段: unknown;
   进入结束阶段: unknown;
   指定或成为攻击牌目标后: unknown;
@@ -632,7 +642,9 @@ export function 定义技能<
     攻击牌指定目标后: 攻击响应,
     对其他存活角色造成伤害后: { 伤害目标 },
     判定结果生效前: 判定响应,
-    攻击牌造成伤害后: {},
+    攻击牌造成伤害后: { 伤害目标 },
+    对其他角色造成伤害后: { 伤害目标 },
+    存活角色受到伤害后: { 伤害目标 },
     进入开始阶段: {},
     进入结束阶段: {},
     指定或成为攻击牌目标后: {},
@@ -814,10 +826,12 @@ export function 选取区域牌(
     选择者,
     持有者,
     区域,
+    子类型,
     张数,
   }: {
     选择者: 角色;
     持有者: 角色;
+    子类型?: EquipmentSubtype;
     区域: readonly ("手牌区" | "装备区" | "判定区")[];
     张数: Amount;
   },
@@ -833,6 +847,7 @@ export function 选取区域牌(
       chooser: 选择者.build(scope),
       owner: 持有者.build(scope),
       zones: [...区域],
+      ...(子类型 ? { subtype: 子类型 } : {}),
       count: numberOf(张数, scope),
       name,
       body: body(new Map(scope).set(key, name)),
