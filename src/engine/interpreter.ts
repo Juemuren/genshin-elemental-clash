@@ -71,6 +71,12 @@ type Command =
       name: string;
       body: Instruction;
     }
+  | {
+      kind: "eachCard";
+      cards: readonly string[];
+      name: string;
+      body: Instruction;
+    }
   | { kind: "each"; actors: readonly string[]; name: string; body: Instruction }
   | SelectionRequest
   | {
@@ -414,12 +420,17 @@ export function step(state: Execution, facts: Facts): Result {
         return emit({
           ...op,
           owner: actor(op.owner),
+          ...(op.rankOf
+            ? { rankInstance: single(selected(state.locals, op.rankOf.name)) }
+            : {}),
+          ...(op.pile ? { instances: selected(state.locals, "区域牌") } : {}),
           ...(op.gained
             ? { instances: selected(state.locals, "获得的牌") }
             : {}),
           chooser: actor(op.chooser),
           count: number(op.count),
         });
+      case "eachCard":
       case "filterSuit":
         return emit({ ...op, cards: selected(state.locals, op.cards.name) });
       case "revealTop":

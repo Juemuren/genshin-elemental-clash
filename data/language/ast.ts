@@ -261,6 +261,14 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
+    kind: z.literal("eachCard"),
+    cards: variable,
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
     kind: z.literal("filterSuit"),
     cards: variable,
     match: z.enum(["current", "repeated"]),
@@ -301,11 +309,13 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("select"),
+    rankOf: variable.optional(),
+    pile: name.optional(),
     gained: z.literal(true).optional(),
     subtype: equipmentSubtype.optional(),
     owner: actor,
     chooser: actor,
-    zones: z.array(z.enum(["手牌区", "装备区", "判定区"])).min(1),
+    zones: z.array(z.enum(["手牌区", "装备区", "判定区", "角色牌上方"])).min(1),
     count: numberNode,
     name,
     get body() {
@@ -429,7 +439,13 @@ export const instruction = z.discriminatedUnion("kind", [
 export type Instruction = z.infer<typeof instruction>;
 const responseTiming = z.union([
   z.strictObject({ 事件: z.literal("失去积分"), 名称: name, 曾发动: name }),
-  z.enum(["攻击牌指定目标后", "使用攻击牌后"]),
+  z.enum([
+    "攻击牌指定目标后",
+    "使用攻击牌后",
+    "任意角色进入开始阶段",
+    "任意角色指定攻击目标后",
+    "其他角色使用手牌后",
+  ]),
   z.strictObject({
     事件: z.literal("牌移动后"),
     名称: name,
@@ -456,7 +472,9 @@ export const responses = z
       来源在攻击范围内: z.literal(true).optional(),
       有牌: z
         .strictObject({
-          持有者: z.enum(["自己", "阶段角色", "伤害来源"]),
+          持有者: z.enum(["自己", "阶段角色", "伤害来源", "事件角色"]),
+          同类型: z.literal(true).optional(),
+          距离一的其他角色: z.literal(true).optional(),
           名称: name,
           自己放置: z.literal(true).optional(),
         })
@@ -486,6 +504,20 @@ export const responses = z
         entry.有牌
       )
         ctx.addIssue({ code: "custom", message: "移牌响应已绑定区域牌" });
+      if (
+        entry.有牌?.持有者 === "事件角色" &&
+        ![
+          "任意角色进入开始阶段",
+          "任意角色指定攻击目标后",
+          "其他角色使用手牌后",
+          "其他角色进入结束阶段",
+        ].includes(String(entry.时机))
+      )
+        ctx.addIssue({ code: "custom", message: "缺少事件角色" });
+      if (entry.有牌?.同类型 && entry.时机 !== "其他角色使用手牌后")
+        ctx.addIssue({ code: "custom", message: "缺少使用的手牌" });
+      if (entry.有牌?.距离一的其他角色 && entry.有牌.持有者 !== "事件角色")
+        ctx.addIssue({ code: "custom", message: "缺少距离起点" });
       validateProgram(entry, ctx);
     }
   });
@@ -512,6 +544,8 @@ const program = z.strictObject({
     "回复生命点数后",
     "受到伤害后",
     "造成或受到伤害后",
+    "扩散反应后",
+    "格挡响应后",
     "攻击牌指定目标后",
     "对其他角色造成伤害后",
     "存活角色受到伤害后",
@@ -568,7 +602,11 @@ export function validateProgram(
   const symbols = new Map<string, Input["kind"] | "number">();
   if (typeof p.时机 === "object" && p.时机.事件 === "失去积分")
     symbols.set("失去数量", "number");
-  if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
+  if ("有牌" in p && p.有牌) {
+    symbols.set("区域牌", "cards");
+    if (p.有牌.持有者 === "事件角色") symbols.set("持有者", "character");
+    if (p.有牌.距离一的其他角色) symbols.set("邻近角色", "characters");
+  }
   if (typeof p.时机 === "object" && p.时机.事件 === "牌移动后") {
     symbols.set("区域牌", "cards");
     symbols.set("持有者", "character");
@@ -654,6 +692,7 @@ export function validateProgram(
     }
     if (damaged || p.时机 === "任意角色受到伤害前")
       symbols.set("伤害目标", "character");
+    if (p.时机 === "格挡响应后") symbols.set("响应来源", "character");
     if (p.时机 === "攻击牌指定目标后") symbols.set("攻击目标", "character");
     for (const { name, input } of p.发动) {
       if (
@@ -824,10 +863,15 @@ export function validateProgram(
         check(step.body);
         symbols.delete(step.name);
         return;
+      case "eachCard":
       case "filterSuit":
       case "revealTop":
-        if (step.kind === "filterSuit") {
-          if (step.match === "current" && p.时机 !== "用牌")
+        if (step.kind !== "revealTop") {
+          if (
+            step.kind === "filterSuit" &&
+            step.match === "current" &&
+            p.时机 !== "用牌"
+          )
             fail("缺少当前卡牌");
           if (paid.has(step.cards.name)) fail("已支付的牌只能引用张数");
           requireSymbol(step.cards.name, "cards");
@@ -869,6 +913,23 @@ export function validateProgram(
         check(step.输);
         return;
       case "select":
+        if (
+          step.zones.includes("角色牌上方") !== !!step.pile ||
+          (step.pile && step.zones.length !== 1)
+        )
+          fail("角色牌上方须指定唯一牌堆");
+        if (step.rankOf && (step.gained || step.subtype))
+          fail("点数筛选与其他筛选冲突");
+        if (step.rankOf) requireSymbol(step.rankOf.name, "cards");
+        if (
+          step.pile &&
+          (!("有牌" in p) ||
+            p.有牌?.名称 !== step.pile ||
+            step.gained ||
+            step.rankOf ||
+            step.subtype)
+        )
+          fail("只能选择当前绑定的角色牌堆");
         if (
           step.gained &&
           (step.subtype ||
@@ -951,7 +1012,10 @@ export function validateProgram(
       case "blockResponses":
       case "boostAttack":
       case "infuseAttack":
-        if (p.时机 !== "攻击牌指定目标后")
+        if (
+          p.时机 !== "攻击牌指定目标后" &&
+          p.时机 !== "任意角色指定攻击目标后"
+        )
           fail("只能在攻击牌指定目标后修改该次攻击");
         return;
       case "replaceJudgment": {

@@ -470,6 +470,12 @@ function responseAt(game: Resolution, seat: Seat, id: string, event: Event) {
       )
     )
       return false;
+    if (时机 === "任意角色指定攻击目标后")
+      return event.种类 === "指定攻击牌目标后";
+    if (时机 === "任意角色进入开始阶段")
+      return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
+    if (时机 === "其他角色使用手牌后")
+      return event.种类 === "使用手牌后" && event.角色 !== self;
     if (时机 === "攻击牌指定目标后")
       return event.种类 === "指定攻击牌目标后" && event.来源 === self;
     if (!("角色" in event)) return false;
@@ -571,19 +577,42 @@ function automaticResponse(
   if (rule.有牌) {
     const { 持有者, 名称, 自己放置 } = rule.有牌;
     const owner =
-      持有者 === "自己"
-        ? characterId(game, seat)
-        : 持有者 === "阶段角色" && event.种类 === "进入阶段"
-          ? event.角色
-          : 持有者 === "伤害来源" && event.种类 === "伤害结算前"
-            ? event.来源
-            : undefined;
+      持有者 === "事件角色"
+        ? event.种类 === "指定攻击牌目标后"
+          ? event.来源
+          : "角色" in event
+            ? event.角色
+            : undefined
+        : 持有者 === "自己"
+          ? characterId(game, seat)
+          : 持有者 === "阶段角色" && event.种类 === "进入阶段"
+            ? event.角色
+            : 持有者 === "伤害来源" && event.种类 === "伤害结算前"
+              ? event.来源
+              : undefined;
     if (!owner) return;
-    const cards = scoped(game, {
+    let cards = scoped(game, {
       持有者: owner,
       名称,
       区域列表: ["角色牌上方"],
     }).filter((c) => !自己放置 || c.placedBy === seat);
+    if (rule.有牌.同类型 && event.种类 === "使用手牌后") {
+      const ctx = readContext(game, seat, event);
+      const type = ctx.获取卡牌信息(event.卡牌).类型;
+      cards = cards.filter((c) => ctx.获取卡牌信息(cardId(c)).类型 === type);
+    }
+    if (持有者 === "事件角色")
+      locals.push({ kind: "character", name: "持有者", value: owner });
+    if (rule.有牌.距离一的其他角色) {
+      const ctx = readContext(game, seat, event);
+      locals.push({
+        kind: "characters",
+        name: "邻近角色",
+        value: ctx.存活角色.filter(
+          (t) => t !== owner && ctx.查询距离(owner, t) === 1,
+        ),
+      });
+    }
     if (!cards.length) return;
     locals.push({ kind: "cards", name: "区域牌", value: cards.map(cardId) });
   }

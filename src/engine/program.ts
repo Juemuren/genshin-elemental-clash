@@ -80,6 +80,9 @@ export function listens(timing: Program["时机"], event: Event) {
     case "出牌阶段":
     case "摸牌阶段":
       return event.种类 === "选择行动";
+    case "扩散反应后":
+      return event.种类 === "发生元素反应后" && event.反应 === "扩散反应";
+    case "格挡响应后":
     case "出牌阶段使用手牌后":
       return event.种类 === "使用手牌后";
     case "判定结果生效前":
@@ -207,7 +210,22 @@ export function activationFor(
     case "选择行动":
       if (c.当前角色 !== c.自己 || c.当前阶段?.名称 !== program.时机) return;
       break;
+    case "发生元素反应后":
+      break;
     case "使用手牌后":
+      if (program.时机 === "格挡响应后") {
+        if (
+          event.角色 !== c.自己 ||
+          event.名称 !== "格挡" ||
+          !event.响应来源 ||
+          ![c.自己, event.响应来源].every(
+            (持有者) =>
+              c.查询牌({ 持有者, 区域列表: ["手牌区"] }, { 仅计数: true }) > 0,
+          )
+        )
+          return;
+        break;
+      }
       if (event.角色 !== c.自己 || c.当前阶段?.名称 !== "出牌阶段") return;
       break;
     case "判定结果生效前":
@@ -444,6 +462,18 @@ export function launch(
         { kind: "character", name: "阶段角色", value: event.角色 },
       ],
     });
+  if (
+    event?.种类 === "使用手牌后" &&
+    program.时机 === "格挡响应后" &&
+    event.响应来源
+  )
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        { kind: "character", name: "响应来源", value: event.响应来源 },
+      ],
+    });
   if (event?.种类 === "牌移动后")
     return advanceProgram(game, {
       ...start,
@@ -632,6 +662,19 @@ export function advanceProgram(game: Resolution, state: Execution) {
       locals: [...next.locals, { kind: "number", name: command.name, value }],
       remaining: [command.body],
     });
+    return;
+  }
+  if (command.kind === "eachCard") {
+    enqueue(game, next);
+    for (const card of [...command.cards].reverse())
+      enqueue(game, {
+        ...next,
+        locals: [
+          ...next.locals,
+          { kind: "cards", name: command.name, value: [card] },
+        ],
+        remaining: [command.body],
+      });
     return;
   }
   if (command.kind === "each") {
@@ -1115,10 +1158,15 @@ function inRange(game: Resolution, request: SelectionRequest) {
   const cards = scoped(game, {
     持有者: request.owner,
     区域列表: request.zones,
+    名称: request.pile,
   });
   if (request.instances) {
     const byId = new Map(cards.map((c) => [cardId(c), c]));
     return request.instances.flatMap((id) => byId.get(id) ?? []);
+  }
+  if (request.rankInstance) {
+    const rank = instanceFace(game, request.rankInstance).rank;
+    return cards.filter((c) => c.rank === rank);
   }
   if (!request.subtype) return cards;
   const c = readContext(game, seatOf(game, request.chooser));
@@ -1132,7 +1180,13 @@ function promptSelection(
   next: Execution,
 ) {
   const cards = inRange(game, request);
-  if (!request.count || cards.length < request.count) {
+  const enough = cards.length >= request.count;
+  const conceal =
+    game.rules.mode.concealResponses &&
+    request.otherwise &&
+    request.zones.includes("手牌区") &&
+    !request.instances;
+  if (!request.count || (!enough && !conceal)) {
     enqueue(
       game,
       request.otherwise
@@ -1169,7 +1223,7 @@ function promptSelection(
       ? { kind: "selectCards", card: next.card.kind }
       : { kind: "selectCards", skill: next.program },
     handler: { kind: "selection", request, next, candidates: selection.cards },
-    options: request.otherwise ? withPass([option]) : [option],
+    options: request.otherwise ? withPass(enough ? [option] : []) : [option],
     preview,
   };
 }

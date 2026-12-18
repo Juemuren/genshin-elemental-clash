@@ -207,7 +207,13 @@ export const 自己的 = {
   摸牌阶段: "摸牌阶段",
   行动点: new 数值(() => ({ kind: "ap" })),
   生命: new 数值(() => ({ kind: "hp" })),
-  手牌: { zones: ["手牌区"] },
+  手牌: {
+    zones: ["手牌区"],
+    花色为: (suit: (typeof 花色)[number]) => ({
+      suit,
+      zones: ["手牌区"] as const,
+    }),
+  },
   角色牌上: (pile: string) => ({ pile }),
   手牌或装备: {
     zones: ["手牌区", "装备区"],
@@ -415,7 +421,10 @@ function 选取目标(
   };
 }
 export function 选择牌(
-  filter: ReturnType<typeof 自己的.手牌或装备.花色为> | typeof 自己的.手牌,
+  filter:
+    | ReturnType<typeof 自己的.手牌.花色为>
+    | ReturnType<typeof 自己的.手牌或装备.花色为>
+    | typeof 自己的.手牌,
   count: 1,
 ): Declaration<单牌> {
   if (count !== 1) throw new Error("需要单张牌");
@@ -608,6 +617,66 @@ const 攻击响应 = {
     (element: ElementName | "神之眼"): Step =>
     () => ({ kind: "infuseAttack", element }),
 };
+type 区域响应能力 = {
+  任意角色进入开始阶段: unknown;
+  其他角色使用手牌后: unknown;
+  其他角色进入结束阶段: { 距离一的其他角色: 角色集合 };
+  任意角色指定攻击目标后: {
+    增加伤害: typeof 攻击响应.增加伤害;
+    禁止响应: (...cards: string[]) => Step;
+    可交回: (继续: Step) => Step;
+  };
+};
+export function 事件角色有牌<T extends keyof 区域响应能力>(
+  时机: T,
+  条件: {
+    名称: string;
+    自己放置: true;
+    同类型?: T extends "其他角色使用手牌后" ? true : never;
+  },
+  执行: (牌: 牌集合, 持有者: 角色, 能力: 区域响应能力[T]) => Step,
+): AutomaticResponse {
+  const cards = Symbol(),
+    owner = Symbol(),
+    near = Symbol();
+  const 人 = new 角色((s) => reference(owner, s));
+  const step = 执行(new 牌集合((s) => reference(cards, s)), 人, {
+    增加伤害: 攻击响应.增加伤害,
+    禁止响应:
+      (...cards: string[]) =>
+      () => ({ kind: "blockResponses" as const, cards }),
+    距离一的其他角色: new 角色集合((s) => reference(near, s)),
+    可交回:
+      (继续: Step): Step =>
+      (s) => ({
+        kind: "select" as const,
+        chooser: 人.build(s),
+        owner: 人.build(s),
+        zones: ["角色牌上方" as const],
+        pile: 条件.名称,
+        count: numberOf(1, s),
+        ...bindCards((牌) => 顺序(移入手牌(牌, 自己), 继续))(s),
+        otherwise: 无操作(s),
+      }),
+  });
+  return {
+    时机,
+    有牌: {
+      持有者: "事件角色",
+      ...条件,
+      ...(时机 === "其他角色进入结束阶段"
+        ? { 距离一的其他角色: true as const }
+        : {}),
+    },
+    效果: step(
+      new Map([
+        [cards, "区域牌"],
+        [owner, "持有者"],
+        [near, "邻近角色"],
+      ]),
+    ),
+  };
+}
 export function 发动后本回合(
   时机: "攻击牌指定目标后",
   执行: (
@@ -680,6 +749,8 @@ type Capabilities = {
   受到伤害后: { 后续受到点数: 数值 };
   造成或受到伤害后: typeof 伤害事件;
   任意角色受到伤害前: typeof 全场伤害响应;
+  扩散反应后: unknown;
+  格挡响应后: { 响应来源: 角色 };
   攻击牌指定目标后: typeof 攻击响应;
   对其他存活角色造成伤害后: { 伤害目标: 角色 };
   判定结果生效前: typeof 判定响应;
@@ -727,6 +798,10 @@ export function 定义技能<
     受到伤害后: { 后续受到点数: 事件数值("后续受到点数") },
     造成或受到伤害后: 伤害事件,
     任意角色受到伤害前: 全场伤害响应,
+    扩散反应后: {},
+    格挡响应后: {
+      响应来源: new 角色(() => ({ kind: "variable", name: "响应来源" })),
+    },
     攻击牌指定目标后: 攻击响应,
     对其他存活角色造成伤害后: { 伤害目标 },
     判定结果生效前: 判定响应,
@@ -915,6 +990,10 @@ export function 筛选花色(
 export function 弃置(cards: 牌集合): Step {
   return (scope) => ({ kind: "discard", cards: cards.build(scope) });
 }
+export function 逐张(cards: 牌集合, 执行: (单张: 牌集合) => Step): Step {
+  const bind = bindCards(执行);
+  return (s) => ({ kind: "eachCard", cards: cards.build(s), ...bind(s) });
+}
 export function 从获得的牌中选一张(选中: (牌: 牌集合) => Step): Step {
   const body = 选取区域牌(
     { 选择者: 自己, 持有者: 自己, 区域: ["手牌区"], 张数: 1 },
@@ -931,11 +1010,13 @@ export function 选取区域牌(
     选择者,
     持有者,
     区域,
+    同点数,
     子类型,
     张数,
   }: {
     选择者: 角色;
     持有者: 角色;
+    同点数?: 牌集合;
     子类型?: EquipmentSubtype;
     区域: readonly ("手牌区" | "装备区" | "判定区")[];
     张数: Amount;
@@ -952,6 +1033,7 @@ export function 选取区域牌(
       chooser: 选择者.build(scope),
       owner: 持有者.build(scope),
       zones: [...区域],
+      ...(同点数 ? { rankOf: 同点数.build(scope) } : {}),
       ...(子类型 ? { subtype: 子类型 } : {}),
       count: numberOf(张数, scope),
       name,

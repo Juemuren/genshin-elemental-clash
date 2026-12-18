@@ -36,6 +36,7 @@ export type SelectionRequest = Omit<
   owner: string;
   chooser: string;
   count: number;
+  rankInstance?: string;
   instances?: readonly string[];
 };
 export interface ResponseWait {

@@ -2225,3 +2225,106 @@ test.each([windMask, evilEye, karma])(
     }
   },
 );
+
+import counter from "../../../data/templates/skills/f/反击";
+import maple from "../../../data/templates/skills/f/枫刃";
+import plum from "../../../data/templates/skills/x/血梅";
+import detonate from "../../../data/templates/skills/y/引爆";
+
+test.each([plum, detonate, maple, counter])(
+  "多时机响应与拼点逐步读档后维持牌数及伤害 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [3, 3],
+            initialize(game) {
+              const self = characterId(game, 0),
+                other = characterId(game, 1);
+              const pile = n === "血梅" ? "梅" : n === "枫刃" ? "枫" : "烟";
+              for (const card of game.take(2))
+                game.placeInPile(1, pile, { ...card, placedBy: 0 });
+              if (n === "血梅" || (n === "引爆" && ok))
+                queueSkillTriggers(
+                  game,
+                  {
+                    种类: "进入阶段",
+                    阶段: n === "血梅" ? "开始阶段" : "结束阶段",
+                    角色: other,
+                  },
+                  [0],
+                );
+              if (n === "枫刃") {
+                const card = game.take(1)[0];
+                attack(game, { source: 1, target: 0, card, amount: 1 });
+              }
+              if (n === "反击" || (n === "引爆" && !ok))
+                queueSkillTriggers(
+                  game,
+                  {
+                    种类: "使用手牌后",
+                    角色: n === "反击" ? self : other,
+                    卡牌: game.state.fighters[0].hand[0]?.instanceId ?? "1",
+                    名称: "格挡",
+                    响应来源: other,
+                  },
+                  [0],
+                );
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b"], 12);
+      let state: import("../../../src/engine/types").State = start.state;
+      for (let i = 0; state.decision && i < 6; i++) {
+        const { seat, options } = state.decision;
+        const opt =
+          (ok ? undefined : options.find((o) => o.id === "pass")) ?? options[0];
+        const action = {
+          kind: "answer",
+          option: opt.id,
+          cards: opt.selection?.cards.slice(0, opt.selection.count) ?? [],
+        };
+        const result = await engine.dispatch(state, action, seat);
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(
+            JSON.parse(JSON.stringify(state)),
+            action,
+            seat,
+          ),
+        ).toEqual(result);
+        state = result.state;
+      }
+      expect(state.decision).toBeUndefined();
+      const [self, other] = state.fighters;
+      if (n === "血梅") {
+        expect(other.hp).toBe(ok ? 4 : 2);
+        expect(other.hand).toHaveLength(ok ? 1 : 5);
+      } else if (n === "引爆")
+        expect([self.hp, other.hp]).toEqual(ok ? [3, 4] : [4, 3]);
+      else if (n === "枫刃") {
+        expect(self.hp).toBe(ok ? 2 : 3);
+        expect(self.hand).toHaveLength(ok ? 4 : 3);
+      } else
+        expect([self.hand.length, other.hand.length]).toEqual(
+          ok ? [2, 2] : [3, 3],
+        );
+    }
+  },
+);
