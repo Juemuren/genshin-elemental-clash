@@ -2,6 +2,7 @@ import { elementCodes } from "../../data/encoding";
 import { reactionAt } from "../../data/language/elements";
 import { applyCard } from "./card-program";
 import { pass, type Resolution, withPass } from "./core";
+import { resumeRelay } from "./discard-relay";
 import {
   cardAction,
   cardId,
@@ -547,6 +548,18 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "pickTarget":
       resumeTarget(game, handler, action.option);
+      break;
+    case "relayTarget":
+      if (
+        action.option !== "0" ||
+        action.cards.length ||
+        game.state.fighters[handler.target].dead
+      )
+        throw new Error("弃牌目标失效");
+      game.state.stack.push(handler.relay);
+      break;
+    case "relayChoice":
+      resumeRelay(game, handler, action.option, action.cards);
       break;
     case "selection":
       resumeSelection(game, handler, action.option, action.cards);

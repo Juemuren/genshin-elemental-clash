@@ -45,6 +45,9 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "consume":
     case "swapEquipment":
     case "eachCard":
+    case "extraDiscard":
+    case "relay":
+    case "nearby":
     case "each":
     case "repeat":
     case "pickTarget":

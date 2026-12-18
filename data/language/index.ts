@@ -276,7 +276,15 @@ export function 依次(集合: 角色集合, 执行: (人: 角色) => Step): Ste
 export function 重复(count: Amount, body: Step): Step {
   return (s) => ({ kind: "repeat", count: numberOf(count, s), body: body(s) });
 }
-type Binding = 角色集合 | 已弃单牌 | 数值 | 角色 | 单牌 | 牌集合;
+class 同花色费用 {
+  readonly kind = "同花色费用";
+  constructor(readonly build: Build<ReturnType<typeof reference>>) {}
+}
+export function 弃置同花色手牌(count: number): Declaration<同花色费用> {
+  const { input } = 声明选牌(自己的.手牌, count, true, "花色");
+  return { input, bind: (key) => new 同花色费用((s) => reference(key, s)) };
+}
+type Binding = 同花色费用 | 角色集合 | 已弃单牌 | 数值 | 角色 | 单牌 | 牌集合;
 interface Declaration<T extends Binding> {
   input: Input;
   bind: (key: symbol) => T;
@@ -1060,12 +1068,14 @@ export function 选取区域牌(
     选择者,
     持有者,
     区域,
+    同花色,
     同点数,
     子类型,
     张数,
   }: {
     选择者: 角色;
     持有者: 角色;
+    同花色?: 同花色费用;
     同点数?: 牌集合;
     子类型?: EquipmentSubtype;
     区域: readonly ("手牌区" | "装备区" | "判定区")[];
@@ -1083,6 +1093,7 @@ export function 选取区域牌(
       chooser: 选择者.build(scope),
       owner: 持有者.build(scope),
       zones: [...区域],
+      ...(同花色 ? { suitOf: 同花色.build(scope) } : {}),
       ...(同点数 ? { rankOf: 同点数.build(scope) } : {}),
       ...(子类型 ? { subtype: 子类型 } : {}),
       count: numberOf(张数, scope),
@@ -1090,6 +1101,57 @@ export function 选取区域牌(
       body: body(new Map(scope).set(key, name)),
       ...(放弃 ? { otherwise: 放弃(scope) } : {}),
     };
+  };
+}
+export function 可追加弃牌(执行: (数量: 数值) => Step): Step {
+  const key = Symbol(),
+    body = 执行(new 数值((s) => reference(key, s)));
+  return (s) => {
+    const name = `额外弃牌数${s.size}`;
+    return {
+      kind: "extraDiscard",
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
+}
+export function 其他角色轮流弃牌(
+  初始: Amount,
+  递增: number,
+  未弃置: (人: 角色) => Step,
+): Step {
+  const key = Symbol(),
+    body = 未弃置(new 角色((s) => reference(key, s)));
+  return (s) => {
+    const name = `弃牌者${s.size}`;
+    return {
+      kind: "relay",
+      initial: numberOf(初始, s),
+      increment: 递增,
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
+}
+export function 对距离一的其他角色(中心: 角色, 执行: (人: 角色) => Step): Step {
+  const key = Symbol(),
+    body = 执行(new 角色((s) => reference(key, s)));
+  return (s) => {
+    const name = `邻近角色${s.size}`;
+    return {
+      kind: "nearby",
+      center: 中心.build(s),
+      name,
+      body: body(new Map(s).set(key, name)),
+    };
+  };
+}
+export function 请求打出(人: 角色, 名称: string, 未打出: Step): Step {
+  const request = 轮流打出(人, 自己, { 名称 }, () => 未打出);
+  return (s) => {
+    const op = request(s);
+    if (op.kind !== "alternate") throw new Error("缺少打出声明");
+    return { ...op, once: true };
   };
 }
 export function 轮流打出(

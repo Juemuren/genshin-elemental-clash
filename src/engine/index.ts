@@ -29,6 +29,7 @@ import {
   wingSlotCards,
   withPass,
 } from "./core";
+import { advanceRelay } from "./discard-relay";
 import {
   cardAction,
   cardId,
@@ -53,7 +54,6 @@ import {
   visionElement,
 } from "./dsl-skills";
 import { resolveReaction, statusDamage } from "./elements";
-
 import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
@@ -594,6 +594,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
       break;
     case "judge":
       reveal(game, frame);
+      break;
+    case "discardRelay":
+      advanceRelay(game, frame);
       break;
     case "resolving":
       advanceProgram(game, frame);

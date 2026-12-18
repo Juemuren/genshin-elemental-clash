@@ -239,6 +239,8 @@ export const instruction = z.discriminatedUnion("kind", [
       z.enum([
         "存活角色",
         "距离为一的其它角色",
+        "附着水元素的角色",
+        "距离为一的角色",
         "自己或距离为一",
         "其它角色",
         "攻击范围内的其它角色",
@@ -306,7 +308,32 @@ export const instruction = z.discriminatedUnion("kind", [
     },
   }),
   z.strictObject({
+    kind: z.literal("extraDiscard"),
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("relay"),
+    initial: numberNode,
+    increment: z.int().positive(),
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("nearby"),
+    center: actor,
+    name,
+    get body() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
     kind: z.literal("alternate"),
+    once: z.literal(true).optional(),
     first: actor,
     second: actor,
     requirement: z.union([
@@ -337,6 +364,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("select"),
+    suitOf: variable.optional(),
     rankOf: variable.optional(),
     pile: name.optional(),
     gained: z.literal(true).optional(),
@@ -941,6 +969,27 @@ export function validateProgram(
         check(step.body);
         symbols.delete(step.name);
         return;
+      case "extraDiscard":
+        if (symbols.has(step.name)) {
+          fail("弃牌数不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "number");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
+      case "relay":
+      case "nearby":
+        if (step.kind === "relay") numeric(step.initial);
+        else role(step.center);
+        if (symbols.has(step.name)) {
+          fail("角色不能遮蔽已有引用");
+          return;
+        }
+        symbols.set(step.name, "character");
+        check(step.body);
+        symbols.delete(step.name);
+        return;
       case "alternate":
         role(step.first);
         role(step.second);
@@ -970,6 +1019,25 @@ export function validateProgram(
         check(step.输);
         return;
       case "select":
+        if (step.suitOf) {
+          const ref = step.suitOf.name;
+          if (
+            step.rankOf ||
+            step.pile ||
+            step.gained ||
+            step.subtype ||
+            !("发动" in p) ||
+            !p.发动.some(
+              ({ input, name }) =>
+                name === ref &&
+                input.kind === "cards" &&
+                input.同组 === "花色" &&
+                input.minimum > 0 &&
+                input.discard,
+            )
+          )
+            fail("花色需要非空同花色弃牌费用");
+        }
         if (
           step.zones.includes("角色牌上方") !== !!step.pile ||
           (step.pile && step.zones.length !== 1)

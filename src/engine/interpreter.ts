@@ -18,6 +18,13 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
+  | { kind: "nearby"; center: string; name: string; body: Instruction }
+  | Extract<Instruction, { kind: "extraDiscard" }>
+  | {
+      kind: "relay";
+      initial: number;
+      op: Extract<Instruction, { kind: "relay" }>;
+    }
   | { kind: "defeat" }
   | { kind: "splitDeck"; count: number }
   | {
@@ -418,6 +425,12 @@ export function step(state: Execution, facts: Facts): Result {
       case "heal":
       case "restoreAP":
         return emit(directCommand(op, state, facts));
+      case "extraDiscard":
+        return emit(op);
+      case "relay":
+        return emit({ kind: op.kind, initial: number(op.initial), op });
+      case "nearby":
+        return emit({ ...op, center: actor(op.center) });
       case "alternate":
         return emit({
           kind: "alternate",
@@ -437,6 +450,9 @@ export function step(state: Execution, facts: Facts): Result {
         return emit({
           ...op,
           owner: actor(op.owner),
+          ...(op.suitOf
+            ? { suitInstance: selected(state.locals, op.suitOf.name)[0] }
+            : {}),
           ...(op.rankOf
             ? { rankInstance: single(selected(state.locals, op.rankOf.name)) }
             : {}),

@@ -37,6 +37,7 @@ export type SelectionRequest = Omit<
   owner: string;
   chooser: string;
   count: number;
+  suitInstance?: string;
   rankInstance?: string;
   instances?: readonly string[];
 };
@@ -57,6 +58,18 @@ export interface JudgmentWait {
   readonly next: Execution;
   readonly op: Extract<Instruction, { kind: "judge" }>;
 }
+export type DiscardRelay = {
+  kind: "discardRelay";
+  next: Execution;
+  previous: number;
+} & (
+  | { mode: "extra"; op: Extract<Instruction, { kind: "extraDiscard" }> }
+  | {
+      mode: "others";
+      op: Extract<Instruction, { kind: "relay" }>;
+      remaining: readonly number[];
+    }
+);
 export interface SelectionWait {
   readonly kind: "selection";
   readonly request: SelectionRequest;

@@ -681,9 +681,58 @@ export function advanceProgram(game: Resolution, state: Execution) {
       });
     return;
   }
-  if (command.kind === "each") {
+  if (command.kind === "extraDiscard") {
+    game.state.stack.push({
+      kind: "discardRelay",
+      mode: "extra",
+      op: command,
+      next,
+      previous: 0,
+    });
+    return;
+  }
+  if (command.kind === "relay") {
+    const remaining = readContext(game, seat)
+      .存活角色.filter((t) => t !== next.self)
+      .map((t) => seatOf(game, t));
+    const relay = {
+      kind: "discardRelay" as const,
+      mode: "others" as const,
+      op: command.op,
+      next,
+      previous: command.initial,
+      remaining,
+    };
+    if (remaining.length === 1) {
+      const [target] = remaining;
+      game.state.decision = {
+        seat,
+        title: { kind: "chooseSkillTarget", skill: next.program },
+        handler: { kind: "relayTarget", relay, target },
+        options: [
+          {
+            id: "0",
+            label: {
+              kind: "targetOption",
+              characters: [game.characterId(target)],
+            },
+            targets: [target],
+          },
+        ],
+      };
+    } else game.state.stack.push(relay);
+    return;
+  }
+  if (command.kind === "each" || command.kind === "nearby") {
     enqueue(game, next);
-    for (const value of [...command.actors].reverse())
+    const c = readContext(game, seat);
+    const actors =
+      command.kind === "each"
+        ? command.actors
+        : c.存活角色.filter(
+            (t) => t !== command.center && c.查询距离(command.center, t) === 1,
+          );
+    for (const value of [...actors].reverse())
       enqueue(game, {
         ...next,
         locals: [
@@ -794,7 +843,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (command.kind === "choose") {
     const who = seatOf(game, command.chooser);
     const options = command.options.filter(
-      (branch) => branch.discard <= game.state.fighters[who].hand.length,
+      (branch) =>
+        branch.discard <= game.state.fighters[who].hand.length &&
+        (branch.body.kind !== "pickTarget" ||
+          !branch.body.required ||
+          targetCandidates(game, seat, branch.body.pool, next).length > 0),
     );
     const [first, ...rest] = options.map(({ label }, i) => ({
       id: String(i),
@@ -1202,6 +1255,10 @@ function inRange(game: Resolution, request: SelectionRequest) {
     const byId = new Map(cards.map((c) => [cardId(c), c]));
     return request.instances.flatMap((id) => byId.get(id) ?? []);
   }
+  if (request.suitInstance) {
+    const suit = instanceFace(game, request.suitInstance).suit;
+    return cards.filter((c) => c.suit === suit);
+  }
   if (request.rankInstance) {
     const rank = instanceFace(game, request.rankInstance).rank;
     return cards.filter((c) => c.rank === rank);
@@ -1405,6 +1462,7 @@ export function resumeResponse(
     { kind: "playedResponse", character: game.characterId(seat), face },
     [seat, seatOf(game, next.self)],
   );
+  if (op.once) return enqueue(game, next);
   enqueue(game, {
     ...next,
     remaining: [
@@ -1446,6 +1504,16 @@ function targetCandidates(
     return [...new Set([seat, seatOf(game, target.value)])].filter(
       (i) => !game.state.fighters[i].dead,
     );
+  }
+  if (pool === "附着水元素的角色" || pool === "距离为一的角色") {
+    const c = readContext(game, seat);
+    return c.存活角色
+      .filter((t) =>
+        pool === "附着水元素的角色"
+          ? c.获取角色信息(t).附着元素 === "水"
+          : c.查询距离(c.自己, t) === 1,
+      )
+      .map((t) => seatOf(game, t));
   }
   const spec = (
     {

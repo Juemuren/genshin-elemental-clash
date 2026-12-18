@@ -12,6 +12,7 @@ import type {
   Allocation,
   BranchChoice,
   DiscardCost,
+  DiscardRelay,
   Execution,
   JudgmentWait,
   ResponseWait,
@@ -139,6 +140,7 @@ export interface DslRun {
 }
 
 export type Frame =
+  | DiscardRelay
   | Execution
   | {
       kind: "completeSkill";
@@ -190,6 +192,8 @@ export type Frame =
 export type AnswerHandler =
   | ResponseWait
   | TargetWait
+  | { kind: "relayTarget"; relay: DiscardRelay; target: Seat }
+  | { kind: "relayChoice"; relay: DiscardRelay; candidates: number[] }
   | SelectionWait
   | BranchChoice
   | DiscardCost
