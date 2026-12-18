@@ -19,6 +19,7 @@ const noAura = z.strictObject({ kind: z.literal("noAura") });
 const predicate = z.discriminatedUnion("kind", [
   condition,
   noAura,
+  z.strictObject({ kind: z.literal("movedCount"), count: z.int().positive() }),
   z.strictObject({
     kind: z.literal("equipped"),
     subtype: equipmentSubtype.optional(),
@@ -259,6 +260,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("splitDeck"),
+    group: z.literal("花色").optional(),
     count: numberNode,
   }),
   z.strictObject({ kind: z.literal("defeat") }),
@@ -450,7 +452,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("distribute"),
-    source: z.literal("top"),
+    source: z.enum(["top", "discard"]),
     count: numberNode,
     lanes: z.array(lane).min(1),
   }),
@@ -595,6 +597,7 @@ const program = z.strictObject({
     "其他角色结束出牌阶段",
     "其他角色进入结束阶段",
     "附着元素后",
+    "获得手牌后",
     "摸牌阶段外获得牌后",
     "进入濒死后",
     "回复生命点数后",
@@ -1232,6 +1235,10 @@ export function validateProgram(
         break;
       case "equipped":
         if (!damaged) fail("当前时机没有伤害目标");
+        break;
+      case "movedCount":
+        if (p.时机 !== "获得手牌后" && p.时机 !== "摸牌阶段外获得牌后")
+          fail("需要移牌事件");
         break;
       case "noAura":
         break;

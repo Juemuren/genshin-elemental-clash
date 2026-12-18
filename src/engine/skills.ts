@@ -180,5 +180,6 @@ export function registerSkills(
         throw new Error(`${name}引用了未知技能：${skill}`);
     }
   }
-  return { ...rules, skills };
+  // 注册后不保留构建器引用，含函数的运行时规则不能进入解释器。
+  return structuredClone({ ...rules, skills });
 }

@@ -51,6 +51,8 @@ export function query(
         return !!facts.source?.piles?.[term.pile]?.length;
       case "usedThisTurn":
         return !!facts.usedThisTurn;
+      case "fromOther":
+        return event.种类 === "计算距离" && event.从 !== facts.self;
       case "fromSelf":
         return event.种类 === "计算距离" && event.从 === facts.self;
       case "toSelf":
@@ -82,6 +84,7 @@ export function query(
     (r) =>
       r.时机 === event.种类 &&
       (!facts.remote ||
+        r.条件.some((t) => t.kind === "fromOther") ||
         (typeof r.结果 === "object" &&
           "value" in r.结果 &&
           r.结果.value.kind === "pileCount" &&

@@ -26,6 +26,7 @@ export const 生命 = new 数值(() => ({ kind: "hp" })),
   目标生命上限 = field("目标生命上限"),
   目标护盾 = field("目标护盾"),
   伤害 = field("伤害");
+export const 从其他角色 = { kind: "fromOther" } as const;
 export const 从自己 = { kind: "fromSelf" } as const,
   到自己 = { kind: "toSelf" } as const,
   用牌时 = { kind: "hasCard" } as const,

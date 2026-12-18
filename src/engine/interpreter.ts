@@ -26,7 +26,7 @@ type Command =
       op: Extract<Instruction, { kind: "relay" }>;
     }
   | { kind: "defeat" }
-  | { kind: "splitDeck"; count: number }
+  | { kind: "splitDeck"; group?: "花色"; count: number }
   | {
       kind: "splitColor";
       op: Extract<Instruction, { kind: "splitColor" }>;
@@ -125,7 +125,12 @@ type Command =
   | { kind: "turnDistance"; from: string; to: string; distance: number }
   | { kind: "gainPoints"; target: string; point: string; count: number }
   | { kind: "skip"; phase: "摸牌阶段" | "出牌阶段" }
-  | { kind: "preview"; count: number; lanes: Destination[] };
+  | {
+      kind: "preview";
+      source?: "discard";
+      count: number;
+      lanes: Destination[];
+    };
 
 type Result =
   | { kind: "done" }
@@ -469,7 +474,7 @@ export function step(state: Execution, facts: Facts): Result {
       case "defeat":
         return emit(op);
       case "splitDeck":
-        return emit({ kind: op.kind, count: number(op.count) });
+        return emit({ ...op, count: number(op.count) });
       case "splitColor":
         return emit({
           kind: op.kind,
@@ -563,7 +568,12 @@ export function step(state: Execution, facts: Facts): Result {
           remaining = rest;
           break;
         }
-        return emit({ kind: "preview", count, lanes });
+        return emit({
+          kind: "preview",
+          count,
+          lanes,
+          ...(op.source === "discard" ? { source: op.source } : {}),
+        });
       }
       default:
         return op satisfies never;

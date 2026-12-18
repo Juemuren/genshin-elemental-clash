@@ -6,12 +6,9 @@ import { objectiveMet, onDeath, outcome } from "./mode";
 import { isAttack, isLocked, type Rulebook } from "./rules";
 import type {
   Action,
-  Answer,
   AnswerOption,
   AnswerOptions,
   Card,
-  Decision,
-  EffectFrame,
   Fighter,
   GameEvent,
   GameMessage,
@@ -153,10 +150,6 @@ export class Resolution {
         ? mandatorySkill(this, seat, id)
         : this.canUseSkills(seat) && !this.skillRestricted(seat, id),
     );
-  }
-
-  skills(seat: Seat) {
-    return this.activeSkillIds(seat).map((id) => this.rules.skills[id]);
   }
 
   permits(seat: Seat, event: PermissionEvent) {
@@ -428,10 +421,6 @@ export class Resolution {
     }
   }
 
-  runEffect(frame: EffectFrame, answer?: Answer) {
-    this.rules.effects[frame.id].run(this, frame, answer);
-  }
-
   get turnNumber() {
     return (
       this.state.turnNumber ??
@@ -529,23 +518,6 @@ export class Resolution {
   returnToDeck(cards: readonly Card[], position: "top" | "bottom") {
     if (position === "top") this.state.deck.unshift(...cards);
     else this.state.deck.push(...cards);
-  }
-
-  ask(decision: Omit<Decision, "handler">, continuation: EffectFrame) {
-    this.state.decision = { ...decision, handler: continuation };
-  }
-
-  askToActivate(seat: Seat, skill: string, continuation: EffectFrame) {
-    const label = { kind: "skill", skill } as const;
-    this.ask(
-      {
-        seat,
-        activationSkill: skill,
-        title: label,
-        options: [{ id: "activate", label }, pass],
-      },
-      continuation,
-    );
   }
 
   attack(hit: Hit) {

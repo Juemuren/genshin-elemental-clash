@@ -1,12 +1,9 @@
 import { expect, test } from "vitest";
-import {
-  减少行动点数,
-  可主动出牌,
-  定义手牌,
-  定义技能,
-  花色点数对,
-} from "../../../data/dsl";
+import type { SkillTemplate } from "../../../data/dsl";
+import { 定义手牌, 定义技能, 花色点数对 } from "../../../data/dsl";
 import * as lang from "../../../data/language";
+import { 从其他角色, 增加, 计算 } from "../../../data/language/query";
+import rescueCard from "../../../data/templates/cards/基本牌/恢复牌/甜甜花酿鸡";
 import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
 import cocoon from "../../../data/templates/skills/b/冰蛹";
 import chalk from "../../../data/templates/skills/b/白垩";
@@ -26,15 +23,45 @@ import zhao from "../../../data/templates/skills/z/昭理";
 import plan from "../../../data/templates/skills/z/智谋";
 import exchange from "../../../data/templates/skills/z/质变";
 import { statuses } from "../../../src/content/statuses";
-import { createEngine } from "../../../src/engine";
+import {
+  createEngine as buildEngine,
+  dealOpening,
+  prepareGame,
+  settle,
+} from "../../../src/engine";
+
+type Fixture = Omit<Rulebook, "mode"> & {
+  mode: Rulebook["mode"] & { initialize?: (game: Resolution) => void };
+};
+function fixtureRules(input: Fixture) {
+  const {
+    mode: { initialize, ...mode },
+    ...data
+  } = input;
+  return { rules: { ...data, mode }, initialize };
+}
+function createEngine(input: Fixture, templates: SkillTemplate[] = []) {
+  const { rules, initialize } = fixtureRules(input);
+  const engine = buildEngine(rules, templates);
+  if (!initialize) return engine;
+  const registered = registerSkills(rules, templates);
+  return {
+    ...engine,
+    async start(characters: readonly string[], seed: number) {
+      const game = prepareGame(registered, characters, seed);
+      initialize(game);
+      return settle(dealOpening(game));
+    },
+  };
+}
+
 import { attack } from "../../../src/engine/combat";
 import { Resolution } from "../../../src/engine/core";
-import { characterId, effectContext } from "../../../src/engine/dsl";
+import { characterId, pay } from "../../../src/engine/dsl";
 import {
   convertedCard,
   queueSkillTriggers,
 } from "../../../src/engine/dsl-skills";
-import { ReplayMismatch } from "../../../src/engine/journal";
 import type { Rulebook } from "../../../src/engine/rules";
 
 const delayed = 定义手牌({
@@ -70,16 +97,15 @@ const rules = {
   statuses: {},
   points: {},
   rescueStatus: "濒死状态",
-  effects: {},
+
   reactions: {},
-  makeDeck: () =>
-    delayed.变体.map((_, index) => ({
-      id: index + 1,
-      instanceId: `${delayed.名称}-${index + 1}`,
-      kind: delayed.名称,
-      suit: "heart",
-      rank: 1,
-    })),
+  deck: delayed.变体.map((_, index) => ({
+    id: index + 1,
+    instanceId: `${delayed.名称}-${index + 1}`,
+    kind: delayed.名称,
+    suit: "heart",
+    rank: 1,
+  })),
   mode: {
     initialHand: [1, 0],
     defeat: ["defeat", "victory"],
@@ -91,13 +117,12 @@ test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续�
   const engine = createEngine({
     ...rules,
     cards: { [steal.名称]: { template: JSON.parse(JSON.stringify(steal)) } },
-    makeDeck: () =>
-      Array.from({ length: 8 }, (_, i) => ({
-        ...rules.makeDeck()[0],
-        kind: steal.名称,
-        id: i + 1,
-        instanceId: String(i + 1),
-      })),
+    deck: Array.from({ length: 8 }, (_, i) => ({
+      ...rules.deck[0],
+      kind: steal.名称,
+      id: i + 1,
+      instanceId: String(i + 1),
+    })),
     mode: {
       ...rules.mode,
       initialize(game) {
@@ -189,11 +214,13 @@ test("同一帧提交的异步操作依次读取上一步的结果，全部完�
 });
 
 test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", async () => {
-  const mandatory = 定义技能({
+  const mandatory = lang.定义技能({
     名称: "测试锁定",
     类型: "锁定技",
-    描述: "锁定技，判定前触发",
-    效果: () => {},
+    描述: "判定前触发",
+    时机: "判定结果生效前",
+    发动: lang.自动,
+    效果: () => lang.无操作,
   });
   const { state } = await createEngine(rules).start(["a", "a"], 12);
   const game = new Resolution(state, {
@@ -203,7 +230,7 @@ test("同一事件先结算锁定技，同优先级从事件发起者按座次�
     },
     skills: {
       [oracle.名称]: { program: oracle },
-      [mandatory.名称]: { template: mandatory },
+      [mandatory.名称]: { program: mandatory },
     },
   });
   queueSkillTriggers(
@@ -231,12 +258,7 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", async () =>
     名称: "测试距离",
     类型: "锁定技",
     描述: "其它角色与其目标的距离加 1",
-    效果: {
-      计算距离: {
-        范围: "全场",
-        执行: ({ 自己, 事件 }) => (事件.从 !== 自己 ? { 增减: 1 } : undefined),
-      },
-    },
+    修正: [计算("距离", 增加(1), 从其他角色)],
   });
   const book = {
     ...rules,
@@ -296,20 +318,24 @@ test("延时锦囊经 JSON 恢复后在目标的判定阶段按最终牌面结�
 test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", async () => {
   const { state } = await createEngine(rules).start(["a", "a"], 12);
   const game = new Resolution(state, rules);
-  const { 自己, 支付代价 } = effectContext(game, 0);
+  const 自己 = characterId(game, 0);
   const [{ instanceId }] = state.fighters[0].hand;
   if (!instanceId) throw new Error("测试手牌缺少实例标识");
-  await expect(
-    支付代价(
+  expect(() =>
+    pay(
+      game,
+      0,
       { 种类: "弃置牌", 牌: [instanceId] },
       { 种类: "减少行动点数", 角色: 自己, 点数: 2 },
       { 种类: "减少行动点数", 角色: 自己, 点数: 2 },
     ),
-  ).rejects.toThrow("无法支付效果代价");
+  ).toThrow("无法支付效果代价");
   expect(state.fighters[0].ap).toBe(3);
   expect(state.fighters[0].hand).toHaveLength(1);
   expect(state.discard).toHaveLength(0);
-  await 支付代价(
+  pay(
+    game,
+    0,
     { 种类: "弃置牌", 牌: [instanceId] },
     { 种类: "减少行动点数", 角色: 自己, 点数: 3 },
   );
@@ -318,19 +344,24 @@ test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", a
   expect(state.discard).toHaveLength(1);
 });
 
-test("恢复时拒绝参数不同的同类操作和提前结束的技能，原决策仍能重试", async () => {
-  // 模拟改变了中断前分支的模板，不能误用原操作的结果。
+test("等待期间修改构建环境不会重做前缀或改变已绑定的分支", async () => {
   let amount = 1;
-  const skill = 定义技能({
-    名称: "测试重入",
+  const skill = lang.定义技能({
+    名称: "测试续体",
     类型: "普通技",
     描述: "扣除 AP 后选择",
-    触发: 可主动出牌,
-    效果: async ({ 自己, 修改点数, 选择一项 }) => {
-      if (!amount) return;
-      await 修改点数(减少行动点数(自己, amount));
-      await 选择一项(["甲", "乙"]);
-    },
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({}),
+    效果: () =>
+      lang.顺序(
+        lang.减少行动点(amount),
+        lang
+          .令(lang.自己)
+          .选择其一(
+            lang.选项("甲", lang.增加护盾(amount)),
+            lang.选项("乙", lang.无操作),
+          ),
+      ),
   });
   const engine = createEngine(
     {
@@ -355,12 +386,13 @@ test("恢复时拒绝参数不同的同类操作和提前结束的技能，原�
   expect(answer).toBeDefined();
   const original = structuredClone(state);
   for (amount of [2, 0]) {
-    await expect(engine.dispatch(state, answer)).rejects.toBeInstanceOf(
-      ReplayMismatch,
+    const restored = await engine.dispatch(
+      JSON.parse(JSON.stringify(state)),
+      answer,
     );
+    expect(restored.state.fighters[0]).toMatchObject({ ap: 2, sp: 1 });
     expect(state).toEqual(original);
   }
-  amount = 1;
   const done = await engine.dispatch(state, answer);
   expect(done.ok).toBe(true);
   expect(done.state.decision).toBeUndefined();
@@ -477,14 +509,13 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [dawn.名称] } },
       mode: { ...rules.mode, initialHand: [0, 0] },
-      makeDeck: () =>
-        Array.from({ length: 6 }, (_, index) => ({
-          id: index + 1,
-          instanceId: `牌-${index + 1}`,
-          kind: delayed.名称,
-          suit: "heart",
-          rank: 1,
-        })),
+      deck: Array.from({ length: 6 }, (_, index) => ({
+        id: index + 1,
+        instanceId: `牌-${index + 1}`,
+        kind: delayed.名称,
+        suit: "heart",
+        rank: 1,
+      })),
     },
     [dawn],
   );
@@ -545,16 +576,13 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
 
 test("同一角色可任选同时触发的技能，结算后重新检查其余技能", async () => {
   const skills = ["甲", "乙"].map((名称) =>
-    定义技能({
+    lang.定义技能({
       名称,
       类型: "普通技",
       描述: "开始阶段消耗 1 AP",
-      触发: ({ 事件, 自己 }) =>
-        事件.种类 === "进入阶段" &&
-        事件.阶段 === "开始阶段" &&
-        事件.角色 === 自己,
-      发动: () => ({ 行动点数: 1 }),
-      效果: () => {},
+      时机: lang.自己的.进入开始阶段,
+      发动: lang.可选({ 费用: lang.行动点(1) }),
+      效果: () => lang.无操作,
     }),
   );
   const engine = createEngine({
@@ -563,7 +591,7 @@ test("同一角色可任选同时触发的技能，结算后重新检查其余�
       a: { ...rules.characters.a, skills: skills.map((skill) => skill.名称) },
     },
     skills: Object.fromEntries(
-      skills.map((template) => [template.名称, { template }]),
+      skills.map((program) => [program.名称, { program }]),
     ),
   });
   const { state } = await engine.start(["a", "a"], 12);
@@ -592,13 +620,12 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [plan.名称] } },
       mode: { ...rules.mode, initialHand: [0, 0] },
-      makeDeck: () =>
-        ["heart", "spade", "club", "diamond"].map((suit, index) => ({
-          id: index + 1,
-          kind: delayed.名称,
-          suit,
-          rank: 1,
-        })),
+      deck: ["heart", "spade", "club", "diamond"].map((suit, index) => ({
+        id: index + 1,
+        kind: delayed.名称,
+        suit,
+        rank: 1,
+      })),
     },
     [plan],
   );
@@ -634,20 +661,20 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
 });
 
 test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", async () => {
-  const skill = 定义技能({
+  const skill = lang.定义技能({
     名称: "分配测试",
     类型: "普通技",
     描述: "分配三张牌",
-    触发: 可主动出牌,
-    效果: ({ 自己, 存活角色, 分配牌 }) =>
-      分配牌({
-        来源: { 区域列表: ["弃牌堆"] },
-        去向: [
-          { 区域: "手牌区", 持有者: 自己, 数量: 1 },
-          { 区域: "手牌区", 持有者: 存活角色[1], 数量: 1 },
-          { 区域: "牌堆", 位置: "顶", 数量: 1 },
-        ],
-      }),
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({ 对方: lang.选择角色(lang.其它角色, 1) }),
+    效果: ({ 对方 }) =>
+      lang
+        .观看(lang.弃牌堆(3))
+        .分配为(
+          lang.获取(1),
+          lang.获取(1, 对方),
+          lang.置于牌堆顶(1, lang.任意顺序),
+        ),
   });
   const engine = createEngine(
     {
@@ -690,21 +717,13 @@ test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", as
 });
 
 test("等量同色的不同花色按整组分配，组内顺序由玩家决定", async () => {
-  const skill = 定义技能({
+  const skill = lang.定义技能({
     名称: "按花色整理",
     类型: "普通技",
     描述: "各取一种花色置于牌堆顶与底",
-    触发: 可主动出牌,
-    效果: ({ 分配牌 }) =>
-      分配牌({
-        来源: { 牌堆顶: 4 },
-        分组: "花色",
-        去向: [
-          { 区域: "牌堆", 位置: "顶" },
-          { 区域: "牌堆", 位置: "底" },
-        ],
-        可放弃: true,
-      }),
+    时机: lang.自己的.出牌阶段,
+    发动: lang.可选({}),
+    效果: () => lang.观看并分置牌堆顶底(4, "花色"),
   });
   const engine = createEngine(
     {
@@ -772,12 +791,11 @@ test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不�
           game.state.discard.push(...game.state.deck.splice(1));
         },
       },
-      makeDeck: () =>
-        Array.from({ length: 6 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 6 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
     },
     [JSON.parse(JSON.stringify(skill))],
   );
@@ -825,13 +843,14 @@ test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不�
 });
 
 test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继续原伤害", async () => {
-  const nested = 定义技能({
+  const nested = lang.定义技能({
     名称: "移牌响应",
     类型: "普通技",
-    描述: "移牌后可摸牌",
-    触发: ({ 事件, 自己 }) =>
-      事件.种类 === "牌移动后" && 事件.牌.length === 2 && 事件.角色 === 自己,
-    效果: ({ 自己, 摸取牌 }) => 摸取牌(自己, 1),
+    描述: "一次获得两张牌后可摸牌",
+    时机: "获得手牌后",
+    条件: () => lang.本次移牌张数为(2),
+    发动: lang.可选({}),
+    效果: () => lang.摸牌(1),
   });
   const engine = createEngine(
     {
@@ -840,12 +859,11 @@ test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继�
         a: { ...rules.characters.a, skills: [nested.名称] },
         b: { ...rules.characters.a, skills: [protect.名称] },
       },
-      makeDeck: () =>
-        Array.from({ length: 12 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 12 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: {
         ...rules.mode,
         initialHand: [0, 0],
@@ -932,7 +950,7 @@ test("退还的牌能在原伤害造成濒死后用于救援，读档不重复�
       cards: {
         [delayed.名称]: {
           ...rules.cards[delayed.名称],
-          respond: { rescue: { amount: 1, selfOnly: false } },
+          template: { ...rescueCard, 名称: delayed.名称 },
         },
       },
       characters: {
@@ -989,12 +1007,11 @@ test("试炼的选择者独立于发动者，弃牌与伤害分支读档后只�
     {
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
-      makeDeck: () =>
-        Array.from({ length: 8 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 8 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: { ...rules.mode, initialHand: [0, 2] },
     },
     [skill],
@@ -1043,12 +1060,11 @@ test("弃牌费用受生命上限约束，无效提交不支付，按实际支�
     {
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [exchange.名称] } },
-      makeDeck: () =>
-        Array.from({ length: 10 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 10 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: {
         ...rules.mode,
         initialHand: [3, 0],
@@ -1126,13 +1142,12 @@ test("目标遍历次数独立于效果是否引用目标，支付与读档后�
     cards: {
       [template.名称]: { template: JSON.parse(JSON.stringify(template)) },
     },
-    makeDeck: () =>
-      Array.from({ length: 6 }, (_, i) => ({
-        ...rules.makeDeck()[0],
-        kind: template.名称,
-        id: i + 1,
-        instanceId: String(i + 1),
-      })),
+    deck: Array.from({ length: 6 }, (_, i) => ({
+      ...rules.deck[0],
+      kind: template.名称,
+      id: i + 1,
+      instanceId: String(i + 1),
+    })),
   });
   const start = await engine.start(["a", "a"], 12);
   const { state } = await engine.dispatch(start.state, {
@@ -1292,12 +1307,11 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
         a: rules.characters.a,
         b: { ...rules.characters.a, skills: [skill.名称] },
       },
-      makeDeck: () =>
-        Array.from({ length: 14 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 14 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: {
         ...rules.mode,
         initialHand: [2, 3],
@@ -1362,7 +1376,7 @@ test("攻击牌伤害来源按回合计次", async () => {
               source: 0,
               target: 1,
               amount: 1,
-              card: { ...rules.makeDeck()[0], kind: "attack" },
+              card: { ...rules.deck[0], kind: "attack" },
             });
         },
       },
@@ -1382,13 +1396,13 @@ test("攻击牌伤害来源按回合计次", async () => {
 });
 
 test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重复摸牌", async () => {
-  const listener = 定义技能({
+  const listener = lang.定义技能({
     名称: "获得牌响应",
     类型: "普通技",
     描述: "获得牌后可摸牌",
-    触发: ({ 事件, 自己 }) =>
-      事件.种类 === "牌移动后" && 事件.区域 === "手牌区" && 事件.角色 === 自己,
-    效果: ({ 摸取牌, 自己 }) => 摸取牌(自己, 1),
+    时机: "获得手牌后",
+    发动: lang.可选({}),
+    效果: () => lang.摸牌(1),
   });
   const engine = createEngine(
     {
@@ -1398,12 +1412,11 @@ test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重�
         a: { ...rules.characters.a, skills: [zhao.名称, listener.名称] },
         b: rules.characters.a,
       },
-      makeDeck: () =>
-        Array.from({ length: 8 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 8 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: {
         ...rules.mode,
         initialHand: [0, 0],
@@ -1534,12 +1547,11 @@ test("连续判定", async () => {
         b: rules.characters.a,
         c: rules.characters.a,
       },
-      makeDeck: () =>
-        Array.from({ length: 24 }, (_, i) => ({
-          ...rules.makeDeck()[0],
-          id: i + 1,
-          instanceId: String(i + 1),
-        })),
+      deck: Array.from({ length: 24 }, (_, i) => ({
+        ...rules.deck[0],
+        id: i + 1,
+        instanceId: String(i + 1),
+      })),
       mode: { ...rules.mode, initialHand: [3, 2, 2] },
     },
     [cloud],
@@ -1629,7 +1641,7 @@ test.each([1, 2])(
         cards: {
           [delayed.名称]: {
             ...rules.cards[delayed.名称],
-            respond: { rescue: { amount: 1, selfOnly: false } },
+            template: { ...rescueCard, 名称: delayed.名称 },
           },
         },
         characters: {
@@ -1694,13 +1706,12 @@ test.each([shield, spear, swapGear])(
             b: rules.characters.a,
             c: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 20 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              kind: card.名称,
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 20 }, (_, i) => ({
+            ...rules.deck[0],
+            kind: card.名称,
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: { ...rules.mode, initialHand: [2, 2, 2] },
         },
         [skill],
@@ -1774,12 +1785,11 @@ test.each([hunting, whip, thunderbird])(
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [3, 3],
@@ -1869,12 +1879,11 @@ test.each([jadeCost, jadeGuard])(
             c: rules.characters.a,
             d: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [1, 1, 1, 1],
@@ -1938,12 +1947,11 @@ test.each([boom, bull, firework])(
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [0, 0],
@@ -2031,7 +2039,7 @@ test.each([oni, grudge, bomb])(
   async (skill) => {
     const n = skill.名称;
     for (const ok of [true, false]) {
-      const config: Rulebook = {
+      const config: Fixture = {
         ...rules,
         cards: {
           ...rules.cards,
@@ -2041,13 +2049,12 @@ test.each([oni, grudge, bomb])(
           a: { ...rules.characters.a, skills: [n] },
           b: rules.characters.a,
         },
-        makeDeck: () =>
-          Array.from({ length: 18 }, (_, i) => ({
-            ...rules.makeDeck()[0],
-            kind: sword.名称,
-            id: i + 1,
-            instanceId: String(i + 1),
-          })),
+        deck: Array.from({ length: 18 }, (_, i) => ({
+          ...rules.deck[0],
+          kind: sword.名称,
+          id: i + 1,
+          instanceId: String(i + 1),
+        })),
         mode: {
           ...rules.mode,
           initialHand: [3, 3],
@@ -2115,7 +2122,10 @@ test.each([oni, grudge, bomb])(
       }
       expect(state.decision).toBeUndefined();
 
-      const game = new Resolution(state, registerSkills(config, [skill]));
+      const game = new Resolution(
+        state,
+        registerSkills(fixtureRules(config).rules, [skill]),
+      );
       if (n === "鬼王") {
         expect(state.freeCards?.[0]).toBe(ok ? 2 : 0);
         expect(state.extraRanges?.[0]).toBe(ok ? 2 : 0);
@@ -2148,13 +2158,12 @@ test.each([windMask, evilEye, karma])(
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              kind: basic.名称,
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            kind: basic.名称,
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [3, 3],
@@ -2243,12 +2252,11 @@ test.each([plum, detonate, maple, counter])(
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [3, 3],
@@ -2345,13 +2353,12 @@ test.each([stargaze, strategy, undead])(
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              suit: i % 3 === 0 ? "heart" : "club",
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            suit: i % 3 === 0 ? "heart" : "club",
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [0, 0],
@@ -2442,13 +2449,12 @@ test.each([whale, vortex, dice])(
             b: rules.characters.a,
             c: rules.characters.a,
           },
-          makeDeck: () =>
-            Array.from({ length: 18 }, (_, i) => ({
-              ...rules.makeDeck()[0],
-              kind: n === "游鲸" && ok ? dodge.名称 : delayed.名称,
-              id: i + 1,
-              instanceId: String(i + 1),
-            })),
+          deck: Array.from({ length: 18 }, (_, i) => ({
+            ...rules.deck[0],
+            kind: n === "游鲸" && ok ? dodge.名称 : delayed.名称,
+            id: i + 1,
+            instanceId: String(i + 1),
+          })),
           mode: {
             ...rules.mode,
             initialHand: [4, 5, 5],

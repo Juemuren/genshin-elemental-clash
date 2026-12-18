@@ -135,8 +135,7 @@ export function attackResponse(game: Resolution, hit: Hit) {
         "打出",
         (card) =>
           !hit.blockedResponses?.includes(card.kind) &&
-          (cardAction(game, seat, card, "打出", dodgeEvent(game, hit)) ||
-            game.rules.cards[card.kind].respond?.whenAttacked?.cancelTarget),
+          !!cardAction(game, seat, card, "打出", dodgeEvent(game, hit)),
       )
     : undefined;
   if (cards)
@@ -292,12 +291,6 @@ export function afterAttachment(game: Resolution, hit: Hit) {
     });
     hit.amount += Math.max(0, adjustment);
   }
-  if (game.canUseSkills(seat)) {
-    for (const skill of game.skills(seat)) {
-      skill.beforeDefense?.(game, seat, hit);
-      if (game.state.decision) return;
-    }
-  }
   game.state.stack.push({ kind: "defend", hit });
   queueSkillTriggers(
     game,
@@ -342,7 +335,7 @@ export function defend(game: Resolution, hit: Hit) {
               targetsFor(game, conditions).includes(hit.source)
             );
           }
-          return !!game.rules.cards[card.kind].use?.duringDamage;
+          return false;
         })
       : undefined;
   if (hit.amount > 0 && cards) {
@@ -449,7 +442,7 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
     },
     source === undefined ? [seat] : [seat, source],
   );
-  if (game.skills(seat).some((skill) => skill.onDying?.(game, seat))) return;
+
   game.state.stack.push({
     kind: "rescue",
     target: seat,
@@ -486,16 +479,12 @@ export function rescue(
   if (game.state.fighters[target].hp > 0) return;
   const cards = game.canUseCards(responder)
     ? responseChoices(game, responder, "打出", (card) => {
-        const rule = game.rules.cards[card.kind].respond?.rescue;
-        return (
-          cardAction(
-            game,
-            responder,
-            card,
-            "打出",
-            rescueEvent(game, target),
-          ) ||
-          (rule && (!rule.selfOnly || target === responder))
+        return cardAction(
+          game,
+          responder,
+          card,
+          "打出",
+          rescueEvent(game, target),
         );
       })
     : undefined;
@@ -541,9 +530,7 @@ export function reply(game: Resolution, action: Answer) {
     case "modeChoice":
       chooseMode(game, seat, action.option);
       break;
-    case "effect":
-      game.runEffect(handler, action);
-      break;
+
     case "alternate":
       resumeResponse(game, handler, action.option, action.cards);
       break;
@@ -679,7 +666,6 @@ export function reply(game: Resolution, action: Answer) {
       state.stack.push({ kind: "applyHit", hit: handler.hit });
       if (!skipped) {
         const card = takeResponseCard();
-        const rule = game.rules.cards[card.kind];
         const event = guardEvent(game, handler.hit);
         const response = event && cardAction(game, seat, card, "使用", event);
         game.payForCard(seat, card);
@@ -690,7 +676,7 @@ export function reply(game: Resolution, action: Answer) {
             hit: handler.hit,
             targets: [handler.hit.source],
           });
-        else handler.hit.amount -= rule.use?.duringDamage?.reduce ?? 0;
+
         game.log(
           {
             kind: "guarded",
@@ -725,7 +711,6 @@ export function reply(game: Resolution, action: Answer) {
         nextRescuer(game, handler.target, handler.responder, handler.source);
       else {
         const card = takeResponseCard();
-        const rule = game.rules.cards[card.kind];
         game.log(
           {
             kind: "rescued",
@@ -738,7 +723,7 @@ export function reply(game: Resolution, action: Answer) {
         const event = rescueEvent(game, handler.target);
         const response = cardAction(game, seat, card, "打出", event);
         if (response) applyCard(game, seat, response.效果, { event, card });
-        else game.heal(handler.target, rule.respond?.rescue?.amount ?? 0);
+
         if (game.hasWork || state.fighters[handler.target].hp <= 0)
           state.stack.push(handler);
       }

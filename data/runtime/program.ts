@@ -85,10 +85,13 @@ export interface SplitWait {
   kind: "split";
   next: Execution;
   preview: number[];
-  op: { kind: "splitDeck" } | Extract<Instruction, { kind: "splitColor" }>;
+  op:
+    | { kind: "splitDeck"; group?: "花色" }
+    | Extract<Instruction, { kind: "splitColor" }>;
 }
 export interface Allocation {
   readonly kind: "allocation";
+  readonly source?: "discard";
   readonly next: Execution;
   readonly lanes: readonly Destination[];
   readonly preview: readonly number[];

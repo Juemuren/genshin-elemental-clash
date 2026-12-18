@@ -55,6 +55,7 @@ import type { Card, Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
+    case "获得手牌后":
     case "摸牌阶段外获得牌后":
       return event.种类 === "牌移动后" && event.区域 === "手牌区";
     case "进入濒死后":
@@ -157,6 +158,8 @@ function matches(p: Predicate, c: Context, event: Event): boolean {
           .查询牌({ 持有者: event.角色, 区域列表: ["装备区"] })
           .some((id) => !p.subtype || c.获取卡牌信息(id).子类型 === p.subtype)
       );
+    case "movedCount":
+      return event.种类 === "牌移动后" && event.牌.length === p.count;
     case "noAura":
       return !c.获取角色信息(c.自己).附着元素;
     case "all":
@@ -196,7 +199,12 @@ export function activationFor(
       break;
     }
     case "牌移动后":
-      if (event.角色 !== c.自己 || c.当前阶段?.名称 === "摸牌阶段") return;
+      if (
+        event.角色 !== c.自己 ||
+        (program.时机 === "摸牌阶段外获得牌后" &&
+          c.当前阶段?.名称 === "摸牌阶段")
+      )
+        return;
       break;
     case "附着元素后":
     case "进入状态":
@@ -794,7 +802,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
       kind: "split",
       preview: cards.map((c) => c.id),
       next,
-      op: command.kind === "splitDeck" ? { kind: "splitDeck" } : command.op,
+      op:
+        command.kind === "splitDeck"
+          ? { kind: "splitDeck", group: command.group }
+          : command.op,
     };
     return promptSplit(game, wait);
   }
@@ -863,9 +874,12 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (command.kind === "preview") {
-    const preview = game.take(command.count);
+    const discard = command.source === "discard";
+    const preview = discard
+      ? game.state.discard.slice(0, command.count)
+      : game.take(command.count);
     if (game.state.result) return;
-    game.returnToDeck(preview, "top");
+    if (!discard) game.returnToDeck(preview, "top");
     const ids = preview.map((c) => c.id);
     const lanes = command.lanes.map((lane): Distribution["lanes"][number] =>
       lane.kind === "hand"
@@ -886,7 +900,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
       seat,
       title: { kind: "orderCards", skill: state.program, count: command.count },
       preview,
-      handler: waitForOrder(next, command.lanes, ids),
+      handler: {
+        ...waitForOrder(next, command.lanes, ids),
+        ...(discard ? { source: "discard" as const } : {}),
+      },
       options: [
         {
           id: "confirm",
@@ -894,7 +911,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
           selection: {
             count: command.count,
             cards: ids,
-            distribution: { source: "top", lanes },
+            distribution: {
+              source: discard ? { zones: ["弃牌堆"] } : "top",
+              lanes,
+            },
           },
         },
       ],
@@ -1177,7 +1197,9 @@ export function resumeAllocation(
 ) {
   const result = answer(waiting, { kind: "order", ids });
   if (!result.ok) throw new Error("未校验的分配回答");
-  const top = game.state.deck.slice(0, waiting.preview.length);
+  const top = (
+    waiting.source === "discard" ? game.state.discard : game.state.deck
+  ).slice(0, waiting.preview.length);
   if (waiting.preview.some((id, i) => top[i]?.id !== id))
     throw new Error("预览牌已移动");
   const { next, groups } = result;
@@ -1563,14 +1585,30 @@ function splitOptions(game: Resolution, wait: SplitWait) {
   if (preview.some((id, i) => top[i]?.id !== id))
     throw new Error("预览牌已移动");
   const n = preview.length;
-  if (op.kind === "splitDeck")
-    return Array.from({ length: n + 1 }, (_, i) => ({
-      id: String(i),
+  if (op.kind === "splitDeck") {
+    const groups = op.group
+      ? [...new Set(top.map((c) => c.suit))].map((suit) =>
+          top.filter((c) => c.suit === suit),
+        )
+      : undefined;
+    if (groups && groups.length > 2) return [];
+    const plans =
+      groups?.length === 2
+        ? groups.map((g) => ({
+            i: g.length,
+            ids: [...g, ...top.filter((c) => !g.includes(c))].map((c) => c.id),
+          }))
+        : Array.from({ length: n + 1 }, (_, i) => ({ i, ids: preview })).filter(
+            ({ i }) => !groups || !i || i === n,
+          );
+    return plans.map(({ i, ids }, index) => ({
+      id: String(index),
       label: { kind: "deckSplit" as const, top: i, bottom: n - i },
       selection: {
         count: n,
-        cards: preview,
+        cards: ids,
         distribution: {
+          ...(op.group ? { groupBy: op.group } : {}),
           source: "top" as const,
           lanes: [
             {
@@ -1589,6 +1627,7 @@ function splitOptions(game: Resolution, wait: SplitWait) {
         },
       },
     }));
+  }
   const c = readContext(game, seat);
   const groups = cardGroups(top, (card) => c.获取卡牌信息(cardId(card)), {
     同组: "颜色",
@@ -1623,7 +1662,7 @@ function splitOptions(game: Resolution, wait: SplitWait) {
 }
 function promptSplit(game: Resolution, wait: SplitWait) {
   const [first, ...rest] = splitOptions(game, wait);
-  if (!first) throw new Error("缺少分配方案");
+  if (!first) return enqueue(game, wait.next);
   const skill = wait.next.program;
   const deck = wait.op.kind === "splitDeck";
   game.state.decision = {
@@ -1655,6 +1694,13 @@ export function resumeSplit(
   )
     throw new Error("分配回答无效");
   const [first, second] = plan.distribution.lanes;
+  if (
+    plan.distribution.groupBy &&
+    ids.some(
+      (id, i) => i < first.count !== plan.cards.indexOf(id) < first.count,
+    )
+  )
+    throw new Error("不能拆分同组牌");
   if (op.kind === "splitDeck")
     return resumeAllocation(
       game,

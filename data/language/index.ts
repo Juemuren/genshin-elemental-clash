@@ -758,6 +758,7 @@ type Capabilities = {
   其他角色进入出牌阶段: typeof 阶段事件;
   其他角色结束出牌阶段: typeof 阶段事件;
   其他角色进入结束阶段: typeof 阶段事件;
+  获得手牌后: unknown;
   摸牌阶段外获得牌后: unknown;
   进入濒死后: unknown;
   附着元素后: unknown;
@@ -807,6 +808,7 @@ export function 定义技能<
     其他角色进入出牌阶段: 阶段事件,
     其他角色结束出牌阶段: 阶段事件,
     其他角色进入结束阶段: 阶段事件,
+    获得手牌后: {},
     摸牌阶段外获得牌后: {},
     进入濒死后: {},
     附着元素后: {},
@@ -987,9 +989,16 @@ function bindCards(build: (牌: 牌集合) => Step) {
   };
 }
 export const 存活角色数 = new 数值(() => ({ kind: "living" }));
+export const 本次移牌张数为 =
+  (count: number): Build<Predicate> =>
+  () => ({ kind: "movedCount", count });
 export const 观看并分置牌堆顶底 =
-  (count: Amount): Step =>
-  (s) => ({ kind: "splitDeck", count: numberOf(count, s) });
+  (count: Amount, group?: "花色"): Step =>
+  (s) => ({
+    kind: "splitDeck",
+    count: numberOf(count, s),
+    ...(group ? { group } : {}),
+  });
 export const 阵亡: Step = () => ({ kind: "defeat" });
 export const 自己或 = (角色: 角色) => 角色;
 export function 若牌堆已有同点数(
@@ -1243,7 +1252,17 @@ export const 任意顺序 = "chosen";
 export function 置于牌堆底(count: Amount, order: typeof 任意顺序): Build<Lane> {
   return (scope) => ({ kind: "bottom", order, count: numberOf(count, scope) });
 }
-export function 观看({ count, source }: ReturnType<typeof 牌堆顶>) {
+export const 弃牌堆 = (count: Amount) => ({
+  count,
+  source: "discard" as const,
+});
+export const 置于牌堆顶 =
+  (count: Amount, order: typeof 任意顺序): Build<Lane> =>
+  (s) => ({ kind: "top", count: numberOf(count, s), order });
+export function 观看({
+  count,
+  source,
+}: ReturnType<typeof 牌堆顶 | typeof 弃牌堆>) {
   return {
     分配为:
       (first: Build<Lane>, ...rest: Build<Lane>[]): Step =>

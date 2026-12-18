@@ -71,13 +71,6 @@ export interface Fighter {
   dead: boolean;
 }
 
-type Serializable = z.infer<ReturnType<typeof z.json>>;
-export interface EffectFrame {
-  kind: "effect";
-  id: string;
-  seat: Seat;
-  data: Serializable;
-}
 // 一次可恢复调用只记录普通数据。操作类型同时约束写入、恢复和读取的结果。
 export interface DslResults {
   living: string[];
@@ -186,8 +179,7 @@ export type Frame =
   | { kind: "dying"; seat: Seat }
   | { kind: "nextTurn" }
   | { kind: "afterTurnStatus"; seat: Seat; status: string }
-  | { kind: "advance" }
-  | EffectFrame;
+  | { kind: "advance" };
 
 export type AnswerHandler =
   | ResponseWait
@@ -222,8 +214,7 @@ export type AnswerHandler =
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "modeChoice" }
-  | { kind: "replaceEquipment"; card: Card }
-  | EffectFrame;
+  | { kind: "replaceEquipment"; card: Card };
 
 export interface Distribution {
   source:

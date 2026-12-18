@@ -18,9 +18,9 @@ export function createModeEngine(
       characters: roster,
       statuses,
       skills: {},
-      effects: {},
+
       reactions,
-      makeDeck: createDeck,
+      deck: createDeck(),
       points,
       rescueStatus,
       mode,

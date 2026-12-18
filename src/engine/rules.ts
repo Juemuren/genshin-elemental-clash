@@ -1,4 +1,3 @@
-import type * as z from "zod";
 import type {
   CardTemplate,
   CharacterTemplate,
@@ -8,41 +7,12 @@ import type {
 } from "../../data/dsl";
 import type { 初始局面, 已分配座位, 模式定义 } from "../../data/types/modes";
 import type { 关卡定义 } from "../../data/types/stories";
-import type { Resolution } from "./core";
-import type {
-  Answer,
-  Card,
-  EffectFrame,
-  Hit,
-  Offer,
-  Result,
-  Seat,
-  SkillAction,
-} from "./types";
-
-type CardTarget = (game: Resolution, seat: Seat, target: Seat) => boolean;
-
-export const cardTargets = {
-  self: (_game, seat, target) => seat === target,
-  opponentInRange: (game, seat, target) =>
-    seat !== target && game.distance(seat, target) <= game.range(seat),
-} satisfies Record<string, CardTarget>;
+import type { Card, Result } from "./types";
 
 export interface CardRule {
   template?: CardTemplate;
   cost?: number;
   attack?: boolean;
-  use?: {
-    play?: {
-      canTarget: CardTarget;
-      resolve: (game: Resolution, seat: Seat, target: Seat) => void;
-    };
-    duringDamage?: { reduce: number };
-  };
-  respond?: {
-    whenAttacked?: { cancelTarget: true };
-    rescue?: { amount: number; selfOnly: boolean };
-  };
 }
 
 export function isAttack(rule: CardRule) {
@@ -57,24 +27,10 @@ export interface CharacterRule {
   skills: readonly string[];
 }
 
-interface CallbackSkill {
-  template?: Exclude<SkillTemplate, { 时机: unknown }>;
-
-  offers?: (game: Resolution, seat: Seat) => Offer[];
-  activate?: (game: Resolution, seat: Seat, action: SkillAction) => void;
-  onStart?: (game: Resolution, seat: Seat) => void;
-  afterPlay?: (game: Resolution, seat: Seat, card: Card) => void;
-  beforeDefense?: (game: Resolution, seat: Seat, hit: Hit) => void;
-  onDying?: (game: Resolution, seat: Seat) => boolean;
-}
-
 export type SkillRule = { pointCost?: string } & (
-  | (CallbackSkill & { program?: never })
-  | ({ program: Extract<SkillTemplate, { 时机: unknown }> } & {
-      [K in keyof CallbackSkill]?: never;
-    })
+  | { program: Extract<SkillTemplate, { 时机: unknown }>; template?: never }
+  | { template: Exclude<SkillTemplate, { 时机: unknown }>; program?: never }
 );
-
 export function isLocked(skill: SkillRule | undefined) {
   return (skill?.program ?? skill?.template)?.类型 === "锁定技";
 }
@@ -113,37 +69,12 @@ export interface Mode {
   team?: TeamRules;
   roundLimit?: number;
   concealResponses?: boolean;
-  initialize?: (game: Resolution) => void;
+
   optionalLocked?: boolean;
   initialHand: readonly number[];
   defeat?: readonly Result[];
   surrenderRound: number;
 }
-type EffectRunner = (
-  game: Resolution,
-  frame: EffectFrame,
-  answer?: Answer,
-) => void;
-
-export function defineEffect<T extends EffectFrame["data"]>(
-  id: string,
-  schema: z.ZodType<T>,
-  resolve: (game: Resolution, seat: Seat, data: T, answer?: Answer) => void,
-) {
-  return {
-    id,
-    frame: (seat: Seat, data: T): EffectFrame => ({
-      kind: "effect",
-      id,
-      seat,
-      data,
-    }),
-    run: ((game, frame, answer) => {
-      resolve(game, frame.seat, schema.parse(frame.data), answer);
-    }) satisfies EffectRunner,
-  };
-}
-
 export type PointRule = Readonly<PointTemplate>;
 
 export interface Rulebook {
@@ -153,8 +84,8 @@ export interface Rulebook {
   characters: Readonly<Record<string, CharacterRule>>;
   skills: Readonly<Record<string, SkillRule>>;
   statuses: Readonly<Record<string, StatusRule>>;
-  effects: Readonly<Record<string, { run: EffectRunner }>>;
+
   reactions: import("../../data/language/elements").Reactions;
-  makeDeck: () => Card[];
+  deck: readonly Card[];
   mode: Mode;
 }

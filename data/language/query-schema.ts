@@ -13,7 +13,9 @@ const test = z.discriminatedUnion("kind", [
     kind: z.literal("sourceDistance"),
     minimum: z.int().positive(),
   }),
-  z.strictObject({ kind: z.enum(["attack", "hasCard", "fromSelf", "toSelf"]) }),
+  z.strictObject({
+    kind: z.enum(["attack", "hasCard", "fromSelf", "fromOther", "toSelf"]),
+  }),
   z.strictObject({ kind: z.literal("names"), names: z.array(name).min(1) }),
   z.strictObject({
     kind: z.literal("subtypes"),
@@ -159,6 +161,7 @@ export const queries = z
             break;
           case "usedThisTurn":
             break;
+          case "fromOther":
           case "fromSelf":
           case "toSelf":
             if (event !== "计算距离") invalid(term.kind);

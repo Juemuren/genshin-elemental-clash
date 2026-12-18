@@ -86,9 +86,6 @@ export type { Action, Offer, State } from "./types";
 function playOffers(game: Resolution, seat: Seat): Offer[] {
   if (!game.canUseCards(seat)) return [];
   const player = game.state.fighters[seat];
-  const living = game
-    .seatsFrom()
-    .filter((target) => !game.state.fighters[target].dead);
   return game.state.fighters[seat].hand.flatMap((card) => {
     const template = game.rules.cards[card.kind].template;
     if (template?.类型 === "装备牌") {
@@ -105,7 +102,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
     if (player.ap < game.cost(seat, card)) return [];
     const context = readContext(game, seat, undefined, card);
     const action = cardAction(game, seat, card, "使用");
-    const legacy = game.rules.cards[card.kind].use?.play;
+
     const condition = action ? selectTargets(action.目标, context) : undefined;
     const delayed = template?.子类型 === "延时锦囊牌";
     const candidates = condition
@@ -117,9 +114,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
             cards.length < 3 && cards.every((entry) => entry.kind !== card.kind)
           );
         })
-      : legacy
-        ? living.filter((target) => legacy.canTarget(game, seat, target))
-        : [];
+      : [];
     const bounds = condition ? targetBounds(condition) : { 最少: 1, 最多: 1 };
     const extraDistance =
       template && bounds.最少 === 1 && bounds.最多 === 1
@@ -331,10 +326,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   }
   if (game.canUseSkills(seat)) {
     for (const id of game.skillIds(seat)) {
-      const skill = rules.skills[id];
-      offers.push(
-        ...(skill.offers?.(game, seat) ?? skillOffers(game, seat, id)),
-      );
+      offers.push(...skillOffers(game, seat, id));
     }
   }
   return { offers, prompt };
@@ -411,10 +403,6 @@ function advance(game: Resolution) {
           { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "开始阶段" },
           game.seatsFrom(seat),
         );
-        for (const skill of game.skills(seat)) {
-          skill.onStart?.(game, seat);
-          if (state.decision) break;
-        }
       }
       break;
     case "start":
@@ -685,15 +673,13 @@ function resolveFrame(game: Resolution, frame: Frame) {
       queueSkillTriggers(game, event, game.seatsFrom(judgment.seat));
       break;
     }
-    case "effect":
-      game.runEffect(frame);
-      break;
+
     default:
       frame satisfies never;
   }
 }
 
-async function settle(game: Resolution) {
+export async function settle(game: Resolution) {
   for (;;) {
     // 同一帧产生的异步工作要先完成，之后才能观察决策或终局。
     if (game.hasWork) await game.drain();
@@ -783,7 +769,7 @@ function play(
     return;
   } else if (use) {
     applyCard(game, seat, use.效果, { card, targets });
-  } else game.rules.cards[card.kind].use?.play?.resolve(game, seat, target);
+  }
   game.schedule(() => afterPlay(game, seat, card));
 }
 
@@ -872,20 +858,16 @@ function afterPlay(game: Resolution, seat: Seat, card: Card) {
       上一张牌: game.state.previous && cardId(game.state.previous),
     } as const;
     queueSkillTriggers(game, event, game.seatsFrom(seat));
-    for (const skill of game.skills(seat)) {
-      skill.afterPlay?.(game, seat, card);
-      if (game.state.decision) break;
-    }
   }
   game.state.penultimate = game.state.previous;
   game.state.previous = card;
 }
 
-export function createEngine(
-  rulebook: Rulebook,
-  templates: Iterable<SkillTemplate> = [],
+export function prepareGame(
+  rules: Rulebook,
+  characters: readonly string[],
+  seed: number,
 ) {
-  const rules = registerSkills(rulebook, templates);
   function fighter(character: string, index: number): Fighter {
     if (!Object.hasOwn(rules.characters, character))
       throw new Error(`Unknown character: ${character}`);
@@ -910,43 +892,50 @@ export function createEngine(
     };
   }
 
-  function begin(characters: readonly string[], seed: number) {
-    if (
-      characters.length < 2 ||
-      characters.length !== rules.mode.initialHand.length
-    )
-      throw new Error("Invalid match seats");
-    const instances = new Map<string, number>();
-    const fighters = characters.map((character) => {
-      const name = rules.characters[character]?.template?.名称 ?? character;
-      const index = (instances.get(name) ?? 0) + 1;
-      instances.set(name, index);
-      return fighter(character, index);
-    });
-    const state: State = {
-      fighters,
-      seed: seed >>> 0,
-      turn: 0,
-      round: 1,
-      phase: "prepare",
-      deck: rules.makeDeck(),
-      discard: [],
-      stack: [{ kind: "advance" }],
-      used: [],
-      nextEvent: 1,
-    };
-    shuffle(state, state.deck);
-    const game = new Resolution(state, rules);
-    initializeGenerals(game);
-    initializeOpening(game);
-    rules.mode.initialize?.(game);
-    game.log({ kind: "started" }, game.seatsFrom());
-    for (const seat of game.seatsFrom()) {
-      if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
-    }
-    return game;
+  if (
+    characters.length < 2 ||
+    characters.length !== rules.mode.initialHand.length
+  )
+    throw new Error("Invalid match seats");
+  const instances = new Map<string, number>();
+  const fighters = characters.map((character) => {
+    const name = rules.characters[character]?.template?.名称 ?? character;
+    const index = (instances.get(name) ?? 0) + 1;
+    instances.set(name, index);
+    return fighter(character, index);
+  });
+  const state: State = {
+    fighters,
+    seed: seed >>> 0,
+    turn: 0,
+    round: 1,
+    phase: "prepare",
+    deck: rules.deck.map((c) => ({ ...c })),
+    discard: [],
+    stack: [{ kind: "advance" }],
+    used: [],
+    nextEvent: 1,
+  };
+  shuffle(state, state.deck);
+  const game = new Resolution(state, rules);
+  initializeGenerals(game);
+  initializeOpening(game);
+  return game;
+}
+export function dealOpening(game: Resolution) {
+  const { rules, state } = game;
+  game.log({ kind: "started" }, game.seatsFrom());
+  for (const seat of game.seatsFrom()) {
+    if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
   }
+  return game;
+}
 
+export function createEngine(
+  rulebook: Rulebook,
+  templates: Iterable<SkillTemplate> = [],
+) {
+  const rules = registerSkills(rulebook, templates);
   type Command =
     | { kind: "start"; characters: readonly string[]; seed: number }
     | { kind: "submit"; state: State; transition: Transition; seat: Seat };
@@ -955,7 +944,9 @@ export function createEngine(
   async function interpret(command: Command) {
     switch (command.kind) {
       case "start":
-        return settle(begin(command.characters, command.seed));
+        return settle(
+          dealOpening(prepareGame(rules, command.characters, command.seed)),
+        );
       case "submit":
         return settle(
           applyAction(command.state, command.transition, command.seat),
@@ -1044,9 +1035,7 @@ export function createEngine(
             },
             { card, materials: action.cards },
           );
-        } else if (rules.skills[action.skill].activate)
-          rules.skills[action.skill].activate?.(game, seat, action);
-        else
+        } else
           activateSkill(
             game,
             seat,

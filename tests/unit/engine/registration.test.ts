@@ -1,38 +1,44 @@
 import { expect, test } from "vitest";
-import * as z from "zod";
 import * as lang from "../../../data/language";
+import attack from "../../../data/templates/cards/基本牌/攻击牌/普通攻击";
 import { createEngine } from "../../../src/engine";
-import {
-  cardTargets,
-  defineEffect,
-  type Rulebook,
-} from "../../../src/engine/rules";
+import type { Rulebook } from "../../../src/engine/rules";
 import type { State } from "../../../src/engine/types";
 
 function registeredRules() {
-  const charge = defineEffect(
-    "charge",
-    z.number(),
-    (game, seat, amount, answer) => {
-      if (answer?.option === "charge") game.state.fighters[seat].ap += amount;
-    },
-  );
+  if (!attack.使用) throw new Error("缺少攻击");
+  const charge = lang.定义技能({
+    名称: "charge",
+    类型: "锁定技",
+    描述: "开始时可充能",
+    时机: lang.自己的.进入开始阶段,
+    发动: lang.自动,
+    效果: () =>
+      lang.顺序(
+        lang.减少行动点(1),
+        lang
+          .令(lang.自己)
+          .选择其一(
+            lang.选项("充能", lang.回复行动点(1)),
+            lang.选项("放弃", lang.无操作),
+          ),
+      ),
+  });
   const rules = {
     cards: {
       pulse: {
         cost: 2,
-        attack: true,
-        use: {
-          play: {
-            canTarget: cardTargets.opponentInRange,
-            resolve(game, seat, target) {
-              game.damage({
-                source: seat,
-                target,
-                amount: 1,
-                element: "pulse",
-              });
-            },
+        template: {
+          ...attack,
+          名称: "pulse",
+          费用: 2,
+          使用: {
+            ...attack.使用,
+            效果: [
+              lang.对每名目标((目标) =>
+                lang.造成伤害({ 目标, 点数: 1, 元素: "火" }),
+              ),
+            ],
           },
         },
       },
@@ -40,7 +46,7 @@ function registeredRules() {
     characters: {
       sender: {
         hp: 3,
-        ap: 1,
+        ap: 2,
         element: "pulse",
         skills: ["charge"],
       },
@@ -51,28 +57,15 @@ function registeredRules() {
         skills: [],
       },
     },
-    skills: {
-      charge: {
-        onStart(game, seat) {
-          game.state.decision = {
-            seat,
-            title: { kind: "skill", skill: "charge" },
-            options: [
-              { id: "charge", label: { kind: "skill", skill: "charge" } },
-            ],
-            handler: charge.frame(seat, 1),
-          };
-        },
-      },
-    },
+    skills: { charge: { program: charge } },
     statuses: {},
     points: {},
     rescueStatus: "濒死状态",
-    effects: { charge },
+
     reactions: {
-      signal: { pulse: { name: "resonance", bonus: { pulse: 1 } } },
+      signal: { pyro: { name: "resonance", bonus: { pyro: 1 } } },
     },
-    makeDeck: () => [{ id: 1, kind: "pulse", rank: 1, suit: "synthetic" }],
+    deck: [{ id: 1, kind: "pulse", rank: 1, suit: "synthetic" }],
     mode: {
       initialHand: [1, 0],
       defeat: ["defeat", "victory"],
@@ -107,7 +100,7 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
   restored.fighters[1].aura = "signal";
   const charged = await engine.dispatch(restored, {
     kind: "answer",
-    option: "charge",
+    option: "0",
     cards: [],
   });
   expect(charged.ok).toBe(true);
@@ -171,4 +164,19 @@ test("单轮模型的每条可达路径都能结束，且终局不可离开", as
   }
   await explore((await engine.start(["sender", "receiver"], 12)).state);
   expect(outcomes).toEqual(new Set(["victory", "defeat", "draw"]));
+});
+
+test("运行时规则表拒绝嵌套回调，牌堆和规则不共享可变引用", async () => {
+  const rules = registeredRules();
+  const invalid = { ...rules, mode: { ...rules.mode, initialize: () => {} } };
+  expect(() => createEngine(invalid)).toThrow();
+  const engine = createEngine(rules);
+  rules.deck[0].id = 123;
+  const first = await engine.start(["sender", "receiver"], 12);
+  expect(first.state.fighters[0].hand[0].id).toBe(1);
+  first.state.fighters[0].hand[0].id = 999;
+  expect(
+    (await engine.start(["sender", "receiver"], 12)).state.fighters[0].hand[0]
+      .id,
+  ).toBe(1);
 });
