@@ -23,10 +23,8 @@ import {
   modifiedDamageElement,
   queueSkillTriggers,
   runCardEffect,
-  runDslSkill,
 } from "./dsl-skills";
 import { statusDamage, transferDamage } from "./elements";
-import { resume } from "./journal";
 import { chooseMode, recordReaction } from "./mode";
 import {
   resumeAllocation,
@@ -564,22 +562,6 @@ export function reply(game: Resolution, action: Answer) {
     case "allocation":
       resumeAllocation(game, handler, action.cards);
       break;
-    case "dslDecision": {
-      const cards = action.cards.map((id) => {
-        const face = locations(game)
-          .flatMap(({ cards }) => cards)
-          .find((card) => card.id === id);
-        if (!face) throw new Error("找不到已选牌");
-        return cardId(face);
-      });
-      const run = resume(handler.continuation, {
-        选项: action.option,
-        牌: cards,
-      });
-      if (skipped && decision.activationSkill) run.declined = true;
-      runDslSkill(game, run);
-      break;
-    }
     case "skillChoices": {
       if (skipped) break;
       const separator = action.option.indexOf("-");
@@ -724,8 +706,7 @@ export function reply(game: Resolution, action: Answer) {
         const response = cardAction(game, seat, card, "打出", event);
         if (response) applyCard(game, seat, response.效果, { event, card });
 
-        if (game.hasWork || state.fighters[handler.target].hp <= 0)
-          state.stack.push(handler);
+        if (state.fighters[handler.target].hp <= 0) state.stack.push(handler);
       }
       break;
     default:

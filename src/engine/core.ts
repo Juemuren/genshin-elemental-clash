@@ -126,7 +126,6 @@ export class Resolution {
   readonly events: GameEvent[] = [];
   readonly state: State;
   readonly rules: Rulebook;
-  private work?: Promise<void>;
   constructor(state: State, rules: Rulebook) {
     this.state = state;
     this.rules = rules;
@@ -397,28 +396,6 @@ export class Resolution {
       1,
       override ?? range + adjustment + (this.state.extraRanges?.[seat] ?? 0),
     );
-  }
-
-  get hasWork() {
-    return this.work !== undefined;
-  }
-
-  // 只排入尚未启动的工作。后一项必须观察到前一项产生的完整状态。
-  schedule(operation: () => void | Promise<void>) {
-    if (this.work) {
-      this.work = this.work.then(operation);
-      return;
-    }
-    const started = operation();
-    if (started) this.work = started;
-  }
-
-  async drain() {
-    while (this.work) {
-      const current = this.work;
-      await current;
-      if (current === this.work) this.work = undefined;
-    }
   }
 
   get turnNumber() {

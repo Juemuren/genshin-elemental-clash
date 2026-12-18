@@ -1,10 +1,5 @@
 import { 花色 } from "../../data/domain";
-import type {
-  ActivationResult,
-  EffectContext,
-  Event,
-  EventEffects,
-} from "../../data/dsl";
+import type { ActivationResult, Event } from "../../data/dsl";
 import { elementCodes, suitCodes } from "../../data/encoding";
 import type { Local } from "../../data/runtime/program";
 import { applyCard } from "./card-program";
@@ -13,8 +8,6 @@ import {
   cardGroups,
   cardId,
   characterId,
-  effectContext,
-  guardedEffectContext,
   pay,
   readContext,
   scoped,
@@ -24,29 +17,11 @@ import {
   targetsFor,
 } from "./dsl";
 import { grantsPointOnReveal, mandatorySkill, revealSkill } from "./generals";
-import { Journal } from "./journal";
 import { activationFor, advanceProgram, launch, listens } from "./program";
 import { query } from "./query";
 import { isLocked } from "./rules";
 import { canAct, selectTargets } from "./targets";
-import type { Card, Decision, DslRun, Frame, Offer, Seat } from "./types";
-
-type EffectResult = ReturnType<
-  Extract<
-    NonNullable<EventEffects[keyof EventEffects]>,
-    (...args: never[]) => unknown
-  >
->;
-function eventEffect(
-  effects: EventEffects,
-  context: EffectContext,
-  activation: ActivationResult = { 目标: [], 牌: [], 行动点数: 0 },
-): EffectResult {
-  const entry = effects[context.事件.种类];
-  const handler = typeof entry === "function" ? entry : entry?.执行;
-  // The lookup and the supplied event use the same discriminant.
-  return handler?.(context as never, activation);
-}
+import type { Card, Decision, Frame, Offer, Seat } from "./types";
 
 function readModifier(
   game: Resolution,
@@ -55,8 +30,8 @@ function readModifier(
   event: Event,
   remote = false,
 ) {
-  const { template: legacy, program } = game.rules.skills[skill];
-  const template = program ?? legacy;
+  const { template: passive, program } = game.rules.skills[skill];
+  const template = program ?? passive;
   if (
     !template ||
     !("修正" in template) ||
@@ -122,17 +97,6 @@ export function visionElement(game: Resolution, seat: Seat) {
   for (const skill of game.activeSkillIds(seat)) {
     const modifier = readModifier(game, seat, skill, event);
     if (modifier && "元素" in modifier) return elementCodes[modifier.元素];
-    const effect = game.rules.skills[skill].template?.效果;
-    if (!effect || typeof effect === "function") continue;
-    const entry = effect.确定神之眼属性;
-    const resolve = typeof entry === "function" ? entry : entry?.执行;
-    if (resolve) {
-      const result = resolve(
-        { ...readContext(game, seat, event, undefined, skill), 事件: event },
-        { 目标: [], 牌: [], 行动点数: 0 },
-      );
-      if (result) return elementCodes[result.元素];
-    }
   }
   return game.state.fighters[seat].element ?? game.character(seat).element;
 }
@@ -151,22 +115,13 @@ export function modifiedDamageElement(
   for (const skill of game.activeSkillIds(source)) {
     const modifier = readModifier(game, source, skill, event);
     if (modifier && "元素" in modifier) return elementCodes[modifier.元素];
-    const effects = game.rules.skills[skill].template?.效果;
-    if (!effects || typeof effects === "function") continue;
-    const context = guardedEffectContext(game, source, event, skill, () => {
-      throw new Error("确定伤害元素只允许读取上下文");
-    });
-    const result = eventEffect(effects, context);
-    if (result && "元素" in result && result.元素)
-      return elementCodes[result.元素];
   }
   return element;
 }
 
 function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
-  const template = game.rules.skills[id].template;
   const program = game.rules.skills[id].program;
-  if (!template?.触发 && !program) return;
+  if (!program) return;
   const cost = game.rules.skills[id].pointCost;
   if (
     cost &&
@@ -185,17 +140,13 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   )
     return;
   if (
-    (template?.类型 ?? program?.类型) === "限定技" &&
+    program.类型 === "限定技" &&
     game.state.activations?.some(
       (entry) => entry.seat === seat && entry.skill === id,
     )
   )
     return;
-  const request = program
-    ? activationFor(program, context)
-    : template?.触发?.(context)
-      ? (template.发动?.(context) ?? {})
-      : undefined;
+  const request = activationFor(program, context);
   if (!request) return;
   const ap = game.state.fighters[seat].ap;
   const variants = (request.备选 ?? [request]).flatMap(
@@ -214,10 +165,15 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
         牌?.要求,
       );
       return amounts.flatMap((ap) => {
-        const condition = (typeof 目标 === "function" ? 目标(ap) : 目标) ?? {
-          候选: [],
-          数量: 0,
-        };
+        const condition = 目标
+          ? {
+              候选: 目标.候选,
+              数量: 目标.数量 === "支付行动点" ? ap : 目标.数量,
+            }
+          : {
+              候选: [],
+              数量: 0,
+            };
         const { 最少, 最多 } = targetBounds(condition);
         const sets = targetSets(targetsFor(game, condition), 最多).filter(
           (set) => set.length >= 最少,
@@ -240,7 +196,7 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
       });
     },
   );
-  if (variants.length) return { template, variants };
+  if (variants.length) return { variants };
 }
 
 function 数值范围(数量: number | { 最少: number; 最多: number }, 上限: number) {
@@ -398,61 +354,8 @@ export function ruleEffect(
   event: Event,
   remote = false,
 ) {
-  const modifier = readModifier(game, seat, skill, event, remote);
-  if (modifier) return modifier;
-  const effects = game.rules.skills[skill].template?.效果;
-  if (!effects || typeof effects === "function") return;
-  const handler = effects[event.种类];
-  if (remote && (typeof handler !== "object" || !("范围" in handler))) return;
-  const context = guardedEffectContext(game, seat, event, skill, () => {
-    throw new Error("规则计算只允许读取上下文");
-  });
-  return eventEffect(effects, context);
+  return readModifier(game, seat, skill, event, remote);
 }
-
-const operationRequested = Symbol("effect operation requested");
-
-function probeEffect(
-  game: Resolution,
-  seat: Seat,
-  skill: string,
-  event: Event,
-  onMatch: () => void,
-) {
-  const template = game.rules.skills[skill].template;
-  if (!template?.效果) return;
-  const effect = template.效果;
-  game.schedule(() => {
-    const finish = (error: unknown) => {
-      if (error !== operationRequested) throw error;
-      onMatch();
-    };
-    try {
-      const context = guardedEffectContext(game, seat, event, skill, () => {
-        throw operationRequested;
-      });
-      const pending =
-        typeof effect === "function"
-          ? effect(context, { 目标: [], 牌: [], 行动点数: 0 })
-          : eventEffect(effect, context);
-      if (pending instanceof Promise)
-        return pending.then((result) => {
-          if (result) onMatch();
-        }, finish);
-      if (
-        pending &&
-        ("本回合禁止" in pending ||
-          "元素" in pending ||
-          "伤害增加" in pending ||
-          "禁止响应" in pending)
-      )
-        onMatch();
-    } catch (error) {
-      finish(error);
-    }
-  });
-}
-
 function prepareSkill(game: Resolution, seat: Seat, id: string) {
   revealSkill(game, seat, id);
   return !game.state.result;
@@ -621,7 +524,13 @@ function automaticResponse(
 }
 function startSkillRun(
   game: Resolution,
-  run: Omit<DslRun, "kind" | "period" | "history">,
+  run: {
+    seat: Seat;
+    skill: string;
+    event?: Event;
+    targets: Seat[];
+    activation?: Omit<ActivationResult, "目标">;
+  },
 ) {
   game.log(
     {
@@ -656,16 +565,6 @@ function startSkillRun(
       run.event,
     );
   }
-  runDslSkill(game, {
-    ...run,
-    kind: "dslRun",
-    period: {
-      phase: game.phaseId,
-      turn: game.turnNumber,
-      round: game.state.round,
-    },
-    history: [],
-  });
 }
 
 export function runCardEffect(
@@ -721,21 +620,9 @@ export function activateSkill(
       seat,
       event,
       targets: [],
-      selected: [],
+
       activation: { 牌: [], 行动点数: 0 },
     });
-    return;
-  }
-  if (template && !template.触发) {
-    if (event && prepareSkill(game, seat, id)) {
-      startSkillRun(game, {
-        skill: id,
-        seat,
-        event,
-        selected: [],
-        targets: [],
-      });
-    }
     return;
   }
   const available = activation(game, seat, id, event);
@@ -772,97 +659,13 @@ export function activateSkill(
     seat,
     skill: id,
     event,
-    selected,
     targets: chosen ?? matching.targets,
-    count,
-    recorded: true,
+
     activation: {
       牌: cards,
       行动点数: amount,
     },
   });
-}
-
-export function runDslSkill(game: Resolution, run: DslRun) {
-  game.schedule(() => executeSkill(game, run));
-}
-
-function executeSkill(game: Resolution, run: DslRun) {
-  const { seat, skill, event, selected, targets } = run;
-  const effect = game.rules.skills[skill].template?.效果;
-  if (!effect) return;
-  const completed = () => {
-    if (!run.recorded && !run.automatic && !run.declined && !game.state.result)
-      game.recordActivation(seat, skill, run.period);
-  };
-  const journal = new Journal(run);
-  const failed = (reason: unknown) => {
-    if (!journal.interrupted(reason)) throw reason;
-  };
-  try {
-    const context = effectContext(game, seat, {
-      event,
-      skill,
-      selected,
-      targets,
-      journal,
-    });
-    const activation = {
-      ...(run.activation ?? { 牌: [], 行动点数: run.count ?? 0 }),
-      目标: targets.map((target) => characterId(game, target)),
-    };
-    const pending =
-      typeof effect === "function"
-        ? effect(context, activation)
-        : eventEffect(effect, context, activation);
-    const apply = (response: Awaited<EffectResult>) => {
-      journal.finish();
-      if (response && "本回合禁止" in response && response.本回合禁止) {
-        game.state.restrictions ??= [];
-        game.state.restrictions.push(...response.本回合禁止);
-      }
-      if (response && "免费用牌" in response && response.免费用牌) {
-        const { 角色, 张数 } = response.免费用牌;
-        const target = seatOf(game, 角色);
-        game.state.freeCards ??= {};
-        game.state.freeCards[target] =
-          (game.state.freeCards[target] ?? 0) + 张数;
-      }
-      if (response && "攻击范围增加" in response && response.攻击范围增加) {
-        const { 角色, 数量 } = response.攻击范围增加;
-        const target = seatOf(game, 角色);
-        game.state.extraRanges ??= {};
-        game.state.extraRanges[target] =
-          (game.state.extraRanges[target] ?? 0) + 数量;
-      }
-      if (response && event?.种类 === "指定攻击牌目标后") {
-        const attack = [...game.state.stack]
-          .reverse()
-          .find(
-            (frame) =>
-              frame.kind === "attackResponse" &&
-              frame.hit.card &&
-              cardId(frame.hit.card) === event.卡牌,
-          );
-        if (attack?.kind === "attackResponse") {
-          if ("伤害增加" in response && response.伤害增加 !== undefined)
-            attack.hit.amount += response.伤害增加;
-          if ("元素" in response && response.元素)
-            attack.hit.element = elementCodes[response.元素];
-          if ("禁止响应" in response && response.禁止响应)
-            attack.hit.blockedResponses = [
-              ...(attack.hit.blockedResponses ?? []),
-              ...response.禁止响应,
-            ];
-        }
-      }
-      completed();
-    };
-    if (pending instanceof Promise) return pending.then(apply, failed);
-    apply(pending);
-  } catch (error) {
-    failed(error);
-  }
 }
 
 export function queueSkillTriggers(
@@ -874,7 +677,6 @@ export function queueSkillTriggers(
   const batch = game.state.stack.length;
   const matching = seats.flatMap((seat) =>
     game.skillIds(seat).flatMap((skill) => {
-      const template = game.rules.skills[skill].template;
       const program = game.rules.skills[skill].program;
       if (program)
         return listens(program.时机, event) ||
@@ -883,10 +685,7 @@ export function queueSkillTriggers(
           : [];
       if (responseAt(game, seat, skill, event))
         return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
-      if (!template?.效果) return [];
-      if (typeof template.效果 !== "function" && !template.效果[event.种类])
-        return [];
-      return [{ kind: "skillTrigger" as const, batch, seat, skill, event }];
+      return [];
     }),
   );
   const mandatory = matching.filter((frame) =>
@@ -912,13 +711,6 @@ export function collectSkillChoices(
         !isLocked(game.rules.skills[skill]) &&
         !responseAt(game, first.seat, skill, first.event)
       );
-    const template = game.rules.skills[skill].template;
-    const effect = template?.效果;
-    const entry =
-      typeof effect === "object" ? effect[first.event.种类] : undefined;
-    return (
-      template?.触发 && !(entry && typeof entry === "object" && "自动" in entry)
-    );
   };
   if (!eligible(first.skill)) return;
   const choices: Decision[] = [initial];
@@ -1005,29 +797,11 @@ export function triggerSkill(
       skill: id,
       event,
       targets: [],
-      selected: [],
-      automatic: true,
-    });
-    return;
-  }
-  const rules = template?.效果;
-  const entry =
-    rules && typeof rules === "object" ? rules[event.种类] : undefined;
-  if (entry && typeof entry === "object" && "自动" in entry) {
-    probeEffect(game, seat, id, event, () => {
-      startSkillRun(game, {
-        seat,
-        skill: id,
-        event,
-        targets: [],
-        selected: [],
-        automatic: true,
-      });
     });
     return;
   }
   const program = game.rules.skills[id].program;
-  if ((template && !template.触发) || program?.类型 === "锁定技") {
+  if (template || program?.类型 === "锁定技") {
     const trigger = () => {
       if (isLocked(game.rules.skills[id]) && mandatorySkill(game, seat, id)) {
         activateSkill(game, seat, id, [], event);
@@ -1047,7 +821,7 @@ export function triggerSkill(
         trigger();
     } else if (template && "响应" in template && template.响应) {
       if (automaticResponse(game, seat, id, event)) trigger();
-    } else probeEffect(game, seat, id, event, trigger);
+    }
     return;
   }
   const available = activation(game, seat, id, event);

@@ -70,7 +70,6 @@ src/            源代码
   engine/         游戏引擎
     index.ts        对局入口与回合推进
     control.ts      控制状态与合法迁移
-    journal.ts      DSL 检查点与续体
     core.ts         结算上下文
     dsl.ts          DSL 上下文与原子操作
   content/        游戏内容

@@ -1,6 +1,5 @@
 import * as z from "zod";
 import type {
-  Context,
   EndPhaseEffect,
   Event,
   PhaseName,
@@ -72,65 +71,9 @@ export interface Fighter {
 }
 
 // 一次可恢复调用只记录普通数据。操作类型同时约束写入、恢复和读取的结果。
-export interface DslResults {
-  living: string[];
-  cards: string[];
-  count: number;
-  card: ReturnType<Context["获取卡牌信息"]>;
-  fighter: ReturnType<Context["获取角色信息"]>;
-  distance: number;
-  range: boolean;
-  activations: number;
-  selected: string[];
-  playDamage: number;
-  targets: Seat[];
-  canPlay: boolean;
-  responses: string[];
-  conversions: { cards: string[]; count: number; virtual: Card }[];
-  visibility: { external: boolean; hidden: string[] };
-  hidden: string[];
-  preview: string[];
-  discard: number;
-  duel: "平" | "赢" | "输";
-  command: null;
-  settle: null;
-  payment: null;
-  answer: { 选项: string; 牌: string[] };
-}
-
-export type DslCheckpoint<K extends keyof DslResults = keyof DslResults> = {
-  [P in keyof DslResults]: {
-    readonly kind: P;
-    readonly key: string;
-    readonly value: DslResults[P];
-  };
-}[K];
-
-export interface Continuation {
-  readonly kind: "answer";
-  readonly key: string;
-  readonly run: DslRun;
-}
-
 export type Judgment =
   | { kind: "delayed"; seat: Seat; skill: string; delayed: Card }
   | { kind: "program"; seat: Seat; skill: string; continuation: JudgmentWait };
-
-export interface DslRun {
-  kind: "dslRun";
-  seat: Seat;
-  skill: string;
-  event?: Event;
-  targets: Seat[];
-  selected: number[];
-  count?: number;
-  activation?: { 牌: string[]; 行动点数: number };
-  period: { phase: string; turn: number; round: number };
-  declined?: boolean;
-  automatic?: boolean;
-  recorded?: boolean;
-  history: DslCheckpoint[];
-}
 
 export type Frame =
   | DiscardRelay
@@ -141,7 +84,6 @@ export type Frame =
       skill: string;
       period: { phase: string; turn: number; round: number };
     }
-  | DslRun
   | { kind: "afterPlay"; seat: Seat; card: Card }
   | {
       kind: "trickTargets";
@@ -196,7 +138,6 @@ export type AnswerHandler =
       choices: Decision[];
       pending: Extract<Frame, { kind: "skillTrigger" }>[];
     }
-  | { kind: "dslDecision"; continuation: Continuation }
   | { kind: "dslCard"; event: Event }
   | {
       kind: "trickResponse";

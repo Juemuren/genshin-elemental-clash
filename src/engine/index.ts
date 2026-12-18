@@ -48,7 +48,6 @@ import {
   convertedCard,
   queueSkillTriggers,
   runCardEffect,
-  runDslSkill,
   skillOffers,
   triggerSkill,
   visionElement,
@@ -601,9 +600,6 @@ function resolveFrame(game: Resolution, frame: Frame) {
     case "completeSkill":
       game.recordActivation(frame.seat, frame.skill, frame.period);
       break;
-    case "dslRun":
-      runDslSkill(game, frame);
-      break;
     case "afterPlay":
       afterPlay(game, frame.seat, frame.card);
       break;
@@ -679,10 +675,8 @@ function resolveFrame(game: Resolution, frame: Frame) {
   }
 }
 
-export async function settle(game: Resolution) {
+export function settle(game: Resolution) {
   for (;;) {
-    // 同一帧产生的异步工作要先完成，之后才能观察决策或终局。
-    if (game.hasWork) await game.drain();
     const control = controlOf(game, "settling");
     switch (control.kind) {
       case "finished":
@@ -770,7 +764,7 @@ function play(
   } else if (use) {
     applyCard(game, seat, use.效果, { card, targets });
   }
-  game.schedule(() => afterPlay(game, seat, card));
+  afterPlay(game, seat, card);
 }
 
 function resolveTrickTargets(
@@ -941,7 +935,7 @@ export function createEngine(
     | { kind: "submit"; state: State; transition: Transition; seat: Seat };
 
   // 规则只解释指令数据，对外不泄漏草稿和运行中的异步任务。
-  async function interpret(command: Command) {
+  function interpret(command: Command) {
     switch (command.kind) {
       case "start":
         return settle(
@@ -954,7 +948,7 @@ export function createEngine(
     }
   }
 
-  function start(characters: readonly string[], seed: number) {
+  async function start(characters: readonly string[], seed: number) {
     return interpret({ kind: "start", characters, seed });
   }
 
@@ -1077,7 +1071,7 @@ export function createEngine(
         error: { kind: "illegalAction" } as const,
       };
     }
-    const step = await interpret({ kind: "submit", state, transition, seat });
+    const step = interpret({ kind: "submit", state, transition, seat });
     return { ok: true as const, ...step };
   }
 

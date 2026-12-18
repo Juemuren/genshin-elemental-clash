@@ -191,21 +191,13 @@ test("卡牌注册拒绝在无来源或混合时机选取伤害来源", () => {
   }
 });
 
-test("同一帧提交的异步操作依次读取上一步的结果，全部完成才交出开局", async () => {
+test("开局结算完成后才交出稳定状态", async () => {
   const engine = createEngine({
     ...rules,
     mode: {
       ...rules.mode,
       initialize(game) {
-        game.schedule(async () => {
-          await Promise.resolve();
-          game.state.fighters[0].hp = 2;
-        });
-        game.schedule(async () => {
-          const current = game.state.fighters[0].hp;
-          await Promise.resolve();
-          game.state.fighters[0].hp = current + 1;
-        });
+        game.state.fighters[0].hp = 3;
       },
     },
   });

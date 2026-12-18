@@ -3,10 +3,10 @@ import { 点数, 花色 } from "../domain";
 import { cardStep, validateSteps } from "../language/card-effects";
 import { subtype } from "../language/cards";
 import { cardTiming, targetSelection } from "../language/targets";
-import { action, named, skills } from "./shared";
+import { named, skills } from "./shared";
 
 const cardAction = {
-  描述: action.描述,
+  描述: z.string(),
   触发: cardTiming,
   效果: z.array(cardStep),
 };

@@ -51,7 +51,7 @@ import {
 } from "./interpreter";
 import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
-import type { Card, Distribution, DslRun, Seat } from "./types";
+import type { Card, Distribution, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
@@ -318,7 +318,7 @@ export function activationFor(
             最少: input.minimum,
             最多: candidates.候选.length,
           };
-          request.目标 = (数量) => ({ 候选: candidates.候选, 数量 });
+          request.目标 = { 候选: candidates.候选, 数量: "支付行动点" };
           break;
         }
         request.目标 = {
@@ -453,7 +453,7 @@ export function launch(
   program: Program,
   seat: Seat,
   targets: Seat[],
-  activation: NonNullable<DslRun["activation"]>,
+  activation: Omit<import("../../data/dsl").ActivationResult, "目标">,
   event?: Event,
 ) {
   const start = begin(program, characterId(game, seat), {
