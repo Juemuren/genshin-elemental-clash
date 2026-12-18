@@ -16,6 +16,7 @@ import type {
   JudgmentWait,
   ResponseWait,
   SelectionWait,
+  SplitWait,
   TargetWait,
 } from "./program";
 
@@ -192,6 +193,7 @@ export type AnswerHandler =
   | SelectionWait
   | BranchChoice
   | DiscardCost
+  | SplitWait
   | Allocation
   | {
       kind: "skillChoices";

@@ -11,6 +11,7 @@ export interface Facts {
   readonly activated?: readonly string[];
   readonly attached?: boolean;
   readonly lostHp?: number;
+  readonly living?: number;
   readonly phaseAP?: number;
   readonly zoneCount?: (owner: "自己" | "阶段角色", pile?: string) => number;
   readonly hp: number;
@@ -67,6 +68,12 @@ export type Destination = (
   | { kind: "top" | "bottom" }
 ) & { count: number };
 
+export interface SplitWait {
+  kind: "split";
+  next: Execution;
+  preview: number[];
+  op: { kind: "splitDeck" } | Extract<Instruction, { kind: "splitColor" }>;
+}
 export interface Allocation {
   readonly kind: "allocation";
   readonly next: Execution;

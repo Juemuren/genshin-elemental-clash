@@ -49,6 +49,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "repeat":
     case "pickTarget":
     case "filterSuit":
+    case "splitColor":
     case "revealTop":
       checkReferences(node.body, rules);
       return;
@@ -77,6 +78,13 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       for (const step of node.steps) checkReferences(step, rules);
       return;
     case "ifSource":
+    case "splitDeck":
+    case "defeat":
+      return;
+    case "ifSameRank":
+      checkReferences(node.yes, rules);
+      checkReferences(node.no, rules);
+      return;
     case "if":
       checkReferences(node.consequent, rules);
       if (node.otherwise) checkReferences(node.otherwise, rules);

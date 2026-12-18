@@ -234,12 +234,15 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("pickTarget"),
-    pool: z.enum([
-      "存活角色",
-      "距离为一的其它角色",
-      "自己或距离为一",
-      "其它角色",
-      "攻击范围内的其它角色",
+    pool: z.union([
+      variable,
+      z.enum([
+        "存活角色",
+        "距离为一的其它角色",
+        "自己或距离为一",
+        "其它角色",
+        "攻击范围内的其它角色",
+      ]),
     ]),
     maximum: numberNode.optional(),
     required: z.literal(true).optional(),
@@ -251,6 +254,31 @@ export const instruction = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.enum(["discard", "toDiscard", "reveal"]),
     cards: variable,
+  }),
+  z.strictObject({
+    kind: z.literal("splitDeck"),
+    count: numberNode,
+  }),
+  z.strictObject({ kind: z.literal("defeat") }),
+  z.strictObject({
+    kind: z.literal("ifSameRank"),
+    cards: variable,
+    pile: name,
+    get yes() {
+      return instruction;
+    },
+    get no() {
+      return instruction;
+    },
+  }),
+  z.strictObject({
+    kind: z.literal("splitColor"),
+    cards: variable,
+    first: name,
+    second: name,
+    get body() {
+      return instruction;
+    },
   }),
   z.strictObject({
     kind: z.literal("revealTop"),
@@ -640,6 +668,7 @@ export function validateProgram(
       case "length":
         requireSymbol(n.cards.name, "cards");
         return;
+      case "living":
       case "literal":
       case "hp":
       case "ap":
@@ -650,6 +679,7 @@ export function validateProgram(
         requireSymbol(n.name, "number");
         return;
       case "floorDivide":
+      case "subtract":
       case "minimum":
       case "add":
       case "multiply":
@@ -850,7 +880,34 @@ export function validateProgram(
         check(step.body);
         symbols.delete(step.name);
         return;
+      case "splitDeck":
+        numeric(step.count);
+        return;
+      case "defeat":
+        return;
+      case "ifSameRank":
+        requireSymbol(step.cards.name, "cards");
+        check(step.yes);
+        check(step.no);
+        return;
+      case "splitColor":
+        requireSymbol(step.cards.name, "cards");
+        if (
+          step.first === step.second ||
+          symbols.has(step.first) ||
+          symbols.has(step.second)
+        ) {
+          fail("分配结果必须分别绑定");
+          return;
+        }
+        symbols.set(step.first, "cards");
+        symbols.set(step.second, "cards");
+        check(step.body);
+        symbols.delete(step.first);
+        symbols.delete(step.second);
+        return;
       case "pickTarget":
+        if (typeof step.pool === "object") role(step.pool);
         if (step.maximum) {
           numeric(step.maximum);
           if (step.required) fail("多目标选择不能指定单人必选");

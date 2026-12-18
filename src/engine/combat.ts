@@ -32,6 +32,7 @@ import {
   resumeCost,
   resumeResponse,
   resumeSelection,
+  resumeSplit,
   resumeTarget,
 } from "./program";
 import { isAttack } from "./rules";
@@ -555,6 +556,9 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "discardCost":
       resumeCost(game, seat, handler, action.cards);
+      break;
+    case "split":
+      resumeSplit(game, handler, action.option, action.cards);
       break;
     case "allocation":
       resumeAllocation(game, handler, action.cards);

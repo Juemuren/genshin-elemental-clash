@@ -2328,3 +2328,95 @@ test.each([plum, detonate, maple, counter])(
     }
   },
 );
+
+import stargaze from "../../../data/templates/skills/g/观星";
+import undead from "../../../data/templates/skills/j/僵尸";
+import strategy from "../../../data/templates/skills/z/智谋";
+
+test.each([stargaze, strategy, undead])(
+  "牌堆分配、放弃和重复点数的结果可恢复 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              suit: i % 3 === 0 ? "heart" : "club",
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [0, 0],
+            initialize(game) {
+              game.state.deck.sort((a, b) => a.id - b.id);
+              if (n === "僵尸") {
+                game.state.fighters[0].hp = 0;
+                if (!ok) game.placeInPile(0, "尸", game.take(1)[0]);
+                queueSkillTriggers(
+                  game,
+                  {
+                    种类: "进入状态",
+                    角色: characterId(game, 0),
+                    状态: "濒死状态",
+                  },
+                  [0],
+                );
+              }
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b"], 12);
+      let state: import("../../../src/engine/types").State = start.state;
+      async function submit(action: unknown, seat = 0) {
+        const result = await engine.dispatch(state, action, seat);
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(
+            JSON.parse(JSON.stringify(state)),
+            action,
+            seat,
+          ),
+        ).toEqual(result);
+        state = result.state;
+      }
+
+      if (n === "智谋")
+        await submit({ kind: "skill", skill: n, count: 2, cards: [] });
+      for (let i = 0; state.decision && i < 6; i++) {
+        const opt =
+          n === "观星" && !ok && i === 1
+            ? state.decision.options.at(-1)
+            : n === "智谋" && !ok && i === 0
+              ? state.decision.options[1]
+              : state.decision.options[0];
+        if (!opt) throw new Error("缺少候选");
+        await submit(
+          {
+            kind: "answer",
+            option: opt.id,
+            cards: opt.selection?.cards.slice(0, opt.selection.count) ?? [],
+          },
+          state.decision.seat,
+        );
+      }
+      expect(state.decision).toBeUndefined();
+      if (n === "智谋") {
+        expect(state.fighters.map((f) => f.hand.length)).toEqual(
+          ok ? [1, 2] : [2, 1],
+        );
+        expect(state.phase).toBe("play");
+      } else if (n === "观星") expect(state.deck[0].id).toBe(ok ? 3 : 1);
+      else expect(state.fighters[0].dead).toBe(!ok);
+    }
+  },
+);

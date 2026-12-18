@@ -16,6 +16,7 @@ import type {
   ResponseWait,
   SelectionRequest,
   SelectionWait,
+  SplitWait,
   TargetWait,
 } from "../../data/runtime/program";
 import { applyAttribute } from "./attributes";
@@ -23,6 +24,7 @@ import { type Resolution, selectCards, withPass } from "./core";
 import {
   accepts,
   cardAction,
+  cardGroups,
   cardId,
   characterId,
   discardInstances,
@@ -121,6 +123,7 @@ function activationFacts(c: Context) {
       ? c.事件.角色
       : undefined;
   return {
+    living: c.存活角色.length,
     hp: self.生命点数,
     lostHp: self.生命点数上限 - self.生命点数,
     phaseAP: phase ? c.获取角色信息(phase).行动点数 : undefined,
@@ -576,6 +579,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       readContext(game, seat),
       phase?.kind === "character" ? phase.value : undefined,
     ),
+    living: game.livingCount,
     hp: game.state.fighters[seat].hp,
     ap: game.state.fighters[seat].ap,
     available: game.availableCards,
@@ -730,10 +734,44 @@ export function advanceProgram(game: Resolution, state: Execution) {
     });
     return;
   }
+  if (command.kind === "splitColor" || command.kind === "splitDeck") {
+    const cards =
+      command.kind === "splitDeck"
+        ? game.take(command.count)
+        : command.cards.map((id) => instanceFace(game, id));
+    if (command.kind === "splitDeck") game.returnToDeck(cards, "top");
+    if (!cards.length) return enqueue(game, next);
+    const wait: SplitWait = {
+      kind: "split",
+      preview: cards.map((c) => c.id),
+      next,
+      op: command.kind === "splitDeck" ? { kind: "splitDeck" } : command.op,
+    };
+    return promptSplit(game, wait);
+  }
+  if (command.kind === "ifSameRank") {
+    const { op, cards } = command;
+    const ranks = new Set(cards.map((id) => instanceFace(game, id).rank));
+    const found = scoped(game, {
+      持有者: state.self,
+      名称: op.pile,
+      区域列表: ["角色牌上方"],
+    }).some((c) => ranks.has(c.rank));
+    enqueue(game, {
+      ...next,
+      remaining: [found ? op.yes : op.no, ...next.remaining],
+    });
+    return;
+  }
+  if (command.kind === "defeat") {
+    game.die(seat);
+    enqueue(game, next);
+    return;
+  }
   if (command.kind === "pickTarget") {
     const { op, maximum } = command;
     const options = targetSets(
-      targetCandidates(game, seat, op.pool),
+      targetCandidates(game, seat, op.pool, next),
       maximum,
     ).filter((set) => set.length);
     if (!options.length) return enqueue(game, next);
@@ -1400,7 +1438,15 @@ function targetCandidates(
   game: Resolution,
   seat: Seat,
   pool: TargetWait["op"]["pool"],
+  next: Execution,
 ) {
+  if (typeof pool === "object") {
+    const target = next.locals.find((l) => l.name === pool.name);
+    if (target?.kind !== "character") throw new Error("缺少候选角色");
+    return [...new Set([seat, seatOf(game, target.value)])].filter(
+      (i) => !game.state.fighters[i].dead,
+    );
+  }
   const spec = (
     {
       存活角色: { 范围: "存活角色" },
@@ -1423,7 +1469,7 @@ export function resumeTarget(
   if (option === "pass" && !op.required) return enqueue(game, next);
   const selected = options[Number(option) - (op.required ? 0 : 1)];
   const seat = seatOf(game, next.self);
-  const legal = targetCandidates(game, seat, op.pool);
+  const legal = targetCandidates(game, seat, op.pool, next);
   if (!selected?.every((t) => legal.includes(t)))
     throw new Error("选择目标失效");
   enqueue(game, next);
@@ -1441,4 +1487,133 @@ export function resumeTarget(
           },
         ],
       });
+}
+function splitOptions(game: Resolution, wait: SplitWait) {
+  const { preview, next, op } = wait;
+  const seat = seatOf(game, next.self);
+  const top = game.state.deck.slice(0, preview.length);
+  if (preview.some((id, i) => top[i]?.id !== id))
+    throw new Error("预览牌已移动");
+  const n = preview.length;
+  if (op.kind === "splitDeck")
+    return Array.from({ length: n + 1 }, (_, i) => ({
+      id: String(i),
+      label: { kind: "deckSplit" as const, top: i, bottom: n - i },
+      selection: {
+        count: n,
+        cards: preview,
+        distribution: {
+          source: "top" as const,
+          lanes: [
+            {
+              zone: "牌堆" as const,
+              order: "top" as const,
+              faceDown: false,
+              count: i,
+            },
+            {
+              zone: "牌堆" as const,
+              order: "bottom" as const,
+              faceDown: false,
+              count: n - i,
+            },
+          ],
+        },
+      },
+    }));
+  const c = readContext(game, seat);
+  const groups = cardGroups(top, (card) => c.获取卡牌信息(cardId(card)), {
+    同组: "颜色",
+  });
+  return groups.map(({ cards }, i) => ({
+    id: groups.length === 1 ? "confirm" : String(i),
+    label: { kind: "confirmOrder" as const },
+    selection: {
+      count: n,
+      cards: [...cards, ...top.filter((card) => !cards.includes(card))].map(
+        (card) => card.id,
+      ),
+      distribution: {
+        source: "shown" as const,
+        groupBy: "颜色" as const,
+        lanes: [
+          {
+            zone: "手牌区" as const,
+            owner: seat,
+            faceDown: false,
+            count: cards.length,
+          },
+          {
+            zone: "手牌区" as const,
+            owner: "other" as const,
+            count: n - cards.length,
+          },
+        ],
+      },
+    },
+  }));
+}
+function promptSplit(game: Resolution, wait: SplitWait) {
+  const [first, ...rest] = splitOptions(game, wait);
+  if (!first) throw new Error("缺少分配方案");
+  const skill = wait.next.program;
+  const deck = wait.op.kind === "splitDeck";
+  game.state.decision = {
+    seat: seatOf(game, wait.next.self),
+    handler: wait,
+    title: deck
+      ? { kind: "deckOrderPrompt", skill }
+      : { kind: "orderCards", skill, count: wait.preview.length },
+    preview: game.state.deck.slice(0, wait.preview.length),
+    options: deck ? withPass([first, ...rest]) : [first, ...rest],
+  };
+}
+export function resumeSplit(
+  game: Resolution,
+  wait: SplitWait,
+  option: string,
+  ids: number[],
+) {
+  const { next, op, preview } = wait;
+  const choices = splitOptions(game, wait);
+  if (op.kind === "splitDeck" && option === "pass" && !ids.length)
+    return enqueue(game, next);
+  const plan = choices.find((c) => c.id === option)?.selection;
+  if (
+    !plan ||
+    ids.length !== preview.length ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !preview.includes(id))
+  )
+    throw new Error("分配回答无效");
+  const [first, second] = plan.distribution.lanes;
+  if (op.kind === "splitDeck")
+    return resumeAllocation(
+      game,
+      waitForOrder(
+        next,
+        [
+          { kind: "top", count: first.count },
+          { kind: "bottom", count: second.count },
+        ],
+        preview,
+      ),
+      ids,
+    );
+  const split = first.count;
+  if (ids.some((id, i) => i < split !== plan.cards.indexOf(id) < split))
+    throw new Error("不能混合颜色");
+  const instances = ids.map((id) =>
+    cardId(game.state.deck[preview.indexOf(id)]),
+  );
+  enqueue(game, next);
+  enqueue(game, {
+    ...next,
+    locals: [
+      ...next.locals,
+      { kind: "cards", name: op.first, value: instances.slice(0, split) },
+      { kind: "cards", name: op.second, value: instances.slice(split) },
+    ],
+    remaining: [op.body],
+  });
 }

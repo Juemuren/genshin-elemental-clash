@@ -117,6 +117,7 @@ export const queries = z
           case "playDamage":
             break;
           case "add":
+          case "subtract":
           case "minimum":
           case "multiply":
           case "floorDivide":
@@ -128,6 +129,7 @@ export const queries = z
             check(n.left);
             check(n.right);
             break;
+          case "living":
           case "phaseAP":
           case "zoneCount":
           case "lostHp":

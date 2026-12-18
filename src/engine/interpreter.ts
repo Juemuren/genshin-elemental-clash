@@ -18,6 +18,18 @@ import type {
 } from "../../data/runtime/program";
 
 type Command =
+  | { kind: "defeat" }
+  | { kind: "splitDeck"; count: number }
+  | {
+      kind: "splitColor";
+      op: Extract<Instruction, { kind: "splitColor" }>;
+      cards: readonly string[];
+    }
+  | {
+      kind: "ifSameRank";
+      op: Extract<Instruction, { kind: "ifSameRank" }>;
+      cards: readonly string[];
+    }
   | {
       kind: "duel";
       initiator: string;
@@ -214,6 +226,9 @@ export function evaluate(
     case "lostHp":
       if (facts.lostHp === undefined) throw new Error("缺少生命上限");
       return integer(facts.lostHp);
+    case "living":
+      if (facts.living === undefined) throw new Error("缺少存活人数");
+      return checked(facts.living);
     case "phaseAP":
       if (facts.phaseAP === undefined) throw new Error("缺少阶段角色");
       return checked(facts.phaseAP);
@@ -241,6 +256,8 @@ export function evaluate(
       return integer(read(node.left) + read(node.right));
     case "multiply":
       return integer(read(node.left) * read(node.right));
+    case "subtract":
+      return Math.max(0, read(node.left) - read(node.right));
     case "minimum":
       return Math.min(read(node.left), read(node.right));
     case "floorDivide":
@@ -433,6 +450,22 @@ export function step(state: Execution, facts: Facts): Result {
       case "eachCard":
       case "filterSuit":
         return emit({ ...op, cards: selected(state.locals, op.cards.name) });
+      case "defeat":
+        return emit(op);
+      case "splitDeck":
+        return emit({ kind: op.kind, count: number(op.count) });
+      case "splitColor":
+        return emit({
+          kind: op.kind,
+          op,
+          cards: selected(state.locals, op.cards.name),
+        });
+      case "ifSameRank":
+        return emit({
+          kind: op.kind,
+          op,
+          cards: selected(state.locals, op.cards.name),
+        });
       case "revealTop":
         return emit({ ...op, count: number(op.count) });
       case "reveal":

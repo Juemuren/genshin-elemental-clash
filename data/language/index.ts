@@ -32,7 +32,7 @@ export function numberOf(n: Amount, scope: Scope): Numeric {
 export class 数值 {
   constructor(readonly build: Build<Numeric>) {}
   private combine(
-    kind: "multiply" | "add" | "minimum" | "floorDivide",
+    kind: "subtract" | "multiply" | "add" | "minimum" | "floorDivide",
     value: Amount,
   ): 数值 {
     return new 数值((scope) => ({
@@ -43,6 +43,9 @@ export class 数值 {
   }
   乘以(value: Amount) {
     return this.combine("multiply", value);
+  }
+  减去(value: Amount) {
+    return this.combine("subtract", value);
   }
   加上(value: Amount) {
     return this.combine("add", value);
@@ -385,7 +388,9 @@ export function 若为自己(actor: 角色, yes: Step, no: Step): Step {
     no: no(s),
   });
 }
-type 选择范围 = Extract<Instruction, { kind: "pickTarget" }>["pool"];
+type 选择范围 =
+  | Extract<Extract<Instruction, { kind: "pickTarget" }>["pool"], string>
+  | 角色;
 export function 必选一名角色(pool: 选择范围, 选中: (人: 角色) => Step): Step {
   return 选取目标(pool, 选中, { required: true });
 }
@@ -400,7 +405,7 @@ export function 可选一名角色(pool: 选择范围, 选中: (人: 角色) => 
   return 选取目标(pool, 选中, {});
 }
 function 选取目标(
-  pool: Extract<Instruction, { kind: "pickTarget" }>["pool"],
+  pool: 选择范围,
   选中: (人: 角色) => Step,
   options: { maximum?: Amount; required?: true },
 ): Step {
@@ -408,13 +413,16 @@ function 选取目标(
   const body = 选中(new 角色((s) => reference(key, s)));
   return (s) => {
     const name = `角色${s.size}`;
+    const ref = typeof pool === "string" ? pool : pool.build(s);
+    if (typeof ref !== "string" && ref.kind !== "variable")
+      throw new Error("候选需要已绑定角色");
     return {
       kind: "pickTarget",
       ...(options.required ? { required: true as const } : {}),
       ...(options.maximum !== undefined
         ? { maximum: numberOf(options.maximum, s) }
         : {}),
-      pool,
+      pool: ref,
       name,
       body: body(new Map(s).set(key, name)),
     };
@@ -968,6 +976,48 @@ function bindCards(build: (牌: 牌集合) => Step) {
   return (scope: Scope) => {
     const name = `牌集合${scope.size}`;
     return { name, body: body(new Map(scope).set(key, name)) };
+  };
+}
+export const 存活角色数 = new 数值(() => ({ kind: "living" }));
+export const 观看并分置牌堆顶底 =
+  (count: Amount): Step =>
+  (s) => ({ kind: "splitDeck", count: numberOf(count, s) });
+export const 阵亡: Step = () => ({ kind: "defeat" });
+export const 自己或 = (角色: 角色) => 角色;
+export function 若牌堆已有同点数(
+  pile: string,
+  cards: 牌集合,
+  yes: Step,
+  no: Step,
+): Step {
+  return (s) => ({
+    kind: "ifSameRank",
+    pile,
+    cards: cards.build(s),
+    yes: yes(s),
+    no: no(s),
+  });
+}
+export function 按颜色分配(
+  cards: 牌集合,
+  执行: (获得: 牌集合, 交给: 牌集合) => Step,
+): Step {
+  const a = Symbol(),
+    b = Symbol();
+  const body = 执行(
+    new 牌集合((s) => reference(a, s)),
+    new 牌集合((s) => reference(b, s)),
+  );
+  return (s) => {
+    const first = `获得${s.size}`,
+      second = `交给${s.size}`;
+    return {
+      kind: "splitColor",
+      cards: cards.build(s),
+      first,
+      second,
+      body: body(new Map(s).set(a, first).set(b, second)),
+    };
   };
 }
 export function 展示牌堆顶(count: Amount, build: (牌: 牌集合) => Step): Step {
