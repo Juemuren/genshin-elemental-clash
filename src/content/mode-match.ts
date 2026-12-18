@@ -1,38 +1,16 @@
 import { modeTemplates } from "../../data/modes";
 import { stories } from "../../data/stories";
-import type { 模式定义, 模式开局 } from "../../data/types/modes";
-import type { Resolution } from "../engine/core";
-import type { CharacterRule, Mode } from "../engine/rules";
+import type { 模式开局 } from "../../data/types/modes";
+import { teamsFor } from "../engine/mode";
+import type { CharacterRule, TeamRules } from "../engine/rules";
 import type { State } from "../engine/types";
 import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
 import { pairedSeats } from "./mode-generals";
 import { characterPool } from "./mode-setup";
-import { storyObjective, storyRules } from "./story";
+import { storyObjective } from "./story";
 
 type SeatSetup = 模式开局["座位"][number];
-
-function alternate(
-  game: Resolution,
-  teams: readonly string[],
-  rule: NonNullable<NonNullable<模式定义["进行"]>["轮替"]>,
-) {
-  const { fighters, turn, round, lastTurn } = game.state;
-  if (round < rule.起始轮) return;
-  const [first, second] = rule.交替阵营;
-  const firstSeat = teams.findIndex(
-    (team, seat) => team === first && !fighters[seat].dead,
-  );
-  if (firstSeat < 0) return;
-  const previous = turn === firstSeat ? (lastTurn ?? firstSeat) : turn;
-  const next = game
-    .seatsFrom(previous + 1)
-    .find((seat) => teams[seat] === second && !fighters[seat].dead);
-  if (next === undefined) return;
-  return turn === firstSeat
-    ? { turn: next, round }
-    : { turn: firstSeat, round: round + Number(next <= turn) };
-}
 
 export function createModeMatch(名称: string, setup: 模式开局) {
   const definition = modeTemplates.get(名称);
@@ -89,14 +67,16 @@ export function createModeMatch(名称: string, setup: 模式开局) {
   let teams: string[];
   let assigned = seats;
   let roster: Record<string, CharacterRule> = { ...characters };
-  let factionHooks: Partial<Mode> = {};
-  let teamsFor: ((state: State) => readonly string[]) | undefined;
+  let generals: TeamRules["generals"];
   if ("同势力为同阵营" in division) {
     const paired = pairedSeats(definition, seats, setup.亮将顺序);
     roster = paired.roster;
     teams = paired.pairs.map(({ faction }) => faction);
-    teamsFor = paired.teamsFor;
-    factionHooks = paired.hooks;
+    generals = {
+      pairs: paired.pairs,
+      limit: paired.limit,
+      revealOrder: paired.revealOrder,
+    };
     assigned = seats.map((seat, index) => ({
       ...seat,
       character: paired.pairs[index].id,
@@ -131,82 +111,17 @@ export function createModeMatch(名称: string, setup: 模式开局) {
       return { ...seat, character: id };
     });
   }
-  const rotation = 进行?.轮替;
-  const match = createTeamMatch(
-    definition,
-    assigned,
+  const team: TeamRules = {
     teams,
-    {
-      ...factionHooks,
-      ...(level ? storyRules(level) : {}),
-      teamsFor,
-      displayName:
-        factionHooks.displayName ?? ((_game, seat) => seats[seat].character),
-      nextTurn: rotation
-        ? (game) => alternate(game, teams, rotation)
-        : undefined,
-      winner(game, defeated) {
-        const rule = 结束.关键角色落败;
-        if (!rule || roles[defeated] !== rule.角色) return;
-        const opponents = game.state.fighters.filter(
-          ({ dead }, seat) => seat !== defeated && !dead,
-        );
-        const opponent = roles.indexOf(rule.单挑对手);
-        return opponents.length === 1 &&
-          opponent >= 0 &&
-          !game.state.fighters[opponent].dead
-          ? teams[opponent]
-          : rule.其余情况胜方;
-      },
-      onDeath(game, seat, source) {
-        const activeTeams = teamsFor?.(game.state) ?? teams;
-        const draw = 进行?.阵亡补牌;
-        const allies = game
-          .seatsFrom()
-          .filter(
-            (position) =>
-              activeTeams[position] === activeTeams[seat] &&
-              !game.state.fighters[position].dead,
-          );
-        if (draw?.阵营 === activeTeams[seat]) {
-          const dead =
-            teams.filter((team) => team === draw.阵营).length - allies.length;
-          const count = draw.按阵亡次序[dead - 1];
-          if (count) for (const ally of allies) game.draw(ally, count);
-        }
-        if (
-          source === undefined ||
-          source === seat ||
-          game.state.fighters[source].dead
-        )
-          return;
-        const relation =
-          activeTeams[source] === activeTeams[seat] ? "同阵营" : "敌对阵营";
-        if (activeTeams[source].startsWith("暗置-")) return;
-        const killer = activeTeams[source].startsWith("野心家-")
-          ? "野心家"
-          : roles[source];
-        if (activeTeams[seat].startsWith("暗置-") && killer !== "野心家")
-          return;
-        const effect = 进行?.击杀奖惩?.find(
-          (rule) =>
-            (rule.击杀者 === undefined || rule.击杀者 === killer) &&
-            (rule.阵亡者 === undefined || rule.阵亡者 === roles[seat]) &&
-            (rule.阵营关系 === undefined || rule.阵营关系 === relation),
-        )?.结果;
-        if (effect === "弃置手牌和装备") game.discardHandAndEquipment(source);
-        else if (effect)
-          game.draw(
-            source,
-            effect.摸牌 === "阵亡前的阵营人数"
-              ? allies.length + 1
-              : effect.摸牌,
-          );
-      },
-    },
-    roster,
-    level ?? setup.初始局面,
-  );
+    roles,
+    seats,
+    play: 进行,
+    end: 结束,
+    generals,
+    story: level,
+    initial: level ?? setup.初始局面,
+  };
+  const match = createTeamMatch(definition, assigned, team, roster);
   return {
     ...match,
     ...(level
@@ -218,13 +133,13 @@ export function createModeMatch(名称: string, setup: 模式开局) {
     objectiveAt: (state: State, seat: number) =>
       level
         ? storyObjective(level, state)
-        : (definition.目标.按阵营?.[(teamsFor?.(state) ?? teams)[seat]] ??
+        : (definition.目标.按阵营?.[teamsFor(team, state)[seat]] ??
           definition.目标.默认),
     rolePublic: (state: State, seat: number) =>
       !("身份表" in division) ||
       (开始.初始公开身份?.includes(roles[seat]) ?? false) ||
       (Boolean(进行?.阵亡公开身份) && state.fighters[seat].dead),
-    teamsFor: (state: State) => teamsFor?.(state) ?? teams,
+    teamsFor: (state: State) => teamsFor(team, state),
     seats: seats.map(({ character, deputy, local }, seat) => ({
       character,
       deputy,

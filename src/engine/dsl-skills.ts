@@ -23,6 +23,7 @@ import {
   targetSets,
   targetsFor,
 } from "./dsl";
+import { grantsPointOnReveal, mandatorySkill, revealSkill } from "./generals";
 import { Journal } from "./journal";
 import { activationFor, advanceProgram, launch, listens } from "./program";
 import { query } from "./query";
@@ -170,7 +171,7 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
   if (
     cost &&
     !(game.state.fighters[seat].points[cost] > 0) &&
-    !game.rules.mode.grantsPointOnReveal?.(game, seat, id)
+    !grantsPointOnReveal(game, seat, id)
   )
     return;
   const context = readContext(game, seat, event, undefined, id);
@@ -453,7 +454,7 @@ function probeEffect(
 }
 
 function prepareSkill(game: Resolution, seat: Seat, id: string) {
-  game.rules.mode.revealSkill?.(game, seat, id);
+  revealSkill(game, seat, id);
   return !game.state.result;
 }
 
@@ -1028,10 +1029,7 @@ export function triggerSkill(
   const program = game.rules.skills[id].program;
   if ((template && !template.触发) || program?.类型 === "锁定技") {
     const trigger = () => {
-      if (
-        isLocked(game.rules.skills[id]) &&
-        (game.rules.mode.mandatorySkill?.(game, seat, id) ?? true)
-      ) {
+      if (isLocked(game.rules.skills[id]) && mandatorySkill(game, seat, id)) {
         activateSkill(game, seat, id, [], event);
       } else {
         const label = { kind: "skill", skill: id } as const;

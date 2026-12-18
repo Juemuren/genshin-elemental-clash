@@ -1,6 +1,8 @@
 import type { Event, 规则事件 } from "../../data/dsl";
 import { cardId, characterId as instanceId, phases } from "./dsl";
 import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
+import { displayName, mandatorySkill } from "./generals";
+import { objectiveMet, onDeath, outcome } from "./mode";
 import { isAttack, isLocked, type Rulebook } from "./rules";
 import type {
   Action,
@@ -138,10 +140,7 @@ export class Resolution {
   }
 
   characterId(seat: Seat) {
-    return (
-      this.rules.mode.displayName?.(this, seat) ??
-      this.state.fighters[seat].character
-    );
+    return displayName(this, seat) ?? this.state.fighters[seat].character;
   }
 
   skillIds(seat: Seat) {
@@ -151,7 +150,7 @@ export class Resolution {
   activeSkillIds(seat: Seat) {
     return this.skillIds(seat).filter((id) =>
       isLocked(this.rules.skills[id])
-        ? (this.rules.mode.mandatorySkill?.(this, seat, id) ?? true)
+        ? mandatorySkill(this, seat, id)
         : this.canUseSkills(seat) && !this.skillRestricted(seat, id),
     );
   }
@@ -617,10 +616,7 @@ export class Resolution {
     for (const frame of this.state.stack) {
       if (frame.kind === "judgeResult") this.state.discard.push(frame.card);
     }
-    if (
-      result === "victory" &&
-      this.rules.mode.objectiveMet?.(this.state) === false
-    ) {
+    if (result === "victory" && !objectiveMet(this)) {
       result = "defeat";
       reason = { kind: "missingObjective" };
     }
@@ -816,7 +812,7 @@ export class Resolution {
       source === undefined ? [seat] : [seat, source],
     );
     const mode = this.rules.mode;
-    const result = mode.outcome?.(this, seat) ?? mode.defeat?.[seat];
+    const result = outcome(this, seat) ?? mode.defeat?.[seat];
     if (result) {
       this.finish(
         result,
@@ -824,7 +820,7 @@ export class Resolution {
         seat,
       );
     } else {
-      mode.onDeath?.(this, seat, source);
+      onDeath(this, seat, source);
     }
   }
 }

@@ -6,6 +6,8 @@ import type {
   SkillTemplate,
   StatusTemplate,
 } from "../../data/dsl";
+import type { 初始局面, 已分配座位, 模式定义 } from "../../data/types/modes";
+import type { 关卡定义 } from "../../data/types/stories";
 import type { Resolution } from "./core";
 import type {
   Answer,
@@ -16,7 +18,6 @@ import type {
   Result,
   Seat,
   SkillAction,
-  State,
 } from "./types";
 
 type CardTarget = (game: Resolution, seat: Seat, target: Seat) => boolean;
@@ -88,38 +89,36 @@ export interface StatusRule {
   afterUse?: StatusTemplate["回合外用牌后"];
   afterElementalDamage?: StatusTemplate["受到元素伤害后"];
 }
+export interface GeneralPair {
+  faction: string;
+  main: Pick<CharacterRule, "skills" | "element">;
+  second: Pick<CharacterRule, "skills" | "element">;
+  bonus: Readonly<Record<string, number>>;
+}
+export interface TeamRules {
+  teams: readonly string[];
+  roles: readonly string[];
+  seats: readonly 已分配座位[];
+  end: 模式定义["结束"];
+  play: 模式定义["进行"];
+  generals?: {
+    pairs: readonly GeneralPair[];
+    limit: number;
+    revealOrder?: readonly number[];
+  };
+  story?: 关卡定义;
+  initial?: 初始局面;
+}
 export interface Mode {
+  team?: TeamRules;
   roundLimit?: number;
-  objectiveMet?: (state: State) => boolean;
-  onReaction?: (
-    game: Resolution,
-    source: Seat | undefined,
-    target: Seat,
-    name: string,
-  ) => void;
-  /** 保留仅能跳过的响应窗口，避免通过询问时机推断手牌。 */
   concealResponses?: boolean;
   initialize?: (game: Resolution) => void;
-  prepare?: (game: Resolution, seat: Seat) => boolean;
-  offers?: (game: Resolution, seat: Seat) => Offer[];
-  choose?: (game: Resolution, seat: Seat, option: string) => void;
-  grantsPointOnReveal?: (
-    game: Resolution,
-    seat: Seat,
-    skill: string,
-  ) => boolean;
-  revealSkill?: (game: Resolution, seat: Seat, skill: string) => void;
-  mandatorySkill?: (game: Resolution, seat: Seat, skill: string) => boolean;
-  displayName?: (game: Resolution, seat: Seat) => string;
+  optionalLocked?: boolean;
   initialHand: readonly number[];
   defeat?: readonly Result[];
-  outcome?: (game: Resolution, seat: Seat) => Result | undefined;
-  onDeath?: (game: Resolution, seat: Seat, source?: Seat) => void;
-  nextTurn?: (game: Resolution) => { turn: Seat; round: number } | undefined;
-  canSurrender?: (game: Resolution, seat: Seat) => boolean;
   surrenderRound: number;
 }
-
 type EffectRunner = (
   game: Resolution,
   frame: EffectFrame,

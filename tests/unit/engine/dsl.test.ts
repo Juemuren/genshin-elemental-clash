@@ -1200,7 +1200,7 @@ test("开始阶段先执行锁定技，再给出普通技选择，暗将可放�
         characters: {
           a: { ...rules.characters.a, skills: [bonus.名称, shield.名称] },
         },
-        mode: { ...rules.mode, mandatorySkill: () => required },
+        mode: { ...rules.mode, optionalLocked: !required },
       },
       [bonus, shield],
     );

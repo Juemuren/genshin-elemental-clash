@@ -27,6 +27,7 @@ import {
 } from "./dsl-skills";
 import { statusDamage, transferDamage } from "./elements";
 import { resume } from "./journal";
+import { chooseMode, recordReaction } from "./mode";
 import {
   resumeAllocation,
   resumeChoice,
@@ -230,7 +231,7 @@ export function applyAttachment(
     { kind: "reacted", reaction: reaction.name },
     hit.source === undefined ? [seat] : [seat, hit.source],
   );
-  game.rules.mode.onReaction?.(game, hit.source, seat, reaction.name);
+  recordReaction(game, hit.source, seat, reaction.name);
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
   if (bonus !== undefined) hit.amount += bonus;
   else {
@@ -538,7 +539,7 @@ export function reply(game: Resolution, action: Answer) {
       game.equip(seat, handler.card, action.cards[0]);
       break;
     case "modeChoice":
-      game.rules.mode.choose?.(game, seat, action.option);
+      chooseMode(game, seat, action.option);
       break;
     case "effect":
       game.runEffect(handler, action);

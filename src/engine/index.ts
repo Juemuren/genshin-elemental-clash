@@ -54,6 +54,15 @@ import {
   visionElement,
 } from "./dsl-skills";
 import { resolveReaction, statusDamage } from "./elements";
+import { initializeGenerals, prepareGenerals } from "./generals";
+import {
+  canSurrender,
+  chooseMode,
+  modeOffers,
+  nextTurn,
+  outcome,
+} from "./mode";
+import { initializeOpening } from "./opening";
 import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
 import { registerSkills } from "./skills";
@@ -208,7 +217,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   if (
     !state.fighters[seat].dead &&
     state.round >= rules.mode.surrenderRound &&
-    (rules.mode.canSurrender?.(game, seat) ?? true)
+    canSurrender(game, seat)
   ) {
     extra.push({
       key: "surrender",
@@ -277,7 +286,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   }
   if (state.turn !== seat) return { offers: extra };
   const { prompt } = control;
-  extra.push(...(rules.mode.offers?.(game, seat) ?? []));
+  extra.push(...modeOffers(game, seat));
   if (state.phase === "play")
     for (const [point, { 出牌阶段: use }] of Object.entries(rules.points)) {
       if (use && (state.fighters[seat].points[point] ?? 0) >= use.消耗)
@@ -343,7 +352,7 @@ function changeTurn(game: Resolution) {
     game
       .seatsFrom((state.turn + 1) % state.fighters.length)
       .find((seat) => !state.fighters[seat].dead) ?? state.turn;
-  const next = game.rules.mode.nextTurn?.(game) ?? {
+  const next = nextTurn(game) ?? {
     turn,
     round: state.round + Number(turn <= state.turn),
   };
@@ -390,7 +399,7 @@ function advance(game: Resolution) {
         changeTurn(game);
         return;
       }
-      if (rules.mode.prepare?.(game, seat)) {
+      if (prepareGenerals(game, seat)) {
         state.stack.push({ kind: "advance" });
         return;
       }
@@ -928,6 +937,8 @@ export function createEngine(
     };
     shuffle(state, state.deck);
     const game = new Resolution(state, rules);
+    initializeGenerals(game);
+    initializeOpening(game);
     rules.mode.initialize?.(game);
     game.log({ kind: "started" }, game.seatsFrom());
     for (const seat of game.seatsFrom()) {
@@ -977,9 +988,7 @@ export function createEngine(
     switch (action.kind) {
       case "surrender":
         game.finish(
-          rules.mode.outcome?.(game, seat) ??
-            rules.mode.defeat?.[seat] ??
-            "defeat",
+          outcome(game, seat) ?? rules.mode.defeat?.[seat] ?? "defeat",
           {
             kind: "surrendered",
             character: game.characterId(seat),
@@ -1004,7 +1013,7 @@ export function createEngine(
         break;
       }
       case "mode":
-        rules.mode.choose?.(game, seat, action.option);
+        chooseMode(game, seat, action.option);
         break;
       case "answer":
         reply(game, action);
