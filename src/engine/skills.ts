@@ -27,6 +27,7 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
     case "trackDamage":
       checkReferences(node.notDying, rules);
       return;
+    case "reduceAPLimit":
     case "loseHp":
     case "healTo":
     case "endPhase":

@@ -1921,3 +1921,101 @@ test.each([jadeCost, jadeGuard])(
     }
   },
 );
+
+import bull from "../../../data/templates/skills/d/斗岳";
+import boom from "../../../data/templates/skills/h/轰轰";
+import firework from "../../../data/templates/skills/y/烟花";
+
+test.each([boom, bull, firework])(
+  "移牌响应按来源、同花色和技能历史结算 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [0, 0],
+            initialize(game) {
+              const seat = n === "轰轰" ? 1 : 0;
+              if (n === "斗岳")
+                game.state.activations = [
+                  { skill: "鬼王", seat: 0, turn: 1, phase: "play", round: 1 },
+                ];
+              const pile = n === "轰轰" ? "蹦" : "牛";
+              const 牌 = game.take(3).map((card, i) => ({
+                ...card,
+                placedBy: ok ? 0 : 1,
+                suit: i === 0 ? "diamond" : i === 1 || ok ? "heart" : "club",
+              }));
+              if (n === "烟花")
+                game.state.fighters[0].hand.push(...牌, ...game.take(1));
+              else for (const c of 牌) game.placeInPile(seat, pile, c);
+              queueSkillTriggers(
+                game,
+                {
+                  种类: "牌移动后",
+                  角色: characterId(game, n === "烟花" && !ok ? 1 : seat),
+                  区域: n === "烟花" ? "手牌区" : "角色牌上方",
+                  名称: n === "烟花" ? undefined : pile,
+                  牌: 牌.map((c) => c.instanceId ?? String(c.id)),
+                },
+                [0],
+              );
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b"], 12);
+      if (n === "烟花") {
+        const offer = start.state.decision?.options[0];
+        expect(!!offer).toBe(ok);
+        if (!offer) continue;
+        const picked = await engine.dispatch(
+          start.state,
+          { kind: "answer", option: offer.id, cards: [] },
+          0,
+        );
+        if (!picked.ok || !picked.state.decision) throw new Error("缺少选牌");
+        const opt = picked.state.decision.options[0];
+        expect(opt.selection?.cards).toHaveLength(3);
+        const action = {
+          kind: "answer",
+          option: opt.id,
+          cards: opt.selection?.cards.slice(1, 2),
+        };
+        const result = await engine.dispatch(picked.state, action, 0);
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(
+            JSON.parse(JSON.stringify(picked.state)),
+            action,
+            0,
+          ),
+        ).toEqual(result);
+        expect(result.state.fighters[0].piles.烟[0].id).toBe(
+          opt.selection?.cards[1],
+        );
+      } else {
+        const f = start.state.fighters[n === "轰轰" ? 1 : 0];
+        expect(f.hp).toBe(!ok ? 4 : n === "轰轰" ? 1 : 3);
+        expect(f.piles[n === "轰轰" ? "蹦" : "牛"] ?? []).toHaveLength(
+          !ok ? 3 : n === "轰轰" ? 0 : 1,
+        );
+        if (ok && n === "斗岳") expect(f.apLimit).toBe(2);
+      }
+    }
+  },
+);

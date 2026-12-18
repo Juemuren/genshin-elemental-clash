@@ -8,6 +8,7 @@ export type Local =
   | { kind: "card"; name: string; value: string };
 
 export interface Facts {
+  readonly activated?: readonly string[];
   readonly attached?: boolean;
   readonly lostHp?: number;
   readonly phaseAP?: number;
@@ -31,7 +32,12 @@ export interface Execution {
 export type SelectionRequest = Omit<
   Extract<Instruction, { kind: "select" }>,
   "owner" | "chooser" | "count"
-> & { owner: string; chooser: string; count: number };
+> & {
+  owner: string;
+  chooser: string;
+  count: number;
+  instances?: readonly string[];
+};
 export interface ResponseWait {
   readonly kind: "alternate";
   readonly op: Extract<Instruction, { kind: "alternate" }>;

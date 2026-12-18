@@ -53,6 +53,8 @@ import type { Card, Distribution, DslRun, Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
+    case "摸牌阶段外获得牌后":
+      return event.种类 === "牌移动后" && event.区域 === "手牌区";
     case "进入濒死后":
       return event.种类 === "进入状态" && event.状态 === "濒死状态";
     case "附着元素后":
@@ -185,6 +187,9 @@ export function activationFor(
       if (other === (event.角色 === c.自己)) return;
       break;
     }
+    case "牌移动后":
+      if (event.角色 !== c.自己 || c.当前阶段?.名称 === "摸牌阶段") return;
+      break;
     case "附着元素后":
     case "进入状态":
     case "回复生命点数后":
@@ -436,6 +441,14 @@ export function launch(
         { kind: "character", name: "阶段角色", value: event.角色 },
       ],
     });
+  if (event?.种类 === "牌移动后")
+    return advanceProgram(game, {
+      ...start,
+      locals: [
+        ...start.locals,
+        { kind: "cards", name: "获得的牌", value: event.牌 },
+      ],
+    });
   if (event?.种类 === "回复生命点数后")
     return advanceProgram(game, {
       ...start,
@@ -507,6 +520,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
       phase?.kind === "character"
         ? game.state.fighters[seatOf(game, phase.value)].ap
         : undefined,
+    get activated() {
+      return (game.state.activations ?? [])
+        .filter((a) => a.seat === seat)
+        .map((a) => a.skill);
+    },
     attached: !!game.state.fighters[seat].aura,
     lostHp: game.limit(seat, "HP") - game.state.fighters[seat].hp,
     zoneCount: zoneCount(
@@ -800,6 +818,13 @@ export function advanceProgram(game: Resolution, state: Execution) {
       );
       enqueue(game, next);
       break;
+    case "reduceAPLimit": {
+      const f = game.state.fighters[seat];
+      f.apLimit = Math.max(0, game.limit(seat, "AP") - command.count);
+      f.ap = Math.min(f.ap, f.apLimit);
+      enqueue(game, next);
+      break;
+    }
     case "loseHp": {
       const f = game.state.fighters[seat];
       f.hp -= command.count;
@@ -1047,6 +1072,10 @@ function inRange(game: Resolution, request: SelectionRequest) {
     持有者: request.owner,
     区域列表: request.zones,
   });
+  if (request.instances) {
+    const byId = new Map(cards.map((c) => [cardId(c), c]));
+    return request.instances.flatMap((id) => byId.get(id) ?? []);
+  }
   if (!request.subtype) return cards;
   const c = readContext(game, seatOf(game, request.chooser));
   return cards.filter(
@@ -1070,19 +1099,20 @@ function promptSelection(
   }
   const seat = seatOf(game, request.chooser);
   const hand = game.state.fighters[seat].hand;
-  const preview = cards.some((card) => !hand.includes(card))
-    ? cards.map((card) => {
-        const hidden =
-          (!hand.includes(card) &&
-            game.state.fighters[seatOf(game, request.owner)].hand.includes(
-              card,
-            )) ||
-          (card.faceDown && card.placedBy !== seat);
-        return hidden
-          ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
-          : card;
-      })
-    : undefined;
+  const preview =
+    request.instances || cards.some((card) => !hand.includes(card))
+      ? cards.map((card) => {
+          const hidden =
+            (!hand.includes(card) &&
+              game.state.fighters[seatOf(game, request.owner)].hand.includes(
+                card,
+              )) ||
+            (card.faceDown && card.placedBy !== seat);
+          return hidden
+            ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
+            : card;
+        })
+      : undefined;
   const selection = selectCards(cards, request.count);
   const option = {
     id: "confirm",

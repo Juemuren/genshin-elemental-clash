@@ -49,6 +49,7 @@ type Command =
       maximum: number;
     }
   | Extract<Instruction, { kind: "consume" | "endPhase" | "healTo" }>
+  | { kind: "reduceAPLimit"; count: number }
   | { kind: "loseHp"; count: number }
   | (Extract<ReturnType<typeof directCommand>, { kind: "damage" }> & {
       notDying: Instruction;
@@ -331,6 +332,7 @@ export function step(state: Execution, facts: Facts): Result {
       case "endPhase":
       case "healTo":
         return emit(op);
+      case "reduceAPLimit":
       case "loseHp":
         return emit({ kind: op.kind, count: number(op.count) });
       case "ifSelf":
@@ -345,6 +347,14 @@ export function step(state: Execution, facts: Facts): Result {
       case "increaseDamage":
         return emit({ kind: op.kind, count: number(op.count) });
       case "if": {
+        if (op.test.kind === "activated") {
+          if (!facts.activated) throw new Error("缺少发动记录");
+          const branch = facts.activated.includes(op.test.skill)
+            ? op.consequent
+            : op.otherwise;
+          remaining = branch ? [branch, ...rest] : rest;
+          break;
+        }
         if (op.test.kind === "noAura") {
           if (facts.attached === undefined) throw new Error("缺少附着信息");
           const branch = facts.attached ? op.otherwise : op.consequent;
@@ -390,6 +400,9 @@ export function step(state: Execution, facts: Facts): Result {
         return emit({
           ...op,
           owner: actor(op.owner),
+          ...(op.gained
+            ? { instances: selected(state.locals, "获得的牌") }
+            : {}),
           chooser: actor(op.chooser),
           count: number(op.count),
         });

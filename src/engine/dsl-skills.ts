@@ -1,10 +1,11 @@
+import { 花色 } from "../../data/domain";
 import type {
   ActivationResult,
   EffectContext,
   Event,
   EventEffects,
 } from "../../data/dsl";
-import { elementCodes } from "../../data/encoding";
+import { elementCodes, suitCodes } from "../../data/encoding";
 import type { Local } from "../../data/runtime/program";
 import { applyCard } from "./card-program";
 import { pass, type Resolution, selectCards, withPass } from "./core";
@@ -451,6 +452,17 @@ function responseAt(game: Resolution, seat: Seat, id: string, event: Event) {
         event.阶段 === "结束阶段" &&
         event.角色 !== self
       );
+    if (typeof 时机 === "object" && 时机.事件 === "牌移动后") {
+      if (
+        event.种类 !== "牌移动后" ||
+        event.区域 !== "角色牌上方" ||
+        event.名称 !== 时机.名称
+      )
+        return false;
+      if (时机.范围 === "自己") return event.角色 === self;
+      const c = readContext(game, seat, event);
+      return event.牌.some((id) => c.获取卡牌信息(id).放置者 === self);
+    }
     if (event.角色 !== self) return false;
     if (typeof 时机 !== "string")
       return (
@@ -490,6 +502,27 @@ function automaticResponse(
       return;
   }
   const locals: Local[] = [];
+  if (
+    typeof rule.时机 === "object" &&
+    rule.时机.事件 === "牌移动后" &&
+    event.种类 === "牌移动后"
+  ) {
+    const cards = scoped(game, {
+      持有者: event.角色,
+      名称: rule.时机.名称,
+      区域列表: ["角色牌上方"],
+    });
+    const group = 花色
+      .map((s) => cards.filter((c) => c.suit === suitCodes[s]))
+      .find((g) => g.length >= 2);
+    if (!group) return;
+    const selected =
+      rule.时机.同花色时取 === "首对" ? group.slice(0, 2) : cards;
+    locals.push(
+      { kind: "cards", name: "区域牌", value: selected.map(cardId) },
+      { kind: "character", name: "持有者", value: event.角色 },
+    );
+  }
   if (rule.有牌) {
     const { 持有者, 名称, 自己放置 } = rule.有牌;
     const owner =

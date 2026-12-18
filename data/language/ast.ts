@@ -186,6 +186,7 @@ export const instruction = z.discriminatedUnion("kind", [
     kind: z.literal("endPhase"),
     effects: z.array(endEffect).min(1),
   }),
+  z.strictObject({ kind: z.literal("reduceAPLimit"), count: numberNode }),
   z.strictObject({ kind: z.literal("loseHp"), count: numberNode }),
   z.strictObject({ kind: z.literal("healTo"), value: z.int().positive() }),
   z.strictObject({
@@ -307,6 +308,7 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("select"),
+    gained: z.literal(true).optional(),
     subtype: equipmentSubtype.optional(),
     owner: actor,
     chooser: actor,
@@ -418,7 +420,11 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("if"),
-    test: z.union([condition, noAura]),
+    test: z.union([
+      condition,
+      noAura,
+      z.strictObject({ kind: z.literal("activated"), skill: name }),
+    ]),
     get consequent() {
       return instruction;
     },
@@ -442,6 +448,7 @@ const program = z.strictObject({
     "其他角色结束出牌阶段",
     "其他角色进入结束阶段",
     "附着元素后",
+    "摸牌阶段外获得牌后",
     "进入濒死后",
     "回复生命点数后",
     "造成或受到伤害后",
@@ -475,6 +482,12 @@ export const programSchema = program.superRefine((p, ctx) =>
   validateProgram(p, ctx),
 );
 const responseTiming = z.union([
+  z.strictObject({
+    事件: z.literal("牌移动后"),
+    名称: name,
+    范围: z.enum(["自己", "自己放置"]),
+    同花色时取: z.enum(["首对", "全部"]),
+  }),
   z.enum([
     "进入开始阶段",
     "装备后",
@@ -518,6 +531,12 @@ export const responses = z
         (entry.有牌?.持有者 === "伤害来源" && entry.时机 !== "受到有来源伤害前")
       )
         ctx.addIssue({ code: "custom", message: "当前响应无法确定牌的持有者" });
+      if (
+        typeof entry.时机 === "object" &&
+        entry.时机.事件 === "牌移动后" &&
+        entry.有牌
+      )
+        ctx.addIssue({ code: "custom", message: "移牌响应已绑定区域牌" });
       validateProgram(entry, ctx);
     }
   });
@@ -543,6 +562,11 @@ export function validateProgram(
     p.时机 === "其他角色进入结束阶段";
   const symbols = new Map<string, Input["kind"] | "number">();
   if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
+  if (typeof p.时机 === "object" && p.时机.事件 === "牌移动后") {
+    symbols.set("区域牌", "cards");
+    symbols.set("持有者", "character");
+  }
+  if (p.时机 === "摸牌阶段外获得牌后") symbols.set("获得的牌", "cards");
   const used = new Set<string>();
   const paid = new Set<string>();
   function requireSymbol(
@@ -746,6 +770,7 @@ export function validateProgram(
         check(step.yes);
         check(step.no);
         return;
+      case "reduceAPLimit":
       case "loseHp":
         numeric(step.count);
         return;
@@ -825,6 +850,16 @@ export function validateProgram(
         check(step.输);
         return;
       case "select":
+        if (
+          step.gained &&
+          (step.subtype ||
+            p.时机 !== "摸牌阶段外获得牌后" ||
+            step.owner.kind !== "self" ||
+            step.chooser.kind !== "self" ||
+            step.zones.length !== 1 ||
+            step.zones[0] !== "手牌区")
+        )
+          fail("只能从自己刚获得的手牌中选择");
         role(step.owner);
         role(step.chooser);
         numeric(step.count);
@@ -884,7 +919,7 @@ export function validateProgram(
         step.steps.forEach(check);
         return;
       case "if":
-        if (step.test.kind !== "noAura") {
+        if (step.test.kind !== "noAura" && step.test.kind !== "activated") {
           numeric(step.test.left);
           numeric(step.test.right);
         }

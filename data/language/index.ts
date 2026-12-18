@@ -522,7 +522,7 @@ export function 当(
   效果: () => Step,
 ): AutomaticResponse;
 export function 当(
-  时机: Exclude<AutomaticResponse["时机"], string>,
+  时机: Extract<AutomaticResponse["时机"], { 元素: unknown }>,
   效果: (能力: { 取消本次: Step }) => Step,
 ): AutomaticResponse;
 export function 当(
@@ -533,11 +533,39 @@ export function 当(
   const 取消本次: Step = () => {
     if (时机 === "受到有来源伤害前")
       return { kind: "cancel", event: "伤害结算前" };
-    if (typeof 时机 === "string") throw new Error("该时机不能取消");
+    if (typeof 时机 === "string" || 时机.事件 === "牌移动后")
+      throw new Error("该时机不能取消");
     return { kind: "cancel", event: 时机.事件 };
   };
   return { 时机, ...条件, 效果: 效果({ 取消本次, 抵消伤害 })(new Map()) };
 }
+export function 移入角色牌上后(
+  条件: Omit<Extract<AutomaticResponse["时机"], { 事件: "牌移动后" }>, "事件">,
+  执行: (牌: 牌集合, 持有者: 角色) => Step,
+): AutomaticResponse {
+  const cards = Symbol("区域牌"),
+    owner = Symbol("持有者");
+  const body = 执行(
+    new 牌集合((s) => reference(cards, s)),
+    new 角色((s) => reference(owner, s)),
+  );
+  return {
+    时机: { 事件: "牌移动后", ...条件 },
+    效果: body(
+      new Map([
+        [cards, "区域牌"],
+        [owner, "持有者"],
+      ]),
+    ),
+  };
+}
+export const 曾发动 = (skill: string) => () => ({
+  kind: "activated" as const,
+  skill,
+});
+export const 减少行动点上限 =
+  (count: Amount): Step =>
+  (s) => ({ kind: "reduceAPLimit", count: numberOf(count, s) });
 export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
@@ -594,6 +622,7 @@ type Capabilities = {
   其他角色进入出牌阶段: typeof 阶段事件;
   其他角色结束出牌阶段: typeof 阶段事件;
   其他角色进入结束阶段: typeof 阶段事件;
+  摸牌阶段外获得牌后: unknown;
   进入濒死后: unknown;
   附着元素后: unknown;
   回复生命点数后: typeof 回复事件;
@@ -638,6 +667,7 @@ export function 定义技能<
     其他角色进入出牌阶段: 阶段事件,
     其他角色结束出牌阶段: 阶段事件,
     其他角色进入结束阶段: 阶段事件,
+    摸牌阶段外获得牌后: {},
     进入濒死后: {},
     附着元素后: {},
     回复生命点数后: 回复事件,
@@ -824,6 +854,17 @@ export function 筛选花色(
 }
 export function 弃置(cards: 牌集合): Step {
   return (scope) => ({ kind: "discard", cards: cards.build(scope) });
+}
+export function 从获得的牌中选一张(选中: (牌: 牌集合) => Step): Step {
+  const body = 选取区域牌(
+    { 选择者: 自己, 持有者: 自己, 区域: ["手牌区"], 张数: 1 },
+    选中,
+  );
+  return (s) => {
+    const op = body(s);
+    if (op.kind !== "select") throw new Error("需要区域选牌");
+    return { ...op, gained: true };
+  };
 }
 export function 选取区域牌(
   {
