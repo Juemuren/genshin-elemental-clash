@@ -547,7 +547,7 @@ export function skipPhases(
     (state.phase === "draw" ||
       state.phase === "play" ||
       state.phase === "discard");
-  if (endCurrent) state.stack.push({ kind: "advance" });
+  if (endCurrent) game.push({ kind: "advance" });
   state.skippedPhases ??= {};
   state.skippedPhases[target] ??= [];
   state.skippedPhases[target].push(

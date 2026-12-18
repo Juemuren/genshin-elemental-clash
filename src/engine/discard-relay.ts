@@ -16,7 +16,7 @@ function offer(game: Resolution, relay: DiscardRelay) {
 }
 export function advanceRelay(game: Resolution, relay: DiscardRelay) {
   if (relay.mode === "others" && relay.remaining.length === 0) {
-    if (relay.next.remaining.length) game.state.stack.push(relay.next);
+    if (relay.next.remaining.length) game.push(relay.next);
     return;
   }
   const { seat, cards, count } = offer(game, relay);
@@ -28,7 +28,7 @@ export function advanceRelay(game: Resolution, relay: DiscardRelay) {
   };
   if (cards.length < count && !game.rules.mode.concealResponses)
     return resumeRelay(game, handler, "pass", []);
-  game.state.decision = {
+  game.waitFor({
     seat,
     handler,
     title: { kind: "selectCards", skill: relay.next.program },
@@ -46,7 +46,7 @@ export function advanceRelay(game: Resolution, relay: DiscardRelay) {
             },
           ],
     ),
-  };
+  });
 }
 export function resumeRelay(
   game: Resolution,
@@ -59,8 +59,8 @@ export function resumeRelay(
   const self = seatOf(game, next.self);
   if (option === "pass" && !ids.length) {
     if (relay.mode === "extra") {
-      if (next.remaining.length) game.state.stack.push(next);
-      game.state.stack.push({
+      if (next.remaining.length) game.push(next);
+      game.push({
         ...next,
         locals: [
           ...next.locals,
@@ -70,7 +70,7 @@ export function resumeRelay(
       });
       return;
     }
-    game.state.stack.push(
+    game.push(
       { ...relay, remaining: relay.remaining.slice(1), previous: 0 },
       {
         ...next,
@@ -95,7 +95,7 @@ export function resumeRelay(
     return cardId(card);
   });
   const actual = discardInstances(game, self, selected);
-  game.state.stack.push(
+  game.push(
     relay.mode === "others"
       ? { ...relay, remaining: relay.remaining.slice(1), previous: actual }
       : { ...relay, previous: relay.previous + actual },

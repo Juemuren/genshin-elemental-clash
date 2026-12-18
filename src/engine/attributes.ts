@@ -26,7 +26,7 @@ export function applyAttribute(
       delete fighter.aura;
       break;
     case "attach":
-      game.state.stack.push({
+      game.push({
         kind: "attach",
         target,
         element: elementCodes[command.element],

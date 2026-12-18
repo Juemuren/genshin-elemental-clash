@@ -187,16 +187,20 @@ test("无为人机按弃牌请求取足候选牌，结算后交还控制权", as
 
 test("询问仅向回答座位提供标题、关联技能和展示牌", async () => {
   const raw = createModeMatch("单挑模式", setup);
-  const { state } = await raw.start(42);
+  const { state: initial } = await raw.start(42);
   const title = { kind: "confirmCardSelection" } as const;
-  const preview = state.fighters[1].hand.slice(0, 1);
-  state.decision = {
-    seat: 1,
-    title,
-    activationSkill: "观星",
-    preview,
-    options: [{ id: "confirm", label: title }],
-    handler: { kind: "modeChoice" },
+  const preview = initial.fighters[1].hand.slice(0, 1);
+  if (initial.result) throw new Error("预期对局进行中");
+  const state = {
+    ...initial,
+    decision: {
+      seat: 1,
+      title,
+      activationSkill: "观星",
+      preview,
+      options: [{ id: "confirm", label: title }],
+      handler: { kind: "modeChoice" },
+    } satisfies import("../../../src/engine/types").Decision,
   };
   const prompt = raw.actionsAt(state, 1).prompt;
   expect(prompt).toEqual({

@@ -359,7 +359,7 @@ function changeTurn(game: Resolution) {
   state.turn = next.turn;
   state.round = next.round;
   game.phase("prepare");
-  state.stack.push({ kind: "advance" });
+  game.push({ kind: "advance" });
 }
 
 function advance(game: Resolution) {
@@ -379,7 +379,7 @@ function advance(game: Resolution) {
         const effect = rule?.beforeTurn;
         if (!effect) continue;
         if (effect !== "跳过回合") {
-          state.stack.push({ kind: "advance" });
+          game.push({ kind: "advance" });
           statusDamage(game, seat, id, effect, true);
           return;
         }
@@ -391,11 +391,11 @@ function advance(game: Resolution) {
         return;
       }
       if (prepareGenerals(game, seat)) {
-        state.stack.push({ kind: "advance" });
+        game.push({ kind: "advance" });
         return;
       }
       player.ap = game.limit(seat, "AP");
-      state.stack.push({ kind: "advance" });
+      game.push({ kind: "advance" });
       if (game.phase("start")) {
         queueSkillTriggers(
           game,
@@ -405,10 +405,10 @@ function advance(game: Resolution) {
       }
       break;
     case "start":
-      state.stack.push({ kind: "advance" });
+      game.push({ kind: "advance" });
       if (game.phase("judgment")) {
         for (const card of [...game.pile(seat, "判定区")].reverse()) {
-          state.stack.push({ kind: "delayed", seat, card });
+          game.push({ kind: "delayed", seat, card });
         }
       }
       break;
@@ -421,15 +421,15 @@ function advance(game: Resolution) {
       break;
     case "play": {
       if (!game.phase("discard")) {
-        state.stack.push({ kind: "advance" });
+        game.push({ kind: "advance" });
         break;
       }
-      if (!excessHand(game)) state.stack.push({ kind: "advance" });
+      if (!excessHand(game)) game.push({ kind: "advance" });
       break;
     }
     case "discard":
       player.ap = game.limit(seat, "AP");
-      state.stack.push({ kind: "advance" });
+      game.push({ kind: "advance" });
       if (game.phase("end")) {
         queueSkillTriggers(
           game,
@@ -467,11 +467,11 @@ function advance(game: Resolution) {
       }
       break;
     case "end":
-      state.stack.push({ kind: "nextTurn" });
+      game.push({ kind: "nextTurn" });
       for (const target of game.seatsFrom(seat + 1).reverse()) {
         for (const { id, rule } of game.statuses(target).reverse())
           if (rule?.afterTurn)
-            state.stack.push({
+            game.push({
               kind: "afterTurnStatus",
               seat: target,
               status: id,
@@ -483,7 +483,7 @@ function advance(game: Resolution) {
 
 function beginPlay(game: Resolution, seat: Seat) {
   if (!game.phase("play")) {
-    game.state.stack.push({ kind: "advance" });
+    game.push({ kind: "advance" });
     return;
   }
   if (game.state.fighters[seat].dead) finishPlay(game);
@@ -500,7 +500,7 @@ function beginPlay(game: Resolution, seat: Seat) {
 
 function finishPlay(game: Resolution) {
   const seat = game.state.turn;
-  game.state.stack.push({ kind: "advance" });
+  game.push({ kind: "advance" });
   queueSkillTriggers(
     game,
     {
@@ -525,9 +525,8 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
     },
     [judgment.seat],
   );
-  if (remaining > 1)
-    game.state.stack.push({ ...frame, remaining: remaining - 1 });
-  game.state.stack.push({ kind: "judgeResult", judgment, card });
+  if (remaining > 1) game.push({ ...frame, remaining: remaining - 1 });
+  game.push({ kind: "judgeResult", judgment, card });
   queueSkillTriggers(
     game,
     {
@@ -607,8 +606,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       resolveTrickTargets(game, frame);
       break;
     case "damageReceipt":
-      if (!state.damageDying?.[frame.receipt])
-        state.stack.push(frame.continuation);
+      if (!state.damageDying?.[frame.receipt]) game.push(frame.continuation);
       if (state.damageDying) delete state.damageDying[frame.receipt];
       break;
     case "skillTrigger":
@@ -684,7 +682,7 @@ export function settle(game: Resolution) {
       case "turn":
         return { state: snapshotOf(game.state, control), events: game.events };
       case "resolving":
-        game.state.stack.pop();
+        game.takeFrame();
         resolveFrame(game, control.frame);
         break;
       default:
@@ -735,8 +733,8 @@ function play(
             (face): face is Card => !!face,
           )
         : matching;
-      game.state.stack.push({ kind: "afterPlay", seat, card });
-      game.state.decision = {
+      game.push({ kind: "afterPlay", seat, card });
+      game.waitFor({
         seat,
         title: { kind: "selectCards" },
         handler: { kind: "replaceEquipment", card },
@@ -748,12 +746,12 @@ function play(
             selection: selectCards(preview, 1),
           },
         ],
-      };
+      });
       return;
     }
     game.equip(seat, card);
   } else if (template?.类型 === "锦囊牌" && use) {
-    game.state.stack.push({
+    game.push({
       kind: "trickTargets",
       seat,
       card,
@@ -821,19 +819,19 @@ function resolveTrickTargets(
           }));
       });
       if (!choices.length && !game.rules.mode.concealResponses) continue;
-      state.stack.push({ ...frame, cursor: index + 1, targets: remaining });
-      state.decision = {
+      game.push({ ...frame, cursor: index + 1, targets: remaining });
+      game.waitFor({
         seat: responder,
         title: { kind: "useTrickResponse" },
         responseContext: game.played(seat, remaining, card),
         responseSeats: [seat, ...remaining],
         handler: { kind: "trickResponse", event, options: choices },
         options: withPass(choices),
-      };
+      });
       return;
     }
   }
-  state.stack.push({ kind: "afterPlay", seat, card });
+  game.push({ kind: "afterPlay", seat, card });
   if (!remaining.length) return;
   if (game.rules.cards[card.kind].template?.子类型 === "延时锦囊牌") {
     const index = state.discard.findIndex((face) => face.id === card.id);
@@ -1050,7 +1048,7 @@ export function createEngine(
           [seat],
           game.remove(seat, action.cards),
         );
-        next.stack.push({ kind: "advance" });
+        game.push({ kind: "advance" });
         break;
       case "end":
         finishPlay(game);

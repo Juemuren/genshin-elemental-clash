@@ -10,7 +10,7 @@ function elementalDamage(
   amount: number,
   element: string,
 ) {
-  game.state.stack.push({
+  game.push({
     kind: "hit",
     hit: { target, amount, element, noAura: true },
   });
@@ -71,7 +71,7 @@ export function resolveReaction(
           if (op.kind === "damage")
             elementalDamage(game, seat, op.count, op.element);
           else
-            game.state.stack.push({
+            game.push({
               kind: "attach",
               target: seat,
               element: op.element,

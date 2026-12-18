@@ -191,6 +191,28 @@ test("卡牌注册拒绝在无来源或混合时机选取伤害来源", () => {
   }
 });
 
+test("等待时不能取帧，终局清除决策并拒绝追加工作", async () => {
+  const { state } = await createEngine(rules).start(["a", "a"], 12);
+  const game = new Resolution(
+    structuredClone(state),
+    fixtureRules(rules).rules,
+  );
+  game.push({ kind: "advance" });
+  const title = { kind: "confirmCardSelection" } as const;
+  game.waitFor({
+    seat: 0,
+    title,
+    options: [{ id: "ok", label: title }],
+    handler: { kind: "modeChoice" },
+  });
+  expect(() => game.takeFrame()).toThrow(/等待/);
+  expect(game.state.stack).toHaveLength(1);
+  game.finish("draw", { kind: "deckExhausted" });
+  expect(game.state.decision).toBeUndefined();
+  expect(game.state.stack).toEqual([]);
+  expect(() => game.push({ kind: "advance" })).toThrow(/终局/);
+});
+
 test("开局结算完成后才交出稳定状态", async () => {
   const engine = createEngine({
     ...rules,

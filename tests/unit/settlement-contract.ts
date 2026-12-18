@@ -8,7 +8,14 @@ import type {
   SettledState,
   Transition,
 } from "../../src/engine/control";
-import type { Action, ActionPrompt } from "../../src/engine/types";
+import type {
+  Action,
+  ActionPrompt,
+  Decision,
+  ExecutionState,
+  Frame,
+  Result,
+} from "../../src/engine/types";
 
 type Execution = ReturnType<typeof createExecution>;
 type Match = ReturnType<typeof createMatch>;
@@ -39,7 +46,17 @@ type Input<P extends ActionPrompt["kind"], A extends Action["kind"]> = {
 };
 type RequireValid<T extends Transition> = T;
 
+type RequireFalse<T extends false> = T;
 export type ControlContract = [
+  RequireFalse<
+    { result: Result; decision: Decision; stack: [] } extends ExecutionState
+      ? true
+      : false
+  >,
+  RequireFalse<
+    { result: Result; stack: [Frame] } extends ExecutionState ? true : false
+  >,
+  RequireAbsent<Extract<ExecutionState["stack"], Frame[]>>,
   RequireAbsent<Extract<SettledState, { result: string; decision: object }>>,
   RequireAbsent<Extract<SettledState, { result: string }>["stack"][number]>,
   RequireAbsent<Exclude<Action, Transition["action"]>>,

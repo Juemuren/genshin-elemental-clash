@@ -564,7 +564,7 @@ export function launch(
 
 // 子结算开始前保存父帧。同步移牌只登记后续通知，先完成当前指令序列。
 function enqueue(game: Resolution, state: Execution) {
-  if (state.remaining.length) game.state.stack.push(state);
+  if (state.remaining.length) game.push(state);
 }
 export function advanceProgram(game: Resolution, state: Execution) {
   const seat = seatOf(game, state.self);
@@ -690,7 +690,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (command.kind === "extraDiscard") {
-    game.state.stack.push({
+    game.push({
       kind: "discardRelay",
       mode: "extra",
       op: command,
@@ -713,7 +713,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     };
     if (remaining.length === 1) {
       const [target] = remaining;
-      game.state.decision = {
+      game.waitFor({
         seat,
         title: { kind: "chooseSkillTarget", skill: next.program },
         handler: { kind: "relayTarget", relay, target },
@@ -727,8 +727,8 @@ export function advanceProgram(game: Resolution, state: Execution) {
             targets: [target],
           },
         ],
-      };
-    } else game.state.stack.push(relay);
+      });
+    } else game.push(relay);
     return;
   }
   if (command.kind === "each" || command.kind === "nearby") {
@@ -843,12 +843,12 @@ export function advanceProgram(game: Resolution, state: Execution) {
         characters: targets.map((t) => game.characterId(t)),
       },
     }));
-    game.state.decision = {
+    game.waitFor({
       seat,
       title: { kind: "chooseSkillTarget", skill: state.program },
       handler: { kind: "pickTarget", options, next, op },
       options: op.required ? [first, ...rest] : withPass([first, ...rest]),
-    };
+    });
     return;
   }
   if (command.kind === "choose") {
@@ -865,12 +865,12 @@ export function advanceProgram(game: Resolution, state: Execution) {
       label: { kind: "effectOption" as const, option: label },
     }));
     if (!first) throw new Error("选择缺少合法分支");
-    game.state.decision = {
+    game.waitFor({
       seat: who,
       title: { kind: "chooseEffectOption" },
       handler: { kind: "branchChoice", next, options },
       options: [first, ...rest],
-    };
+    });
     return;
   }
   if (command.kind === "preview") {
@@ -896,7 +896,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
             faceDown: false,
           },
     );
-    game.state.decision = {
+    game.waitFor({
       seat,
       title: { kind: "orderCards", skill: state.program, count: command.count },
       preview,
@@ -918,7 +918,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
           },
         },
       ],
-    };
+    });
     return;
   }
   if (
@@ -1007,7 +1007,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       const f = game.state.fighters[seat];
       f.hpLimit = Math.max(0, game.limit(seat, "HP") - command.count);
       f.hp = Math.min(f.hp, f.hpLimit);
-      if (f.hp <= 0) game.state.stack.push({ kind: "dying", seat });
+      if (f.hp <= 0) game.push({ kind: "dying", seat });
       break;
     }
     case "reduceAPLimit": {
@@ -1019,7 +1019,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "loseHp": {
       const f = game.state.fighters[seat];
       f.hp -= command.count;
-      if (f.hp <= 0) game.state.stack.push({ kind: "dying", seat });
+      if (f.hp <= 0) game.push({ kind: "dying", seat });
       break;
     }
     case "endPhase":
@@ -1033,7 +1033,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       let receipt: number | undefined;
       if ("notDying" in command) {
         receipt = game.state.damageSerial = (game.state.damageSerial ?? 0) + 1;
-        game.state.stack.push({
+        game.push({
           kind: "damageReceipt",
           receipt,
           continuation: { ...next, remaining: [command.notDying] },
@@ -1138,7 +1138,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       const frame = game.state.stack[index];
       if (!skill || frame?.kind !== kind || frame.hit.target !== seat)
         throw new Error("没有对应的待取消事件");
-      game.state.stack.splice(index, 1);
+      game.spliceFrames(index, 1);
       if (kind === "defend")
         game.log({ kind: "damagePrevented", skill }, [seat]);
       break;
@@ -1237,7 +1237,7 @@ export function resumeChoice(
     enqueue(game, result);
     return;
   }
-  game.state.decision = {
+  game.waitFor({
     seat,
     title: { kind: "selectCards", skill: result.next.program },
     handler: result,
@@ -1248,7 +1248,7 @@ export function resumeChoice(
         selection: { count: result.count, cards: [...result.candidates] },
       },
     ],
-  };
+  });
 }
 export function resumeCost(
   game: Resolution,
@@ -1334,7 +1334,7 @@ function promptSelection(
     label: { kind: "confirmCardSelection" as const },
     selection,
   };
-  game.state.decision = {
+  game.waitFor({
     seat,
     title: next.card
       ? { kind: "selectCards", card: next.card.kind }
@@ -1342,7 +1342,7 @@ function promptSelection(
     handler: { kind: "selection", request, next, candidates: selection.cards },
     options: request.otherwise ? withPass(enough ? [option] : []) : [option],
     preview,
-  };
+  });
 }
 export function resumeSelection(
   game: Resolution,
@@ -1429,7 +1429,7 @@ function promptResponse(game: Resolution, wait: ResponseWait) {
     !game.rules.mode.concealResponses
   )
     return stopResponses(game, wait);
-  game.state.decision = {
+  game.waitFor({
     seat,
     title: { kind: "playResponse" },
     handler: wait,
@@ -1445,7 +1445,7 @@ function promptResponse(game: Resolution, wait: ResponseWait) {
         selection: selectCards(cards, count),
       })),
     ]),
-  };
+  });
 }
 export function resumeResponse(
   game: Resolution,
@@ -1665,7 +1665,7 @@ function promptSplit(game: Resolution, wait: SplitWait) {
   if (!first) return enqueue(game, wait.next);
   const skill = wait.next.program;
   const deck = wait.op.kind === "splitDeck";
-  game.state.decision = {
+  game.waitFor({
     seat: seatOf(game, wait.next.self),
     handler: wait,
     title: deck
@@ -1673,7 +1673,7 @@ function promptSplit(game: Resolution, wait: SplitWait) {
       : { kind: "orderCards", skill, count: wait.preview.length },
     preview: game.state.deck.slice(0, wait.preview.length),
     options: deck ? withPass([first, ...rest]) : [first, ...rest],
-  };
+  });
 }
 export function resumeSplit(
   game: Resolution,

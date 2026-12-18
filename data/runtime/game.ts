@@ -271,7 +271,25 @@ export interface GameEvent {
   shown?: number[];
   cards?: Card[];
 }
-export interface State {
+export type ExecutionState =
+  | {
+      readonly result: Result;
+      readonly decision?: never;
+      readonly stack: readonly [];
+    }
+  | {
+      readonly result?: never;
+      readonly decision: Decision;
+      readonly stack: readonly Frame[];
+    }
+  | {
+      readonly result?: never;
+      readonly decision?: never;
+      readonly stack: readonly Frame[];
+    };
+
+export type State = Board & ExecutionState;
+interface Board {
   reactions?: Record<string, number>;
   fighters: Fighter[];
   generals?: { shown: number }[];
@@ -285,12 +303,9 @@ export interface State {
   phase: Phase;
   deck: Card[];
   discard: Card[];
-  stack: Frame[];
-  decision?: Decision;
   previous?: Card;
   penultimate?: Card;
   used: string[];
-  result?: Result;
   nextEvent: number;
   distances?: Record<string, number>;
   restrictions?: RuleRestriction[];

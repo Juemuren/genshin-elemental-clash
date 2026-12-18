@@ -9,7 +9,10 @@ import type {
   AnswerOption,
   AnswerOptions,
   Card,
+  Decision,
+  ExecutionState,
   Fighter,
+  Frame,
   GameEvent,
   GameMessage,
   Hit,
@@ -131,6 +134,39 @@ export class Resolution {
     this.rules = rules;
   }
 
+  private transition(next: ExecutionState) {
+    if (this.state.result) throw new Error("终局后不能继续结算");
+    const previous: { decision?: Decision } = this.state;
+    if (!next.decision) delete previous.decision;
+    Object.assign(this.state, next);
+  }
+
+  waitFor(decision: Decision) {
+    this.transition({ decision, stack: this.state.stack });
+  }
+
+  clearDecision() {
+    this.transition({ stack: this.state.stack });
+  }
+
+  push(...frames: Frame[]) {
+    this.spliceFrames(this.state.stack.length, 0, ...frames);
+  }
+
+  spliceFrames(index: number, count: number, ...frames: Frame[]) {
+    const { stack, decision } = this.state;
+    const updated = stack.toSpliced(index, count, ...frames);
+    this.transition(
+      decision ? { decision, stack: updated } : { stack: updated },
+    );
+  }
+
+  takeFrame() {
+    if (this.state.decision) throw new Error("等待回答时不能推进结算");
+    if (this.state.stack.length)
+      this.transition({ stack: this.state.stack.slice(0, -1) });
+  }
+
   character(seat: Seat) {
     return this.rules.characters[this.state.fighters[seat].character];
   }
@@ -221,7 +257,7 @@ export class Resolution {
     const template = this.rules.cards[card.kind].template;
     if (template?.类型 !== "装备牌") return;
     for (const skill of [...template.技能].reverse()) {
-      this.state.stack.push({
+      this.push({
         kind: "skillTrigger",
         seat,
         skill,
@@ -498,19 +534,19 @@ export class Resolution {
   }
 
   attack(hit: Hit) {
-    this.state.stack.push({ kind: "attack", hit });
+    this.push({ kind: "attack", hit });
   }
 
   damage(hit: Hit) {
-    this.state.stack.push({ kind: "hit", hit });
+    this.push({ kind: "hit", hit });
   }
 
   continueDefense(hit: Hit) {
-    this.state.stack.push({ kind: "defend", hit });
+    this.push({ kind: "defend", hit });
   }
 
   judge(remaining: number, judgment: Judgment) {
-    this.state.stack.push({ kind: "judge", remaining, judgment });
+    this.push({ kind: "judge", remaining, judgment });
   }
 
   phase(value: State["phase"]) {
@@ -569,9 +605,7 @@ export class Resolution {
       result = "defeat";
       reason = { kind: "missingObjective" };
     }
-    this.state.result = result;
-    this.state.stack = [];
-    delete this.state.decision;
+    this.transition({ result, stack: [] });
     this.log(
       { kind: "finished", result, reason },
       seat === undefined ? undefined : [seat],

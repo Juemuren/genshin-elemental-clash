@@ -159,7 +159,6 @@ declare function transition(state: Published, input: GameInput): TransitionResul
 
 | 阶段 | 工作范围 | 完成依据 |
 | --- | --- | --- |
-| 3F | 扩大执行态 ADT 覆盖 | 统一受控迁移入口，终局、等待、结算的非法组合无法构造，移除冗余控制字段 |
 | 3G | 完善 Effect 服务边界 | 真实与测试服务可替换，依赖和预期错误显式可见，退出、并发、迟到结果和失败恢复仍正确 |
 | 3H | 扩展静态分析、属性测试、模型检查和描述生成 | 同一 AST 可用于规则执行与标准描述生成。报告模型边界、覆盖分支和可复现反例 |
 
@@ -176,7 +175,7 @@ declare function transition(state: Published, input: GameInput): TransitionResul
 
 ## 七、下一次工作的起点
 
-3D 与 3E 已完成。接下来统一终局、等待与结算的状态迁移。
+3F 已完成。接下来将外部服务依赖显式放入 Effect 环境。
 
 
 本提案只跟踪未落地的设计。每批完成后，将稳定约定移入 `docs/dev`，作者接口和示例更新到 `docs/DSL`，缩减相应待办。全部完成后删除本提案并清理引用。

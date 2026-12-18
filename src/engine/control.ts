@@ -24,14 +24,24 @@ export type SettledState = Omit<
   "stack" | "decision" | "result" | "phase"
 > &
   (
-    | { phase: State["phase"]; result: Result; decision?: never; stack: [] }
     | {
-        phase: State["phase"];
-        result?: never;
-        decision: Decision;
-        stack: Frame[];
+        readonly phase: State["phase"];
+        readonly result: Result;
+        readonly decision?: never;
+        readonly stack: readonly [];
       }
-    | { phase: TurnPrompt["kind"]; result?: never; decision?: never; stack: [] }
+    | {
+        readonly phase: State["phase"];
+        readonly result?: never;
+        readonly decision: Decision;
+        readonly stack: readonly Frame[];
+      }
+    | {
+        readonly phase: TurnPrompt["kind"];
+        readonly result?: never;
+        readonly decision?: never;
+        readonly stack: readonly [];
+      }
   );
 
 export function snapshotOf(

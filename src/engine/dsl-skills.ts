@@ -605,7 +605,7 @@ export function activateSkill(
       !prepareSkill(game, seat, id)
     )
       return;
-    game.state.stack.push({
+    game.push({
       kind: "completeSkill",
       seat,
       skill: id,
@@ -694,7 +694,7 @@ export function queueSkillTriggers(
   const optional = matching.filter(
     (frame) => !isLocked(game.rules.skills[frame.skill]),
   );
-  game.state.stack.push(...optional.reverse(), ...mandatory.reverse());
+  game.push(...optional.reverse(), ...mandatory.reverse());
 }
 
 // Only declarative triggers can be queried synchronously without running effects.
@@ -726,17 +726,20 @@ export function collectSkillChoices(
     )
       break;
     pending.push(next);
-    delete state.decision;
+    game.clearDecision();
     triggerSkill(game, next.seat, next.skill, initial.handler.event);
     const decision = game.state.decision;
     if (decision) choices.push(decision);
   }
   if (choices.length === 1) {
-    state.decision = initial;
+    game.waitFor(initial);
     return;
   }
-  state.stack.splice(state.stack.length - pending.length + 1);
-  state.decision = {
+  game.spliceFrames(
+    state.stack.length - pending.length + 1,
+    pending.length - 1,
+  );
+  game.waitFor({
     seat: first.seat,
     title: initial.title,
     activationSkill: initial.activationSkill,
@@ -752,7 +755,7 @@ export function collectSkillChoices(
           })),
       ),
     ),
-  };
+  });
 }
 
 export function triggerSkill(
@@ -807,13 +810,13 @@ export function triggerSkill(
         activateSkill(game, seat, id, [], event);
       } else {
         const label = { kind: "skill", skill: id } as const;
-        game.state.decision = {
+        game.waitFor({
           seat,
           title: label,
           activationSkill: id,
           options: [{ id: "activate", label }, pass],
           handler: { kind: "dslSkill", skill: id, event, targets: [] },
-        };
+        });
       }
     };
     if (program) {
@@ -882,7 +885,7 @@ export function triggerSkill(
           : card,
       )
     : undefined;
-  game.state.decision = {
+  game.waitFor({
     seat,
     title: replacement ? { kind: "replaceJudgmentPrompt", skill: id } : label,
     activationSkill: id,
@@ -895,5 +898,5 @@ export function triggerSkill(
       targets: available.variants[0].targets,
       targetOptions,
     },
-  };
+  });
 }

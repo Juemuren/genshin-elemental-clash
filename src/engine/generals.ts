@@ -114,7 +114,7 @@ export function prepareGenerals(game: Resolution, seat: Seat) {
   const choices = revealOptions(game.state, seat);
   if (!choices.length) return false;
   game.state.revealTurn = game.turnNumber;
-  game.state.decision = {
+  game.waitFor({
     seat,
     title: { kind: "modePrompt", prompt: "选择是否亮将" },
     handler: { kind: "modeChoice" },
@@ -122,7 +122,7 @@ export function prepareGenerals(game: Resolution, seat: Seat) {
       ...pass,
       label: { kind: "modeOption", option: "不亮将" },
     }),
-  };
+  });
   return true;
 }
 export function generalOffers(game: Resolution, seat: Seat) {

@@ -244,15 +244,22 @@ test("回合结束从下家起依座次逐个解除冻结并结算伤害", async
 
 test("响应对方议和，接受后终止所有操作", async () => {
   const match = createMatch("单挑模式", { 座位: [player, jean] });
-  const { state } = await match.start(42);
-  state.round = 3;
-  state.decision = {
-    seat: 0,
-    title: { kind: "modePrompt", prompt: "是否同意议和？" },
-    handler: { kind: "modeChoice" },
-    options: [
-      { id: "acceptTruce", label: { kind: "modeOption", option: "同意议和" } },
-    ],
+  const { state: initial } = await match.start(42);
+  initial.round = 3;
+  if (initial.result) throw new Error("预期对局进行中");
+  const state = {
+    ...initial,
+    decision: {
+      seat: 0,
+      title: { kind: "modePrompt", prompt: "是否同意议和？" },
+      handler: { kind: "modeChoice" },
+      options: [
+        {
+          id: "acceptTruce",
+          label: { kind: "modeOption", option: "同意议和" },
+        },
+      ],
+    } satisfies import("../../../src/engine/types").Decision,
   };
   const accepted = await match.dispatch(state, {
     kind: "answer",

@@ -123,7 +123,7 @@ export function chooseMode(game: Resolution, seat: Seat, option: string) {
   if (option === "offerTruce") {
     const opponent = living(game).find((position) => position !== seat);
     if (opponent === undefined) return;
-    game.state.decision = {
+    game.waitFor({
       seat: opponent,
       title: { kind: "modePrompt", prompt: "是否同意议和？" },
       handler: { kind: "modeChoice" },
@@ -134,7 +134,7 @@ export function chooseMode(game: Resolution, seat: Seat, option: string) {
         },
         { ...pass, label: { kind: "modeOption", option: "拒绝议和" } },
       ],
-    };
+    });
   } else if (option === "acceptTruce") {
     game.finish("draw", { kind: "truce" });
   } else {

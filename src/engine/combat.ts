@@ -80,7 +80,7 @@ function respond(
   handler: AnswerHandler,
 ) {
   const hit = "hit" in handler ? handler.hit : undefined;
-  game.state.decision = {
+  game.waitFor({
     responseContext:
       hit?.card && hit.source !== undefined
         ? game.played(hit.source, [hit.target], hit.card)
@@ -102,12 +102,12 @@ function respond(
         label: { kind: "card", face: card } as const,
       })),
     ),
-  };
+  });
 }
 
 export function attack(game: Resolution, hit: Hit) {
   if (hit.card && hit.source !== undefined) {
-    game.state.stack.push({ kind: "attackResponse", hit });
+    game.push({ kind: "attackResponse", hit });
     queueSkillTriggers(
       game,
       {
@@ -138,7 +138,7 @@ export function attackResponse(game: Resolution, hit: Hit) {
     : undefined;
   if (cards)
     respond(game, seat, { kind: "dodgePrompt" }, cards, { kind: "dodge", hit });
-  else game.state.stack.push({ kind: "hit", hit });
+  else game.push({ kind: "hit", hit });
 }
 
 function elementalName(code: string) {
@@ -154,7 +154,7 @@ export function attach(
   direct: boolean,
 ) {
   if (game.blocked(hit.target, "attachment")) return;
-  game.state.stack.push({
+  game.push({
     kind: "applyAttachment",
     hit,
     element: incoming,
@@ -241,8 +241,8 @@ export function applyAttachment(
       incoming,
     };
     if (!direct && continuation?.kind === "afterAttachment")
-      stack.splice(stack.length - 1, 0, reaction);
-    else stack.push(reaction);
+      game.spliceFrames(stack.length - 1, 0, reaction);
+    else game.push(reaction);
   }
   notify();
   queueSkillTriggers(
@@ -274,7 +274,7 @@ export function beginHit(game: Resolution, hit: Hit) {
   for (const { rule } of game.statuses(seat))
     hit.amount += rule?.boostDamage ?? 0;
   if (hit.element && !hit.noAura) {
-    game.state.stack.push({ kind: "afterAttachment", hit });
+    game.push({ kind: "afterAttachment", hit });
     attach(game, hit, hit.element, false);
   } else afterAttachment(game, hit);
 }
@@ -289,7 +289,7 @@ export function afterAttachment(game: Resolution, hit: Hit) {
     });
     hit.amount += Math.max(0, adjustment);
   }
-  game.state.stack.push({ kind: "defend", hit });
+  game.push({ kind: "defend", hit });
   queueSkillTriggers(
     game,
     {
@@ -341,7 +341,7 @@ export function defend(game: Resolution, hit: Hit) {
       kind: "guard",
       hit,
     });
-  } else game.state.stack.push({ kind: "applyHit", hit });
+  } else game.push({ kind: "applyHit", hit });
 }
 
 export function adjustedDamage(game: Resolution, hit: Hit, amount: number) {
@@ -441,7 +441,7 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
     source === undefined ? [seat] : [seat, source],
   );
 
-  game.state.stack.push({
+  game.push({
     kind: "rescue",
     target: seat,
     responder: seat,
@@ -460,7 +460,7 @@ function nextRescuer(
   const next = order[order.indexOf(responder) + 1];
   if (next === undefined) game.die(target, source);
   else
-    game.state.stack.push({
+    game.push({
       kind: "rescue",
       target,
       responder: next,
@@ -506,7 +506,7 @@ export function reply(game: Resolution, action: Answer) {
   const state = game.state;
   const decision = state.decision;
   if (!decision) return;
-  delete state.decision;
+  game.clearDecision();
   const { handler, seat } = decision;
   const skipped = action.option === pass.id;
   function takeResponseCard() {
@@ -542,7 +542,7 @@ export function reply(game: Resolution, action: Answer) {
         game.state.fighters[handler.target].dead
       )
         throw new Error("弃牌目标失效");
-      game.state.stack.push(handler.relay);
+      game.push(handler.relay);
       break;
     case "relayChoice":
       resumeRelay(game, handler, action.option, action.cards);
@@ -569,9 +569,9 @@ export function reply(game: Resolution, action: Answer) {
       // Re-evaluate the remaining costs and restrictions after this effect resolves.
       for (const frame of [...handler.pending].reverse()) {
         if (frame.skill !== handler.choices[index].activationSkill)
-          state.stack.push(frame);
+          game.push(frame);
       }
-      state.decision = handler.choices[index];
+      game.waitFor(handler.choices[index]);
       reply(game, { ...action, option: action.option.slice(separator + 1) });
       break;
     }
@@ -615,7 +615,7 @@ export function reply(game: Resolution, action: Answer) {
       if (!card) break;
       game.payForCard(seat, card);
       game.log(game.played(seat, [option.target], card), [seat, option.target]);
-      state.stack.push({
+      game.push({
         kind: "trickTargets",
         seat,
         card,
@@ -626,13 +626,13 @@ export function reply(game: Resolution, action: Answer) {
       break;
     }
     case "dodge":
-      if (skipped) state.stack.push({ kind: "hit", hit: handler.hit });
+      if (skipped) game.push({ kind: "hit", hit: handler.hit });
       else {
         const card = takeResponseCard();
         const event = dodgeEvent(game, handler.hit);
         const response = cardAction(game, seat, card, "打出", event);
         if (response && !applyCard(game, seat, response.效果, { event, card }))
-          state.stack.push({ kind: "hit", hit: handler.hit });
+          game.push({ kind: "hit", hit: handler.hit });
         game.log(
           {
             kind: "dodged",
@@ -645,7 +645,7 @@ export function reply(game: Resolution, action: Answer) {
       }
       break;
     case "guard":
-      state.stack.push({ kind: "applyHit", hit: handler.hit });
+      game.push({ kind: "applyHit", hit: handler.hit });
       if (!skipped) {
         const card = takeResponseCard();
         const event = guardEvent(game, handler.hit);
@@ -706,7 +706,7 @@ export function reply(game: Resolution, action: Answer) {
         const response = cardAction(game, seat, card, "打出", event);
         if (response) applyCard(game, seat, response.效果, { event, card });
 
-        if (state.fighters[handler.target].hp <= 0) state.stack.push(handler);
+        if (state.fighters[handler.target].hp <= 0) game.push(handler);
       }
       break;
     default:

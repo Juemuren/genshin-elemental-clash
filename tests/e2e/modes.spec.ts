@@ -5,8 +5,8 @@ async function waitForAction(page: Page, name: string) {
   const action = page.getByRole("button", { name, exact: true });
   const skip = page.getByRole("button", { name: "跳过", exact: true });
   for (let i = 0; i < 12; i++) {
-    // 国战中可能先经过三个非本地座位的亮将、摸牌和出牌。
-    await expect(action.or(skip).first()).toBeVisible({ timeout: 15000 });
+    // 国战中可能先经过三个非本地座位的亮将、摸牌、出牌和弃牌，每人最多等待 5.5 秒。
+    await expect(action.or(skip).first()).toBeVisible({ timeout: 22000 });
     if (await action.isVisible()) return action;
     await skip.click();
   }
