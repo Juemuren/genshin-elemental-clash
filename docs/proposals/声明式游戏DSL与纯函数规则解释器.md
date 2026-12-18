@@ -159,7 +159,6 @@ declare function transition(state: Published, input: GameInput): TransitionResul
 
 | 阶段 | 工作范围 | 完成依据 |
 | --- | --- | --- |
-| 3G | 完善 Effect 服务边界 | 真实与测试服务可替换，依赖和预期错误显式可见，退出、并发、迟到结果和失败恢复仍正确 |
 | 3H | 扩展静态分析、属性测试、模型检查和描述生成 | 同一 AST 可用于规则执行与标准描述生成。报告模型边界、覆盖分支和可复现反例 |
 
 ## 六、验证与保证边界
@@ -175,7 +174,7 @@ declare function transition(state: Published, input: GameInput): TransitionResul
 
 ## 七、下一次工作的起点
 
-3F 已完成。接下来将外部服务依赖显式放入 Effect 环境。
+3G 已完成。接下来核对规则分析、描述生成与验证边界。
 
 
 本提案只跟踪未落地的设计。每批完成后，将稳定约定移入 `docs/dev`，作者接口和示例更新到 `docs/DSL`，缩减相应待办。全部完成后删除本提案并清理引用。

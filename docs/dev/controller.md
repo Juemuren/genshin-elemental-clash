@@ -280,3 +280,9 @@ return {
 - `faceDown` 是可选布尔值，表示牌是否背面朝上
 
 牌面不可见时，`kind` 和 `suit` 为空字符串，`rank` 为 `0`。
+
+## 应用服务与取消
+
+决策程序需要 DecisionServices。真实 Layer 将控制器异常映射到 ControllerFailure，并发执行控制器和最短思考计时。测试可以在 createMatch 的第四个参数替换两者。非法操作由应用层在决策返回后检查。控制器只能看到当前座位的请求，暂停、取消和会话身份检查仍由会话负责。
+
+异步服务在 runTask 之前用 Layer 提供。联机协商依赖 Signaling，预期错误为 SignalFailure，房间关闭会中断等待，底层连接由房间关闭。存档扫描依赖 SaveStorage，读取失败和隔离失败分别报告。同步的手动存档和删除仍由存档仓库直接返回结果。Effect 的中断沿用 AbortSignal 原因，缺陷不经服务错误分支恢复。

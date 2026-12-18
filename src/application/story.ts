@@ -23,9 +23,9 @@ export function storyConfig(level: 关卡定义): MatchConfig {
   };
 }
 const key = (id: string) => `clash:story:${id}`;
-export function readProgress() {
+export function readProgress(storage: Pick<Storage, "getItem"> = localStorage) {
   return stories
-    .filter((s) => localStorage.getItem(key(s.编号)) === "1")
+    .filter((s) => storage.getItem(key(s.编号)) === "1")
     .map((s) => s.编号);
 }
 export function completeLevel(id: string) {

@@ -7,6 +7,7 @@ import {
   human,
   runController,
 } from "../controllers";
+import { liveDecisions } from "../controllers/ai/thinking-time";
 import type { SettledState } from "../engine/control";
 import type { Action, GameEvent, State } from "../engine/types";
 import type { MatchCommand } from "./commands";
@@ -26,6 +27,7 @@ export function createMatch(
   mode: string,
   setup: 模式开局,
   bots: Readonly<Record<number, BotController>> = {},
+  services = liveDecisions,
 ) {
   const { engine, actionsAt, movePileCard, act } = createExecution(mode, setup);
   const { isLocal } = engine;
@@ -85,6 +87,7 @@ export function createMatch(
         turn.controller,
         turn.current,
         progress?.signal,
+        services,
       );
       const after = progress?.waitWhilePaused?.();
       if (after) await after;

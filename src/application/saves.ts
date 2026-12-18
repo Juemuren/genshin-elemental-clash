@@ -1,9 +1,13 @@
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as z from "zod";
 import { create } from "zustand";
 import { modeTemplates } from "../../data/modes";
 import { stories } from "../../data/stories";
 import { characters } from "../content/characters";
 import { actionSchema } from "../engine/types";
+import { runTask } from "../infrastructure/tasks";
 import { useMatch } from "./match";
 import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
@@ -141,57 +145,96 @@ type Problem =
   | "isolateFailed";
 type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
 
-async function load() {
+export class SaveStorage extends Context.Service<
+  SaveStorage,
+  () => Pick<Storage, "getItem" | "setItem" | "removeItem">
+>()("clash/SaveStorage") {}
+const browserStorage = Layer.succeed(SaveStorage, () => localStorage);
+class StorageFailure extends Error {
+  readonly _tag = "StorageFailure";
+  constructor(
+    readonly operation: "readFailed" | "isolateFailed",
+    cause: unknown,
+  ) {
+    super(operation, { cause });
+  }
+}
+function read<A>(operation: () => A) {
+  return Effect.try({
+    try: operation,
+    catch: (cause) => new StorageFailure("readFailed", cause),
+  });
+}
+export const loadSaves = Effect.gen(function* () {
   const entries: Entry[] = [];
   const unreadable: Unreadable[] = [];
   let completed: string[] = [];
   let error: Issue | undefined;
-  try {
-    completed = readProgress();
-    for (const key of Object.keys(localStorage)) {
+  const open = yield* SaveStorage;
+  const scan = Effect.gen(function* () {
+    const storage = yield* read(open);
+    completed = yield* read(() => readProgress(storage));
+    for (const key of yield* read(() => Object.keys(storage))) {
       if (!key.startsWith(prefix) && !key.startsWith(isolated)) continue;
-      const raw = localStorage.getItem(key);
+      const raw = yield* read(() => storage.getItem(key));
       if (raw === null) continue;
       if (key.startsWith(isolated)) {
         unreadable.push({ key, raw, auto: key.startsWith(`${isolated}auto:`) });
         continue;
       }
       const id = key.slice(prefix.length);
-      try {
-        const item = JSON.parse(raw);
-        const snapshot = await decodeSave(JSON.stringify(item.snapshot));
-        if (!Number.isFinite(item.time)) throw new Error("存档时间无效");
-        entries.push({
-          id,
-          time: item.time,
-          snapshot,
-          name: typeof item.name === "string" ? item.name : undefined,
-        });
-      } catch {
+      const decoded = yield* Effect.result(
+        Effect.tryPromise({
+          try: async () => {
+            const item = JSON.parse(raw);
+            const snapshot = await decodeSave(JSON.stringify(item.snapshot));
+            if (!Number.isFinite(item.time)) throw new Error("存档时间无效");
+            return {
+              id,
+              time: item.time,
+              snapshot,
+              name: typeof item.name === "string" ? item.name : undefined,
+            };
+          },
+          catch: () => ({ kind: "invalidSave" as const }),
+        }),
+      );
+      if (decoded._tag === "Success") entries.push(decoded.success);
+      else {
         // 先保留原文，再释放原键。空间不足时保留原键，避免新局覆盖无法读取的自动存档。
-        const backup = isolated + (id === auto ? "auto:" : "record:") + newId();
-        try {
-          localStorage.setItem(backup, raw);
-          localStorage.removeItem(key);
+        const moved = yield* Effect.result(
+          Effect.try({
+            try: () => {
+              const backup =
+                isolated + (id === auto ? "auto:" : "record:") + newId();
+              storage.setItem(backup, raw);
+              storage.removeItem(key);
+              return backup;
+            },
+            catch: (cause) => new StorageFailure("isolateFailed", cause),
+          }),
+        );
+        if (moved._tag === "Success") {
+          const backup = moved.success;
           unreadable.push({ key: backup, raw, auto: id === auto });
           if (!error || error.kind === "isolatedRecords")
             error = { kind: id === auto ? "isolatedAuto" : "isolatedRecords" };
-        } catch {
+        } else {
           unreadable.push({ key, raw, auto: id === auto });
           error = { kind: "isolateFailed" };
         }
       }
     }
-  } catch {
-    error = { kind: "readFailed" };
-  }
+  });
+  const result = yield* Effect.result(scan);
+  if (result._tag === "Failure") error = { kind: result.failure.operation };
   return {
     completed,
     entries: entries.sort((a, b) => b.time - a.time),
     unreadable,
     error,
   };
-}
+});
 interface Saves {
   completed: string[];
   entries: Entry[];
@@ -294,7 +337,7 @@ export function autoSave(snapshot: Snapshot) {
 }
 
 export async function trackMatches() {
-  useSaves.setState(await load());
+  useSaves.setState(await runTask(Effect.provide(loadSaves, browserStorage)));
   return useMatch.subscribe((current, previous) => {
     if (
       !current.game ||

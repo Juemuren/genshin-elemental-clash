@@ -1,4 +1,7 @@
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
 import type { Action } from "../../engine/types";
 import { runTask } from "../../infrastructure/tasks";
 import type { BotController, DecisionRequest } from "../types";
@@ -16,20 +19,46 @@ export class ControllerFailure extends Error {
   }
 }
 
-type DecisionTask = Effect.Effect<Action, ControllerFailure>;
-const decisionProgram = Symbol("decisionProgram");
+export class DecisionServices extends Context.Service<
+  DecisionServices,
+  {
+    decide: (
+      controller: BotController,
+      request: DecisionRequest,
+    ) => Effect.Effect<Action, ControllerFailure>;
+    wait: (ms: number) => Effect.Effect<void>;
+  }
+>()("clash/DecisionServices") {}
+
+export const liveDecisions = Layer.succeed(DecisionServices, {
+  decide: (controller, request) =>
+    Effect.tryPromise({
+      try: async (signal) => controller(request, signal),
+      catch: (cause) => new ControllerFailure(cause),
+    }),
+  wait: (ms) => Effect.sleep(ms),
+});
+
+const timing = Symbol("timing");
 type Scheduled = BotController & {
-  [decisionProgram]?: (request: DecisionRequest) => DecisionTask;
+  [timing]?: { decide: BotController; answerMs: number; actionMs: number };
 };
 
-function program(
+export function decision(
   controller: Scheduled,
   request: DecisionRequest,
-): DecisionTask {
-  if (controller[decisionProgram]) return controller[decisionProgram](request);
-  return Effect.tryPromise({
-    try: async (signal) => controller(request, signal),
-    catch: (cause) => new ControllerFailure(cause),
+): Effect.Effect<Action, ControllerFailure, DecisionServices> {
+  return Effect.gen(function* () {
+    const services = yield* DecisionServices;
+    const schedule = controller[timing];
+    if (!schedule) return yield* services.decide(controller, request);
+    const ms =
+      request.prompt.kind === "answer" ? schedule.answerMs : schedule.actionMs;
+    const [action] = yield* Effect.all(
+      [decision(schedule.decide, request), services.wait(ms)],
+      { concurrency: 2 },
+    );
+    return action;
   });
 }
 
@@ -38,8 +67,12 @@ export async function runController(
   controller: BotController,
   request: DecisionRequest,
   signal?: AbortSignal,
+  services: Layer.Layer<DecisionServices> = liveDecisions,
 ): Promise<Action> {
-  return runTask(program(controller, request), signal);
+  return runTask(
+    Effect.provide(decision(controller, request), services),
+    signal,
+  );
 }
 
 // 只按请求类型设置延迟，避免通过等待时间泄露手牌。
@@ -50,14 +83,6 @@ export function withThinkingTime(
 ): BotController {
   const timed: Scheduled = (request, signal) =>
     runController(timed, request, signal);
-  timed[decisionProgram] = (request) =>
-    Effect.gen(function* () {
-      const ms = request.prompt.kind === "answer" ? answerMs : actionMs;
-      const [action] = yield* Effect.all(
-        [program(decide, request), Effect.sleep(ms)],
-        { concurrency: 2 },
-      );
-      return action;
-    });
+  timed[timing] = { decide, answerMs, actionMs };
   return timed;
 }

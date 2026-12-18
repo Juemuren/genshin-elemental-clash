@@ -1,5 +1,8 @@
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { z } from "zod";
-import { serialTasks } from "../../infrastructure/tasks";
+import { runTask, serialTasks } from "../../infrastructure/tasks";
 import { useMatch } from "../match";
 import { draftDuel, duel, type Frame, present } from "./duel";
 import { type Failure, peer } from "./peer";
@@ -33,6 +36,26 @@ type Room =
   | { kind: "joined" }
   | { kind: "closed" };
 
+export class Signaling extends Context.Service<
+  Signaling,
+  Pick<ReturnType<typeof peer>, "local" | "accept">
+>()("clash/Signaling") {}
+export class SignalFailure extends Error {
+  readonly _tag = "SignalFailure";
+  constructor(cause: unknown) {
+    super("联机协商失败", { cause });
+  }
+}
+export function negotiate(code?: string) {
+  return Effect.gen(function* () {
+    const link = yield* Signaling;
+    return yield* Effect.tryPromise({
+      try: async () => (code === undefined ? link.local() : link.accept(code)),
+      catch: (cause) => new SignalFailure(cause),
+    });
+  });
+}
+
 export function createRoom(
   host: boolean,
   select: (names: string[]) => void,
@@ -53,9 +76,15 @@ export function createRoom(
     fail,
   );
 
+  const signaling = Layer.succeed(Signaling, link);
+  const lifetime = new AbortController();
+  function exchange(code?: string) {
+    return runTask(Effect.provide(negotiate(code), signaling), lifetime.signal);
+  }
   function fail(reason: Failure) {
     if (room.kind === "closed") return;
     room = { kind: "closed" };
+    lifetime.abort();
     tasks.close();
     if (!useMatch.getState().game?.result) {
       useMatch.getState().leave();
@@ -149,11 +178,12 @@ export function createRoom(
   return {
     connect: link.connect,
     report: link.report,
-    offer: link.local,
-    accept: link.accept,
+    offer: () => exchange(),
+    accept: (code: string) => exchange(code),
     pick,
     close() {
       room = { kind: "closed" };
+      lifetime.abort();
       tasks.close();
       link.close();
       useMatch.getState().leave();
