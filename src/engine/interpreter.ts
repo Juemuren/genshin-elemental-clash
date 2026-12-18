@@ -36,7 +36,16 @@ type Command =
     }
   | Extract<Instruction, { kind: "cancel" }>
   | { kind: "replaceJudgment"; card?: string }
-  | Extract<Instruction, { kind: "boostAttack" | "infuseAttack" }>
+  | Extract<
+      Instruction,
+      {
+        kind:
+          | "boostAttack"
+          | "infuseAttack"
+          | "blockResponses"
+          | "restrictOthers";
+      }
+    >
   | { kind: "increaseDamage"; count: number }
   | {
       kind: "judge";
@@ -50,6 +59,7 @@ type Command =
     }
   | Extract<Instruction, { kind: "consume" | "endPhase" | "healTo" }>
   | { kind: "freeCards" | "extraRanges"; count: number }
+  | { kind: "reduceHPLimit"; count: number }
   | { kind: "reduceAPLimit"; count: number }
   | { kind: "loseHp"; count: number }
   | (Extract<ReturnType<typeof directCommand>, { kind: "damage" }> & {
@@ -335,6 +345,7 @@ export function step(state: Execution, facts: Facts): Result {
         return emit(op);
       case "freeCards":
       case "extraRanges":
+      case "reduceHPLimit":
       case "reduceAPLimit":
       case "loseHp":
         return emit({ kind: op.kind, count: number(op.count) });
@@ -453,6 +464,8 @@ export function step(state: Execution, facts: Facts): Result {
           kind: op.kind,
           card: op.card ? id(op.card.name, "card") : undefined,
         });
+      case "blockResponses":
+      case "restrictOthers":
       case "boostAttack":
       case "infuseAttack":
       case "cancel":

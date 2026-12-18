@@ -534,7 +534,7 @@ export function 当(
   const 取消本次: Step = () => {
     if (时机 === "受到有来源伤害前")
       return { kind: "cancel", event: "伤害结算前" };
-    if (typeof 时机 === "string" || 时机.事件 === "牌移动后")
+    if (typeof 时机 === "string" || !("元素" in 时机))
       throw new Error("该时机不能取消");
     return { kind: "cancel", event: 时机.事件 };
   };
@@ -567,6 +567,24 @@ export const 曾发动 = (skill: string) => () => ({
 export const 减少行动点上限 =
   (count: Amount): Step =>
   (s) => ({ kind: "reduceAPLimit", count: numberOf(count, s) });
+export function 失去积分后(
+  名称: string,
+  曾发动: string,
+  执行: (数量: 数值) => Step,
+): AutomaticResponse {
+  return {
+    时机: { 事件: "失去积分", 名称, 曾发动 },
+    效果: 执行(new 数值(() => ({ kind: "variable", name: "失去数量" })))(
+      new Map(),
+    ),
+  };
+}
+export const 减少生命上限 =
+  (count: Amount): Step =>
+  (s) => ({ kind: "reduceHPLimit", count: numberOf(count, s) });
+export const 本回合禁止其他角色 =
+  (operations: ("使用手牌" | "打出手牌")[], ...cards: string[]): Step =>
+  () => ({ kind: "restrictOthers", operations, cards });
 export const 自动 = { fields: {}, automatic: true } as const;
 export function 可选<D extends Declarations>(fields: D) {
   return { fields };
@@ -590,6 +608,37 @@ const 攻击响应 = {
     (element: ElementName | "神之眼"): Step =>
     () => ({ kind: "infuseAttack", element }),
 };
+export function 发动后本回合(
+  时机: "攻击牌指定目标后",
+  执行: (
+    能力: Omit<typeof 攻击响应, "攻击目标"> & {
+      禁止响应: (...cards: string[]) => Step;
+    },
+  ) => Step,
+): AutomaticResponse;
+export function 发动后本回合(
+  时机: "使用攻击牌后",
+  执行: () => Step,
+): AutomaticResponse;
+export function 发动后本回合(
+  时机: "攻击牌指定目标后" | "使用攻击牌后",
+  执行: (
+    能力: Omit<typeof 攻击响应, "攻击目标"> & {
+      禁止响应: (...cards: string[]) => Step;
+    },
+  ) => Step,
+): AutomaticResponse {
+  return {
+    时机,
+    本回合已发动: true,
+    效果: 执行({
+      ...攻击响应,
+      禁止响应:
+        (...cards) =>
+        () => ({ kind: "blockResponses", cards }),
+    })(new Map()),
+  };
+}
 const 伤害目标 = new 角色(() => ({ kind: "variable", name: "伤害目标" }));
 const 全场伤害响应 = {
   伤害目标,
@@ -620,6 +669,7 @@ const 伤害事件 = {
 };
 type Capabilities = {
   其他角色进入开始阶段: typeof 阶段事件;
+  进入出牌阶段: unknown;
   其他角色进入出牌阶段: typeof 阶段事件;
   其他角色结束出牌阶段: typeof 阶段事件;
   其他角色进入结束阶段: typeof 阶段事件;
@@ -666,6 +716,7 @@ export function 定义技能<
 ): Program {
   const capabilities: Capabilities = {
     其他角色进入开始阶段: 阶段事件,
+    进入出牌阶段: {},
     其他角色进入出牌阶段: 阶段事件,
     其他角色结束出牌阶段: 阶段事件,
     其他角色进入结束阶段: 阶段事件,

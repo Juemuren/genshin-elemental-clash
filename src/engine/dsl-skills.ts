@@ -72,6 +72,7 @@ function readModifier(
       ? seatOf(game, event.来源)
       : undefined;
   return query(template.修正, event, {
+    livingCount: game.livingCount,
     remote,
     get usedThisTurn() {
       return !!game.state.activations?.some(
@@ -457,10 +458,37 @@ function prepareSkill(game: Resolution, seat: Seat, id: string) {
 }
 
 function responseAt(game: Resolution, seat: Seat, id: string, event: Event) {
-  const template = game.rules.skills[id].template;
-  if (!template || !("响应" in template) || !("角色" in event)) return;
+  const rule = game.rules.skills[id];
+  const template = rule.program ?? rule.template;
+  if (!template || !("响应" in template)) return;
   const self = characterId(game, seat);
-  return template.响应?.find(({ 时机 }) => {
+  return template.响应?.find(({ 时机, 本回合已发动 }) => {
+    if (
+      本回合已发动 &&
+      !game.state.activations?.some(
+        (a) => a.seat === seat && a.skill === id && a.turn === game.turnNumber,
+      )
+    )
+      return false;
+    if (时机 === "攻击牌指定目标后")
+      return event.种类 === "指定攻击牌目标后" && event.来源 === self;
+    if (!("角色" in event)) return false;
+    if (typeof 时机 === "object" && 时机.事件 === "失去积分")
+      return (
+        event.种类 === "失去积分" &&
+        event.角色 === self &&
+        event.名称 === 时机.名称 &&
+        game.state.activations?.some(
+          (a) => a.seat === seat && a.skill === 时机.曾发动,
+        )
+      );
+    if (时机 === "使用攻击牌后")
+      return (
+        event.种类 === "使用手牌后" &&
+        event.角色 === self &&
+        readContext(game, seat, event).获取卡牌信息(event.卡牌).子类型 ===
+          "攻击牌"
+      );
     if (时机 === "其他角色进入结束阶段")
       return (
         event.种类 === "进入阶段" &&
@@ -517,6 +545,8 @@ function automaticResponse(
       return;
   }
   const locals: Local[] = [];
+  if (event.种类 === "失去积分")
+    locals.push({ kind: "number", name: "失去数量", value: event.数量 });
   if (
     typeof rule.时机 === "object" &&
     rule.时机.事件 === "牌移动后" &&
@@ -578,6 +608,9 @@ function startSkillRun(
       program: run.skill,
       self: characterId(game, run.seat),
       locals: response.locals,
+      ...(run.event?.种类 === "指定攻击牌目标后"
+        ? { attackCard: run.event.卡牌 }
+        : {}),
       ...(run.event?.种类 === "伤害结算前" ? { source: run.event.来源 } : {}),
       remaining: [response.效果],
     });
@@ -814,7 +847,8 @@ export function queueSkillTriggers(
       const template = game.rules.skills[skill].template;
       const program = game.rules.skills[skill].program;
       if (program)
-        return listens(program.时机, event)
+        return listens(program.时机, event) ||
+          responseAt(game, seat, skill, event)
           ? [{ kind: "skillTrigger" as const, batch, seat, skill, event }]
           : [];
       if (responseAt(game, seat, skill, event))
@@ -844,7 +878,10 @@ export function collectSkillChoices(
   if (initial?.handler.kind !== "dslSkill" || !initial.activationSkill) return;
   const eligible = (skill: string) => {
     if (game.rules.skills[skill].program)
-      return !isLocked(game.rules.skills[skill]);
+      return (
+        !isLocked(game.rules.skills[skill]) &&
+        !responseAt(game, first.seat, skill, first.event)
+      );
     const template = game.rules.skills[skill].template;
     const effect = template?.效果;
     const entry =
@@ -929,6 +966,20 @@ export function triggerSkill(
     )
   )
     return;
+  if (
+    game.rules.skills[id].program &&
+    automaticResponse(game, seat, id, event)
+  ) {
+    startSkillRun(game, {
+      seat,
+      skill: id,
+      event,
+      targets: [],
+      selected: [],
+      automatic: true,
+    });
+    return;
+  }
   const rules = template?.效果;
   const entry =
     rules && typeof rules === "object" ? rules[event.种类] : undefined;

@@ -63,6 +63,7 @@ export function listens(timing: Program["时机"], event: Event) {
     case "受到伤害后":
     case "造成或受到伤害后":
       return event.种类 === "伤害结算后";
+    case "进入出牌阶段":
     case "其他角色进入出牌阶段":
       return event.种类 === "进入阶段" && event.阶段 === "出牌阶段";
     case "其他角色进入开始阶段":
@@ -839,6 +840,22 @@ export function advanceProgram(game: Resolution, state: Execution) {
       amounts[seat] = (amounts[seat] ?? 0) + command.count;
       break;
     }
+    case "restrictOthers": {
+      game.state.restrictions ??= [];
+      for (const 角色 of readContext(game, seat).存活角色)
+        if (角色 !== state.self)
+          for (const 牌名 of command.cards)
+            for (const 操作 of command.operations)
+              game.state.restrictions.push({ 角色, 操作, 牌名 });
+      break;
+    }
+    case "reduceHPLimit": {
+      const f = game.state.fighters[seat];
+      f.hpLimit = Math.max(0, game.limit(seat, "HP") - command.count);
+      f.hp = Math.min(f.hp, f.hpLimit);
+      if (f.hp <= 0) game.state.stack.push({ kind: "dying", seat });
+      break;
+    }
     case "reduceAPLimit": {
       const f = game.state.fighters[seat];
       f.apLimit = Math.max(0, game.limit(seat, "AP") - command.count);
@@ -912,6 +929,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       enqueue(game, next);
       break;
     }
+    case "blockResponses":
     case "boostAttack":
     case "infuseAttack": {
       const attack = game.state.stack.findLast(
@@ -921,7 +939,13 @@ export function advanceProgram(game: Resolution, state: Execution) {
           cardId(frame.hit.card) === state.attackCard,
       );
       if (attack?.kind !== "attackResponse") break;
-      if (command.kind === "boostAttack") attack.hit.amount += command.amount;
+      if (command.kind === "blockResponses")
+        attack.hit.blockedResponses = [
+          ...(attack.hit.blockedResponses ?? []),
+          ...command.cards,
+        ];
+      else if (command.kind === "boostAttack")
+        attack.hit.amount += command.amount;
       else
         attack.hit.element =
           command.element === "神之眼"

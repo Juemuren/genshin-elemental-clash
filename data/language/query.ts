@@ -44,7 +44,8 @@ export const 角色牌上张数 = (名称: string): z.infer<typeof pile> => ({
   kind: "pileCount",
   pile: 名称,
 });
-type Amount = number | 数值 | z.infer<typeof pile>;
+export const 存活人数 = { kind: "livingCount" } as const;
+type Amount = typeof 存活人数 | number | 数值 | z.infer<typeof pile>;
 function queryAmount(n: Amount) {
   return typeof n === "number" || n instanceof 数值
     ? numberOf(n, new Map())

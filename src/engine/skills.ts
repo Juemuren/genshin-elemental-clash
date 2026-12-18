@@ -29,6 +29,9 @@ function checkReferences(node: Instruction, rules: Rulebook): void {
       return;
     case "freeCards":
     case "extraRanges":
+    case "reduceHPLimit":
+    case "restrictOthers":
+    case "blockResponses":
     case "reduceAPLimit":
     case "loseHp":
     case "healTo":
@@ -119,7 +122,8 @@ export function registerSkills(
     skills[name] = { program, pointCost: rule.pointCost };
   }
   for (const input of templates) {
-    const template = "响应" in input ? skillSchema.parse(input) : input;
+    const template =
+      !("时机" in input) && "响应" in input ? skillSchema.parse(input) : input;
     const name = template.名称;
     if (Object.hasOwn(skills, name)) throw new Error(`重复的技能名称：${name}`);
     Object.defineProperty(skills, name, {
@@ -133,8 +137,11 @@ export function registerSkills(
     });
   }
   for (const skill of Object.values(skills))
-    if (skill.program) checkReferences(skill.program.效果, rules);
-    else if (skill.template && "响应" in skill.template)
+    if (skill.program) {
+      checkReferences(skill.program.效果, rules);
+      for (const entry of skill.program.响应 ?? [])
+        checkReferences(entry.效果, rules);
+    } else if (skill.template && "响应" in skill.template)
       for (const entry of skill.template.响应 ?? [])
         checkReferences(entry.效果, rules);
   for (const [name, character] of Object.entries(rules.characters)) {

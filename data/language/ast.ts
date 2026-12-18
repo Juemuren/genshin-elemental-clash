@@ -169,6 +169,16 @@ export const instruction = z.discriminatedUnion("kind", [
     kind: z.enum(["freeCards", "extraRanges"]),
     count: numberNode,
   }),
+  z.strictObject({
+    kind: z.literal("restrictOthers"),
+    cards: z.array(name).min(1),
+    operations: z.array(z.enum(["使用手牌", "打出手牌"])).min(1),
+  }),
+  z.strictObject({
+    kind: z.literal("blockResponses"),
+    cards: z.array(name).min(1),
+  }),
+  z.strictObject({ kind: z.literal("reduceHPLimit"), count: numberNode }),
   z.strictObject({ kind: z.literal("reduceAPLimit"), count: numberNode }),
   z.strictObject({ kind: z.literal("loseHp"), count: numberNode }),
   z.strictObject({ kind: z.literal("healTo"), value: z.int().positive() }),
@@ -417,56 +427,9 @@ export const instruction = z.discriminatedUnion("kind", [
   }),
 ]);
 export type Instruction = z.infer<typeof instruction>;
-const program = z.strictObject({
-  修正: queries.optional(),
-  名称: name,
-  描述: z.string(),
-  类型: z.enum(["普通技", "限定技", "锁定技"]),
-  时机: z.enum([
-    "出牌阶段",
-    "摸牌阶段",
-    "进入开始阶段",
-    "进入结束阶段",
-    "其他角色进入开始阶段",
-    "其他角色进入出牌阶段",
-    "其他角色结束出牌阶段",
-    "其他角色进入结束阶段",
-    "附着元素后",
-    "摸牌阶段外获得牌后",
-    "进入濒死后",
-    "回复生命点数后",
-    "受到伤害后",
-    "造成或受到伤害后",
-    "攻击牌指定目标后",
-    "对其他角色造成伤害后",
-    "存活角色受到伤害后",
-    "对其他存活角色造成伤害后",
-    "指定或成为攻击牌目标后",
-    "出牌阶段使用手牌后",
-    "判定结果生效前",
-    "攻击牌造成伤害后",
-    "受到攻击牌伤害后",
-    "任意角色受到伤害前",
-    "受到伤害前",
-    "受到其他角色伤害前",
-    "受到有来源伤害前",
-  ]),
-  条件: predicate.optional(),
-  限制: z
-    .union([
-      z.strictObject({ 每阶段: z.int().positive() }),
-      z.strictObject({ 每回合: z.int().positive() }),
-    ])
-    .optional(),
-  发动: z.array(z.strictObject({ name, input })),
-  效果: instruction,
-});
-export type Program = z.infer<typeof program>;
-
-export const programSchema = program.superRefine((p, ctx) =>
-  validateProgram(p, ctx),
-);
 const responseTiming = z.union([
+  z.strictObject({ 事件: z.literal("失去积分"), 名称: name, 曾发动: name }),
+  z.enum(["攻击牌指定目标后", "使用攻击牌后"]),
   z.strictObject({
     事件: z.literal("牌移动后"),
     名称: name,
@@ -489,6 +452,7 @@ export const responses = z
   .array(
     z.strictObject({
       时机: responseTiming,
+      本回合已发动: z.literal(true).optional(),
       来源在攻击范围内: z.literal(true).optional(),
       有牌: z
         .strictObject({
@@ -526,6 +490,62 @@ export const responses = z
     }
   });
 export type AutomaticResponse = z.infer<typeof responses>[number];
+const program = z.strictObject({
+  响应: responses.optional(),
+  修正: queries.optional(),
+  名称: name,
+  描述: z.string(),
+  类型: z.enum(["普通技", "限定技", "锁定技"]),
+  时机: z.enum([
+    "出牌阶段",
+    "摸牌阶段",
+    "进入开始阶段",
+    "进入结束阶段",
+    "其他角色进入开始阶段",
+    "进入出牌阶段",
+    "其他角色进入出牌阶段",
+    "其他角色结束出牌阶段",
+    "其他角色进入结束阶段",
+    "附着元素后",
+    "摸牌阶段外获得牌后",
+    "进入濒死后",
+    "回复生命点数后",
+    "受到伤害后",
+    "造成或受到伤害后",
+    "攻击牌指定目标后",
+    "对其他角色造成伤害后",
+    "存活角色受到伤害后",
+    "对其他存活角色造成伤害后",
+    "指定或成为攻击牌目标后",
+    "出牌阶段使用手牌后",
+    "判定结果生效前",
+    "攻击牌造成伤害后",
+    "受到攻击牌伤害后",
+    "任意角色受到伤害前",
+    "受到伤害前",
+    "受到其他角色伤害前",
+    "受到有来源伤害前",
+  ]),
+  条件: predicate.optional(),
+  限制: z
+    .union([
+      z.strictObject({ 每阶段: z.int().positive() }),
+      z.strictObject({ 每回合: z.int().positive() }),
+    ])
+    .optional(),
+  发动: z.array(z.strictObject({ name, input })),
+  效果: instruction,
+});
+export type Program = z.infer<typeof program>;
+
+export const programSchema = program.superRefine((p, ctx) => {
+  if (p.响应?.some((r) => r.时机 === p.时机))
+    ctx.addIssue({
+      code: "custom",
+      message: "同一时机不能同时声明发动与自动响应",
+    });
+  validateProgram(p, ctx);
+});
 export function validateProgram(
   p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
   ctx: z.RefinementCtx,
@@ -546,6 +566,8 @@ export function validateProgram(
     p.时机 === "其他角色结束出牌阶段" ||
     p.时机 === "其他角色进入结束阶段";
   const symbols = new Map<string, Input["kind"] | "number">();
+  if (typeof p.时机 === "object" && p.时机.事件 === "失去积分")
+    symbols.set("失去数量", "number");
   if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
   if (typeof p.时机 === "object" && p.时机.事件 === "牌移动后") {
     symbols.set("区域牌", "cards");
@@ -764,6 +786,9 @@ export function validateProgram(
         return;
       case "freeCards":
       case "extraRanges":
+      case "restrictOthers":
+        return;
+      case "reduceHPLimit":
       case "reduceAPLimit":
       case "loseHp":
         numeric(step.count);
@@ -923,6 +948,7 @@ export function validateProgram(
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
         return;
+      case "blockResponses":
       case "boostAttack":
       case "infuseAttack":
         if (p.时机 !== "攻击牌指定目标后")

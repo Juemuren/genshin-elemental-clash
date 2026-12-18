@@ -7,6 +7,7 @@ import { evaluate } from "./interpreter";
 
 interface Inputs extends Facts {
   self: string;
+  livingCount?: number;
   usedThisTurn?: boolean;
   remote?: boolean;
   placedCount?: (pile: string) => number;
@@ -91,11 +92,13 @@ export function query(
   if (result === "禁止") return { 禁止: true } as const;
   if ("元素" in result) return result;
   const amount =
-    result.value.kind === "pileCount"
-      ? result.value.自己放置于事件角色
-        ? (facts.placedCount?.(result.value.pile) ?? 0)
-        : (facts.piles?.[result.value.pile]?.length ?? 0)
-      : read(result.value);
+    result.value.kind === "livingCount"
+      ? (facts.livingCount ?? 0)
+      : result.value.kind === "pileCount"
+        ? result.value.自己放置于事件角色
+          ? (facts.placedCount?.(result.value.pile) ?? 0)
+          : (facts.piles?.[result.value.pile]?.length ?? 0)
+        : read(result.value);
   switch (result.kind) {
     case "increase":
       return { 增减: amount };

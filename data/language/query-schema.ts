@@ -50,7 +50,11 @@ export const pile = z.strictObject({
 });
 export const amount = z.strictObject({
   kind: z.enum(["increase", "decrease", "set"]),
-  value: z.union([numberNode, pile]),
+  value: z.union([
+    numberNode,
+    pile,
+    z.strictObject({ kind: z.literal("livingCount") }),
+  ]),
 });
 const terms = z.array(test);
 const query = z.discriminatedUnion("时机", [
@@ -135,7 +139,11 @@ export const queries = z
         }
       }
       if (typeof rule.结果 === "object" && "value" in rule.结果)
-        if (rule.结果.value.kind !== "pileCount") check(rule.结果.value);
+        if (
+          rule.结果.value.kind !== "pileCount" &&
+          rule.结果.value.kind !== "livingCount"
+        )
+          check(rule.结果.value);
       for (const term of rule.条件) {
         switch (term.kind) {
           case "equal":

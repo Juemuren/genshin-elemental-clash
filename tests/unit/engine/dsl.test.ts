@@ -2125,3 +2125,103 @@ test.each([oni, grudge, bomb])(
     }
   },
 );
+
+import windMask from "../../../data/templates/skills/j/靖妖";
+import evilEye from "../../../data/templates/skills/x/邪眼";
+import karma from "../../../data/templates/skills/y/业障";
+
+test.each([windMask, evilEye, karma])(
+  "限定技响应只在发动后生效 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    const basic = (
+      await import("../../../data/templates/cards/基本牌/攻击牌/普通攻击")
+    ).default;
+    const { pointTemplates } = await import("../../../data/templates/points");
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          points: { 磨损积分: pointTemplates.磨损积分 },
+          cards: { ...rules.cards, [basic.名称]: { template: basic } },
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              kind: basic.名称,
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [3, 3],
+            initialize(game) {
+              if (n === "业障") {
+                if (ok)
+                  game.state.activations = [
+                    {
+                      skill: "靖妖",
+                      turn: 1,
+                      seat: 0,
+                      phase: "play",
+                      round: 1,
+                    },
+                  ];
+                queueSkillTriggers(
+                  game,
+                  {
+                    种类: "失去积分",
+                    名称: "磨损积分",
+                    角色: characterId(game, 0),
+                    数量: 2,
+                  },
+                  [0],
+                );
+              }
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b"], 12);
+      let state: import("../../../src/engine/types").State = start.state;
+      async function submit(action: unknown) {
+        const result = await engine.dispatch(state, action, 0);
+        expect(result.ok).toBe(true);
+        expect(
+          await engine.dispatch(JSON.parse(JSON.stringify(state)), action, 0),
+        ).toEqual(result);
+        state = result.state;
+      }
+      if (n === "业障") {
+        expect(state.fighters[0].hpLimit ?? 4).toBe(ok ? 2 : 4);
+        continue;
+      }
+      if (n === "靖妖") await submit({ kind: "draw", count: 0 });
+      if (state.decision?.activationSkill !== n)
+        throw new Error("缺少限定技候选");
+      await submit({
+        kind: "answer",
+        option: ok ? state.decision.options[0].id : "pass",
+        cards: [],
+      });
+      if (n === "靖妖") {
+        const act = engine
+          .legalActions(state, 0)
+          .find((o) => o.action.kind === "play");
+        if (!act) throw new Error("缺少攻击候选");
+        await submit(act.action);
+        expect(state.fighters[0].points?.磨损积分).toBe(ok ? 1 : 0);
+        expect(state.fighters[1].aura).toBe(ok ? "ameno" : undefined);
+      } else {
+        expect(state.fighters[0].points?.磨损积分).toBe(ok ? 3 : 0);
+        expect((state.restrictions ?? []).map((r) => r.操作)).toEqual(
+          ok ? ["使用手牌", "打出手牌"] : [],
+        );
+      }
+    }
+  },
+);
