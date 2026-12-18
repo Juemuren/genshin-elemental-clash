@@ -10,6 +10,7 @@ export type Local =
 export interface Facts {
   readonly attached?: boolean;
   readonly lostHp?: number;
+  readonly phaseAP?: number;
   readonly zoneCount?: (owner: "自己" | "阶段角色", pile?: string) => number;
   readonly hp: number;
   readonly ap: number;

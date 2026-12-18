@@ -196,6 +196,9 @@ export function evaluate(
     case "lostHp":
       if (facts.lostHp === undefined) throw new Error("缺少生命上限");
       return integer(facts.lostHp);
+    case "phaseAP":
+      if (facts.phaseAP === undefined) throw new Error("缺少阶段角色");
+      return checked(facts.phaseAP);
     case "zoneCount":
       if (!facts.zoneCount) throw new Error("缺少牌区");
       return checked(facts.zoneCount(node.owner, node.pile));

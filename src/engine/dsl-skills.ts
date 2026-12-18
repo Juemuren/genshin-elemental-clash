@@ -64,7 +64,18 @@ function readModifier(
     event.种类 === "计算增加伤害" || event.种类 === "计算每点伤害消耗护盾"
       ? seatOf(game, event.角色)
       : undefined;
+  const source =
+    event.种类 === "计算伤害" && event.来源
+      ? seatOf(game, event.来源)
+      : undefined;
   return query(template.修正, event, {
+    source:
+      source === undefined
+        ? undefined
+        : {
+            distance: game.distance(source, seat),
+            piles: game.state.fighters[source].piles,
+          },
     self: characterId(game, seat),
     piles: fighter.piles,
     ap: fighter.ap,

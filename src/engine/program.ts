@@ -65,6 +65,8 @@ export function listens(timing: Program["时机"], event: Event) {
     case "其他角色进入开始阶段":
     case "进入开始阶段":
       return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
+    case "其他角色结束出牌阶段":
+      return event.种类 === "结束阶段" && event.阶段 === "出牌阶段";
     case "其他角色进入结束阶段":
     case "进入结束阶段":
       return event.种类 === "进入阶段" && event.阶段 === "结束阶段";
@@ -107,13 +109,15 @@ function zoneCount(c: Context, phase?: string) {
 }
 function activationFacts(c: Context) {
   const self = c.获取角色信息(c.自己);
+  const phase =
+    c.事件.种类 === "进入阶段" || c.事件.种类 === "结束阶段"
+      ? c.事件.角色
+      : undefined;
   return {
     hp: self.生命点数,
     lostHp: self.生命点数上限 - self.生命点数,
-    zoneCount: zoneCount(
-      c,
-      c.事件.种类 === "进入阶段" ? c.事件.角色 : undefined,
-    ),
+    phaseAP: phase ? c.获取角色信息(phase).行动点数 : undefined,
+    zoneCount: zoneCount(c, phase),
     ap: self.行动点数,
     available: c.查询牌({ 区域列表: ["牌堆", "弃牌堆"] }, { 仅计数: true }),
     playDamage: c.查询出牌阶段伤害(c.自己),
@@ -171,8 +175,10 @@ export function activationFor(
   if (!listens(program.时机, event)) return;
 
   switch (event.种类) {
+    case "结束阶段":
     case "进入阶段": {
       const other =
+        program.时机 === "其他角色结束出牌阶段" ||
         program.时机 === "其他角色进入开始阶段" ||
         program.时机 === "其他角色进入出牌阶段" ||
         program.时机 === "其他角色进入结束阶段";
@@ -419,7 +425,10 @@ export function launch(
     cards: activation.牌,
     targets: targets.map((t) => characterId(game, t)),
   });
-  if (event?.种类 === "进入阶段" && event.角色 !== start.self)
+  if (
+    (event?.种类 === "结束阶段" || event?.种类 === "进入阶段") &&
+    event.角色 !== start.self
+  )
     return advanceProgram(game, {
       ...start,
       locals: [
@@ -494,6 +503,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
     (l) => l.kind === "character" && l.name === "阶段角色",
   );
   const result = step(state, {
+    phaseAP:
+      phase?.kind === "character"
+        ? game.state.fighters[seatOf(game, phase.value)].ap
+        : undefined,
     attached: !!game.state.fighters[seat].aura,
     lostHp: game.limit(seat, "HP") - game.state.fighters[seat].hp,
     zoneCount: zoneCount(
@@ -615,6 +628,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (command.kind === "consume") {
     const fighter = game.state.fighters[seat];
     const r = command.resource;
+    let owner = state.self;
+    if (typeof r === "object" && r.owner) {
+      if (phase?.kind !== "character") throw new Error("缺少阶段角色");
+      owner = phase.value;
+    }
     const value =
       r === "护盾"
         ? fighter.sp
@@ -622,7 +640,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
             game,
             seat,
             scoped(game, {
-              持有者: state.self,
+              持有者: owner,
               区域列表: [r === "装备区" ? "装备区" : "角色牌上方"],
               名称: typeof r === "object" ? r.pile : undefined,
             }).map(cardId),

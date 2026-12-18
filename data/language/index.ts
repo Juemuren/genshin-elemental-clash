@@ -175,6 +175,8 @@ function 张数(owner: "自己" | "阶段角色", pile?: string) {
   }));
 }
 export const 阶段角色的 = {
+  行动点: new 数值(() => ({ kind: "phaseAP" })),
+  角色牌上: (pile: string) => ({ pile, owner: "阶段角色" as const }),
   手牌数: 张数("阶段角色"),
   角色牌上张数: (名称: string) => 张数("阶段角色", 名称),
 };
@@ -590,6 +592,7 @@ const 伤害事件 = {
 type Capabilities = {
   其他角色进入开始阶段: typeof 阶段事件;
   其他角色进入出牌阶段: typeof 阶段事件;
+  其他角色结束出牌阶段: typeof 阶段事件;
   其他角色进入结束阶段: typeof 阶段事件;
   进入濒死后: unknown;
   附着元素后: unknown;
@@ -633,6 +636,7 @@ export function 定义技能<
   const capabilities: Capabilities = {
     其他角色进入开始阶段: 阶段事件,
     其他角色进入出牌阶段: 阶段事件,
+    其他角色结束出牌阶段: 阶段事件,
     其他角色进入结束阶段: 阶段事件,
     进入濒死后: {},
     附着元素后: {},

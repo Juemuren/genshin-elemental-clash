@@ -7,6 +7,7 @@ import { evaluate } from "./interpreter";
 
 interface Inputs extends Facts {
   self: string;
+  source?: { distance: number; piles: Inputs["piles"] };
   piles?: Readonly<Record<string, readonly unknown[]>>;
   target?: { hp: number; limit: number; shield: number };
 }
@@ -40,6 +41,10 @@ export function query(
         return read(term.left) === read(term.right);
       case "atLeast":
         return read(term.left) >= read(term.right);
+      case "sourceDistance":
+        return !!facts.source && facts.source.distance >= term.minimum;
+      case "sourcePile":
+        return !!facts.source?.piles?.[term.pile]?.length;
       case "fromSelf":
         return event.种类 === "计算距离" && event.从 === facts.self;
       case "toSelf":

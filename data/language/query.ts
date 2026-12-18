@@ -8,6 +8,11 @@ const name = z.string().min(1);
 
 const test = z.discriminatedUnion("kind", [
   condition,
+  z.strictObject({ kind: z.literal("sourcePile"), pile: name }),
+  z.strictObject({
+    kind: z.literal("sourceDistance"),
+    minimum: z.int().positive(),
+  }),
   z.strictObject({ kind: z.enum(["attack", "hasCard", "fromSelf", "toSelf"]) }),
   z.strictObject({ kind: z.literal("names"), names: z.array(name).min(1) }),
   z.strictObject({
@@ -104,6 +109,7 @@ export const queries = z
             check(n.left);
             check(n.right);
             break;
+          case "phaseAP":
           case "zoneCount":
           case "lostHp":
           case "length":
@@ -121,6 +127,10 @@ export const queries = z
           case "atLeast":
             check(term.left);
             check(term.right);
+            break;
+          case "sourceDistance":
+          case "sourcePile":
+            if (event !== "计算伤害") invalid(term.kind);
             break;
           case "fromSelf":
           case "toSelf":
@@ -190,6 +200,14 @@ export const 设为 = (n: Amount) => ({
   value: queryAmount(n),
 });
 
+export const 来源到自己距离至少 = (minimum: number) => ({
+  kind: "sourceDistance" as const,
+  minimum,
+});
+export const 来源角色牌上有 = (pile: string) => ({
+  kind: "sourcePile" as const,
+  pile,
+});
 type Term = Test | ReturnType<数值["至少"]>;
 const compile = (terms: Term[]) =>
   terms.map((t) => (typeof t === "function" ? t(new Map()) : t));

@@ -8,6 +8,7 @@ const variable = z.strictObject({ kind: z.literal("variable"), name });
 export const numberNode = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("literal"), value: z.int().nonnegative() }),
   variable,
+  z.strictObject({ kind: z.literal("phaseAP") }),
   z.strictObject({
     kind: z.literal("zoneCount"),
     owner: z.enum(["自己", "阶段角色"]),
@@ -191,7 +192,7 @@ export const instruction = z.discriminatedUnion("kind", [
     kind: z.literal("consume"),
     resource: z.union([
       z.enum(["护盾", "装备区"]),
-      z.strictObject({ pile: name }),
+      z.strictObject({ pile: name, owner: z.literal("阶段角色").optional() }),
     ]),
     name,
     get body() {
@@ -438,6 +439,7 @@ const program = z.strictObject({
     "进入结束阶段",
     "其他角色进入开始阶段",
     "其他角色进入出牌阶段",
+    "其他角色结束出牌阶段",
     "其他角色进入结束阶段",
     "附着元素后",
     "进入濒死后",
@@ -537,6 +539,7 @@ export function validateProgram(
   const otherPhase =
     p.时机 === "其他角色进入开始阶段" ||
     p.时机 === "其他角色进入出牌阶段" ||
+    p.时机 === "其他角色结束出牌阶段" ||
     p.时机 === "其他角色进入结束阶段";
   const symbols = new Map<string, Input["kind"] | "number">();
   if ("有牌" in p && p.有牌) symbols.set("区域牌", "cards");
@@ -556,6 +559,9 @@ export function validateProgram(
   }
   function numeric(n: Numeric): void {
     switch (n.kind) {
+      case "phaseAP":
+        if (!otherPhase) fail("缺少阶段角色");
+        return;
       case "lostHp":
       case "zoneCount":
         if (!("发动" in p)) fail("该查询需要技能程序");
@@ -747,6 +753,12 @@ export function validateProgram(
       case "healTo":
         return;
       case "consume":
+        if (
+          typeof step.resource === "object" &&
+          step.resource.owner &&
+          !otherPhase
+        )
+          fail("缺少阶段角色");
         if (symbols.has(step.name)) {
           fail("消耗数量不能遮蔽已有引用");
           return;

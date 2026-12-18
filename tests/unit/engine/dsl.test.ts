@@ -1851,3 +1851,73 @@ test.each([hunting, whip, thunderbird])(
     }
   },
 );
+
+import jadeCost from "../../../data/templates/skills/t/天权";
+import jadeGuard from "../../../data/templates/skills/t/天玑";
+
+test.each([jadeCost, jadeGuard])(
+  "玉的数量、阶段角色 AP 与来源距离边界 $名称",
+  async (skill) => {
+    const n = skill.名称;
+    for (const ok of [true, false]) {
+      const engine = createEngine(
+        {
+          ...rules,
+          characters: {
+            a: { ...rules.characters.a, skills: [n] },
+            b: rules.characters.a,
+            c: rules.characters.a,
+            d: rules.characters.a,
+          },
+          makeDeck: () =>
+            Array.from({ length: 18 }, (_, i) => ({
+              ...rules.makeDeck()[0],
+              id: i + 1,
+              instanceId: String(i + 1),
+            })),
+          mode: {
+            ...rules.mode,
+            initialHand: [1, 1, 1, 1],
+            initialize(game) {
+              const source = ok ? 2 : 1;
+              game.state.fighters[source].ap = ok ? 1 : 2;
+              for (const c of game.take(2)) game.placeInPile(source, "玉", c);
+              if (n === "天权")
+                queueSkillTriggers(
+                  game,
+                  {
+                    种类: "结束阶段",
+                    阶段: "出牌阶段",
+                    角色: characterId(game, source),
+                  },
+                  [0],
+                );
+              else game.damage({ source, target: 0, amount: 2 });
+            },
+          },
+        },
+        [skill],
+      );
+      const start = await engine.start(["a", "b", "c", "d"], 12);
+      if (n === "天玑") {
+        expect(start.state.fighters[0].hp).toBe(ok ? 3 : 2);
+        continue;
+      }
+      const offer = start.state.decision?.options[0];
+      expect(!!offer).toBe(ok);
+      if (!offer) continue;
+      const action = { kind: "answer", option: offer.id, cards: [] };
+      const result = await engine.dispatch(start.state, action, 0);
+      expect(result.ok).toBe(true);
+      expect(result.state.fighters[2].hp).toBe(2);
+      expect(result.state.fighters[2].piles.玉 ?? []).toHaveLength(0);
+      expect(
+        await engine.dispatch(
+          JSON.parse(JSON.stringify(start.state)),
+          action,
+          0,
+        ),
+      ).toEqual(result);
+    }
+  },
+);
