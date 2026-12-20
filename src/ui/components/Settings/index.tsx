@@ -1,12 +1,13 @@
 import { css } from "@emotion/react";
-import { CircleQuestionMark, Settings as SettingsIcon } from "lucide-react";
+import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { radius, spacing, typography } from "../../styles/tokens";
-import { ButtonIcon, CloseButton, IconButton } from "../Button";
+import { ButtonIcon, CloseButton } from "../Button";
 import { Choice } from "../Choice";
+import { HelpTip } from "../HelpTip";
 import { useFullscreen } from "./hooks";
 
 const tabLabels = {
@@ -136,7 +137,6 @@ export function Settings({
     useState<(typeof tabs)[number]>("interfaceSettings");
   const targetId = useId();
   const hintId = useId();
-  const [showHint, setShowHint] = useState(false);
   const title = copy(t, "menu.settings");
   return (
     <>
@@ -153,7 +153,6 @@ export function Settings({
         css={settings}
         aria-label={title}
         onClose={() => {
-          setShowHint(false);
           setActive("interfaceSettings");
         }}
       >
@@ -176,7 +175,6 @@ export function Settings({
               tabIndex={active === tab ? 0 : -1}
               onClick={() => {
                 setActive(tab);
-                setShowHint(false);
               }}
               onKeyDown={(event) => {
                 if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
@@ -241,43 +239,19 @@ export function Settings({
             <label htmlFor={targetId}>
               {copy(t, "settings.autoSelectTarget")}
             </label>
-            <IconButton
-              type="button"
-              icon={CircleQuestionMark}
+            <HelpTip
+              id={hintId}
               label={copy(t, "settings.autoSelectTargetHelp")}
-              aria-expanded={showHint}
-              aria-controls={hintId}
-              onClick={() => setShowHint(!showHint)}
-              css={{
-                marginRight: "auto",
-                background: "transparent",
-                border: 0,
-                color: showHint ? "var(--accent)" : "var(--text-muted)",
-              }}
+              text={copy(t, "settings.autoSelectTargetHint")}
             />
             <input
               id={targetId}
-              aria-describedby={showHint ? hintId : undefined}
+              aria-describedby={hintId}
               type="checkbox"
               checked={autoSelectTarget}
               onChange={(event) => setAutoSelectTarget(event.target.checked)}
             />
           </div>
-          <small
-            css={{
-              "&:not([hidden])": {
-                display: "block",
-                marginTop: spacing.md,
-                padding: spacing.md,
-                background: "var(--inset)",
-                borderRadius: radius.md,
-              },
-            }}
-            id={hintId}
-            hidden={!showHint}
-          >
-            {copy(t, "settings.autoSelectTargetHint")}
-          </small>
         </div>
       </dialog>
     </>

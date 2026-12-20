@@ -11,3 +11,36 @@ export const panelScrollbar = css({
   scrollbarWidth: "thin",
   scrollbarColor: "var(--scroll-thumb) transparent",
 });
+
+export const choiceMenu = css({
+  maxHeight: "calc(var(--dialog-height, 100dvh) - 32px)",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+  background: "var(--panel)",
+  color: "var(--text)",
+  border: "1px solid var(--control-border)",
+  borderRadius: 12,
+  padding: 8,
+  "& > button": {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    textAlign: "left",
+    border: 0,
+    background: "transparent",
+    outlineOffset: -2,
+    "& svg": { flexShrink: 0 },
+    width: "100%",
+    padding: "12px",
+    minHeight: 44,
+    cursor: "pointer",
+    borderRadius: 6,
+    overflowWrap: "anywhere",
+    "&:hover": { background: "var(--control)" },
+    "&[aria-selected=true], &[aria-current=true]": {
+      background: "var(--selection)",
+      color: "var(--accent)",
+    },
+  },
+});

@@ -38,7 +38,7 @@ export function TrainingSetup() {
             bot={bot}
           >
             {occupant === "bot" && (
-              <BotPicker label="changeBot" onPick={setBot} />
+              <BotPicker label="changeBot" current={bot} onPick={setBot} />
             )}
             {picks[occupant] && (
               <div>{entity(t, "characters", picks[occupant], "name")}</div>

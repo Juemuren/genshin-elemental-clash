@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { panelScrollbar } from "../../styles/mixins";
+import { choiceMenu, panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
 export const Modes = styled.nav({
@@ -115,7 +115,7 @@ export const RoomSeat = styled.article({
   border: "1px solid var(--border)",
   borderRadius: radius["2xl"],
   background: "linear-gradient(145deg, var(--arena-glow), var(--panel) 75%)",
-  span: { color: "var(--text-muted)", fontSize: typography.size.detail },
+  "& > span": { color: "var(--text-muted)", fontSize: typography.size.detail },
   strong: { fontSize: typography.size.heading },
   button: { padding: "0.4rem 0.65rem" },
   '&[data-occupant="player"]:not([aria-current="false"])': {
@@ -136,17 +136,12 @@ export const RoomActions = styled.div({
   gap: spacing.regular,
 });
 
-export const BotChoices = styled.div({
+export const BotChoices = styled.div(choiceMenu, {
   positionArea: "top",
   positionTryFallbacks: "flip-block",
   margin: "0.35rem auto",
-  padding: spacing.xs,
-  border: "1px solid var(--control-border)",
-  borderRadius: radius["2xl"],
-  background: "var(--panel)",
+  minWidth: 180,
   boxShadow: "0 6px 22px rgb(0 0 0 / 25%)",
-  "&:popover-open": { display: "grid", gap: spacing.xs },
-  button: { minHeight: "2.6rem", paddingInline: "1.2rem" },
 });
 
 export const LobbyLayout = styled.section({

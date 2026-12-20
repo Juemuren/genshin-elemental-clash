@@ -1,33 +1,15 @@
 import { css } from "@emotion/react";
+import { Check } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
-const list = css({
+import { choiceMenu } from "../../styles/mixins";
+
+const list = css(choiceMenu, {
   margin: "auto",
   inset: 0,
   position: "fixed",
   width: "min(320px, calc(var(--dialog-width, 100vw) - 32px))",
-  maxHeight: "calc(var(--dialog-height, 100dvh) - 32px)",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
-  background: "var(--panel)",
-  color: "var(--text)",
-  border: "1px solid var(--control-border)",
-  borderRadius: 12,
-  padding: 8,
   "&::backdrop": { background: "var(--shadow-strong)" },
-  '[role="option"]': {
-    display: "block",
-    width: "100%",
-    padding: "12px",
-    minHeight: 44,
-    cursor: "pointer",
-    borderRadius: 6,
-    overflowWrap: "anywhere",
-    "&:hover, &[aria-selected=true]": {
-      background: "var(--selection)",
-      color: "var(--accent)",
-    },
-  },
 });
 const trigger = css({
   minWidth: 0,
@@ -36,6 +18,21 @@ const trigger = css({
   textOverflow: "ellipsis",
   "&::after": { content: '" ▾"' },
 });
+
+export function ChoiceContent({
+  text,
+  selected,
+}: {
+  text: string;
+  selected: boolean;
+}) {
+  return (
+    <>
+      {text}
+      {selected && <Check size={18} aria-hidden="true" />}
+    </>
+  );
+}
 
 export function Choice<const T extends string | number>({
   label,
@@ -147,7 +144,7 @@ export function Choice<const T extends string | number>({
               onChange(key);
             }}
           >
-            {text}
+            <ChoiceContent text={text} selected={i === selected} />
           </button>
         ))}
       </span>

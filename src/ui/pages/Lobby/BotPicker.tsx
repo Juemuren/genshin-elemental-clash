@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { type BotType, botTypes } from "../../../application/room";
 import { Button, ButtonIcon } from "../../components/Button";
+import { ChoiceContent } from "../../components/Choice";
 import { botLabels, copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -14,10 +15,12 @@ const actionLabels = {
 
 export function BotPicker({
   label,
+  current,
   disabled,
   onPick,
 }: {
   label: "addBot" | "fillBots" | "changeBot";
+  current?: BotType;
   disabled?: boolean;
   onPick: (bot: BotType) => void;
 }) {
@@ -38,12 +41,16 @@ export function BotPicker({
         {botTypes.map((bot) => (
           <Button
             key={bot}
+            aria-current={current === bot || undefined}
             type="button"
             popoverTarget={id}
             popoverTargetAction="hide"
             onClick={() => onPick(bot)}
           >
-            {copy(t, botLabels[bot])}
+            <ChoiceContent
+              text={copy(t, botLabels[bot])}
+              selected={current === bot}
+            />
           </Button>
         ))}
       </S.BotChoices>

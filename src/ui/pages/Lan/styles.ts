@@ -191,14 +191,6 @@ export const Dialog = styled.dialog({
     alignItems: "center",
     gap: 8,
     "button:last-of-type": { marginLeft: "auto" },
-    "button[aria-expanded]": {
-      background: "transparent",
-      border: 0,
-      color: "var(--text-muted)",
-    },
-    "button[aria-expanded=true],button[aria-expanded]:hover": {
-      color: "var(--accent)",
-    },
     marginBottom: 12,
     fontSize: 24,
     color: "var(--accent)",

@@ -22,10 +22,24 @@ for (const touch of [false, true]) {
       const group = page.getByRole("tabpanel", { name: "操作" });
       const help = group.getByRole("button", { name: "自动选择目标说明" });
       const toggle = group.getByRole("checkbox", { name: "自动选择目标" });
-      const hint = group.getByText("只有一个目标时会自动选择该目标");
+      const hint = group.getByRole("tooltip");
+      const toggleBounds = await toggle.boundingBox();
       await expect(hint).toBeHidden();
+      if (!touch) {
+        await help.hover();
+        await expect(hint).toBeVisible();
+        await toggle.hover();
+        await expect(hint).toBeHidden();
+        await page.keyboard.press("Tab");
+        await expect(help).toBeFocused();
+        await expect(hint).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(hint).toBeHidden();
+      }
       await help[action]();
-      await expect(hint).toBeVisible();
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      await expect(hint).toContainText("只有一个目标时会自动选择该目标");
+      expect(await toggle.boundingBox()).toEqual(toggleBounds);
       expect(await dialog.boundingBox()).toEqual(bounds);
       await expect(toggle).toBeChecked();
       await help[action]();

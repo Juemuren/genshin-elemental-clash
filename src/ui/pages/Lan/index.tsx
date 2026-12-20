@@ -2,7 +2,6 @@ import {
   Activity,
   ArrowLeft,
   Check,
-  CircleQuestionMark,
   ClipboardPaste,
   Copy,
   FileText,
@@ -13,17 +12,13 @@ import {
   Settings2,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import { validAddress } from "../../../application/lan/peer";
 import { useMatch } from "../../../application/match";
-import {
-  Button,
-  ButtonIcon,
-  CloseButton,
-  IconButton,
-} from "../../components/Button";
+import { Button, ButtonIcon, CloseButton } from "../../components/Button";
+import { HelpTip } from "../../components/HelpTip";
 import { copy } from "../../i18n";
 import { LanCode } from "../LanCode";
 import { MenuScene } from "../MainMenu";
@@ -52,30 +47,17 @@ function DialogHeader({
   close: () => void;
 }) {
   const { t } = useTranslation();
-  const id = useId();
-  const [expanded, setExpanded] = useState(false);
   return (
-    <>
-      <header>
-        <strong>{title}</strong>
-        {hint && (
-          <IconButton
-            type="button"
-            icon={CircleQuestionMark}
-            label={copy(t, "common.helpLabel", { label: title })}
-            aria-expanded={expanded}
-            aria-controls={id}
-            onClick={() => setExpanded((value) => !value)}
-          />
-        )}
-        <CloseButton label={copy(t, "common.close")} onClick={close} />
-      </header>
+    <header>
+      <strong>{title}</strong>
       {hint && (
-        <p hidden={!expanded} id={id}>
-          {hint}
-        </p>
+        <HelpTip
+          text={hint}
+          label={copy(t, "common.helpLabel", { label: title })}
+        />
       )}
-    </>
+      <CloseButton label={copy(t, "common.close")} onClick={close} />
+    </header>
   );
 }
 
