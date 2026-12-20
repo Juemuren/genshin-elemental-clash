@@ -43,16 +43,10 @@ export function useControls() {
 export function readPad(pad: Pick<Gamepad, "buttons" | "axes">) {
   const [x = 0, y = 0] = pad.axes;
   const held = commands.filter((key) => pad.buttons[bindings[key][1]]?.pressed);
-  if (Math.max(Math.abs(x), Math.abs(y)) > 0.55)
-    held.push(
-      Math.abs(x) > Math.abs(y)
-        ? x < 0
-          ? "left"
-          : "right"
-        : y < 0
-          ? "up"
-          : "down",
-    );
+  if (Math.max(Math.abs(x), Math.abs(y)) > 0.55) {
+    if (Math.abs(x) > Math.abs(y)) held.push(x < 0 ? "left" : "right");
+    else held.push(y < 0 ? "up" : "down");
+  }
   return new Set(held);
 }
 export function pulse() {
@@ -67,10 +61,8 @@ export function pulse() {
         (deadline === undefined ||
           (directions.includes(key) && time >= deadline));
       if (fire) fired.push(key);
-      next.set(
-        key,
-        deadline === undefined ? time + 400 : fire ? time + 115 : deadline,
-      );
+      if (deadline === undefined) next.set(key, time + 400);
+      else next.set(key, fire ? time + 115 : deadline);
     }
     previous = next;
     return fired;

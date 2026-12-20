@@ -193,15 +193,20 @@ export function createTable(random: () => Promise<number>) {
     if (offline.size) return "offline" as const;
   }
   function stamp() {
+    const roomPhase = () => {
+      switch (stage.kind) {
+        case "lobby":
+          return 0;
+        case "match":
+          return stage.phase;
+        case "selecting":
+          return stage.selection.phase();
+      }
+    };
     return {
       version,
       round,
-      phase:
-        stage.kind === "lobby"
-          ? 0
-          : stage.kind === "match"
-            ? stage.phase
-            : stage.selection.phase(),
+      phase: roomPhase(),
     };
   }
   async function submit(id: number, input: unknown) {

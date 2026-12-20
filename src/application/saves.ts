@@ -80,7 +80,15 @@ function canonical(value: unknown) {
   return JSON.stringify(value, (_, v) =>
     v && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(
-          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+          Object.entries(v).sort(([a], [b]) => {
+            if (a < b) {
+              return -1;
+            }
+            if (a > b) {
+              return 1;
+            }
+            return 0;
+          }),
         )
       : v,
   );
@@ -258,12 +266,14 @@ export const useSaves = create<Saves>((set, get) => {
       return true;
     } catch (reason) {
       const cause = reason instanceof StorageFailure ? reason.cause : reason;
-      const kind =
-        entry.id === auto
-          ? "autoFailed"
-          : entry.snapshot.state.result
-            ? "replayFailed"
-            : "manualFailed";
+      let kind: Problem;
+      if (entry.id === auto) {
+        kind = "autoFailed";
+      } else if (entry.snapshot.state.result) {
+        kind = "replayFailed";
+      } else {
+        kind = "manualFailed";
+      }
       set({
         error: {
           kind,

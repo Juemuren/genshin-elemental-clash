@@ -164,22 +164,20 @@ function Details({ room, host }: { room: Session; host: boolean }) {
   const [ip, setIp] = useState(room.address);
   const manual = room.modal === "manual";
   const settings = room.modal === "settings";
-  const label = copy(
-    t,
-    manual
-      ? host
-        ? "lanExchange.receiveAnswer"
-        : "lanExchange.receiveOffer"
-      : host
-        ? "lanExchange.offer"
-        : "lanExchange.answer",
-  );
+  const sendKey = host ? "lanExchange.offer" : "lanExchange.answer";
+  const receiveKey = host
+    ? "lanExchange.receiveAnswer"
+    : "lanExchange.receiveOffer";
+  const label = copy(t, manual ? receiveKey : sendKey);
   const transfer = room.modal === "transfer";
-  const title = transfer
-    ? copy(t, "lanExchange.transfer")
-    : settings
-      ? copy(t, "lanSettings.title")
-      : label;
+  let title: string;
+  if (transfer) {
+    title = copy(t, "lanExchange.transfer");
+  } else if (settings) {
+    title = copy(t, "lanSettings.title");
+  } else {
+    title = label;
+  }
   const hints = {
     manual: copy(t, "lanHelp.manualPaste"),
     text: copy(t, "lanHelp.manualCopy"),
@@ -199,10 +197,9 @@ function Details({ room, host }: { room: Session; host: boolean }) {
     field.current?.select();
     return () => node?.close();
   }, []);
-  return (
-    <S.Dialog ref={dialog} aria-label={title} onCancel={close}>
-      <DialogHeader title={title} close={close} hint={hint} />
-      {transfer ? (
+  const renderDialog = () => {
+    if (transfer) {
+      return (
         <>
           <p>{copy(t, "lanExchange.privacy")}</p>
           <S.Actions>
@@ -220,27 +217,35 @@ function Details({ room, host }: { room: Session; host: boolean }) {
             )}
           </S.Actions>
         </>
-      ) : settings ? (
-        <Settings room={room} ip={ip} change={setIp} close={close} />
-      ) : (
-        <>
-          <textarea
-            ref={field}
-            spellCheck={false}
-            aria-label={label}
-            readOnly={!manual}
-            defaultValue={manual ? "" : room.output}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => {
-              if (manual && e.target.value.trim())
-                void room.accept(e.target.value);
-            }}
-          />
-          {manual && room.invalid && (
-            <p role="alert">{copy(t, "lanExchange.invalid")}</p>
-          )}
-        </>
-      )}
+      );
+    }
+    if (settings) {
+      return <Settings room={room} ip={ip} change={setIp} close={close} />;
+    }
+    return (
+      <>
+        <textarea
+          ref={field}
+          spellCheck={false}
+          aria-label={label}
+          readOnly={!manual}
+          defaultValue={manual ? "" : room.output}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            if (manual && e.target.value.trim())
+              void room.accept(e.target.value);
+          }}
+        />
+        {manual && room.invalid && (
+          <p role="alert">{copy(t, "lanExchange.invalid")}</p>
+        )}
+      </>
+    );
+  };
+  return (
+    <S.Dialog ref={dialog} aria-label={title} onCancel={close}>
+      <DialogHeader title={title} close={close} hint={hint} />
+      {renderDialog()}
     </S.Dialog>
   );
 }
@@ -327,6 +332,24 @@ function Exchange({
         {copy(t, waiting ? "lan.connecting" : "lan.working")}
       </h1>
     );
+  const copyLabel = () => {
+    if (copied) {
+      return "lan.copied";
+    }
+    if (host) {
+      return "lanExchange.copyOffer";
+    }
+    return "lanExchange.copyAnswer";
+  };
+  const exchangeTitle = () => {
+    if (host) {
+      return "lanExchange.invite";
+    }
+    if (waiting) {
+      return "lanExchange.returnCode";
+    }
+    return "lanExchange.joinTitle";
+  };
   return (
     <motion.div
       key={status}
@@ -334,28 +357,12 @@ function Exchange({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
     >
-      <h1>
-        {copy(
-          t,
-          host
-            ? "lanExchange.invite"
-            : waiting
-              ? "lanExchange.returnCode"
-              : "lanExchange.joinTitle",
-        )}
-      </h1>
+      <h1>{copy(t, exchangeTitle())}</h1>
       {output && (
         <S.Actions>
           <Button type="button" variant="primary" onClick={room.copyCode}>
             {copied ? <Check /> : <Copy />}
-            {copy(
-              t,
-              copied
-                ? "lan.copied"
-                : host
-                  ? "lanExchange.copyOffer"
-                  : "lanExchange.copyAnswer",
-            )}
+            {copy(t, copyLabel())}
           </Button>
           <Button type="button" onClick={() => setModal("show")}>
             <QrCode />

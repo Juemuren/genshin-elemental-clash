@@ -1365,8 +1365,10 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
     expect(
       result.state.activations?.filter((a) => a.skill === skill.名称) ?? [],
     ).toHaveLength(pass && skill === mirror ? 0 : 1);
+    const outcomes =
+      skill === gift ? { pass: 3, fail: 2 } : { pass: 2, fail: 4 };
     expect(result.state.fighters[1].hp).toBe(
-      pass ? (skill === gift ? 3 : 2) : skill === gift ? 2 : 4,
+      pass ? outcomes.pass : outcomes.fail,
     );
   }
 });
@@ -1976,11 +1978,16 @@ test.each([boom, bull, firework])(
                   { skill: "鬼王", seat: 0, turn: 1, phase: "play", round: 1 },
                 ];
               const pile = n === "轰轰" ? "蹦" : "牛";
-              const 牌 = game.take(3).map((card, i) => ({
-                ...card,
-                placedBy: ok ? 0 : 1,
-                suit: i === 0 ? "diamond" : i === 1 || ok ? "heart" : "club",
-              }));
+              const 牌 = game.take(3).map((card, i) => {
+                const suit = (
+                  ["diamond", "heart", ok ? "heart" : "club"] as const
+                )[i];
+                return {
+                  ...card,
+                  placedBy: ok ? 0 : 1,
+                  suit,
+                };
+              });
               if (n === "烟花")
                 game.state.fighters[0].hand.push(...牌, ...game.take(1));
               else for (const c of 牌) game.placeInPile(seat, pile, c);
@@ -2032,9 +2039,11 @@ test.each([boom, bull, firework])(
         );
       } else {
         const f = start.state.fighters[n === "轰轰" ? 1 : 0];
-        expect(f.hp).toBe(!ok ? 4 : n === "轰轰" ? 1 : 3);
+        const success =
+          n === "轰轰" ? { hp: 1, cards: 0 } : { hp: 3, cards: 1 };
+        expect(f.hp).toBe(ok ? success.hp : 4);
         expect(f.piles[n === "轰轰" ? "蹦" : "牛"] ?? []).toHaveLength(
-          !ok ? 3 : n === "轰轰" ? 0 : 1,
+          ok ? success.cards : 3,
         );
         if (ok && n === "斗岳") expect(f.apLimit).toBe(2);
       }
@@ -2282,7 +2291,15 @@ test.each([plum, detonate, maple, counter])(
             initialize(game) {
               const self = characterId(game, 0),
                 other = characterId(game, 1);
-              const pile = n === "血梅" ? "梅" : n === "枫刃" ? "枫" : "烟";
+              let pile = "烟";
+              switch (n) {
+                case "血梅":
+                  pile = "梅";
+                  break;
+                case "枫刃":
+                  pile = "枫";
+                  break;
+              }
               for (const card of game.take(2))
                 game.placeInPile(1, pile, { ...card, placedBy: 0 });
               if (n === "血梅" || (n === "引爆" && ok))
@@ -2419,12 +2436,10 @@ test.each([stargaze, strategy, undead])(
       if (n === "智谋")
         await submit({ kind: "skill", skill: n, count: 2, cards: [] });
       for (let i = 0; state.decision && i < 6; i++) {
-        const opt =
-          n === "观星" && !ok && i === 1
-            ? state.decision.options.at(-1)
-            : n === "智谋" && !ok && i === 0
-              ? state.decision.options[1]
-              : state.decision.options[0];
+        let index = 0;
+        if (n === "观星" && !ok && i === 1) index = -1;
+        else if (n === "智谋" && !ok && i === 0) index = 1;
+        const opt = state.decision.options.at(index);
         if (!opt) throw new Error("缺少候选");
         await submit(
           {

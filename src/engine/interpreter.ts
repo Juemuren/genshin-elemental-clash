@@ -163,17 +163,20 @@ export function begin(
           throw new Error("备选费用无效");
         return { kind: "number", name, value: input.paid };
       case "pay":
-      case "spend":
-        if (
-          !Number.isSafeInteger(input.paid) ||
-          (declaration.kind === "pay"
-            ? declaration.cost === "全部"
-              ? input.paid < 0
-              : input.paid !== declaration.cost
-            : input.paid < declaration.minimum)
-        )
+      case "spend": {
+        const invalidPayment = () => {
+          if (declaration.kind === "pay") {
+            if (declaration.cost === "全部") {
+              return input.paid < 0;
+            }
+            return input.paid !== declaration.cost;
+          }
+          return input.paid < declaration.minimum;
+        };
+        if (!Number.isSafeInteger(input.paid) || invalidPayment())
           throw new Error("支付结果与发动声明不一致");
         return { kind: "number", name, value: input.paid };
+      }
       case "characters":
         if (
           input.targets.length < declaration.minimum ||
@@ -349,16 +352,17 @@ export function step(state: Execution, facts: Facts): Result {
       }
       case "repeat": {
         const n = number(op.count);
-        remaining =
-          n === 0
-            ? rest
-            : n === 1
-              ? [op.body, ...rest]
-              : [
-                  op.body,
-                  { ...op, count: { kind: "literal", value: n - 1 } },
-                  ...rest,
-                ];
+        if (n === 0) {
+          remaining = rest;
+        } else if (n === 1) {
+          remaining = [op.body, ...rest];
+        } else {
+          remaining = [
+            op.body,
+            { ...op, count: { kind: "literal", value: n - 1 } },
+            ...rest,
+          ];
+        }
         break;
       }
       case "judge":

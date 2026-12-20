@@ -39,7 +39,12 @@ export function ButtonIcon({
       strokeWidth={size === "menu" ? iconStroke.menu : iconStroke.regular}
       css={{
         verticalAlign: "middle",
-        marginRight: size === "menu" ? 12 : size === "inline" ? 6 : 0,
+        marginRight: (
+          { menu: 12, inline: 6, control: 0 } satisfies Record<
+            keyof typeof iconSize,
+            number
+          >
+        )[size],
         pointerEvents: "none",
       }}
     />

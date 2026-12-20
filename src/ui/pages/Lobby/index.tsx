@@ -18,6 +18,15 @@ export function Lobby({
   enter: (draft: RoomDraft) => void;
 }) {
   const { t } = useTranslation();
+  const renderSetup = () => {
+    if (selected === "故事模式") {
+      return <StorySetup />;
+    }
+    if (selected === "训练模式") {
+      return <TrainingSetup />;
+    }
+    return <ModeSetup key={selected} mode={selected} enter={enter} />;
+  };
   return (
     <>
       <S.Modes aria-label={copy(t, "lobby.chooseMode")}>
@@ -33,13 +42,7 @@ export function Lobby({
         ))}
       </S.Modes>
       <ModeHeading mode={selected} />
-      {selected === "故事模式" ? (
-        <StorySetup />
-      ) : selected === "训练模式" ? (
-        <TrainingSetup />
-      ) : (
-        <ModeSetup key={selected} mode={selected} enter={enter} />
-      )}
+      {renderSetup()}
     </>
   );
 }

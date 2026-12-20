@@ -97,11 +97,13 @@ export function downloadSnapshot(snapshot: Snapshot, time = Date.now()) {
 const clearAll = Symbol("clearAll");
 const filters = ["all", "auto", "manual", "replay", "unreadable"] as const;
 function category(entry: Entry) {
-  return entry.snapshot.state.result
-    ? "replay"
-    : entry.id === "auto"
-      ? "auto"
-      : "manual";
+  if (entry.snapshot.state.result) {
+    return "replay";
+  }
+  if (entry.id === "auto") {
+    return "auto";
+  }
+  return "manual";
 }
 export function Records({ open }: { open: (entry: Entry) => void }) {
   const { t, i18n } = useTranslation();
@@ -154,34 +156,40 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
     }
   }
   function deletion(key: string | typeof clearAll, discard: () => boolean) {
-    return deleting === key ? (
-      <>
+    if (deleting === key) {
+      return (
+        <>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => {
+              if (discard()) setDeleting(undefined);
+            }}
+          >
+            {copy(
+              t,
+              key === clearAll ? "records.confirmClear" : "records.confirm",
+            )}
+          </Button>
+          <Button type="button" onClick={() => setDeleting(undefined)}>
+            {copy(t, "common.cancel")}
+          </Button>
+        </>
+      );
+    }
+    if (key === clearAll) {
+      return (
         <Button
           type="button"
           variant="danger"
-          onClick={() => {
-            if (discard()) setDeleting(undefined);
-          }}
+          onClick={() => setDeleting(clearAll)}
         >
-          {copy(
-            t,
-            key === clearAll ? "records.confirmClear" : "records.confirm",
-          )}
+          <ButtonIcon icon={Trash2} />
+          {copy(t, "records.clearUnreadable")}
         </Button>
-        <Button type="button" onClick={() => setDeleting(undefined)}>
-          {copy(t, "common.cancel")}
-        </Button>
-      </>
-    ) : key === clearAll ? (
-      <Button
-        type="button"
-        variant="danger"
-        onClick={() => setDeleting(clearAll)}
-      >
-        <ButtonIcon icon={Trash2} />
-        {copy(t, "records.clearUnreadable")}
-      </Button>
-    ) : (
+      );
+    }
+    return (
       <IconButton
         icon={Trash2}
         label={copy(t, "records.remove")}

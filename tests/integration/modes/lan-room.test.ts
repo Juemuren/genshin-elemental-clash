@@ -75,9 +75,15 @@ test.each([2, 3, 4])("弑神 %i 人顺序与控制权", async (count) => {
     if (i < 2) expect(view(0).draft?.[i + 2].choices).not.toContain(pool[0]);
   }
   const frames = view(1).frames;
-  expect(frames.map((f) => f.game.seat)).toEqual(
-    count === 2 ? [1, 2, 3] : count === 3 ? [1, 3] : [1],
-  );
+  let expected: number[];
+  if (count === 2) {
+    expected = [1, 2, 3];
+  } else if (count === 3) {
+    expected = [1, 3];
+  } else {
+    expected = [1];
+  }
+  expect(frames.map((f) => f.game.seat)).toEqual(expected);
   const general = frames[0].game.fighters[2];
   expect(general.hp).toBe(characters[general.character ?? ""].hp + 1);
 });

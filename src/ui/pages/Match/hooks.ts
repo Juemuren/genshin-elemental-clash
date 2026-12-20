@@ -46,12 +46,15 @@ export function useInteraction(
   )
     setDraft({ identity, events: history });
   function dispatch(event: Event) {
-    const replace = event.type === "play" || event.type === "skill";
-    setDraft({
-      identity,
-      events:
-        event.type === "reset" ? [] : replace ? [event] : [...history, event],
-    });
+    switch (event.type) {
+      case "reset":
+        return setDraft({ identity, events: [] });
+      case "play":
+      case "skill":
+        return setDraft({ identity, events: [event] });
+      default:
+        return setDraft({ identity, events: [...history, event] });
+    }
   }
   const reset = () => dispatch({ type: "reset", intent });
   const view = interactionView(input, state, auto);

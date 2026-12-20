@@ -344,12 +344,16 @@ export function activationFor(
         );
         break;
       case "cards": {
-        const owner =
-          "owner" in input.range && input.range.owner.kind === "source"
-            ? event.种类 === "伤害结算前"
-              ? event.来源
-              : undefined
-            : c.自己;
+        let owner: typeof c.自己 | undefined;
+        if ("owner" in input.range && input.range.owner.kind === "source") {
+          if (event.种类 === "伤害结算前") {
+            owner = event.来源;
+          } else {
+            owner = undefined;
+          }
+        } else {
+          owner = c.自己;
+        }
         if (!owner) return;
         const range =
           "zones" in input.range
@@ -659,12 +663,14 @@ export function advanceProgram(game: Resolution, state: Execution) {
       [from, to],
     );
     discardInstances(game, seat, [command.first, command.second]);
-    const branch =
-      from.rank === to.rank
-        ? command.平
-        : from.rank > to.rank
-          ? command.赢
-          : command.输;
+    let branch: typeof command.平;
+    if (from.rank === to.rank) {
+      branch = command.平;
+    } else if (from.rank > to.rank) {
+      branch = command.赢;
+    } else {
+      branch = command.输;
+    }
     enqueue(game, { ...next, remaining: [branch, ...next.remaining] });
     return;
   }

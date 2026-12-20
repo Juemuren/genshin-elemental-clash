@@ -802,14 +802,16 @@ export function validateProgram(
         (!damaged || input.子类型 || input.本回合不同类型)
       )
         fail("同花色费用需要唯一条件和伤害目标");
-      const slot =
-        input.kind === "characters"
-          ? "character"
-          : input.kind === "spend"
-            ? "pay"
-            : input.kind === "cards" || input.kind === "paidCard"
-              ? "card"
-              : input.kind;
+      let slot: string;
+      if (input.kind === "characters") {
+        slot = "character";
+      } else if (input.kind === "spend") {
+        slot = "pay";
+      } else if (input.kind === "cards" || input.kind === "paidCard") {
+        slot = "card";
+      } else {
+        slot = input.kind;
+      }
       if (input.kind === "cards" && "owner" in input.range) {
         if (input.discard && input.range.owner.kind !== "self")
           fail("不能用他人的牌支付费用");

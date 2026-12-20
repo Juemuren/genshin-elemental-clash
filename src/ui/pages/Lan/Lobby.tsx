@@ -91,13 +91,16 @@ export function RoomPanel({
     const active = draft.findIndex((d) => d.active && d.owner === id);
     const choosing = draft.findIndex((d) => d.choices.length);
     const choices = draft[choosing]?.choices;
-    const status = (seat: (typeof draft)[number]) =>
-      seat.character ??
-      (seat.confirmed
-        ? copy(t, "lanRoom.confirmed")
-        : seat.active
-          ? copy(t, "lanRoom.choosing")
-          : "—");
+    const status = (seat: (typeof draft)[number]) => {
+      if (seat.character != null) return seat.character;
+      if (seat.confirmed) {
+        return copy(t, "lanRoom.confirmed");
+      }
+      if (seat.active) {
+        return copy(t, "lanRoom.choosing");
+      }
+      return "—";
+    };
     return (
       <Selection>
         <header>
@@ -231,14 +234,66 @@ export function RoomPanel({
             const request = swaps.find((s) => s.from === i && s.to === own);
             const target =
               player === null ? copy(t, "lanRoom.empty") : name(player);
-            const action = copy(
-              t,
-              player === null
-                ? "lanRoom.move"
-                : pending?.to === i
-                  ? "lanRoom.requested"
-                  : "lanRoom.swap",
-            );
+            const seatAction = () => {
+              if (player === null) {
+                return "lanRoom.move";
+              }
+              if (pending?.to === i) {
+                return "lanRoom.requested";
+              }
+              return "lanRoom.swap";
+            };
+            const action = copy(t, seatAction());
+            const renderSeatAction = () => {
+              if (state.randomSeats && i !== own) {
+                return null;
+              }
+              if (i === own) {
+                return (
+                  <S.Self aria-label={copy(t, "lanRoom.me")} role="img">
+                    <UserRoundCheck size={22} />
+                  </S.Self>
+                );
+              }
+              if (request) {
+                return (
+                  <S.Reply>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      aria-label={copy(t, "lanRoom.acceptSwap", {
+                        name: target,
+                      })}
+                      onClick={() =>
+                        send({ kind: "reply", from: i, accept: true })
+                      }
+                    >
+                      {copy(t, "lanRoom.accept")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        send({ kind: "reply", from: i, accept: false })
+                      }
+                    >
+                      {copy(t, "lanRoom.reject")}
+                    </Button>
+                  </S.Reply>
+                );
+              }
+              return (
+                <Button
+                  type="button"
+                  data-seat-action=""
+                  disabled={player !== null && !!pending}
+                  aria-label={`${action} ${number(i)} ${target}`}
+                  onClick={() => send({ kind: "move", to: i })}
+                >
+                  <ButtonIcon icon={player === null ? LogIn : ArrowLeftRight} />
+                  {action}
+                </Button>
+              );
+            };
             return (
               <RoomSeat
                 key={number(i)}
@@ -262,47 +317,7 @@ export function RoomPanel({
                   </>
                 }
               >
-                {state.randomSeats && i !== own ? null : i === own ? (
-                  <S.Self aria-label={copy(t, "lanRoom.me")} role="img">
-                    <UserRoundCheck size={22} />
-                  </S.Self>
-                ) : request ? (
-                  <S.Reply>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      aria-label={copy(t, "lanRoom.acceptSwap", {
-                        name: target,
-                      })}
-                      onClick={() =>
-                        send({ kind: "reply", from: i, accept: true })
-                      }
-                    >
-                      {copy(t, "lanRoom.accept")}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        send({ kind: "reply", from: i, accept: false })
-                      }
-                    >
-                      {copy(t, "lanRoom.reject")}
-                    </Button>
-                  </S.Reply>
-                ) : (
-                  <Button
-                    type="button"
-                    data-seat-action=""
-                    disabled={player !== null && !!pending}
-                    aria-label={`${action} ${number(i)} ${target}`}
-                    onClick={() => send({ kind: "move", to: i })}
-                  >
-                    <ButtonIcon
-                      icon={player === null ? LogIn : ArrowLeftRight}
-                    />
-                    {action}
-                  </Button>
-                )}
+                {renderSeatAction()}
               </RoomSeat>
             );
           })}

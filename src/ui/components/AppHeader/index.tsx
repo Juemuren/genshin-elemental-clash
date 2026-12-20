@@ -134,6 +134,18 @@ export function AppHeader({
 }: HeaderProps) {
   const { scene, onHome } = navigation;
   const { t } = useTranslation();
+  const renderTitle = () => {
+    switch (scene) {
+      case "lan":
+        return <span>{copy(t, "lan.title")}</span>;
+      case "lobby":
+        return <span>{copy(t, "menu.newMatch")}</span>;
+      case "records":
+        return <span>{copy(t, "records.title")}</span>;
+      default:
+        return null;
+    }
+  };
   return (
     <header
       css={header}
@@ -146,13 +158,7 @@ export function AppHeader({
         scene !== "home" && (
           <>
             <strong>✦ {copy(t, "menu.brand")}</strong>
-            {scene === "lan" ? (
-              <span>{copy(t, "lan.title")}</span>
-            ) : scene === "lobby" ? (
-              <span>{copy(t, "menu.newMatch")}</span>
-            ) : scene === "records" ? (
-              <span>{copy(t, "records.title")}</span>
-            ) : null}
+            {renderTitle()}
           </>
         )
       )}

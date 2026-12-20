@@ -203,6 +203,32 @@ export function App() {
     setPage("records");
     void useMatch.getState().watch(current);
   }
+  const renderMatch = () => {
+    if (game) {
+      return (
+        <MatchScreen
+          game={game}
+          key={(scene === "playback" ? "replay" : "live") + game.seat}
+          help={help}
+          closeHelp={() => setHelp(false)}
+          autoSelectTarget={settings.autoSelectTarget}
+        />
+      );
+    }
+    if (scene === "selection" && draft) {
+      return <CharacterSelection draft={draft} />;
+    }
+    return null;
+  };
+  const headerScene = () => {
+    if (lan === "entry") {
+      return "lanEntry";
+    }
+    if (lan) {
+      return "lan";
+    }
+    return scene;
+  };
   return (
     <Controls.Provider
       value={{ ...settings, menu, back: lan ? menu : leaveScene }}
@@ -217,7 +243,7 @@ export function App() {
         <div css={viewport}>
           <main css={stage} {...viewportProps}>
             <AppHeader
-              scene={lan === "entry" ? "lanEntry" : lan ? "lan" : scene}
+              scene={headerScene()}
               settings={settings}
               paused={paused}
               protecting={!!replace}
@@ -294,17 +320,7 @@ export function App() {
             <LobbyLayout hidden={scene !== "lobby"}>
               <Lobby selected={mode} select={selectMode} enter={setDraft} />
             </LobbyLayout>
-            {game ? (
-              <MatchScreen
-                game={game}
-                key={(scene === "playback" ? "replay" : "live") + game.seat}
-                help={help}
-                closeHelp={() => setHelp(false)}
-                autoSelectTarget={settings.autoSelectTarget}
-              />
-            ) : scene === "selection" && draft ? (
-              <CharacterSelection draft={draft} />
-            ) : null}
+            {renderMatch()}
             <Suspense fallback={null}>
               {reference && (
                 <ReferenceDialog

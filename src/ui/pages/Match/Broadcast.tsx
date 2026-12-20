@@ -38,6 +38,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
   }, [event]);
   if (!event) return null;
   const { message } = event;
+  const offset = message.kind === "duel" ? 65 : 0;
   const cards = event.cards ?? ("face" in message ? [message.face] : []);
   return (
     <S.Broadcast key={event.id}>
@@ -54,7 +55,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
                 : {
                     opacity: 0,
                     rotateY: 85,
-                    x: message.kind === "duel" ? (index ? 65 : -65) : 0,
+                    x: index ? offset : -offset,
                     y: 12,
                   }
             }

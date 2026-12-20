@@ -17,7 +17,7 @@ import { characterDetails, ruleDetails } from "./EntityDetails";
 import { localPointer } from "./localPointer";
 import { SuitText } from "./SuitText";
 import * as S from "./styles";
-import type { DetailBinding } from "./useDetails";
+import type { DetailBinding, DetailContent } from "./useDetails";
 
 const tabLabels = {
   objective: "info.objective",
@@ -84,12 +84,14 @@ export function EventMessage({
     );
     if (!inspect || (character && shown === 0))
       return <span key={part}>{label}</span>;
-    const detail =
-      group === "cards"
-        ? cardDetails(t, id, face)
-        : group === "characters"
-          ? characterDetails(t, id)
-          : ruleDetails(t, id, group);
+    let detail: DetailContent | string;
+    if (group === "cards") {
+      detail = cardDetails(t, id, face);
+    } else if (group === "characters") {
+      detail = characterDetails(t, id);
+    } else {
+      detail = ruleDetails(t, id, group);
+    }
     return (
       <S.LogEntity key={part} {...inspect(detail)}>
         {label}
@@ -211,22 +213,9 @@ export function MatchInfo({
     if (tab === "chat" && messages.length && chat.current)
       chat.current.scrollTop = chat.current.scrollHeight;
   }, [tab, messages]);
-  return (
-    <S.Sidebar data-cursor={browsing} data-guide="log" inert={inert}>
-      {counters}
-      <S.Tabs>
-        {(["objective", "matchLog", "chat"] as const).map((item) => (
-          <button
-            type="button"
-            key={item}
-            aria-pressed={tab === item}
-            onClick={() => setTab(item)}
-          >
-            {copy(t, tabLabels[item])}
-          </button>
-        ))}
-      </S.Tabs>
-      {tab === "matchLog" ? (
+  const renderTab = () => {
+    if (tab === "matchLog") {
+      return (
         <>
           <S.SeatFilters aria-label={copy(t, "info.filterEvents")}>
             <button
@@ -274,7 +263,10 @@ export function MatchInfo({
             </button>
           )}
         </>
-      ) : tab === "chat" ? (
+      );
+    }
+    if (tab === "chat") {
+      return (
         <>
           <S.Log
             {...scrollHandlers}
@@ -316,46 +308,65 @@ export function MatchInfo({
             </button>
           </S.ChatForm>
         </>
-      ) : (
-        <section>
-          <h2>{game.mode}</h2>
-          {typeof game.objective === "string" ? (
-            <p>{game.objective}</p>
-          ) : (
-            <>
-              <p>
-                {copy(t, "story.heading", {
-                  id: game.objective.id,
-                  name: game.objective.name,
-                  limit: game.objective.roundLimit,
-                })}
-              </p>
-              <S.StoryTasks aria-live="polite">
-                {game.objective.tasks.map(({ id, reaction, count, target }) => {
-                  const done = count >= target;
-                  const label = reaction
-                    ? copy(t, "story.reaction", { reaction })
-                    : copy(t, "story.defeat");
-                  return (
-                    <li key={id}>
-                      <input
-                        aria-label={label}
-                        type="checkbox"
-                        checked={done}
-                        disabled
-                      />
-                      <span>{label}</span>
-                      <span>
-                        {count}/{target}
-                      </span>
-                    </li>
-                  );
-                })}
-              </S.StoryTasks>
-            </>
-          )}
-        </section>
-      )}
+      );
+    }
+    return (
+      <section>
+        <h2>{game.mode}</h2>
+        {typeof game.objective === "string" ? (
+          <p>{game.objective}</p>
+        ) : (
+          <>
+            <p>
+              {copy(t, "story.heading", {
+                id: game.objective.id,
+                name: game.objective.name,
+                limit: game.objective.roundLimit,
+              })}
+            </p>
+            <S.StoryTasks aria-live="polite">
+              {game.objective.tasks.map(({ id, reaction, count, target }) => {
+                const done = count >= target;
+                const label = reaction
+                  ? copy(t, "story.reaction", { reaction })
+                  : copy(t, "story.defeat");
+                return (
+                  <li key={id}>
+                    <input
+                      aria-label={label}
+                      type="checkbox"
+                      checked={done}
+                      disabled
+                    />
+                    <span>{label}</span>
+                    <span>
+                      {count}/{target}
+                    </span>
+                  </li>
+                );
+              })}
+            </S.StoryTasks>
+          </>
+        )}
+      </section>
+    );
+  };
+  return (
+    <S.Sidebar data-cursor={browsing} data-guide="log" inert={inert}>
+      {counters}
+      <S.Tabs>
+        {(["objective", "matchLog", "chat"] as const).map((item) => (
+          <button
+            type="button"
+            key={item}
+            aria-pressed={tab === item}
+            onClick={() => setTab(item)}
+          >
+            {copy(t, tabLabels[item])}
+          </button>
+        ))}
+      </S.Tabs>
+      {renderTab()}
     </S.Sidebar>
   );
 }

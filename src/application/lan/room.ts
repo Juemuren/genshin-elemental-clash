@@ -225,12 +225,14 @@ export async function createRoom(
       if (!table.available()) throw new Error("Closed");
       cancel();
     }
-    const link =
-      host && code === undefined
-        ? await open()
-        : pending === undefined
-          ? undefined
-          : peers.get(pending);
+    let link: PeerLink | undefined;
+    if (host && code === undefined) {
+      link = await open();
+    } else if (pending === undefined) {
+      link = undefined;
+    } else {
+      link = peers.get(pending);
+    }
     if (!link) throw new Error("Missing connection");
     return runTask(
       Effect.provide(negotiate(code), Layer.succeed(Signaling, link)),

@@ -146,12 +146,14 @@ export function rulesWithImages(source: string, files: Map<string, string>) {
   for (const path of files.keys()) {
     const [kind, group] = path.split("/");
     const name = path.split("/").at(-1);
-    const title =
-      kind === "角色牌" || kind === "手牌"
-        ? group
-        : kind === "点数牌"
-          ? `${group}牌模板`
-          : `${group}模板`;
+    let title: string;
+    if (kind === "角色牌" || kind === "手牌") {
+      title = group;
+    } else if (kind === "点数牌") {
+      title = `${group}牌模板`;
+    } else {
+      title = `${group}模板`;
+    }
     const lines = sections.get(title) ?? [];
     lines.push(`![${name}](../../assets/cards/examples/${path}.svg)`);
     sections.set(title, lines);

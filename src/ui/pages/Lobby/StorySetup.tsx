@@ -19,6 +19,15 @@ export function StorySetup() {
           const done = completed.includes(level.编号);
           const locked =
             !done && i > 0 && !completed.includes(stories[i - 1].编号);
+          const storyAction = () => {
+            if (locked) {
+              return "story.locked";
+            }
+            if (done) {
+              return "story.retry";
+            }
+            return "story.start";
+          };
           return (
             <S.RoomSeat
               key={level.编号}
@@ -59,14 +68,7 @@ export function StorySetup() {
                 disabled={busy || locked}
                 onClick={() => start(storyConfig(level))}
               >
-                {copy(
-                  t,
-                  locked
-                    ? "story.locked"
-                    : done
-                      ? "story.retry"
-                      : "story.start",
-                )}
+                {copy(t, storyAction())}
               </Button>
             </S.RoomSeat>
           );

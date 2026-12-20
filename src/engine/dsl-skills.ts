@@ -480,20 +480,20 @@ function automaticResponse(
   }
   if (rule.有牌) {
     const { 持有者, 名称, 自己放置 } = rule.有牌;
-    const owner =
-      持有者 === "事件角色"
-        ? event.种类 === "指定攻击牌目标后"
-          ? event.来源
-          : "角色" in event
-            ? event.角色
-            : undefined
-        : 持有者 === "自己"
-          ? characterId(game, seat)
-          : 持有者 === "阶段角色" && event.种类 === "进入阶段"
-            ? event.角色
-            : 持有者 === "伤害来源" && event.种类 === "伤害结算前"
-              ? event.来源
-              : undefined;
+    const resolveOwner = () => {
+      switch (持有者) {
+        case "事件角色":
+          if (event.种类 === "指定攻击牌目标后") return event.来源;
+          return "角色" in event ? event.角色 : undefined;
+        case "自己":
+          return characterId(game, seat);
+        case "阶段角色":
+          return event.种类 === "进入阶段" ? event.角色 : undefined;
+        case "伤害来源":
+          return event.种类 === "伤害结算前" ? event.来源 : undefined;
+      }
+    };
+    const owner = resolveOwner();
     if (!owner) return;
     let cards = scoped(game, {
       持有者: owner,
@@ -842,22 +842,22 @@ export function triggerSkill(
         label: { kind: "card", face: card } as const,
         responseCard: card.id,
       }))
-    : available.variants.map((variant, index) => ({
-        apChoice: variant.chooseAP ? variant.ap : undefined,
-        id: variant.chooseAP
-          ? `ap-${variant.ap}-${index}`
-          : index === 0
-            ? "activate"
-            : `activate-${index}`,
-        label: activationLabel(game, id, variant),
-        targets:
-          variant.chooseTargets || variant.targets.length === 1
-            ? variant.targets
+    : available.variants.map((variant, index) => {
+        const activation = index === 0 ? "activate" : `activate-${index}`;
+        const id = variant.chooseAP ? `ap-${variant.ap}-${index}` : activation;
+        return {
+          apChoice: variant.chooseAP ? variant.ap : undefined,
+          id,
+          label: activationLabel(game, id, variant),
+          targets:
+            variant.chooseTargets || variant.targets.length === 1
+              ? variant.targets
+              : undefined,
+          selection: variant.quantity
+            ? selectCards(variant.cards, variant.quantity)
             : undefined,
-        selection: variant.quantity
-          ? selectCards(variant.cards, variant.quantity)
-          : undefined,
-      }));
+        };
+      });
   const targetOptions = replacement
     ? undefined
     : Object.fromEntries(

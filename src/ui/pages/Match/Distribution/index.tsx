@@ -317,6 +317,15 @@ export function Distribution({
       </S.Hint>
     );
   }
+  const pickLabel = () => {
+    if (skip) {
+      return "action.skip";
+    }
+    if (held === undefined) {
+      return "control.take";
+    }
+    return "control.drop";
+  };
   return (
     <S.Backdrop inert={inert}>
       <S.Panel aria-label={copy(t, "action.preview")} data-guide="controls">
@@ -366,21 +375,24 @@ export function Distribution({
             {lanes.map(({ order, owner, zone }, i) => {
               if (!limits[i]) return null;
               const label = labels.labels[i];
-              const help = order
-                ? copy(
-                    t,
-                    order === "top"
-                      ? "pile.deckOrderHint"
-                      : "distribution.bottomOrder",
-                  )
-                : owner === "other"
-                  ? copy(t, "distribution.recipient")
-                  : copy(t, "distribution.zoneHelp", {
-                      zone:
-                        zone === "手牌区" && owner === seat
-                          ? copy(t, "zone.yourHand")
-                          : label,
-                    });
+              let help: string;
+              if (order) {
+                help = copy(
+                  t,
+                  order === "top"
+                    ? "pile.deckOrderHint"
+                    : "distribution.bottomOrder",
+                );
+              } else if (owner === "other") {
+                help = copy(t, "distribution.recipient");
+              } else {
+                help = copy(t, "distribution.zoneHelp", {
+                  zone:
+                    zone === "手牌区" && owner === seat
+                      ? copy(t, "zone.yourHand")
+                      : label,
+                });
+              }
               const fixed = minimum[i] === limits[i];
               const group = shown[i];
               const selected = current === i && remaining.length > 0;
@@ -440,14 +452,7 @@ export function Distribution({
               items={[
                 (skip || held !== undefined || row.length > 0) && [
                   ["pick"],
-                  copy(
-                    t,
-                    skip
-                      ? "action.skip"
-                      : held === undefined
-                        ? "control.take"
-                        : "control.drop",
-                  ),
+                  copy(t, pickLabel()),
                 ],
                 held !== undefined && [["back"], copy(t, "common.cancel")],
               ]}

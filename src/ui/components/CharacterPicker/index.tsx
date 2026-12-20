@@ -20,6 +20,20 @@ const slots = {
 } as const;
 const dragType = "application/x-elemental-clash-general";
 
+function directionOffset(key: string, columns: number) {
+  switch (key) {
+    case "left":
+      return -1;
+    case "right":
+      return 1;
+    case "up":
+      return -columns;
+    case "down":
+      return columns;
+    default:
+      return 0;
+  }
+}
 export function CharacterPicker({
   candidates,
   initial,
@@ -92,16 +106,7 @@ export function CharacterPicker({
       const columns = grid.current
         ? getComputedStyle(grid.current).gridTemplateColumns.split(" ").length
         : 1;
-      const delta =
-        key === "left"
-          ? -1
-          : key === "right"
-            ? 1
-            : key === "up"
-              ? -columns
-              : key === "down"
-                ? columns
-                : 0;
+      const delta = directionOffset(key, columns);
       if (delta) {
         const index =
           (candidates.indexOf(current) + delta + candidates.length * columns) %

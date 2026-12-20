@@ -181,17 +181,18 @@ export function readContext(
         from === self ? card : undefined,
       ) <= game.range(seatOf(game, from), from === self ? card : undefined),
     查询技能发动次数: (who, skill, period) =>
-      (state.activations ?? []).filter(
-        (entry) =>
-          entry.seat === seatOf(game, who) &&
-          entry.skill === skill &&
-          (!period ||
-            ("阶段" in period
-              ? entry.phase === period.阶段
-              : "回合" in period
-                ? entry.turn === period.回合
-                : entry.round === period.轮)),
-      ).length,
+      (state.activations ?? []).filter((entry) => {
+        if (entry.seat !== seatOf(game, who) || entry.skill !== skill)
+          return false;
+        if (!period) return true;
+        if ("阶段" in period) {
+          return entry.phase === period.阶段;
+        }
+        if ("回合" in period) {
+          return entry.turn === period.回合;
+        }
+        return entry.round === period.轮;
+      }).length,
     查询技能发动选牌: (who, skill, turn) =>
       (state.activations ?? [])
         .filter(
@@ -203,18 +204,15 @@ export function readContext(
         .flatMap((entry) => entry.cards ?? []),
     获取卡牌信息: (id) => {
       const face =
-        card && cardId(card) === id
-          ? card
-          : state.previous && cardId(state.previous) === id
-            ? state.previous
-            : state.penultimate && cardId(state.penultimate) === id
-              ? state.penultimate
-              : (locate(game, id)?.cards.find((card) => cardId(card) === id) ??
-                state.stack
-                  .flatMap((frame) =>
-                    frame.kind === "judgeResult" ? [frame.card] : [],
-                  )
-                  .find((card) => cardId(card) === id));
+        [card, state.previous, state.penultimate].find(
+          (candidate) => candidate && cardId(candidate) === id,
+        ) ??
+        locate(game, id)?.cards.find((card) => cardId(card) === id) ??
+        state.stack
+          .flatMap((frame) =>
+            frame.kind === "judgeResult" ? [frame.card] : [],
+          )
+          .find((card) => cardId(card) === id);
       const suit = (Object.keys(suitCodes) as (keyof typeof suitCodes)[]).find(
         (suit) => suitCodes[suit] === face?.suit,
       );

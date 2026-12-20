@@ -131,8 +131,15 @@ test("长边翻转时空位与对应的背面一起按行反序", () => {
   ]);
 });
 test("窄字符按字宽计，中文术语可跨行，标点不落行首", () => {
-  const width = (ch: string) =>
-    ch === " " ? 0.25 : /[A-Z]/.test(ch) ? 0.5 : 1;
+  const width = (ch: string) => {
+    if (ch === " ") {
+      return 0.25;
+    }
+    if (/[A-Z]/.test(ch)) {
+      return 0.5;
+    }
+    return 1;
+  };
   expect(wrap("恢复 HP 一点", 4.5, width)).toEqual(["恢复 HP 一", "点"]);
   expect(wrap("获得【磨损积分】", 5, width)).toEqual(["获得【磨损", "积分】"]);
   expect(wrap("受到伤害，摸牌", 4, width)).toEqual(["受到伤", "害，摸牌"]);

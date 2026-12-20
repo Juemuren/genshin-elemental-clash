@@ -81,17 +81,20 @@ function messageValues(
         values[key] = characterName(value);
         continue;
       }
-      values[key] =
+      if (
         render &&
         (group === "skills" ||
           group === "cards" ||
           group === "statuses" ||
           group === "reactions" ||
           group === "points")
-          ? render({ group, id: value })
-          : field
-            ? entity(t, field[0], value, field[1])
-            : value;
+      ) {
+        values[key] = render({ group, id: value });
+      } else if (field) {
+        values[key] = entity(t, field[0], value, field[1]);
+      } else {
+        values[key] = value;
+      }
     } else if (typeof value === "number") values[key] = value;
   }
   if (message.kind === "judged" && message.delayed)

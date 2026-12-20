@@ -3,9 +3,10 @@ const columns = [0, 1, 2, 1, 2, 3, 2, 3];
 export function opponentSeats(count: number, local: number) {
   const top = columns[count - 1];
   const sides = (count - 1 - top) / 2;
+  const sideHeights = sides === 1 ? ["38%"] : ["8%", "59%"];
   const left = Array.from({ length: sides }, (_, index) => ({
     left: "9%",
-    top: sides === 1 ? "38%" : index === 0 ? "8%" : "59%",
+    top: sideHeights[index],
   }));
   const upper = Array.from({ length: top }, (_, index) => ({
     left: `${50 + (index - (top - 1) / 2) * 21}%`,

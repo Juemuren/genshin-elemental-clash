@@ -47,8 +47,16 @@ export function createModeMatch(
       ? { 座次: seats.map((s) => (s.local ? "玩家" : "人机")) }
       : 阵营.划分;
   const [min, max] = 阵营.人数;
-  const playerCount =
-    setup.玩家人数 ?? (level ? 1 : 阵营.控制分配 ? max : setup.座位.length);
+  const defaultPlayers = () => {
+    if (level) {
+      return 1;
+    }
+    if (阵营.控制分配) {
+      return max;
+    }
+    return setup.座位.length;
+  };
+  const playerCount = setup.玩家人数 ?? defaultPlayers();
   if (!Number.isInteger(playerCount) || playerCount < min || playerCount > max)
     throw new Error("人数不符合模式规则");
 

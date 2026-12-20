@@ -132,14 +132,16 @@ export function LanCode({
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  const title = copy(
-    t,
-    value
-      ? host
-        ? "lanExchange.offer"
-        : "lanExchange.answer"
-      : "lanExchange.scan",
-  );
+  const exchangeLabel = () => {
+    if (value) {
+      if (host) {
+        return "lanExchange.offer";
+      }
+      return "lanExchange.answer";
+    }
+    return "lanExchange.scan";
+  };
+  const title = copy(t, exchangeLabel());
   return (
     <Modal data-show={!!value} ref={ref} aria-label={title} onCancel={close}>
       <header>

@@ -1,7 +1,7 @@
 import type { FocusEvent, MouseEvent, PointerEvent, ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
 
-type DetailContent = {
+export type DetailContent = {
   text: string | ReactElement;
   header?: ReactElement;
   placement?: "controls";

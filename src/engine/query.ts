@@ -94,14 +94,18 @@ export function query(
   if (!result) return;
   if (result === "禁止") return { 禁止: true } as const;
   if ("元素" in result) return result;
-  const amount =
-    result.value.kind === "livingCount"
-      ? (facts.livingCount ?? 0)
-      : result.value.kind === "pileCount"
-        ? result.value.自己放置于事件角色
-          ? (facts.placedCount?.(result.value.pile) ?? 0)
-          : (facts.piles?.[result.value.pile]?.length ?? 0)
-        : read(result.value);
+  let amount: number;
+  if (result.value.kind === "livingCount") {
+    amount = facts.livingCount ?? 0;
+  } else if (result.value.kind === "pileCount") {
+    if (result.value.自己放置于事件角色) {
+      amount = facts.placedCount?.(result.value.pile) ?? 0;
+    } else {
+      amount = facts.piles?.[result.value.pile]?.length ?? 0;
+    }
+  } else {
+    amount = read(result.value);
+  }
   switch (result.kind) {
     case "increase":
       return { 增减: amount };

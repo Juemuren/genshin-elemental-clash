@@ -475,12 +475,15 @@ function 声明选牌(
   discard: boolean,
   同组?: "花色",
 ): Declaration<牌集合> {
-  const { 最少, 最多 } =
-    typeof count === "number"
-      ? { 最少: count, 最多: count }
-      : count instanceof 数值
-        ? { 最少: 1, 最多: count }
-        : count;
+  let bounds: { 最少: number; 最多: Amount };
+  if (typeof count === "number") {
+    bounds = { 最少: count, 最多: count };
+  } else if (count instanceof 数值) {
+    bounds = { 最少: 1, 最多: count };
+  } else {
+    bounds = count;
+  }
+  const { 最少, 最多 } = bounds;
   return {
     input: {
       kind: "cards",

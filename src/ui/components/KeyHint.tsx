@@ -72,11 +72,10 @@ const buttonColors: Partial<Record<Command, string>> = {
 function KeyboardKey({ command }: { command: Command }) {
   const [code, , symbol] = bindings[command];
   if (!code) return null;
-  const label = code.startsWith("Arrow")
-    ? symbol
-    : command === "back"
-      ? "Esc"
-      : code.replace(/^(Key|Digit)/, "");
+  let label: string;
+  if (code.startsWith("Arrow")) label = symbol;
+  else if (command === "back") label = "Esc";
+  else label = code.replace(/^(Key|Digit)/, "");
   return (
     <kbd
       css={keyboard}
@@ -87,18 +86,28 @@ function KeyboardKey({ command }: { command: Command }) {
     </kbd>
   );
 }
+function buttonShape(command: Command) {
+  switch (command) {
+    case "left":
+    case "right":
+    case "up":
+    case "down":
+      return "direction";
+    case "end":
+      return "trigger";
+    case "next":
+    case "prev":
+      return "shoulder";
+    case "menu":
+      return "menu";
+    default:
+      return "face";
+  }
+}
 function GamepadButton({ command }: { command: Command }) {
-  const [code, , symbol] = bindings[command];
+  const [, , symbol] = bindings[command];
   if (!symbol) return null;
-  const shape = code.startsWith("Arrow")
-    ? "direction"
-    : command === "end"
-      ? "trigger"
-      : command === "next" || command === "prev"
-        ? "shoulder"
-        : command === "menu"
-          ? "menu"
-          : "face";
+  const shape = buttonShape(command);
   return (
     <kbd
       css={pad}

@@ -27,12 +27,14 @@ export function applyCard(
   const fighter = game.state.fighters[seat];
   const operations = effect.flatMap((node) => {
     if (!("cases" in node)) return [node];
-    const id =
-      node.ref === "当前卡牌"
-        ? cardId(card)
-        : event?.种类 === "判定结果生效后"
-          ? event.判定牌
-          : undefined;
+    let id: ReturnType<typeof cardId> | undefined;
+    if (node.ref === "当前卡牌") {
+      id = cardId(card);
+    } else if (event?.种类 === "判定结果生效后") {
+      id = event.判定牌;
+    } else {
+      id = undefined;
+    }
     if (!id) throw new Error("未绑定的判定牌");
     const face = readContext(game, seat, event, card).获取卡牌信息(id);
     return node.kind === "bySuit"

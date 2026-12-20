@@ -23,6 +23,15 @@ export function RoomSeat({
 }) {
   const { t } = useTranslation();
   const title = useId();
+  const occupantLabel = () => {
+    if (occupant === "player") {
+      return "fighter.localSeat";
+    }
+    if (occupant === "bot") {
+      return botLabels[bot];
+    }
+    return "lobby.emptyRoomSeat";
+  };
   return (
     <S.RoomSeat
       aria-labelledby={title}
@@ -33,17 +42,7 @@ export function RoomSeat({
         {copy(t, "fighter.seatNumber", { seat: number })}
         {detail}
       </span>
-      <strong>
-        {name ??
-          copy(
-            t,
-            occupant === "player"
-              ? "fighter.localSeat"
-              : occupant === "bot"
-                ? botLabels[bot]
-                : "lobby.emptyRoomSeat",
-          )}
-      </strong>
+      <strong>{name ?? copy(t, occupantLabel())}</strong>
       {children}
     </S.RoomSeat>
   );

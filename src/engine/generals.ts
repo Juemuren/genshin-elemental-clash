@@ -133,13 +133,15 @@ export function generalOffers(game: Resolution, seat: Seat) {
     skills.some((skill) => isLocked(game.rules.skills[skill]));
   const mainLock = eligible(pairs[seat].main.skills);
   const deputyLock = eligible(pairs[seat].second.skills);
-  const choices = revealOptions(game.state, seat).filter((id) =>
-    id === "main"
-      ? mainLock
-      : id === "deputy"
-        ? deputyLock
-        : mainLock && deputyLock,
-  );
+  const choices = revealOptions(game.state, seat).filter((id) => {
+    if (id === "main") {
+      return mainLock;
+    }
+    if (id === "deputy") {
+      return deputyLock;
+    }
+    return mainLock && deputyLock;
+  });
   return choices.map(
     (id): Offer => ({
       key: id,
@@ -150,7 +152,7 @@ export function generalOffers(game: Resolution, seat: Seat) {
 }
 export function chooseGeneral(game: Resolution, seat: Seat, id: string) {
   if (id === "main" || id === "deputy" || id === "both")
-    reveal(game, seat, id === "main" ? 1 : id === "deputy" ? 2 : 3);
+    reveal(game, seat, ({ main: 1, deputy: 2, both: 3 } as const)[id]);
 }
 export function grantsPointOnReveal(
   game: Resolution,

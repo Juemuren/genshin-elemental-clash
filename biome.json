@@ -50,7 +50,8 @@
       "react": "recommended"
     },
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": { "noNestedTernary": "error" }
     }
   }
 }

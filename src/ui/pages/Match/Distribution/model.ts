@@ -8,14 +8,16 @@ export function describeDistribution(
   seat: Seat,
   { source, lanes }: Distribution,
 ) {
-  const origin =
-    source === "top"
-      ? copy(t, "zone.deckTop")
-      : source === "shown"
-        ? copy(t, "zone.revealedCards")
-        : source.zones
-            .map((zone) => zoneLabel(t, seat, zone, source.owner, source.name))
-            .join(" / ");
+  let origin: string;
+  if (source === "top") {
+    origin = copy(t, "zone.deckTop");
+  } else if (source === "shown") {
+    origin = copy(t, "zone.revealedCards");
+  } else {
+    origin = source.zones
+      .map((zone) => zoneLabel(t, seat, zone, source.owner, source.name))
+      .join(" / ");
+  }
   return {
     source: copy(t, "distribution.source", { source: origin }),
     labels: lanes

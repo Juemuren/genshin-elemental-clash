@@ -135,12 +135,16 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
             ))),
     );
     return sets.flatMap((targets) => {
-      const costs =
-        template && "费用" in template && template.费用 === "x"
-          ? targets.length <= player.ap
-            ? [targets.length]
-            : []
-          : [undefined];
+      let costs: (number | undefined)[];
+      if (template && "费用" in template && template.费用 === "x") {
+        if (targets.length <= player.ap) {
+          costs = [targets.length];
+        } else {
+          costs = [];
+        }
+      } else {
+        costs = [undefined];
+      }
       return costs.map((cost): Offer => {
         const target = targets[0] ?? seat;
         return {

@@ -26,7 +26,9 @@ export function usePileDrag(
     function update() {
       if (!grid) return;
       const { x, y } = localPointer(latest, grid);
-      const edge = y < 32 ? -1 : y > grid.clientHeight - 32 ? 1 : 0;
+      let edge = 0;
+      if (y < 32) edge = -1;
+      else if (y > grid.clientHeight - 32) edge = 1;
       if (
         edge &&
         x >= 0 &&

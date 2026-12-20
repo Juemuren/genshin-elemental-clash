@@ -49,23 +49,27 @@ export function SlotRow({
       </S.Empty>
     );
   }
+  const renderEmptySlots = () => {
+    if (limit === undefined) {
+      return empty();
+    }
+    if (limit - next >= 2 && rowWidth(limit) > width) {
+      return (
+        <>
+          {empty(next)}
+          <S.More aria-hidden="true">···</S.More>
+          {empty(limit)}
+        </>
+      );
+    }
+    return Array.from({ length: limit - next + 1 }, (_, i) => next + i).map(
+      empty,
+    );
+  };
   return (
     <S.Row ref={row}>
       {cards.length > 0 && <CardRow cards={cards} render={render} />}
-      {available &&
-        (limit === undefined ? (
-          empty()
-        ) : limit - next >= 2 && rowWidth(limit) > width ? (
-          <>
-            {empty(next)}
-            <S.More aria-hidden="true">···</S.More>
-            {empty(limit)}
-          </>
-        ) : (
-          Array.from({ length: limit - next + 1 }, (_, i) => next + i).map(
-            empty,
-          )
-        ))}
+      {available && renderEmptySlots()}
     </S.Row>
   );
 }

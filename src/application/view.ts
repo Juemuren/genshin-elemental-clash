@@ -27,6 +27,15 @@ export function playerState(
     const generals = state.generals?.[index];
     const shown = generals?.shown ?? 0;
     const hidden = Boolean(generals && !local && shown === 0);
+    const visibleTeam = () => {
+      if (generals && shown) {
+        if (teams[index].startsWith("野心家-")) {
+          return "野心家";
+        }
+        return teams[index];
+      }
+      return undefined;
+    };
     return {
       fighter: {
         ...publicFighter,
@@ -48,12 +57,7 @@ export function playerState(
       deputy: !generals || local || shown & 2 ? info.deputy : undefined,
       hidden,
       generals,
-      team:
-        generals && shown
-          ? teams[index].startsWith("野心家-")
-            ? "野心家"
-            : teams[index]
-          : undefined,
+      team: visibleTeam(),
       handCount: hand.length,
       role: local || match.rolePublic(state, index) ? info.role : undefined,
       hp: fighter.hpLimit ?? info.rule.hp,

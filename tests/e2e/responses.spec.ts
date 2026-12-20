@@ -118,14 +118,15 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
             await import(path);
           const game = useMatch.getState().game;
           if (!game) throw Error("未进入对局");
-          const name =
-            kind === "auraResponse"
-              ? "净化重置"
-              : kind === "useTrickResponse"
-                ? "无懈可击"
-                : kind === "guardPrompt"
-                  ? "格挡"
-                  : "闪避";
+          const name = (
+            {
+              auraResponse: "净化重置",
+              useTrickResponse: "无懈可击",
+              guardPrompt: "格挡",
+              dodgePrompt: "闪避",
+              selectCards: "闪避",
+            } satisfies Record<typeof kind, string>
+          )[kind];
           const hand = [name, name, "普通攻击"].map((kind, id) => ({
             kind,
             id,
@@ -148,6 +149,15 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                   targets: kind === "useTrickResponse" ? [1] : undefined,
                 }));
           document.body.dataset.submitted = "";
+          const decision = () => {
+            if (kind === "selectCards") {
+              return { kind, skill: "血梅" };
+            }
+            if (kind === "auraResponse") {
+              return { kind, element: "pyro" };
+            }
+            return { kind, amount: 1 };
+          };
           useMatch.setState({
             decisionId: (useMatch.getState().decisionId ?? 0) + 1,
             ...(kind === "selectCards"
@@ -183,12 +193,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                   : undefined,
               responseSeats: kind === "useTrickResponse" ? [1, 0] : undefined,
               preview: preview ? hand : [],
-              decision:
-                kind === "selectCards"
-                  ? { kind, skill: "血梅" }
-                  : kind === "auraResponse"
-                    ? { kind, element: "pyro" }
-                    : { kind, amount: 1 },
+              decision: decision(),
               offers: [
                 ...(available ? options : []),
                 { key: "pass", label: { kind: "pass" as const } },

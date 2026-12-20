@@ -63,13 +63,18 @@ export function selectTargets(spec: TargetSelection, c: Context): Target {
           }
           return !spec.目标手牌至少 || hand(id) >= spec.目标手牌至少;
         });
+  const targetCount = () => {
+    switch (spec.数量) {
+      case "全部":
+        return 候选.length;
+      case "至少一名":
+        return { 最少: 1, 最多: 候选.length };
+      default:
+        return spec.数量;
+    }
+  };
   return {
     候选,
-    数量:
-      spec.数量 === "全部"
-        ? 候选.length
-        : spec.数量 === "至少一名"
-          ? { 最少: 1, 最多: 候选.length }
-          : spec.数量,
+    数量: targetCount(),
   };
 }

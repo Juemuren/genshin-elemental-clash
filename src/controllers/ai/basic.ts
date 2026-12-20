@@ -24,8 +24,15 @@ function hostility(state: PlayerState, seat: number) {
         return lord && fighters.filter((f) => !f.fighter.dead).length > 2
           ? -1
           : 1;
-      if (player.role === "反贼")
-        return lord ? 2 : target.role === "反贼" ? -1 : 0.25;
+      if (player.role === "反贼") {
+        if (lord) {
+          return 2;
+        }
+        if (target.role === "反贼") {
+          return -1;
+        }
+        return 0.25;
+      }
       if (lord || target.role === "忠臣") return -1;
       return target.role ? 1 : 0.65;
     }
@@ -241,11 +248,9 @@ export function decideBasic(request: DecisionRequest): Action {
             ? (action.当作 ?? action.skill)
             : (faces.get(action.card) ?? "");
           const targets = action.targets ?? (skill ? [] : [action.target]);
-          const cards = skill
-            ? selection
-              ? select(selection)
-              : action.cards
-            : [action.card];
+          let cards: number[] | undefined;
+          if (skill) cards = selection ? select(selection) : action.cards;
+          else cards = [action.card];
           const points = skill ? fee(kind) : (action.cost ?? fee(kind));
           const gain =
             kind === "质变"

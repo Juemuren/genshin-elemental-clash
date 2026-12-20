@@ -44,32 +44,32 @@ export const characters: Entry[] = Array.from(
   }),
 );
 
-export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => ({
-  name: c.名称,
-  image: c.图片,
-  type: c.类型,
-  group: c.子类型,
-  stats:
-    "费用" in c
-      ? [`Cost：${c.费用}`]
-      : "攻击范围" in c
-        ? [`Range：${c.攻击范围}`]
-        : [],
-  effects:
-    "技能" in c
-      ? skills(c.技能)
-      : (["打出", "使用"] as const).flatMap((key) => {
-          const action = c[key];
-          if (!action) return [];
-          if (!action.描述) return [];
-          return (
-            c.使用?.描述 && c.打出?.描述
-              ? `·${key}：${action.描述}`
-              : action.描述
-          ).split("\n\n");
-        }),
-  variants: c.变体.map((v) => v.花色 + v.点数),
-}));
+export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => {
+  const stats: string[] = [];
+  if ("费用" in c) stats.push(`Cost：${c.费用}`);
+  else if ("攻击范围" in c) stats.push(`Range：${c.攻击范围}`);
+  return {
+    name: c.名称,
+    image: c.图片,
+    type: c.类型,
+    group: c.子类型,
+    stats,
+    effects:
+      "技能" in c
+        ? skills(c.技能)
+        : (["打出", "使用"] as const).flatMap((key) => {
+            const action = c[key];
+            if (!action) return [];
+            if (!action.描述) return [];
+            return (
+              c.使用?.描述 && c.打出?.描述
+                ? `·${key}：${action.描述}`
+                : action.描述
+            ).split("\n\n");
+          }),
+    variants: c.变体.map((v) => v.花色 + v.点数),
+  };
+});
 
 function groups(entries: Entry[], key: "type" | "group", preferred: string[]) {
   const map = new Map<string, Entry[]>();

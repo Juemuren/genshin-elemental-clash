@@ -331,11 +331,16 @@ export class Resolution {
     if (this.state.freeCards?.[seat]) return 0;
     const definition = this.rules.cards[card.kind];
     const template = definition.template;
-    const base = template
-      ? "费用" in template && typeof template.费用 === "number"
-        ? template.费用
-        : 0
-      : (definition.cost ?? 0);
+    let base: number;
+    if (template) {
+      if ("费用" in template && typeof template.费用 === "number") {
+        base = template.费用;
+      } else {
+        base = 0;
+      }
+    } else {
+      base = definition.cost ?? 0;
+    }
     const { adjustment, override } = this.modifiers(seat, {
       种类: "计算费用",
       卡牌: eventCard(this.rules, card.kind),

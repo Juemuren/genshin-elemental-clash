@@ -62,11 +62,14 @@ export function HelpTip({
     const x = rotated
       ? anchor.left - box.width - 6
       : anchor.left + (anchor.width - box.width) / 2;
-    const y = rotated
-      ? anchor.top + (anchor.height - box.height) / 2
-      : anchor.bottom + box.height + 14 <= window.innerHeight
-        ? anchor.bottom + 6
-        : anchor.top - box.height - 6;
+    let y: number;
+    if (rotated) {
+      y = anchor.top + (anchor.height - box.height) / 2;
+    } else if (anchor.bottom + box.height + 14 <= window.innerHeight) {
+      y = anchor.bottom + 6;
+    } else {
+      y = anchor.top - box.height - 6;
+    }
     const left = Math.max(8, Math.min(x, window.innerWidth - box.width - 8));
     const top = Math.max(8, Math.min(y, window.innerHeight - box.height - 8));
     node.style.translate = `${left - box.left}px ${top - box.top}px`;

@@ -7,7 +7,13 @@ export function indexTemplates<T extends { 名称: string }>(
   const paths = Object.keys(files).sort((left, right) => {
     const a = files[left].名称;
     const b = files[right].名称;
-    return a < b ? -1 : a > b ? 1 : 0;
+    if (a < b) {
+      return -1;
+    }
+    if (a > b) {
+      return 1;
+    }
+    return 0;
   });
   for (const path of paths) {
     const template = files[path];

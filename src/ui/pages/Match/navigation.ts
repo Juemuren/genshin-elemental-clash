@@ -4,11 +4,11 @@ import type { useMatch } from "../../../application/match";
 import type { Card, Offer } from "../../../engine/types";
 import type { HintItem } from "../../components/KeyHint";
 import { type Command, useCommands, useControls } from "../../hooks/controls";
-import { copy } from "../../i18n";
+import { copy, type UiKey } from "../../i18n";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
 import type { useInteraction } from "./hooks";
-import type { useDetails } from "./useDetails";
+import type { DetailContent, useDetails } from "./useDetails";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 type Area =
@@ -228,20 +228,24 @@ export function useNavigation(
     area === "action" ? options.find((o) => o.key === id) : undefined;
   const choice =
     area === "choice" ? choices.find((o) => o.key === id) : undefined;
-  const content =
-    area === "skill"
-      ? ruleDetails(t, String(id), "skills")
-      : (area === "seat" || area === "public") &&
-          fighter?.character &&
-          !fighter.hidden
-        ? characterDetails(
-            t,
-            fighter.character,
-            fighter.generals?.shown === 3 ? fighter.deputy : undefined,
-          )
-        : (area === "hand" || area?.startsWith("row")) && card
-          ? cardDetails(t, card.kind, card, game.cost(card))
-          : undefined;
+  let content: DetailContent | string | undefined;
+  if (area === "skill") {
+    content = ruleDetails(t, String(id), "skills");
+  } else if (
+    (area === "seat" || area === "public") &&
+    fighter?.character &&
+    !fighter.hidden
+  ) {
+    content = characterDetails(
+      t,
+      fighter.character,
+      fighter.generals?.shown === 3 ? fighter.deputy : undefined,
+    );
+  } else if ((area === "hand" || area?.startsWith("row")) && card) {
+    content = cardDetails(t, card.kind, card, game.cost(card));
+  } else {
+    content = undefined;
+  }
   const confirm = () => (playing ? cardPlay.confirm() : view.confirm());
   const canSubmit = playing
     ? cardPlay.ready
@@ -389,17 +393,22 @@ export function useNavigation(
   const skip =
     option?.label.kind === "skipDraw" ||
     (option?.action.kind === "answer" && option.action.option === "pass");
-  const action = singleTarget
-    ? "action.confirmTarget"
-    : skip
-      ? "action.skip"
-      : option?.label.kind === "draw"
-        ? "control.draw"
-        : choice &&
-            view.confirmation.kind === "ready" &&
-            view.confirmation.offer === choice
-          ? "common.confirm"
-          : "control.select";
+  let action: UiKey;
+  if (singleTarget) {
+    action = "action.confirmTarget";
+  } else if (skip) {
+    action = "action.skip";
+  } else if (option?.label.kind === "draw") {
+    action = "control.draw";
+  } else if (
+    choice &&
+    view.confirmation.kind === "ready" &&
+    view.confirmation.offer === choice
+  ) {
+    action = "common.confirm";
+  } else {
+    action = "control.select";
+  }
   const tips: HintItem[] =
     locked || waiting || game.result
       ? []

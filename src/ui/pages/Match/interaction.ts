@@ -1,5 +1,5 @@
 import type { DecisionInput, Intent } from "../../../application/interaction";
-import type { Action, Offer, Seat } from "../../../engine/types";
+import type { Action, Card, Offer, Seat } from "../../../engine/types";
 
 type Draft = { picked: number[]; targets?: Seat[]; choice?: string };
 export type Interaction =
@@ -53,11 +53,14 @@ export function transition(state: Interaction, event: Event): Interaction {
         : { ...state, choice: event.key };
     case "toggle": {
       if (state.kind === "playCard") return state;
-      const picked = state.picked.includes(event.id)
-        ? state.picked.filter((id) => id !== event.id)
-        : event.replace
-          ? [event.id]
-          : [...state.picked, event.id];
+      let picked: typeof state.picked;
+      if (state.picked.includes(event.id)) {
+        picked = state.picked.filter((id) => id !== event.id);
+      } else if (event.replace) {
+        picked = [event.id];
+      } else {
+        picked = [...state.picked, event.id];
+      }
       return {
         ...state,
         picked,
@@ -162,11 +165,13 @@ function targetOptions(
     nextTargets(seat: Seat) {
       if (selected.includes(seat)) return selected.filter((s) => s !== seat);
       const next = [...selected, seat];
-      return sets.some((set) => next.every((s) => set.includes(s)))
-        ? next
-        : multiTarget
-          ? selected
-          : [seat];
+      if (sets.some((set) => next.every((s) => set.includes(s)))) {
+        return next;
+      }
+      if (multiTarget) {
+        return selected;
+      }
+      return [seat];
     },
   };
 }
@@ -217,15 +222,19 @@ export function interactionView(
   const selectedSkill = state.kind === "skill" ? state.skill : undefined;
   const available = [
     ...new Set(
-      offers.flatMap(({ action, activationSkill }) =>
-        action.kind === "skill"
-          ? [action.skill]
-          : action.kind === "answer" &&
-              action.option !== "pass" &&
-              activationSkill
-            ? [activationSkill]
-            : [],
-      ),
+      offers.flatMap(({ action, activationSkill }) => {
+        if (action.kind === "skill") {
+          return [action.skill];
+        }
+        if (
+          action.kind === "answer" &&
+          action.option !== "pass" &&
+          activationSkill
+        ) {
+          return [activationSkill];
+        }
+        return [];
+      }),
     ),
   ];
   const visible = offers.filter(({ action, activationSkill }) => {
@@ -252,11 +261,11 @@ export function interactionView(
   const actions: Offer[] = [];
   for (const offer of visible) {
     if (offer.action.kind === "surrender") continue;
-    const candidate = fixed
-      ? offer === fixed
-      : direct
-        ? !!selectionOf(offer)
-        : !!selectedSkill;
+    if (fixed) {
+      (offer === fixed ? variants : actions).push(offer);
+      continue;
+    }
+    const candidate = direct ? !!selectionOf(offer) : !!selectedSkill;
     if (candidate) variants.push(offer);
     else actions.push(offer);
   }
@@ -274,8 +283,20 @@ export function interactionView(
   const complete = compatible.filter(
     (o) => picked.length === (selectionOf(o)?.count ?? 0),
   );
+  const targetCandidates = () => {
+    if (direct) {
+      return complete;
+    }
+    if (fixed) {
+      return variants;
+    }
+    if (selectedSkill) {
+      return compatible;
+    }
+    return actions;
+  };
   const targetOffers = targetOptions(
-    direct ? complete : fixed ? variants : selectedSkill ? compatible : actions,
+    targetCandidates(),
     auto,
     "targets" in state ? state.targets : undefined,
   );
@@ -319,12 +340,14 @@ export function interactionView(
     "choice" in state ? state.choice : undefined,
   );
   const ready = confirmation.kind === "ready" ? confirmation.offer : undefined;
-  const conversion =
-    ready?.action.kind === "skill"
-      ? ready.action.当作
-      : ready?.label.kind === "card" || ready?.label.kind === "playCard"
-        ? ready.label.face.kind
-        : undefined;
+  let conversion: Card["kind"] | undefined;
+  if (ready?.action.kind === "skill") {
+    conversion = ready.action.当作;
+  } else if (ready?.label.kind === "card" || ready?.label.kind === "playCard") {
+    conversion = ready.label.face.kind;
+  } else {
+    conversion = undefined;
+  }
   const cardPlay = cardOptions(
     actions,
     state.kind === "playCard" ? state : undefined,
