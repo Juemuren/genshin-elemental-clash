@@ -120,6 +120,7 @@ export function view(
     ...visible,
     offers:
       waitingFor === undefined ? match.legalActions(state, visible.seat) : [],
-    cost: (card: Card) => match.costAt(state, visible.seat, card),
+    cost: (card: Card) =>
+      card.kind ? match.costAt(state, visible.seat, card) : undefined,
   };
 }

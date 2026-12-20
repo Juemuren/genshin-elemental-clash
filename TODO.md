@@ -6,11 +6,11 @@
 
 ## fix
 
-- 用手柄操控时，使用顺手牵羊后直接白屏。目前不清楚错误是否和手柄有关，也可能是核心逻辑有问题。控制台出现 `Uncaught TypeError: Cannot read properties of undefined (reading 'template')` 错误。此外还有 `An error occurred in the <MatchScreen> component.` 警告以及 `The pseudo class ":nth-child" is potentially unsafe when doing server-side rendering. Try changing it to ":nth-of-type".` / `The pseudo class ":first-child" is potentially unsafe when doing server-side rendering. Try changing it to ":first-of-type".` 错误。
+- [x] 用手柄操控时，使用顺手牵羊后直接白屏。目前不清楚错误是否和手柄有关，也可能是核心逻辑有问题。控制台出现 `Uncaught TypeError: Cannot read properties of undefined (reading 'template')` 错误。此外还有 `An error occurred in the <MatchScreen> component.` 警告以及 `The pseudo class ":nth-child" is potentially unsafe when doing server-side rendering. Try changing it to ":nth-of-type".` / `The pseudo class ":first-child" is potentially unsafe when doing server-side rendering. Try changing it to ":first-of-type".` 错误。
 
 ## feat
 
-- [纯键盘和纯手柄的操作支持（需要改成提案）](#纯键盘和纯手柄的操作支持)
+- [ ] （需要改成提案）见 [纯键盘和纯手柄的操作支持](#纯键盘和纯手柄的操作支持)
 
 ### 纯键盘和纯手柄的操作支持
 
@@ -32,3 +32,5 @@ flowchart TD
 ```
 
 ## chore
+
+- [ ] Web 站点或 GitHub Release 里可以下载游戏图鉴、游戏规则和实体卡套装

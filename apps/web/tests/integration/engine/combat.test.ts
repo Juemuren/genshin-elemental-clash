@@ -1,5 +1,7 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { describe, expect, test } from "vitest";
+import { createMatch } from "../../../application/session";
+import { view } from "../../../application/view";
 import { queueFrames } from "../../fixtures/frames";
 import { card, playing, send } from "../../fixtures/training";
 import {
@@ -145,6 +147,29 @@ test("濒死仍通过进入状态事件发动僵尸", async () => {
   expect(resolved.fighters[0].hp).toBe(1);
   expect(resolved.fighters[0].piles.尸).toHaveLength(1);
   expect(resolved.decision).toBeUndefined();
+});
+
+test("顺手牵羊预览暗牌时不显示费用，选中后获得该牌", async () => {
+  const state = await playing("迪卢克");
+  state.fighters[0].hand = [card("顺手牵羊")];
+  const stolen = card("元素攻击", 1002);
+  state.fighters[1].hand = [card("普通攻击", 1001), stolen];
+  const match = createMatch("训练模式", {
+    座位: state.fighters.map(({ character }, i) => ({
+      character,
+      local: i === 0,
+    })),
+  });
+  const pending = await send(state, { kind: "play", card: 1000, target: 1 });
+  const game = view("训练模式", match, pending, 0);
+  expect(game.preview.map(game.cost)).toEqual([undefined, undefined]);
+  const resolved = await send(pending, {
+    kind: "answer",
+    option: "confirm",
+    cards: [stolen.id],
+  });
+  expect(resolved.fighters[0].hand).toContainEqual(stolen);
+  expect(resolved.fighters[1].hand).not.toContainEqual(stolen);
 });
 
 test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", async () => {
