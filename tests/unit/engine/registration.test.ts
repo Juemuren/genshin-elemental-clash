@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import * as lang from "../../../data/language";
+import { 标准描述 } from "../../../data/language/describe";
 import attack from "../../../data/templates/cards/基本牌/攻击牌/普通攻击";
+import tree from "../../../data/templates/skills/l/雷樱";
 import { createEngine } from "../../../src/engine";
 import type { Rulebook } from "../../../src/engine/rules";
 import type { State } from "../../../src/engine/types";
@@ -122,49 +124,111 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
   expect(played.state.result).toBe("victory");
 });
 
-test("单轮模型的每条可达路径都能结束，且终局不可离开", async () => {
-  const rules = registeredRules();
-  const engine = createEngine({
-    ...rules,
-    mode: { ...rules.mode, roundLimit: 1, surrenderRound: 1 },
-  });
-  const visiting = new Set<string>();
-  const complete = new Set<string>();
-  const outcomes = new Set<string>();
-  async function explore(state: State): Promise<void> {
-    const key = JSON.stringify(state);
-    if (complete.has(key)) return;
-    expect(visiting.has(key)).toBe(false);
-    expect(complete.size + visiting.size).toBeLessThan(1000);
-    visiting.add(key);
-    const moves = [0, 1].flatMap((seat) =>
-      engine.legalActions(state, seat).map((offer) => ({ seat, offer })),
-    );
-    if (state.result) {
-      outcomes.add(state.result);
-      expect(moves).toEqual([]);
-      expect(state.stack).toEqual([]);
-      expect(state.decision).toBeUndefined();
-      expect((await engine.dispatch(state, { kind: "surrender" })).ok).toBe(
-        false,
-      );
-    } else {
-      expect(moves.some(({ offer }) => offer.action.kind !== "surrender")).toBe(
-        true,
-      );
-      for (const { seat, offer } of moves) {
-        expect(offer.selection?.count ?? 0).toBe(0);
-        const next = await engine.dispatch(state, offer.action, seat);
-        expect(next.ok).toBe(true);
-        await explore(next.state);
+test.each([1, 2, 3])(
+  "%i 张牌的单轮模型的每条可达路径都能结束，且终局不可离开",
+  async (size) => {
+    const rules = registeredRules();
+    const deck = Array.from({ length: size }, (_, i) => ({
+      ...rules.deck[0],
+      id: i + 1,
+    }));
+    const engine = createEngine({
+      ...rules,
+      deck,
+      mode: { ...rules.mode, roundLimit: 1, surrenderRound: 1 },
+    });
+    const visiting = new Set<string>();
+    const complete = new Set<string>();
+    const outcomes = new Set<string>();
+    let edges = 0,
+      depth = 0,
+      waits = 0;
+    const branches = new Set<string>();
+    const path: string[] = [];
+    async function explore(state: State): Promise<void> {
+      const key = JSON.stringify(state);
+      if (complete.has(key)) return;
+      expect(visiting.has(key)).toBe(false);
+      expect(complete.size + visiting.size).toBeLessThan(1000);
+      visiting.add(key);
+      depth = Math.max(depth, path.length);
+      expect(path.length).toBeLessThanOrEqual(16);
+      const cards = [
+        ...state.deck,
+        ...state.discard,
+        ...state.fighters.flatMap((f) => [
+          ...f.hand,
+          ...Object.values(f.piles).flat(),
+        ]),
+      ];
+      expect(cards.map((c) => c.id).sort()).toEqual(deck.map((c) => c.id));
+      if (state.decision) {
+        waits++;
+        const invalid = await engine.dispatch(
+          state,
+          { kind: "answer", option: "invalid", cards: [] },
+          state.decision.seat,
+        );
+        expect(invalid.ok).toBe(false);
+        expect(invalid.events).toEqual([]);
+        expect(invalid.state).toBe(state);
       }
+      const moves = [0, 1].flatMap((seat) =>
+        engine.legalActions(state, seat).map((offer) => ({ seat, offer })),
+      );
+      if (state.result) {
+        outcomes.add(state.result);
+        expect(moves).toEqual([]);
+        expect(state.stack).toEqual([]);
+        expect(state.decision).toBeUndefined();
+        expect((await engine.dispatch(state, { kind: "surrender" })).ok).toBe(
+          false,
+        );
+      } else {
+        expect(
+          moves.some(({ offer }) => offer.action.kind !== "surrender"),
+        ).toBe(true);
+        for (const { seat, offer } of moves) {
+          expect(offer.selection?.count ?? 0).toBe(0);
+          edges++;
+          branches.add(offer.action.kind);
+          path.push(JSON.stringify([seat, offer.action]));
+          const next = await engine.dispatch(state, offer.action, seat);
+          expect(next.ok).toBe(true);
+          const restored: State = JSON.parse(key);
+          const replayed = await engine.dispatch(restored, offer.action, seat);
+          expect(replayed).toEqual(next);
+          expect(JSON.stringify(state)).toBe(key);
+          expect(JSON.stringify(restored)).toBe(key);
+          await explore(next.state);
+          path.pop();
+        }
+      }
+      visiting.delete(key);
+      complete.add(key);
     }
-    visiting.delete(key);
-    complete.add(key);
-  }
-  await explore((await engine.start(["sender", "receiver"], 12)).state);
-  expect(outcomes).toEqual(new Set(["victory", "defeat", "draw"]));
-});
+    try {
+      await explore((await engine.start(["sender", "receiver"], 12)).state);
+    } catch (cause) {
+      throw new Error(`seed=12, size=${size}, path=${path.join(" -> ")}`, {
+        cause,
+      });
+    }
+    expect({ states: complete.size, edges, depth, waits }).toEqual({
+      states: [42, 60, 69][size - 1],
+      edges: [41, 59, 68][size - 1],
+      depth: 6,
+      waits: 1,
+    });
+    expect(branches).toEqual(
+      new Set(["surrender", "answer", "draw", "end", "play"]),
+    );
+    // 只有摸牌时耗尽牌堆才会平局，三张牌足够完成这一轮。
+    expect(outcomes).toEqual(
+      new Set(size < 3 ? ["victory", "defeat", "draw"] : ["victory", "defeat"]),
+    );
+  },
+);
 
 test("运行时规则表拒绝嵌套回调，牌堆和规则不共享可变引用", async () => {
   const rules = registeredRules();
@@ -179,4 +243,38 @@ test("运行时规则表拒绝嵌套回调，牌堆和规则不共享可变引�
     (await engine.start(["sender", "receiver"], 12)).state.fighters[0].hand[0]
       .id,
   ).toBe(1);
+});
+
+test("标准描述完全从程序生成，保留人工版本供核对", () => {
+  const program = structuredClone(tree);
+  program.描述 = "润色版";
+  expect(标准描述(program)).toBe(tree.描述);
+  expect(program.描述).toBe("润色版");
+  expect(标准描述({ ...program, 限制: { 每阶段: 2 } })).toBe(
+    tree.描述.replace("3 次", "2 次"),
+  );
+  expect(
+    标准描述({
+      ...program,
+      效果: {
+        kind: "move",
+        card: { kind: "variable", name: "牌" },
+        target: { kind: "self" },
+        face: "背面",
+        pile: "樱",
+      },
+    }),
+  ).toBeUndefined();
+});
+
+test("持续技能的转化牌在注册时必须存在", () => {
+  const template = {
+    名称: "转化",
+    类型: "锁定技" as const,
+    描述: "",
+    当作手牌: [{ 方式: "使用" as const, 当作: "缺失", 数量: 1 }],
+  };
+  expect(() => createEngine(registeredRules(), [template])).toThrow(
+    /未知的转化牌/,
+  );
 });

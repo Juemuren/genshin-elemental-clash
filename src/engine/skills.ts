@@ -1,7 +1,7 @@
 import type { SkillTemplate } from "../../data/dsl";
 import { type Instruction, programSchema } from "../../data/language/ast";
 import { branches } from "../../data/language/card-effects";
-import { skillSchema } from "../../data/schemas/skills";
+import { 持续技能 } from "../../data/schemas/skills";
 import type { Rulebook } from "./rules";
 
 function checkReferences(node: Instruction, rules: Rulebook): void {
@@ -128,22 +128,27 @@ export function registerSkills(
   }
   const skills = { ...rules.skills };
   for (const [name, rule] of Object.entries(skills)) {
-    if (!rule.program) continue;
+    if (!rule.program) {
+      if (rule.template) {
+        const template = 持续技能.parse(rule.template);
+        if (template.名称 !== name) throw new Error("规则名与持续技能名不一致");
+        skills[name] = { template, pointCost: rule.pointCost };
+      }
+      continue;
+    }
     const program = programSchema.parse(rule.program);
     if (program.名称 !== name) throw new Error("规则名与程序名不一致");
     skills[name] = { program, pointCost: rule.pointCost };
   }
   for (const input of templates) {
     const template =
-      !("时机" in input) && "响应" in input ? skillSchema.parse(input) : input;
+      "时机" in input ? programSchema.parse(input) : 持续技能.parse(input);
     const name = template.名称;
     if (Object.hasOwn(skills, name)) throw new Error(`重复的技能名称：${name}`);
     Object.defineProperty(skills, name, {
       enumerable: true,
       value: {
-        ...("时机" in template
-          ? { program: programSchema.parse(template) }
-          : { template }),
+        ...("时机" in template ? { program: template } : { template }),
         pointCost: costs.get(template.类型),
       },
     });
@@ -153,9 +158,14 @@ export function registerSkills(
       checkReferences(skill.program.效果, rules);
       for (const entry of skill.program.响应 ?? [])
         checkReferences(entry.效果, rules);
-    } else if (skill.template && "响应" in skill.template)
+    } else if (skill.template) {
+      for (const conversion of skill.template.当作手牌 ?? []) {
+        if (!Object.hasOwn(rules.cards, conversion.当作))
+          throw new Error(`未知的转化牌：${conversion.当作}`);
+      }
       for (const entry of skill.template.响应 ?? [])
         checkReferences(entry.效果, rules);
+    }
   for (const [name, character] of Object.entries(rules.characters)) {
     for (const skill of character.skills) {
       if (!Object.hasOwn(skills, skill))

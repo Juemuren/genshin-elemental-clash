@@ -70,7 +70,6 @@ export interface Fighter {
   dead: boolean;
 }
 
-// 一次可恢复调用只记录普通数据。操作类型同时约束写入、恢复和读取的结果。
 export type Judgment =
   | { kind: "delayed"; seat: Seat; skill: string; delayed: Card }
   | { kind: "program"; seat: Seat; skill: string; continuation: JudgmentWait };

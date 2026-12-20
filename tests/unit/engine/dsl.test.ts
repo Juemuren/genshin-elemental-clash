@@ -2150,6 +2150,7 @@ test.each([oni, grudge, bomb])(
   },
 );
 
+import smoked from "../../../data/templates/cards/基本牌/恢复牌/北地烟熏鸡";
 import windMask from "../../../data/templates/skills/j/靖妖";
 import evilEye from "../../../data/templates/skills/x/邪眼";
 import karma from "../../../data/templates/skills/y/业障";
@@ -2167,7 +2168,11 @@ test.each([windMask, evilEye, karma])(
         {
           ...rules,
           points: { 磨损积分: pointTemplates.磨损积分 },
-          cards: { ...rules.cards, [basic.名称]: { template: basic } },
+          cards: {
+            ...rules.cards,
+            [basic.名称]: { template: basic },
+            [smoked.名称]: { template: smoked },
+          },
           characters: {
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,

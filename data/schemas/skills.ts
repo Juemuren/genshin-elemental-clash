@@ -16,7 +16,7 @@ const cardConversion = z.strictObject({
   要求: cardRequirement.optional(),
 });
 
-const 持续技能 = z
+export const 持续技能 = z
   .strictObject({
     ...named,
     描述: z.string(),
