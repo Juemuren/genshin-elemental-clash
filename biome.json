@@ -20,6 +20,7 @@
   "overrides": [
     {
       "includes": ["apps/web/ui/**"],
+      "plugins": ["./tests/emotion-selectors.grit"],
       "linter": {
         "rules": {
           "correctness": {

@@ -1,0 +1,9 @@
+or {
+  JsPropertyObjectMember(name=$key),
+  JsTemplateExpression(tag=$tag) as $key where {
+    $tag <: r"(?:css|styled[.(].*)"
+  }
+} where {
+  $key <: r"(?is).*:(?:first|nth|nth-last)-child(?:[^a-z0-9_-].*|$)",
+  register_diagnostic(span=$key, message="Emotion 样式中请避免 :first-child、:nth-child 和 :nth-last-child。请按标签类型或语义属性选择。", severity="error")
+}
