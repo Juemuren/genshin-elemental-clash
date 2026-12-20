@@ -39,6 +39,7 @@ function renderReference(reference: Reference) {
     const title = body[index + 1].content;
     const id = prefix + slugger.slug(title);
     token.attrSet("id", id);
+    if (index === 0) token.attrSet("data-document-title", "");
     token.attrSet("tabindex", "-1");
     return [{ id, title, level: Number(token.tag.slice(1)) }];
   });
@@ -127,7 +128,7 @@ const article = css({
     verticalAlign: "middle",
   },
   img: { maxWidth: "100%", height: "auto" },
-  "& > :not(* + *)": { marginTop: 0 },
+  "[data-document-title]": { marginTop: 0 },
 });
 
 export default function ReferenceDialog({

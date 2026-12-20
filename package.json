@@ -18,15 +18,16 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "pnpm typecheck && vite build",
+    "typecheck": "pnpm -r --parallel exec tsc --noEmit && tsc --noEmit",
+    "check": "biome check && pnpm check:markdown && pnpm check:styles && pnpm check:workspaces",
     "check:markdown": "rumdl check --exclude LICENSE.md . && node tests/check-markdown.ts",
-    "check": "biome check && pnpm check:markdown && pnpm check:workspaces",
+    "check:styles": "node tests/check-styles.ts",
+    "check:workspaces": "node tests/check-workspaces.ts",
     "format": "biome format --fix && rumdl fmt .",
     "lint": "biome lint && pnpm check:markdown",
     "test:unit": "vitest run tests/unit/",
     "test:integration": "vitest run tests/integration/",
-    "test:e2e": "playwright test --config apps/web/playwright.config.ts",
-    "typecheck": "pnpm -r --parallel exec tsc --noEmit && tsc --noEmit",
-    "check:workspaces": "node tests/check-workspaces.ts"
+    "test:e2e": "playwright test --config apps/web/playwright.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

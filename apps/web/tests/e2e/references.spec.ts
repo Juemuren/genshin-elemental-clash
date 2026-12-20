@@ -28,9 +28,9 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
       ),
     )
     .toBe(true);
-  await expect(rulesDialog.locator("article > :first-child")).toHaveText(
-    "通用规则",
-  );
+  const title = rulesDialog.locator("article > :first-child");
+  await expect(title).toHaveText("通用规则");
+  await expect(title).toHaveCSS("margin-top", "0px");
   await rulesDialog
     .getByRole("link", { name: "冻结反应", exact: true })
     .click();
