@@ -45,11 +45,16 @@ const operation = z.discriminatedUnion("kind", [
     name: z.string(),
     deputy: z.string().optional(),
   }),
-  z.strictObject({ kind: z.literal("play"), seat: index, input: command }),
+  z.strictObject({
+    kind: z.literal("play"),
+    seat: index,
+    submission: index.optional(),
+    input: command,
+  }),
   z.strictObject({ kind: z.literal("return") }),
 ]);
 export type Operation = z.infer<typeof operation>;
-const request = z.strictObject({
+export const request = z.strictObject({
   version: index,
   round: index,
   phase: index,
@@ -348,6 +353,7 @@ const frameSchema = z.custom<Frame>((value) => {
 });
 export const packet = z.strictObject({
   rejected: z.boolean(),
+  submission: index.optional(),
   state: z
     .strictObject({
       version: index,

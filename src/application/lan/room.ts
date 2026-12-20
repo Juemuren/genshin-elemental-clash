@@ -13,7 +13,13 @@ import {
   type PeerHandlers,
   type PeerLink,
 } from "./peer";
-import { createTable, type Operation, packet, type Snapshot } from "./table";
+import {
+  createTable,
+  type Operation,
+  packet,
+  request,
+  type Snapshot,
+} from "./table";
 
 function randomSeed(services: Layer.Layer<Network | Random>) {
   return runTask(
@@ -93,13 +99,23 @@ export async function createRoom(
     if (host) enqueue(() => apply(0, input));
     else peers.get(0)?.send(input);
   }
-  function display(state: Snapshot, rejected = false) {
+  let sequence = 0;
+  let awaiting: { id: number; seat: number; revision: number } | undefined;
+  function display(state: Snapshot, rejected = false, submission?: number) {
     if (lifetime.signal.aborted) return;
+    if (submission !== undefined && submission !== awaiting?.id) return;
     const previous = current;
     current = state;
     update(state);
     const frame =
       state.frames.find((f) => f.game.seat === state.acting) ?? state.frames[0];
+    if (
+      !frame ||
+      awaiting?.seat !== frame.game.seat ||
+      awaiting?.revision !== frame.revision ||
+      submission === awaiting?.id
+    )
+      awaiting = undefined;
     if (!frame) {
       if (previous?.frames.length) useMatch.getState().leave();
       return;
@@ -107,7 +123,7 @@ export async function createRoom(
     useMatch.setState({
       ...present(frame),
       decisionId: frame.revision,
-      busy: state.paused,
+      busy: state.paused || !!awaiting,
       error: rejected ? { kind: "illegalAction" } : undefined,
       sendAction(action) {
         if (
@@ -117,19 +133,25 @@ export async function createRoom(
           state.acting !== frame.game.seat
         )
           return;
+        awaiting = {
+          id: ++sequence,
+          seat: frame.game.seat,
+          revision: frame.revision,
+        };
         useMatch.setState({ busy: true, error: undefined });
         send(state, {
           kind: "play",
+          submission: sequence,
           seat: frame.game.seat,
           input: { revision: frame.revision, action },
         });
       },
     });
   }
-  function deliver(id: number, rejected = false) {
+  function deliver(id: number, rejected = false, submission?: number) {
     const state = table.snapshot(id);
-    if (id === 0) display(state, rejected);
-    else peers.get(id)?.send({ state, rejected });
+    if (id === 0) display(state, rejected, submission);
+    else peers.get(id)?.send({ state, rejected, submission });
   }
   function publish() {
     if (lifetime.signal.aborted) return;
@@ -139,7 +161,10 @@ export async function createRoom(
   }
   async function apply(id: number, input: unknown) {
     if (await table.submit(id, input)) publish();
-    else if (!lifetime.signal.aborted) deliver(id, true);
+    else if (!lifetime.signal.aborted) {
+      const op = request.safeParse(input).data?.op;
+      deliver(id, true, op?.kind === "play" ? op.submission : undefined);
+    }
   }
   async function open() {
     const id = host ? next++ : 0;
@@ -162,8 +187,8 @@ export async function createRoom(
             if (pending !== id) await apply(id, input);
             return;
           }
-          const { state, rejected } = packet.parse(input);
-          display(state, rejected);
+          const { state, rejected, submission } = packet.parse(input);
+          display(state, rejected, submission);
         }),
       failed: (reason) =>
         enqueue(async () => {

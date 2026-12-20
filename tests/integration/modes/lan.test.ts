@@ -1,6 +1,15 @@
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
 import { duel } from "../../../src/application/lan/duel";
-import { shareSignal } from "../../../src/application/lan/peer";
+import {
+  Network,
+  type PeerHandlers,
+  shareSignal,
+} from "../../../src/application/lan/peer";
+import { createRoom } from "../../../src/application/lan/room";
+import { useMatch } from "../../../src/application/match";
+import { liveRandom } from "../../../src/infrastructure/services";
 
 test("单挑按决策座位校验，过期操作不改变局面", async () => {
   const { frame, submit } = await duel("迪卢克", "琴", 42);
@@ -135,3 +144,86 @@ test.each([0, 1] as const)(
     }
   },
 );
+
+test("联机重复快照和暂停恢复不解除提交锁，旧拒绝不能覆盖重试", async () => {
+  const { frame } = await duel("迪卢克", "琴", 42);
+  const requests: unknown[] = [];
+  let receive: PeerHandlers["receive"] = () => {
+    throw Error("未接入");
+  };
+  const network = Layer.succeed(Network, {
+    open: (_, handlers) =>
+      Effect.sync(() => {
+        receive = handlers.receive;
+        return {
+          local: async () => "",
+          accept: async () => "",
+          connect: async () => {},
+          close() {},
+          report: () => "",
+          send(input: unknown) {
+            requests.push(input);
+          },
+        };
+      }),
+  });
+  let updates = 0;
+  const room = await createRoom(
+    false,
+    () => {
+      updates++;
+    },
+    () => {},
+    Layer.mergeAll(network, liveRandom),
+  );
+  const snapshot = {
+    version: 1,
+    round: 1,
+    phase: 1,
+    id: 1,
+    mode: "单挑模式",
+    randomSeats: false,
+    seats: [1, 0].map((player) => ({ player, offline: false, roles: [] })),
+    swaps: [],
+    available: false,
+    owners: [1, 0],
+    acting: 0,
+    frames: [frame(0)],
+  };
+  async function refresh(paused = false, submission?: number) {
+    const next = updates + 1;
+    receive({
+      state: { ...snapshot, paused },
+      rejected: submission !== undefined,
+      submission,
+    });
+    await expect.poll(() => updates).toBe(next);
+  }
+  const send = () => useMatch.getState().submit({ kind: "draw", count: 0 });
+  try {
+    await refresh();
+    await send();
+    await refresh(true);
+    await refresh();
+    await send();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ op: { submission: 1 } });
+    await refresh(false, 1);
+    expect(useMatch.getState().busy).toBe(false);
+    expect(requests).toHaveLength(1);
+    await send();
+    receive({
+      state: { ...snapshot, paused: false },
+      rejected: true,
+      submission: 1,
+    });
+    await refresh();
+    expect(useMatch.getState().busy).toBe(true);
+    await send();
+    expect(requests).toHaveLength(2);
+    await refresh(false, 2);
+    expect(useMatch.getState().busy).toBe(false);
+  } finally {
+    room.close();
+  }
+});

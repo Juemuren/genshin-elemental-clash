@@ -122,6 +122,7 @@ export const useMatch = create<Match>((set, get) => {
     function presentation(saved: Snapshot) {
       return {
         game: view(mode, match, saved.state),
+        decisionId: saved.record.commands.length,
         restoredEventCount: input.kind === "start" ? 0 : restoredEventCount,
         events: saved.events,
       };
@@ -319,6 +320,7 @@ export const useMatch = create<Match>((set, get) => {
       set({
         game,
         events: saved.events,
+        decisionId: saved.record.commands.length,
         restoredEventCount: saved.events.length,
         failure: undefined,
         error: undefined,
