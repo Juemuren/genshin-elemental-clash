@@ -1,6 +1,6 @@
 # 出版系统
 
-`@gec/publication` 从 [`@gec/data`](../../packages/data/README.md) 读取模板，独立生成图鉴、牌面和印刷文件。生成命令和版式调整见[出版物制作](docs/publication.md)。排查输出差异时，先核对模板提取结果，再检查副本展开、牌面绘制和拼版。
+`@gec/publication` 从 [`@gec/data`](../../packages/data/README.md) 读取模板，独立生成图鉴、牌面和印刷文件。生成命令和版式调整见 [出版物制作](docs/publication.md)。排查输出差异时，先核对模板提取结果，再检查副本展开、牌面绘制和拼版。
 
 在仓库根目录运行 `pnpm --filter @gec/publication test` 检查出版逻辑，运行 `pnpm generate:check` 核对生成物。
 

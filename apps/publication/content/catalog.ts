@@ -13,8 +13,22 @@ function skills(names: readonly string[]) {
   return names.map((name) => {
     const skill = skillTemplates.get(name);
     if (!skill?.描述) throw new Error(`缺少技能描述 ${name}`);
-    return `【${name}】：${skill.描述}`;
+    return { skill: name, text: skill.描述 };
   });
+}
+
+export interface Effect {
+  skill?: string;
+  text: string;
+}
+
+export function effectText({ skill, text }: Effect) {
+  return skill ? `【${skill}】：${text}` : text;
+}
+
+export interface Variant {
+  suit: string;
+  rank: string;
 }
 
 export interface Entry {
@@ -22,9 +36,9 @@ export interface Entry {
   image?: string;
   type: string;
   group: string;
-  stats: string[];
-  effects: string[];
-  variants: string[];
+  stats: string | { hp: string; ap: string; visions: string[] };
+  effects: Effect[];
+  variants: Variant[];
 }
 
 export const characters: Entry[] = Array.from(
@@ -34,20 +48,20 @@ export const characters: Entry[] = Array.from(
     image: c.图片,
     type: c.势力,
     group: c.子势力,
-    stats: [
-      `HP：${c.生命点数上限}`,
-      `AP：${c.行动点数上限}`,
-      `属性：${[c.神之眼属性].flat().join("/")}`,
-    ],
+    stats: {
+      hp: String(c.生命点数上限),
+      ap: String(c.行动点数上限),
+      visions: [c.神之眼属性].flat(),
+    },
     effects: skills(c.技能),
     variants: [],
   }),
 );
 
 export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => {
-  const stats: string[] = [];
-  if ("费用" in c) stats.push(`Cost：${c.费用}`);
-  else if ("攻击范围" in c) stats.push(`Range：${c.攻击范围}`);
+  let stats = "";
+  if ("费用" in c) stats = `Cost：${c.费用}`;
+  else if ("攻击范围" in c) stats = `Range：${c.攻击范围}`;
   return {
     name: c.名称,
     image: c.图片,
@@ -65,9 +79,11 @@ export const hands: Entry[] = Array.from(cardTemplates.values(), (c) => {
               c.使用?.描述 && c.打出?.描述
                 ? `·${key}：${action.描述}`
                 : action.描述
-            ).split("\n\n");
+            )
+              .split("\n\n")
+              .map((text) => ({ text }));
           }),
-    variants: c.变体.map((v) => v.花色 + v.点数),
+    variants: c.变体.map((v) => ({ suit: v.花色, rank: v.点数 })),
   };
 });
 
@@ -123,11 +139,23 @@ export function archive() {
         heading(3, group);
         for (const entry of ordered(list, subgroups[group] ?? [])) {
           heading(4, entry.name);
-          body.push(...entry.stats, ...entry.effects);
-          if (entry.variants.length)
+          const { stats } = entry;
+          if (typeof stats === "string") {
+            if (stats) body.push(stats);
+          } else {
             body.push(
-              `${entry.variants.length} 张（${entry.variants.join("，")}）`,
+              `HP：${stats.hp}`,
+              `AP：${stats.ap}`,
+              `属性：${stats.visions.join("/")}`,
             );
+          }
+          body.push(...entry.effects.map(effectText));
+          if (entry.variants.length) {
+            const variants = entry.variants.map(
+              ({ suit, rank }) => `${suit} ${rank}`,
+            );
+            body.push(`${variants.length} 张（${variants.join("，")}）`);
+          }
         }
       }
       // 保留图鉴中的编辑占位，已有角色的地区自动转入正文。
@@ -152,7 +180,7 @@ export function archive() {
     for (const { 名称, 描述 } of Object.values(templates)) {
       heading(2, 名称);
       for (const paragraph of 描述.split("\n\n")) {
-        if (/^.+反应情况\d+$/.test(paragraph)) heading(3, paragraph);
+        if (/^.+反应情况 \d+$/.test(paragraph)) heading(3, paragraph);
         else body.push(paragraph);
       }
     }

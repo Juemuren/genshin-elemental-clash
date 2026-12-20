@@ -1,19 +1,19 @@
 import { measure } from "../card/layout";
 import { face, marker } from "../card/svg";
-import { characters, hands } from "../content/catalog";
+import { characters, effectText, hands } from "../content/catalog";
 import { render } from "./render";
 import { sheetGrid } from "./sheets";
 
 // 单张 A4 样张，上半页两张角色，下半页四张手牌及两排辅助牌。
 export async function preview(dir: string, art?: (image?: string) => string) {
   const advance = await measure(
-    [...characters, ...hands].flatMap((e) => e.effects),
+    [...characters, ...hands].flatMap((e) => e.effects.map(effectText)),
   );
   const rows = [
     ["甘雨", "巴尔泽布"].map((name) => {
       const entry = characters.find((c) => c.name === name);
       if (!entry) throw new Error(`找不到样张角色 ${name}`);
-      return face(advance, entry, "", art?.(entry.image));
+      return face(advance, entry, undefined, art?.(entry.image));
     }),
     ["元素攻击", "阿莫斯之弓", "玉璋护盾", "七天神像"].map((name) => {
       const entry = hands.find((c) => c.name === name);

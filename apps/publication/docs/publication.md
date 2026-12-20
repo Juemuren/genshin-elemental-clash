@@ -1,8 +1,8 @@
 # 出版物制作
 
-出版系统从[游戏内容模板](../../../packages/data/README.md#模板与索引)提取数据，绘制牌面，生成[游戏图鉴](../../../docs/user/archives.md)和实体卡套装，并为[游戏规则](../../../docs/user/rules.md)生成插图和 PDF。
+出版系统从 [游戏内容模板](../../../packages/data/README.md#模板与索引) 提取数据，绘制牌面，生成 [游戏图鉴](../../../docs/user/archives.md) 和实体卡套装，并为 [游戏规则](../../../docs/user/rules.md) 生成插图和 PDF。
 
-排查数据提取、牌面绘制或双面拼版问题时，参阅[出版系统数据流](../README.md#数据流)。
+排查数据提取、牌面绘制或双面拼版问题时，参阅 [出版系统数据流](../README.md#数据流)。
 
 ## 构建与产物
 
@@ -17,8 +17,8 @@ pnpm exec playwright install chromium
 ### 主要生成命令
 
 - `pnpm generate:docs` 更新游戏图鉴和规则插图。
-- `pnpm generate` 同时更新文档并生成全部 PDF。只需要 PDF 时见[完整出版物](#完整出版物)。
-- 需要嵌入图片时，先配置[本地插图](#本地插图)，再生成样张检查裁切和换行。
+- `pnpm generate` 同时更新文档并生成全部 PDF。只需要 PDF 时见 [完整出版物](#完整出版物)。
+- 需要嵌入图片时，先配置 [本地插图](#本地插图)，再生成样张检查裁切和换行。
 
 ### 样张
 
@@ -73,7 +73,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 注意事项：
 
 - 生成实体卡套装时也会输出单张牌面和印刷清单
-- 生成 PDF 的命令均不修改现有的 Markdown 文档；更新图鉴和规则请参考[主要生成命令](#主要生成命令)
+- 生成 PDF 的命令均不修改现有的 Markdown 文档；更新图鉴和规则请参考 [主要生成命令](#主要生成命令)
 
 ## 样式与模板
 
@@ -89,12 +89,12 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 卡牌模板
 
-[SVG 模板](../../../assets/cards/templates)中的双花括号表示生成时填入的字段。先调整布局，再用[样张](#样张)检查长文案、多属性角色和缺图时的效果。
+[SVG 模板](../../../assets/cards/templates) 中的双花括号表示生成时填入的字段。先调整布局，再用 [样张](#样张) 检查长文案、多属性角色和缺图时的效果。
 
-- [角色牌](../../../assets/cards/templates/character.svg)的元素图标取第一种属性，神之眼文本用 `/` 列出全部属性。缺图时角色牌和手牌都使用 `colors.paper` 底色。
-- [手牌](../../../assets/cards/templates/hand.svg)的 `stat` 显示费用或攻击范围，两者均无时留空。边框按牌类着色，点数与花色同色。
-- [技能标签](../../../assets/cards/templates/skill.svg)的纵向偏移以[说明区](../../../assets/cards/templates/panel.svg)顶部为基准。说明区高度随行数和间距变化，背景透明度由 `typography.opacity` 控制。
-- [点数牌](../../../assets/cards/templates/point.svg)和[元素牌](../../../assets/cards/templates/element.svg)的图标尺寸、位置或间距由 `icons` 控制。调整[身份牌](../../../assets/cards/templates/identity.svg)或[牌背](../../../assets/cards/templates/back.svg)时分别使用 `identityStyle` 和 `backStyle`。同类牌背应保持一致，避免泄露身份。
+- [角色牌](../../../assets/cards/templates/character.svg) 的元素图标取第一种属性，神之眼文本用 `/` 列出全部属性。缺图时角色牌和手牌都使用 `colors.paper` 底色。
+- [手牌](../../../assets/cards/templates/hand.svg) 的 `stat` 显示费用或攻击范围，两者均无时留空。边框按牌类着色，点数与花色同色。
+- [技能标签](../../../assets/cards/templates/skill.svg) 的纵向偏移以 [说明区](../../../assets/cards/templates/panel.svg) 顶部为基准。说明区高度随行数和间距变化，背景透明度由 `typography.opacity` 控制。
+- [点数牌](../../../assets/cards/templates/point.svg) 和 [元素牌](../../../assets/cards/templates/element.svg) 的图标尺寸、位置或间距由 `icons` 控制。调整 [身份牌](../../../assets/cards/templates/identity.svg) 或 [牌背](../../../assets/cards/templates/back.svg) 时分别使用 `identityStyle` 和 `backStyle`。同类牌背应保持一致，避免泄露身份。
 
 ### 本地插图
 
@@ -116,6 +116,6 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 封面与打印
 
-[实体卡封面](../print/deck-cover.html)显示卡牌统计和末页页码，[图鉴与规则封面](../print/book-cover.html)嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
+[实体卡封面](../print/deck-cover.html) 显示卡牌统计和末页页码，[图鉴与规则封面](../print/book-cover.html) 嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
 
 [print.css](../print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。

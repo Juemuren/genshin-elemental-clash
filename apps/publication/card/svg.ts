@@ -1,4 +1,4 @@
-import type { Entry } from "../content/catalog";
+import { type Entry, effectText, type Variant } from "../content/catalog";
 
 import { type Advance, wrap } from "./layout";
 import {
@@ -123,15 +123,11 @@ function panel(
   for (const size of sizes) {
     const compact = size === sizes.at(-1);
     const step = size * (compact ? compactLeading : leading);
-    const blocks = entry.effects.map((text) => {
-      const skill = kind === "角色" ? text.match(/^【([^】]+)】：/) : null;
-      const lines = wrap(
-        text.slice(skill?.[0].length ?? 0),
-        width / size,
-        advance,
-      );
+    const blocks = entry.effects.map((effect) => {
+      const text = kind === "角色" ? effect.text : effectText(effect);
+      const lines = wrap(text, width / size, advance);
       return {
-        skill: skill?.[1],
+        skill: kind === "角色" ? effect.skill : undefined,
         lines,
         height: Math.max(minBlock, lines.length * step + gap),
       };
@@ -177,8 +173,10 @@ function artwork(art: string) {
     : `<rect width="100%" height="100%" fill="${colors.paper}"/>`;
 }
 function roleFace(advance: Advance, entry: Entry, art = "") {
-  const [hp, ap, vision] = entry.stats.map((s) => s.split("：")[1]);
-  const [file, base] = elements[vision.split("/")[0]];
+  if (typeof entry.stats === "string")
+    throw new Error(`缺少角色属性 ${entry.name}`);
+  const { hp, ap, visions } = entry.stats;
+  const [file, base] = elements[visions[0]];
   const special = colors.roles[entry.group];
   const color = special ?? base;
   const gold = special ? colors.specialGold : colors.gold;
@@ -189,7 +187,7 @@ function roleFace(advance: Advance, entry: Entry, art = "") {
     art: artwork(art),
     faction: xml(entry.type),
     region: xml(entry.group),
-    vision: xml(vision),
+    vision: xml(visions.join("/")),
     hp,
     ap,
     element: icon(
@@ -205,17 +203,18 @@ function roleFace(advance: Advance, entry: Entry, art = "") {
 export function handFace(
   advance: Advance,
   entry: Entry,
-  variant: string,
+  { suit, rank }: Variant,
   art = "",
   frameType = entry.type,
 ) {
-  const suit = variant.slice(0, 2);
+  if (typeof entry.stats !== "string")
+    throw new Error(`缺少手牌属性 ${entry.name}`);
   const color = colors.hands[frameType];
   return template("hand", "手牌", {
     color,
     art: artwork(art),
     suitColor: /方片|红桃/.test(suit) ? colors.red : colors.black,
-    rank: xml(variant.slice(2)),
+    rank: xml(rank),
     suit: suits[suit],
     nameSize: Math.min(
       typography.nameSize,
@@ -224,7 +223,7 @@ export function handFace(
     name: xml(entry.name),
     type: xml(entry.type),
     group: xml(entry.group),
-    stat: xml(entry.stats.join(" ")),
+    stat: xml(entry.stats),
     effects: panel(
       entry,
       "手牌",
@@ -270,7 +269,12 @@ export function marker(
   return identity(name);
 }
 
-export function face(advance: Advance, entry: Entry, variant = "", art = "") {
+export function face(
+  advance: Advance,
+  entry: Entry,
+  variant?: Variant,
+  art = "",
+) {
   return variant
     ? handFace(advance, entry, variant, art)
     : roleFace(advance, entry, art);

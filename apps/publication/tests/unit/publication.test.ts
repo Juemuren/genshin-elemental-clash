@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { wrap } from "../../card/layout";
 import { face, marker, sizes } from "../../card/svg";
 import { artwork } from "../../content/artwork";
-import { archive, characters, hands } from "../../content/catalog";
+import { archive, characters, effectText, hands } from "../../content/catalog";
 import { deck, examples, rulesWithImages } from "../../deck";
 import { archiveBook, rulesBook } from "../../print/book";
 import { inventory, reverseColumns, sheets } from "../../print/sheets";
@@ -32,20 +32,36 @@ test("提交的文档及插图与当前模板同步", () => {
   const files = examples();
   expect(rulesWithImages(rules, files)).toBe(rules);
   expect(archive()).toBe(read("docs/user/archives.md"));
-  for (const [name, svg] of files)
+  for (const [name, { svg }] of files)
     expect(read(`assets/cards/examples/${name}.svg`)).toBe(svg);
 });
+test("同名手牌的相同花色和点数共用一张牌面，保留印刷份数", () => {
+  for (const entry of hands) {
+    const faces = cards.filter(
+      (card) => card.kind === "手牌" && card.name === entry.name,
+    );
+    const printed = faces.flatMap((card) => Array(card.copies).fill(card.path));
+    expect(new Set(faces.map((card) => card.path)).size).toBe(faces.length);
+    expect(printed.sort()).toEqual(
+      entry.variants
+        .map(({ suit, rank }) => `手牌/${entry.name}/${suit}-${rank}`)
+        .sort(),
+    );
+  }
+});
 test("北地烟熏鸡的八个变体均保留打出和使用效果", () => {
-  const variants = cards.filter((c) => c.path.startsWith("手牌/北地烟熏鸡/"));
-  expect(variants.map((c) => c.path.split("/").at(-1))).toEqual([
-    "黑桃3",
-    "黑桃4",
-    "黑桃5",
-    "黑桃6",
-    "黑桃7",
-    "黑桃8",
-    "黑桃9",
-    "黑桃10",
+  const variants = cards.filter(
+    (c) => c.kind === "手牌" && c.name === "北地烟熏鸡",
+  );
+  expect(variants.map((c) => c.path)).toEqual([
+    "手牌/北地烟熏鸡/黑桃-3",
+    "手牌/北地烟熏鸡/黑桃-4",
+    "手牌/北地烟熏鸡/黑桃-5",
+    "手牌/北地烟熏鸡/黑桃-6",
+    "手牌/北地烟熏鸡/黑桃-7",
+    "手牌/北地烟熏鸡/黑桃-8",
+    "手牌/北地烟熏鸡/黑桃-9",
+    "手牌/北地烟熏鸡/黑桃-10",
   ]);
   for (const card of variants) {
     expect(card.copies).toBe(1);
@@ -60,13 +76,16 @@ test("所有效果完整排入牌面，无法容纳时拒绝截断", () => {
       .replaceAll("\n", "");
     for (const effect of entry.effects) {
       const expected = entry.variants.length
-        ? effect
-        : effect.replace(/^【([^】]+)】：/, "$1");
+        ? effectText(effect)
+        : (effect.skill ?? "") + effect.text;
       expect(text).toContain(expected);
     }
   }
   expect(() =>
-    face(fullWidth, { ...characters[0], effects: ["字".repeat(2000)] }),
+    face(fullWidth, {
+      ...characters[0],
+      effects: [{ text: "字".repeat(2000) }],
+    }),
   ).toThrow("全文超出版面");
 });
 test("点数牌只用一至五个可遮挡图标，角色长边能容纳两条点数牌", () => {
@@ -81,10 +100,10 @@ test("点数牌只用一至五个可遮挡图标，角色长边能容纳两条�
 });
 test("模板示意图不依赖角色和手牌条目的排序", () => {
   const files = examples();
-  expect(files.get("角色牌/角色牌模板")).toContain("角色名称");
-  expect(files.get("手牌/手牌模板1")).toContain("♥");
-  expect(files.get("手牌/手牌模板2")).toContain("Range");
-  expect(files.get("手牌/手牌模板3")).toContain("♣");
+  expect(files.get("角色牌/角色牌模板")?.svg).toContain("角色名称");
+  expect(files.get("手牌/手牌模板-1")?.svg).toContain("♥");
+  expect(files.get("手牌/手牌模板-2")?.svg).toContain("Range");
+  expect(files.get("手牌/手牌模板-3")?.svg).toContain("♣");
 });
 test.each([
   ["点数", 4, 16],

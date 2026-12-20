@@ -1,5 +1,6 @@
 [global]
 disable = ["MD013", "MD025"]
+extend-enable = ["MD089"]
 exclude = ["LICENSE.md", "docs/user/archives.md"]
 
 [per-file-ignores]

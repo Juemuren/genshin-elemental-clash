@@ -2,13 +2,13 @@
 
 ## 内容来源
 
-`@gec/content` 将[游戏数据](../data/README.md#模板与索引)转换为[引擎](../engine/README.md)可执行的规则。修改具体内容时查阅 [DSL 编写指南](../../docs/DSL/README.md)，再按[出版指南](../../apps/publication/docs/publication.md#构建与产物)更新图鉴和印刷文件。
+`@gec/content` 将 [游戏数据](../data/README.md#模板与索引) 转换为 [引擎](../engine/README.md) 可执行的规则。修改具体内容时查阅 [DSL 编写指南](../../docs/DSL/README.md)，再按 [出版指南](../../apps/publication/docs/publication.md#构建与产物) 更新图鉴和印刷文件。
 
 ## 规则转换
 
-- [`@gec/content/mode-setup`](mode-setup.ts) 提供角色池与座位分配。[`@gec/content/mode-match`](mode-match.ts) 的 `createModeMatch` 根据模式创建对局，内部通过[模式规则表](mode-engine.ts)组装引擎所需的规则。
-- [手牌](cards.ts)和[角色](characters.ts)加载器处理模板与实例。[故事模式](story.ts)处理关卡目标。
-- [元素反应](elements.ts)和[状态表](statuses.ts)将声明转换为结算所需的规则。元素反应按无序元素对建立索引，拒绝重复组合。结算时保留原附着元素和新附着元素的顺序。
+- [`@gec/content/mode-setup`](mode-setup.ts) 提供角色池与座位分配。[`@gec/content/mode-match`](mode-match.ts) 的 `createModeMatch` 根据模式创建对局，内部通过 [模式规则表](mode-engine.ts) 组装引擎所需的规则。
+- [手牌](cards.ts) 和 [角色](characters.ts) 加载器处理模板与实例。[故事模式](story.ts) 处理关卡目标。
+- [元素反应](elements.ts) 和 [状态表](statuses.ts) 将声明转换为结算所需的规则。元素反应按无序元素对建立索引，拒绝重复组合。结算时保留原附着元素和新附着元素的顺序。
 
 ## 设计要求
 

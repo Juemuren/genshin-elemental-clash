@@ -76,7 +76,7 @@ test.each(entries)("$name 与图鉴一致", ({ name, body, headings }) => {
     expect(card.子类型).toBe(subtype);
     const variants = body.match(/^(\d+) 张（(.+)）$/m);
     expect(card.变体).toHaveLength(Number(variants?.[1]));
-    expect(card.变体.map((v) => v.花色 + v.点数).sort()).toEqual(
+    expect(card.变体.map((v) => `${v.花色} ${v.点数}`).sort()).toEqual(
       variants?.[2].split("，").sort(),
     );
     if ("攻击范围" in card) expect(body).toContain(`Range：${card.攻击范围}`);

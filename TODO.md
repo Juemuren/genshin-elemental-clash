@@ -32,5 +32,3 @@ flowchart TD
 ```
 
 ## chore
-
-- 用 [MD089 - CJK spacing](https://rumdl.dev/md089) 并配置好符号，取代 tests/check-markdown.ts。我认为应该可行，不可行就算了。

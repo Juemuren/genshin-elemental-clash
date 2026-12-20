@@ -1,6 +1,6 @@
 # 文档索引
 
-游玩前阅读[游戏规则](user/rules.md)，查找角色、技能和卡牌请用[游戏图鉴](user/archives.md)。首次参与开发请看[贡献指南](../CONTRIBUTING.md)。
+游玩前阅读 [游戏规则](user/rules.md)，查找角色、技能和卡牌请用 [游戏图鉴](user/archives.md)。首次参与开发请看 [贡献指南](../CONTRIBUTING.md)。
 
 ## 开发规范
 
@@ -14,5 +14,5 @@
 
 ## 设计与实现
 
-- [架构概览](architecture/README.md)按模块列出职责、代码入口和详细设计。[技术栈](architecture/techstack.md)说明各工具的用途。
-- [提案](proposals/)记录待讨论的方案和未完成的工作。
+- [架构概览](architecture/README.md) 按模块列出职责、代码入口和详细设计。[技术栈](architecture/techstack.md) 说明各工具的用途。
+- [提案](proposals/) 记录待讨论的方案和未完成的工作。

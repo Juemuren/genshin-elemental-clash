@@ -1,7 +1,7 @@
 import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
 import { version } from "../../../package.json";
-import type { Card } from "../deck";
+import type { Card, Example } from "../deck";
 import coverTemplate from "./book-cover.html?raw";
 
 function illustration(svg: string) {
@@ -18,11 +18,8 @@ function book(
   md.renderer.rules.image = (tokens, i) => {
     const token = tokens[i];
     const src = decodeURIComponent(String(token.attrGet("src") ?? ""));
-    const name = src
-      .replace("../../assets/cards/examples/", "")
-      .replace(/\.svg$/, "");
-    const svg = examples?.get(name);
-    if (!svg) throw new Error(`规则缺少插图 ${name}`);
+    const svg = examples?.get(src);
+    if (!svg) throw new Error(`规则缺少插图 ${src}`);
     return `<img alt="${md.utils.escapeHtml(token.content)}" src="${illustration(svg)}">`;
   };
   const slugger = new GithubSlugger();
@@ -64,14 +61,17 @@ export function archiveBook(source: string, cards: Card[]) {
   const pictures = new Map<string, string>();
   for (const card of cards) {
     if (card.kind !== "角色" && card.kind !== "手牌") continue;
-    const name = card.path.split("/")[1];
+    const { name } = card;
     if (!pictures.has(name)) pictures.set(name, card.svg);
   }
   return book("游戏图鉴", source, pictures);
 }
 
-export function rulesBook(source: string, files: Map<string, string>) {
+export function rulesBook(source: string, files: Map<string, Example>) {
   // 独立印刷的规则保留图鉴条目名称，去掉指向 Markdown 文件的链接。
   const printable = source.replace(/\[([^\]]+)\]\(archives\.md#[^)]+\)/g, "$1");
-  return book("游戏规则", printable, undefined, files);
+  const images = new Map<string, string>();
+  for (const [path, { svg }] of files)
+    images.set(`../../assets/cards/examples/${path}.svg`, svg);
+  return book("游戏规则", printable, undefined, images);
 }

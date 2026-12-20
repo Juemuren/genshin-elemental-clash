@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { templateFiles } from "@gec/data/registry";
 import { measure } from "./card/layout";
 import { artwork } from "./content/artwork";
-import { archive, characters, hands } from "./content/catalog";
+import { archive, characters, effectText, hands } from "./content/catalog";
 import { backs, deck, examples, rulesWithImages } from "./deck";
 import { archiveBook, rulesBook } from "./print/book";
 import { preview } from "./print/preview";
@@ -42,7 +42,7 @@ export async function generate(mode: string, local: boolean) {
     [source, rules],
     ["docs/user/archives.md", archives],
   ]);
-  for (const [name, svg] of files)
+  for (const [name, { svg }] of files)
     docs.set(`assets/cards/examples/${name}.svg`, svg);
   if (!local && ["all", "cards", "docs", "check"].includes(mode)) {
     for (const [file, text] of docs) {
@@ -60,7 +60,7 @@ export async function generate(mode: string, local: boolean) {
     if (!all) return;
   }
   const advance = await measure(
-    [...characters, ...hands].flatMap((e) => e.effects),
+    [...characters, ...hands].flatMap((e) => e.effects.map(effectText)),
   );
   const cards = deck(advance, local ? artwork : undefined);
   if (all || mode === "archives") {
@@ -70,9 +70,8 @@ export async function generate(mode: string, local: boolean) {
   for (const c of cards) write(`${dir}/cards/${c.path}.svg`, c.svg);
   for (const [kind, svg] of Object.entries(backs))
     write(`${dir}/cards/牌背/${kind === "手牌" ? "手" : kind}牌.svg`, svg);
-  for (const [name, svg] of files)
-    if (name.endsWith("模板") || /模板[123]$/.test(name))
-      write(`${dir}/cards/${name}.svg`, svg);
+  for (const [name, { svg, template }] of files)
+    if (template) write(`${dir}/cards/${name}.svg`, svg);
   write(
     `${dir}/manifest.json`,
     JSON.stringify(
