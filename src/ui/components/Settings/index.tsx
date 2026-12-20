@@ -15,6 +15,11 @@ const tabLabels = {
   controlSettings: "settings.controlSettings",
 } as const;
 
+const hintLabels = {
+  none: "settings.hint_none",
+  keyboard: "settings.hint_keyboard",
+  gamepad: "settings.hint_gamepad",
+} as const satisfies { [K in SettingsState["hints"]]: `settings.hint_${K}` };
 const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
   (key) => [key, key] as const,
 );
@@ -22,7 +27,7 @@ const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const settings = css({
   width: "min(560px, calc(var(--dialog-width, 100vw) - 24px))",
-  height: "min(380px, calc(var(--dialog-height, 100dvh) - 24px))",
+  height: "min(408px, calc(var(--dialog-height, 100dvh) - 24px))",
   maxHeight: "none",
   overflow: "hidden",
   color: "var(--text)",
@@ -79,10 +84,13 @@ const settings = css({
     gap: spacing.sm,
   },
   "[role=combobox]": {
+    minWidth: 112,
+    minHeight: 38,
+    textAlign: "left",
     "&::after": { content: "none" },
     border: "1px solid var(--control-border)",
-    borderRadius: radius.sm,
-    padding: "5px 24px 5px 8px",
+    borderRadius: radius.lg,
+    padding: "6px 30px 6px 12px",
     font: "inherit",
     color: "var(--text)",
     background:
@@ -90,35 +98,92 @@ const settings = css({
     cursor: "pointer",
   },
 
+  label: { cursor: "pointer", minHeight: 44 },
+  "label[for]": { flexGrow: 1, justifyContent: "flex-start" },
   "input[type=checkbox]": {
+    "--track-width": "48px",
+    "--track-height": "28px",
     appearance: "none",
-    width: 30,
-    height: 16,
+    display: "grid",
+    alignItems: "center",
+    position: "relative",
+    width: "var(--track-width)",
+    height: 44,
+    flex: "none",
     margin: 0,
-    flex: "0 0 auto",
-    border: "1px solid var(--control-border)",
-    background: "var(--inset)",
-    borderRadius: radius.xl,
     cursor: "pointer",
+    borderRadius: radius.lg,
     "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
-    "&::before": {
+    "&::before,&::after": {
       content: '""',
-      display: "block",
-      width: 10,
-      height: 10,
-      margin: 2,
-      borderRadius: radius.round,
+      gridArea: "1 / 1",
+      borderRadius: 999,
+    },
+    "&::before": {
+      boxSizing: "border-box",
+      width: "var(--track-width)",
+      height: "var(--track-height)",
+      background: "var(--inset)",
+      border: "1px solid var(--control-border)",
+    },
+    "&::after": {
+      width: "calc(var(--track-height) - 8px)",
+      aspectRatio: "1",
+      marginLeft: 4,
       background: "var(--control-indicator)",
     },
-    "&:checked": {
+    "&:checked::before": {
       background: "var(--control-checked)",
       borderColor: "var(--control-checked-border)",
     },
-    "&:checked::before": {
-      transform: "translateX(14px)",
+    "&:checked::after": {
+      transform: "translateX(calc(var(--track-width) - var(--track-height)))",
       background: "var(--control-checked-indicator)",
     },
+    "@media (prefers-reduced-motion: no-preference)": {
+      "&::after": { transition: "transform 140ms ease-out" },
+    },
   },
+  "@media (pointer: coarse), (max-width: 600px)": {
+    fontSize: 18,
+    padding: "10px clamp(12px, 3vw, 22px)",
+    "&[open]": { gap: 6 },
+    header: { fontSize: 22 },
+    "header button,button[aria-describedby]": {
+      width: 44,
+      height: 44,
+      padding: 0,
+    },
+    "button svg": { width: 24, height: 24 },
+    "[role=tab]": { minHeight: 46, padding: "8px 12px" },
+    "[role=tabpanel]": {
+      paddingInline: 4,
+      overscrollBehavior: "contain",
+      "& > label, & > div": { minHeight: 58 },
+      small: { fontSize: 16 },
+    },
+    "[role=combobox]": { minHeight: 44, minWidth: 118 },
+    "[role=listbox] > button": { minHeight: 50, fontSize: 18 },
+    "[role=tooltip]": { fontSize: 17 },
+    "input[type=checkbox]": {
+      "--track-width": "56px",
+      "--track-height": "32px",
+    },
+  },
+  "@media (pointer: coarse) and (max-height: 380px), (pointer: coarse) and (max-width: 380px)":
+    {
+      "&[open]": { gridTemplateRows: "44px minmax(0,1fr)", paddingBlock: 6 },
+      "header, [role=tablist]": { gridArea: "1/1" },
+      "[role=tablist]": {
+        justifySelf: "center",
+        width: "min(240px, calc(100% - 112px))",
+      },
+      "[role=tab]": { minHeight: 44, padding: "6px 8px", whiteSpace: "nowrap" },
+      "[role=tabpanel]": {
+        gridArea: "2/1",
+        "& > label, & > div": { minHeight: 56 },
+      },
+    },
 });
 
 export function Settings({
@@ -272,30 +337,17 @@ export function Settings({
               />
             </label>
           ))}
-          <label>
+          <div>
             {copy(t, "settings.hints")}
-            <select
+            <Choice
+              label={copy(t, "settings.hints")}
               value={hints}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === "none" || v === "keyboard" || v === "gamepad")
-                  changeHints(v);
-              }}
-            >
-              {(["none", "keyboard", "gamepad"] as const).map((v) => (
-                <option key={v} value={v}>
-                  {copy(
-                    t,
-                    v === "none"
-                      ? "settings.hint_none"
-                      : v === "keyboard"
-                        ? "settings.hint_keyboard"
-                        : "settings.hint_gamepad",
-                  )}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={(
+                Object.keys(hintLabels) as (keyof typeof hintLabels)[]
+              ).map((key) => [key, copy(t, hintLabels[key])] as const)}
+              onChange={changeHints}
+            />
+          </div>
         </div>
       </dialog>
     </>

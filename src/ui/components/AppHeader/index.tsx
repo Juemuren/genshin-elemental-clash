@@ -34,7 +34,7 @@ const header = css({
     alignSelf: "start",
   },
   strong: { color: "var(--accent)" },
-  span: {
+  "span:not([popover])": {
     color: "var(--text)",
     borderLeft: "1px solid var(--border)",
     paddingLeft: 16,

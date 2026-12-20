@@ -2,6 +2,7 @@ import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, Card, Offer, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
+import { CommandHints, KeyHint } from "../../../components/KeyHint";
 import { useCommands, useControls } from "../../../hooks/controls";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
@@ -434,23 +435,24 @@ export function Distribution({
         </S.Body>
 
         <Actions>
-          {!inert &&
-            controls.hint("pick") &&
-            (skip || held !== undefined || row.length > 0) && (
-              <small>
-                {controls.hint("pick")}{" "}
-                {copy(
-                  t,
-                  skip
-                    ? "action.skip"
-                    : held === undefined
-                      ? "control.take"
-                      : "control.drop",
-                )}
-                {held !== undefined &&
-                  ` · ${controls.hint("back")} ${copy(t, "common.cancel")}`}
-              </small>
-            )}
+          {!inert && (
+            <CommandHints
+              items={[
+                (skip || held !== undefined || row.length > 0) && [
+                  ["pick"],
+                  copy(
+                    t,
+                    skip
+                      ? "action.skip"
+                      : held === undefined
+                        ? "control.take"
+                        : "control.drop",
+                  ),
+                ],
+                held !== undefined && [["back"], copy(t, "common.cancel")],
+              ]}
+            />
+          )}
           {pass && (
             <button
               data-cursor={controls.enabled && !inert && skip}
@@ -484,11 +486,9 @@ export function Distribution({
             onClick={confirm}
           >
             {copy(t, "distribution.confirm")}{" "}
-            {!inert &&
-              match &&
-              held === undefined &&
-              !skip &&
-              controls.hint("accept")}
+            {!inert && match && held === undefined && !skip && (
+              <KeyHint command="accept" />
+            )}
           </Button>
         </Actions>
         {error && <p role="alert">{error}</p>}

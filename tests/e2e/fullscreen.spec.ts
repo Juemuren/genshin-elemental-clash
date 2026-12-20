@@ -10,6 +10,41 @@ for (const touch of [false, true]) {
         : { width: 1280, height: 720 },
     });
 
+    test("宽高比与键位提示共用下拉控件，操作设置在矮屏上完整可见", async ({
+      page,
+    }) => {
+      if (touch) await page.setViewportSize({ width: 667, height: 320 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "设置", exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      const choice = dialog.getByRole("combobox");
+      const size = () =>
+        choice.evaluate((el) => [
+          el.tagName,
+          el.clientWidth,
+          el.clientHeight,
+          getComputedStyle(el).borderRadius,
+        ]);
+      const ratio = await size();
+      await dialog.getByRole("tab", { name: "操作" }).click();
+      await expect(choice).toHaveAccessibleName("键位提示");
+      expect(await size()).toEqual(ratio);
+      const panel = dialog.getByRole("tabpanel");
+      expect(
+        await panel.evaluate((el) => el.scrollHeight <= el.clientHeight),
+      ).toBe(true);
+      if (touch) {
+        await expect(panel).toHaveCSS("font-size", "18px");
+        for (const box of await panel.getByRole("checkbox").all()) {
+          expect(
+            await box.evaluate((el) =>
+              Math.min(el.clientWidth, el.clientHeight),
+            ),
+          ).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+
     test("查看自动选择目标说明不会改变开关状态", async ({ page }) => {
       await page.goto("/");
       const action = touch ? "tap" : "click";

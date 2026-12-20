@@ -8,6 +8,7 @@ import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { Button, ButtonIcon } from "../Button";
 import { ElementIcon } from "../ElementIcon";
+import { KeyHint } from "../KeyHint";
 import { SkillList } from "../SkillList";
 import * as S from "./styles";
 
@@ -59,7 +60,7 @@ export function CharacterPicker({
   const grid = useRef<HTMLDivElement>(null);
   const [cursor, move] = useState<string>();
   const current = cursor ?? selected ?? candidates[0];
-  const { back, hint } = useControls();
+  const { back } = useControls();
   function finish() {
     if (!busy && main && (!paired || deputy))
       confirm({ character: main, deputy });
@@ -226,7 +227,7 @@ export function CharacterPicker({
           disabled={busy || !main || (paired && !deputy)}
           onClick={finish}
         >
-          {copy(t, "character.confirmCharacter")} {hint("accept")}
+          {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
         </Button>
       </S.Detail>
     </S.Picker>

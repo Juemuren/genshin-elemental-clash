@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { Card, Offer } from "../../../engine/types";
-import { useCommands, useControls } from "../../hooks/controls";
+import type { HintItem } from "../../components/KeyHint";
+import { type Command, useCommands, useControls } from "../../hooks/controls";
 import { copy } from "../../i18n";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
@@ -45,7 +46,7 @@ export function useNavigation(
   truce?: Offer,
 ) {
   const { t } = useTranslation();
-  const { enabled, hint, menu } = useControls();
+  const { enabled, menu } = useControls();
   const {
     state,
     cardPlay,
@@ -399,9 +400,21 @@ export function useNavigation(
             view.confirmation.offer === choice
           ? "common.confirm"
           : "control.select";
-  const selectKey = sameAction
-    ? [hint("pick"), hint("accept")].join(" / ")
-    : hint("pick");
+  const tips: HintItem[] =
+    locked || waiting || game.result
+      ? []
+      : [
+          items.length > 1 && [["left", "right"], copy(t, "control.switch")],
+          canPick
+            ? [sameAction ? ["pick", "accept"] : ["pick"], copy(t, action)]
+            : false,
+          canSubmit && !sameAction && [["accept"], copy(t, "common.confirm")],
+          (playing || !!selectedSkill || picked.length > 0) && [
+            ["back"],
+            copy(t, playing ? "action.cancel" : "common.back"),
+          ],
+          content ? [["details"], copy(t, "control.details")] : false,
+        ];
   return {
     at,
     point,
@@ -415,28 +428,14 @@ export function useNavigation(
     selected,
     multi,
     cursor: active && typeof id === "number" ? id : undefined,
-    hint: (key: Parameters<typeof hint>[0]) =>
-      locked ||
-      waiting ||
-      (key === "accept" && (!canSubmit || sameAction) && !ending) ||
-      (["first", "second", "third"].includes(key) && (playing || selectedSkill))
-        ? ""
-        : hint(key),
-    tips:
-      locked || waiting || game.result || !hint("pick")
-        ? ""
-        : [
-            items.length > 1 &&
-              `${hint("left")}${hint("right")} ${copy(t, "control.switch")}`,
-            canPick && `${selectKey} ${copy(t, action)}`,
-            canSubmit &&
-              !sameAction &&
-              `${hint("accept")} ${copy(t, "common.confirm")}`,
-            (playing || selectedSkill || picked.length > 0) &&
-              `${hint("back")} ${copy(t, playing ? "action.cancel" : "common.back")}`,
-            content && `${hint("details")} ${copy(t, "control.details")}`,
-          ]
-            .filter(Boolean)
-            .join(" · "),
+    showHint: (key: Command) =>
+      !locked &&
+      !waiting &&
+      !(key === "accept" && (!canSubmit || sameAction) && !ending) &&
+      !(
+        ["first", "second", "third"].includes(key) &&
+        (playing || selectedSkill)
+      ),
+    tips,
   };
 }

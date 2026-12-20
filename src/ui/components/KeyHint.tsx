@@ -1,0 +1,164 @@
+import { css } from "@emotion/react";
+import { Fragment } from "react";
+import { bindings, type Command, useControls } from "../hooks/controls";
+import { palette } from "../styles/theme";
+import { typography } from "../styles/tokens";
+
+const cap = css({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  verticalAlign: "middle",
+  height: 20,
+  minWidth: 20,
+  boxSizing: "border-box",
+  whiteSpace: "nowrap",
+  fontFamily: typography.family,
+  fontSize: 12,
+  fontWeight: typography.weight.semibold,
+  fontVariantNumeric: typography.numeric,
+  lineHeight: 1,
+  textShadow: "none",
+  border: "1px solid",
+  boxShadow: "inset 0 1px 0 #ffffff24, 0 1px 2px #0005",
+});
+const keyboard = css(cap, {
+  borderRadius: 5,
+  padding: "0 5px 1px",
+  "&[data-arrow=true]": { fontSize: 15 },
+  borderColor: palette.overlay1,
+  borderBottomWidth: 2,
+  background: `linear-gradient(${palette.surface1}, ${palette.surface0})`,
+  color: palette.text,
+});
+const pad = css(cap, {
+  width: 21,
+  height: 21,
+  borderRadius: "50%",
+  fontSize: 13,
+  color: palette.crust,
+  borderColor: "#ffffff55",
+  boxShadow: "inset 0 -2px 0 #0003, inset 0 1px 1px #fff6, 0 1px 3px #0006",
+  background: palette.subtext1,
+  '&[data-shape="trigger"]': {
+    borderRadius: "6px 10px 5px 5px",
+    width: 29,
+    fontSize: 12,
+  },
+  '&[data-shape="shoulder"]': {
+    borderRadius: "8px 8px 4px 4px",
+    width: 29,
+    fontSize: 12,
+  },
+  '&[data-shape="direction"]': {
+    borderRadius: "50%",
+    background: palette.surface1,
+    color: palette.text,
+    fontSize: 15,
+  },
+  '&[data-shape="menu"]': {
+    width: "auto",
+    paddingInline: 6,
+    borderRadius: 10,
+    fontSize: 11,
+  },
+});
+const buttonColors: Partial<Record<Command, string>> = {
+  pick: palette.green,
+  back: palette.red,
+  accept: palette.yellow,
+  details: palette.blue,
+};
+function KeyboardKey({ command }: { command: Command }) {
+  const [code, , symbol] = bindings[command];
+  if (!code) return null;
+  const label = code.startsWith("Arrow")
+    ? symbol
+    : command === "back"
+      ? "Esc"
+      : code.replace(/^(Key|Digit)/, "");
+  return (
+    <kbd
+      css={keyboard}
+      data-arrow={code.startsWith("Arrow")}
+      data-device="keyboard"
+    >
+      {label}
+    </kbd>
+  );
+}
+function GamepadButton({ command }: { command: Command }) {
+  const [code, , symbol] = bindings[command];
+  if (!symbol) return null;
+  const shape = code.startsWith("Arrow")
+    ? "direction"
+    : command === "end"
+      ? "trigger"
+      : command === "next" || command === "prev"
+        ? "shoulder"
+        : command === "menu"
+          ? "menu"
+          : "face";
+  return (
+    <kbd
+      css={pad}
+      data-device="gamepad"
+      data-shape={shape}
+      style={{ backgroundColor: buttonColors[command] }}
+    >
+      {symbol}
+    </kbd>
+  );
+}
+
+export function KeyHint({ command }: { command: Command }) {
+  const { hints } = useControls();
+  if (hints === "none") return null;
+  return hints === "keyboard" ? (
+    <KeyboardKey command={command} />
+  ) : (
+    <GamepadButton command={command} />
+  );
+}
+
+export type HintItem =
+  | readonly [readonly Command[], string]
+  | false
+  | undefined;
+const row = css({
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  gap: "6px 14px",
+  flexWrap: "wrap",
+  fontSize: typography.size.small,
+  "& > span": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    whiteSpace: "nowrap",
+  },
+});
+export function CommandHints({ items }: { items: HintItem[] }) {
+  const { hints } = useControls();
+  if (hints === "none" || !items.some(Boolean)) return null;
+  return (
+    <small css={row}>
+      {items.map((item) => {
+        if (!item) return null;
+        const [keys, label] = item;
+        return (
+          <span key={keys.join("-")}>
+            {keys.map((key, i) => (
+              <Fragment key={key}>
+                {i > 0 && keys[0] !== "left" && "/"}
+                <KeyHint command={key} />
+              </Fragment>
+            ))}
+            {label}
+          </span>
+        );
+      })}
+    </small>
+  );
+}

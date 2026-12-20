@@ -38,16 +38,6 @@ export function useControls() {
   return {
     ...context,
     enabled: context.keyboard || context.gamepad,
-    hint: (key: Command) =>
-      context.hints === "none"
-        ? ""
-        : context.hints === "gamepad"
-          ? bindings[key][2]
-          : bindings[key][0].startsWith("Arrow")
-            ? bindings[key][2]
-            : key === "back"
-              ? "Esc"
-              : bindings[key][0].replace(/^(Key|Digit)/, ""),
   };
 }
 export function readPad(pad: Pick<Gamepad, "buttons" | "axes">) {
@@ -113,6 +103,7 @@ export function useCommands(
 function route(key: Command, pad: boolean) {
   const focus = document.activeElement;
   const modal =
+    document.querySelector<HTMLElement>("[role=listbox]:popover-open") ??
     document.querySelector<HTMLElement>("dialog:modal") ??
     [
       ...document.querySelectorAll<HTMLElement>(

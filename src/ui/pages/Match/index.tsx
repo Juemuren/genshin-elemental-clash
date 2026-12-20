@@ -4,6 +4,7 @@ import { useMatch } from "../../../application/match";
 import { cards } from "../../../content/cards";
 import type { Action, GameMessage, Seat } from "../../../engine/types";
 import { Button } from "../../components/Button";
+import { CommandHints, KeyHint } from "../../components/KeyHint";
 import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { Broadcast } from "./Broadcast";
@@ -249,10 +250,12 @@ export function MatchScreen({
                 if (finish) interaction.choose(finish);
               }}
             >
-              {copy(t, "common.confirm")} {nav.hint("accept")}
+              {copy(t, "common.confirm")}{" "}
+              {nav.showHint("accept") && <KeyHint command="accept" />}
             </Button>
             <button type="button" onClick={() => nav.end(false)}>
-              {copy(t, "common.cancel")} {nav.hint("back")}
+              {copy(t, "common.cancel")}{" "}
+              {nav.showHint("back") && <KeyHint command="back" />}
             </button>
           </S.Actions>
         </S.Controls>
@@ -307,13 +310,14 @@ export function MatchScreen({
               disabled={!cardPlay.ready}
               onClick={cardPlay.confirm}
             >
-              {copy(t, "action.useSelectedCard")} {nav.hint("accept")}
+              {copy(t, "action.useSelectedCard")}{" "}
+              {nav.showHint("accept") && <KeyHint command="accept" />}
             </Button>
             <button type="button" onClick={cardPlay.cancel}>
               {copy(t, "action.cancel")}
             </button>
           </S.Actions>
-          {nav.tips && <small>{nav.tips}</small>}
+          <CommandHints items={nav.tips} />
           {error && <p role="alert">{formatMessage(t, error)}</p>}
         </S.Controls>
       ) : (
@@ -547,7 +551,7 @@ export function MatchScreen({
                           skill: entity(t, "skills", selectedSkill, "name"),
                         })
                       : copy(t, "common.confirm")}{" "}
-                {nav.hint("accept")}
+                {nav.showHint("accept") && <KeyHint command="accept" />}
               </Button>
             )}
             {actions
@@ -598,7 +602,9 @@ export function MatchScreen({
                               ),
                             })
                           : renderPrompt(offer.label, offerTargets(offer))}{" "}
-                    {offer.label.kind === "endPlay" && nav.hint("end")}
+                    {offer.label.kind === "endPlay" && nav.showHint("end") && (
+                      <KeyHint command="end" />
+                    )}
                   </Button>
                 );
               })}
@@ -624,7 +630,7 @@ export function MatchScreen({
             confirmation.kind === "pending" && (
               <small>{copy(t, "control.adjust")}</small>
             )}
-          {nav.tips && <small>{nav.tips}</small>}
+          <CommandHints items={nav.tips} />
           {error && <p role="alert">{formatMessage(t, error)}</p>}
         </S.Controls>
       )}
@@ -805,8 +811,12 @@ export function MatchScreen({
                     {name}{" "}
                     {available.includes(skill) &&
                       i < 3 &&
-                      nav.hint(
-                        i === 0 ? "first" : i === 1 ? "second" : "third",
+                      nav.showHint("first") && (
+                        <KeyHint
+                          command={
+                            i === 0 ? "first" : i === 1 ? "second" : "third"
+                          }
+                        />
                       )}
                   </button>
                 );
