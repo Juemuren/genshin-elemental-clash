@@ -1,6 +1,6 @@
 # 用户界面
 
-跨设备的命令路由、光标、选择草稿和回归场景见[键盘与手柄控制](../guides/controls.md)。
+跨设备的命令路由、光标、选择草稿和回归场景见[键盘与手柄控制](controls.md)。
 
 ## 目录结构
 
@@ -85,7 +85,7 @@ ui/
 
 各语言文案资源位于：
 
-- 中文：`apps/web/ui/i18n/locales/zh-CN/`
+- 中文：[中文资源](../ui/i18n/locales/zh-CN/)
 
 文件按用途拆分为：
 
@@ -96,9 +96,13 @@ ui/
 
 其余部分的文案见：
 
-- 卡牌、角色和技能的名称和描述，见 [游戏内容](content.md)
-- 大厅模式规则弹窗直接读取 [游戏规则的特殊规则章节](../user/rules.md#特殊规则)
-- 消息的生成和展示，见 [消息](message.md)
+- 卡牌、角色和技能的名称和描述，见 [游戏内容](../../../packages/content/README.md)
+- 大厅模式规则弹窗直接读取 [游戏规则的特殊规则章节](../../../docs/user/rules.md#特殊规则)
+- 消息的生成和展示，见 [消息](../../../packages/engine/docs/message.md)
+
+### 消息展示
+
+[`formatMessage`](../ui/i18n/format-message.ts) 根据 `GameMessage.kind` 从 [`messageKeys`](../ui/i18n/message-keys.ts) 查找翻译键，把实体 ID 解析为译文，再将上下文填入对应的 [`messages.json`](../ui/i18n/locales/zh-CN/messages.json) 模板。
 
 ## 展示声明
 

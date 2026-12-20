@@ -44,13 +44,13 @@ pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
 
-仅修改 Markdown 时运行 `pnpm check:markdown`。它先执行 rumdl，再用 [markdown-it 检查脚本](../../tests/check-markdown.ts)查找仓库根目录和 `docs/` 下正文中未解析的 `**`。
+仅修改 Markdown 时运行 `pnpm check:markdown`。rumdl 一次读取仓库和工作区文档，使用 MD057 检查相对文件、目录和图片链接，使用 MD051 检查本页和跨页标题锚点。检查时包含生成的图鉴，格式化时跳过它。[markdown-it 脚本](../../tests/check-markdown.ts)另行查找正文中未解析的 `**`。
 
 加粗链接后紧跟汉字时，把加粗标记放进链接文字中，例如 `[**界面**](ui.md)用 React 组织组件`。要展示字面星号，请转义或使用行内代码。
 
 用 `pnpm exec rumdl fmt .` 格式化 Markdown，可将 `.` 换成文件或目录路径。格式化后仍有错误时，按提示手动修正并复查。rumdl 的规则和排除范围见[配置](../../.rumdl.toml)。
 
-Lefthook 在提交前检查暂存文件，CI 运行 `pnpm check` 检查整个项目。
+Lefthook 在提交 Markdown 时运行完整文档检查，避免仅检查改动文件时漏掉跨页锚点。CI 运行 `pnpm check` 检查整个项目。
 
 ## 单元测试
 
@@ -89,4 +89,4 @@ pnpm test:e2e
 - [主菜单](../../apps/web/tests/e2e/main-menu.spec.ts)检查返回大厅后是否保留所选模式。
 - [训练对局](../../apps/web/tests/e2e/training.spec.ts)覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
 - [存档与回放](../../apps/web/tests/e2e/records.spec.ts)覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
-- [联机单挑](../../apps/web/tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](../architecture/multiplayer.md#验证)实测。
+- [联机单挑](../../apps/web/tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](../../apps/web/docs/multiplayer.md#验证)实测。

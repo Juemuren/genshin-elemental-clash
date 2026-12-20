@@ -22,7 +22,14 @@ export function unparsedStrongLines(source: string) {
 
 if (import.meta.main) {
   const paths = process.argv.slice(2);
-  const files = paths.length ? paths : globSync(["*.md", "docs/**/*.md"]);
+  const files = paths.length
+    ? paths
+    : globSync([
+        "*.md",
+        "docs/**/*.md",
+        "{apps,packages}/*/README.md",
+        "{apps,packages}/*/docs/**/*.md",
+      ]);
   for (const file of files) {
     for (const line of unparsedStrongLines(readFileSync(file, "utf8"))) {
       console.error(

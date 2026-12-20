@@ -1,6 +1,6 @@
 # 添加人机
 
-在 [AI 策略目录](../../packages/controllers/ai/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的[无为人机和基础人机](../architecture/ai.md)分别展示了按顺序选择和按收益评分的做法。
+在 [AI 策略目录](../../packages/controllers/ai/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的[无为人机和基础人机](../../packages/controllers/docs/ai.md)分别展示了按顺序选择和按收益评分的做法。
 
 ## 实现决策函数
 

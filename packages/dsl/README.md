@@ -1,0 +1,15 @@
+# 游戏内容 DSL
+
+`@gec/dsl` 定义模板、可序列化的规则程序和对局类型。编写具体角色、技能和卡牌请从[内容编写指南](../../docs/DSL/README.md)开始。修改语言时先确定要改的是声明方式、运行时校验还是引擎解释过程。
+
+## 定义与校验
+
+- [`@gec/dsl`](dsl.ts) 提供模板定义函数和公共类型。[模板校验](schemas/)约束结构，涉及具体状态名和积分名的反应校验由[数据包](../data/README.md#模板与索引)负责。
+- [`@gec/dsl/language`](language/index.ts) 提供技能程序构造器。[`@gec/dsl/language/ast`](language/ast.ts) 校验程序结构、变量作用域和时机权限。[选牌条件](language/cards.ts)约束可选牌和分组方式。
+- [`@gec/dsl/types/modes`](types/modes.ts) 和 [`@gec/dsl/types/stories`](types/stories.ts) 分别定义模式和关卡。
+
+## 实例与对局类型
+
+[手牌](types/cards.ts)和[角色](types/characters.ts)加载函数为实例分配标识。[对局状态](runtime/game.ts)、[规则程序](runtime/program.ts)和[结构化消息](runtime/game-message.ts)定义结算与恢复所需的数据。
+
+新增指令时同步核对[引擎解释与恢复](../engine/docs/resolution.md)，运行 `pnpm --filter @gec/dsl test`、`pnpm --filter @gec/engine test` 和 `pnpm typecheck`。完整公开路径见[包清单](package.json)。

@@ -9,10 +9,10 @@
 
 从最新的 `main` 创建工作分支，按[本地运行](README.md#本地运行)安装依赖并启动游戏。修改代码前先看[编程规范](docs/standards/coding.md)，再按任务选择入口。
 
-- **修改规则或引擎**时，从[引擎入口](docs/architecture/engine.md#公开入口)追踪指令，核对[结算与恢复](docs/architecture/resolution.md)。
-- **新增角色、卡牌或技能**时，按 [DSL 指南](docs/DSL/README.md#添加游戏内容)修改模板，再[生成出版物](docs/guides/publication.md#构建与产物)。
+- **修改规则或引擎**时，从[引擎入口](packages/engine/README.md#公开入口)追踪指令，核对[结算与恢复](packages/engine/docs/resolution.md)。
+- **新增角色、卡牌或技能**时，按 [DSL 指南](docs/DSL/README.md#添加游戏内容)修改模板，再[生成出版物](apps/publication/docs/publication.md#构建与产物)。
 - [**添加人机**](docs/guides/add-bot.md)时，先实现策略，再注册房间选项并验证。
-- **修改界面**时，查看[界面职责](docs/architecture/ui.md)和[键盘与手柄回归检查](docs/guides/controls.md#回归检查)。
+- **修改界面**时，查看[界面职责](apps/web/docs/ui.md)和[键盘与手柄回归检查](apps/web/docs/controls.md#回归检查)。
 - **修改文档**时，遵循[文档规范](docs/standards/documentation.md)，从[文档索引](docs/README.md)检查入口和交叉引用。
 
 ## 验证改动

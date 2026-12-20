@@ -18,7 +18,7 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "pnpm typecheck && vite build",
-    "check:markdown": "rumdl check . && node tests/check-markdown.ts",
+    "check:markdown": "rumdl check --exclude LICENSE.md . && node tests/check-markdown.ts",
     "check": "biome check && pnpm check:markdown && pnpm check:workspaces",
     "format": "biome format --fix && rumdl fmt .",
     "lint": "biome lint && pnpm check:markdown",

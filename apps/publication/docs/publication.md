@@ -1,8 +1,8 @@
 # 出版物制作
 
-出版系统从[游戏内容模板](../architecture/content.md#内容来源)提取数据，绘制牌面，生成[游戏图鉴](../user/archives.md)和实体卡套装，并为[游戏规则](../user/rules.md)生成插图和 PDF。
+出版系统从[游戏内容模板](../../../packages/data/README.md#模板与索引)提取数据，绘制牌面，生成[游戏图鉴](../../../docs/user/archives.md)和实体卡套装，并为[游戏规则](../../../docs/user/rules.md)生成插图和 PDF。
 
-排查数据提取、牌面绘制或双面拼版问题时，参阅[出版系统数据流](../architecture/publication.md#数据流)。
+排查数据提取、牌面绘制或双面拼版问题时，参阅[出版系统数据流](../README.md#数据流)。
 
 ## 构建与产物
 
@@ -79,7 +79,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 设计变量
 
-[templates.ts](../../apps/publication/card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
+[templates.ts](../card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
 
 目前的设计变量包含：
 
@@ -89,12 +89,12 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 卡牌模板
 
-[SVG 模板](../../assets/cards/templates)中的双花括号表示生成时填入的字段。先调整布局，再用[样张](#样张)检查长文案、多属性角色和缺图时的效果。
+[SVG 模板](../../../assets/cards/templates)中的双花括号表示生成时填入的字段。先调整布局，再用[样张](#样张)检查长文案、多属性角色和缺图时的效果。
 
-- [角色牌](../../assets/cards/templates/character.svg)的元素图标取第一种属性，神之眼文本用 `/` 列出全部属性。缺图时角色牌和手牌都使用 `colors.paper` 底色。
-- [手牌](../../assets/cards/templates/hand.svg)的 `stat` 显示费用或攻击范围，两者均无时留空。边框按牌类着色，点数与花色同色。
-- [技能标签](../../assets/cards/templates/skill.svg)的纵向偏移以[说明区](../../assets/cards/templates/panel.svg)顶部为基准。说明区高度随行数和间距变化，背景透明度由 `typography.opacity` 控制。
-- [点数牌](../../assets/cards/templates/point.svg)和[元素牌](../../assets/cards/templates/element.svg)的图标尺寸、位置或间距由 `icons` 控制。调整[身份牌](../../assets/cards/templates/identity.svg)或[牌背](../../assets/cards/templates/back.svg)时分别使用 `identityStyle` 和 `backStyle`。同类牌背应保持一致，避免泄露身份。
+- [角色牌](../../../assets/cards/templates/character.svg)的元素图标取第一种属性，神之眼文本用 `/` 列出全部属性。缺图时角色牌和手牌都使用 `colors.paper` 底色。
+- [手牌](../../../assets/cards/templates/hand.svg)的 `stat` 显示费用或攻击范围，两者均无时留空。边框按牌类着色，点数与花色同色。
+- [技能标签](../../../assets/cards/templates/skill.svg)的纵向偏移以[说明区](../../../assets/cards/templates/panel.svg)顶部为基准。说明区高度随行数和间距变化，背景透明度由 `typography.opacity` 控制。
+- [点数牌](../../../assets/cards/templates/point.svg)和[元素牌](../../../assets/cards/templates/element.svg)的图标尺寸、位置或间距由 `icons` 控制。调整[身份牌](../../../assets/cards/templates/identity.svg)或[牌背](../../../assets/cards/templates/back.svg)时分别使用 `identityStyle` 和 `backStyle`。同类牌背应保持一致，避免泄露身份。
 
 ### 本地插图
 
@@ -103,19 +103,19 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 - 甘雨：`图片: "角色牌/甘雨.png"`
 - 风鹰剑：`图片: "手牌/装备牌/武器牌/风鹰剑.png"`
 
-构建时如果添加 `--art`，则 [artwork.ts](../../apps/publication/content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
+构建时如果添加 `--art`，则 [artwork.ts](../content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
 
 由于插图来自原神公开的解包数据，考虑到版权风险，`assets/resources/` 不提交到 Git 仓库，仅供本地使用。
 
 ### 图鉴与规则排版
 
-[book.ts](../../apps/publication/print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
+[book.ts](../print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
 
 - 图鉴在每个条目旁展示一张代表牌面。手牌有多个变体时，选用第一个变体。
 - 规则在正文中嵌入示例插图，离线阅读时无需另附图片文件。
 
 ### 封面与打印
 
-[实体卡封面](../../apps/publication/print/deck-cover.html)显示卡牌统计和末页页码，[图鉴与规则封面](../../apps/publication/print/book-cover.html)嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
+[实体卡封面](../print/deck-cover.html)显示卡牌统计和末页页码，[图鉴与规则封面](../print/book-cover.html)嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
 
-[print.css](../../apps/publication/print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。
+[print.css](../print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。

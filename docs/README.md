@@ -9,8 +9,8 @@
 
 ## 操作指南
 
-- [编写游戏内容](DSL/README.md) · [生成图鉴和印刷文件](guides/publication.md#构建与产物)
-- [添加人机](guides/add-bot.md) · [键盘与手柄控制](guides/controls.md)
+- [编写游戏内容](DSL/README.md) · [生成图鉴和印刷文件](../apps/publication/docs/publication.md#构建与产物)
+- [添加人机](guides/add-bot.md) · [键盘与手柄控制](../apps/web/docs/controls.md)
 
 ## 设计与实现
 
