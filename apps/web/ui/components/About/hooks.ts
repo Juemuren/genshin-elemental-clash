@@ -1,4 +1,11 @@
+import { useRef, useState } from "react";
 import { create } from "zustand";
+import {
+  type Build,
+  buildLabel,
+  differentBuild,
+  requestLatestBuild,
+} from "./update";
 
 interface InstallEvent extends Event {
   prompt(): Promise<unknown>;
@@ -45,4 +52,32 @@ export function useInstall() {
     status: typeof state === "string" ? state : ("ready" as const),
     install,
   };
+}
+
+type UpdateState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "latest" }
+  | { status: "available"; build: Build }
+  | { status: "failed" };
+
+export function useUpdate() {
+  const [state, setState] = useState<UpdateState>({ status: "idle" });
+  const attempts = useRef(0);
+  const check = async () => {
+    const attempt = ++attempts.current;
+    setState({ status: "checking" });
+    let next: UpdateState;
+    try {
+      const latest = await requestLatestBuild();
+      next = differentBuild(latest, __BUILD__)
+        ? { status: "available", build: latest }
+        : { status: "latest" };
+    } catch {
+      next = { status: "failed" };
+    }
+    if (attempts.current === attempt) setState(next);
+  };
+  const refresh = () => location.reload();
+  return { state, current: buildLabel(__BUILD__), check, refresh };
 }

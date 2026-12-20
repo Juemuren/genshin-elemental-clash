@@ -1,12 +1,12 @@
 import { css } from "@emotion/react";
-import { Download, ExternalLink, Info } from "lucide-react";
+import { Download, ExternalLink, Info, RefreshCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { version } from "../../../../../package.json";
 import { copy } from "../../i18n";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../Button";
-import { useInstall } from "./hooks";
+import { useInstall, useUpdate } from "./hooks";
+import { buildLabel } from "./update";
 
 const repository = "https://github.com/Juemuren/genshin-elemental-clash";
 const links = [
@@ -58,9 +58,49 @@ export function About() {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const { status, install } = useInstall();
+  const update = useUpdate();
   const [guideOpen, setGuideOpen] = useState(false);
   const manual = status === "manual" || status === "failed";
   const title = copy(t, "about.title");
+  const updateButton = () => {
+    switch (update.state.status) {
+      case "available":
+        return (
+          <Button type="button" variant="primary" onClick={update.refresh}>
+            <ButtonIcon icon={RefreshCw} />
+            {copy(t, "about.available", {
+              build: buildLabel(update.state.build),
+            })}
+          </Button>
+        );
+      default:
+        return (
+          <Button
+            type="button"
+            disabled={update.state.status === "checking"}
+            onClick={() => void update.check()}
+          >
+            <ButtonIcon icon={RefreshCw} />
+            {copy(
+              t,
+              update.state.status === "checking"
+                ? "about.checking"
+                : "about.check",
+            )}
+          </Button>
+        );
+    }
+  };
+  const updateNotice = () => {
+    switch (update.state.status) {
+      case "latest":
+        return copy(t, "about.latest");
+      case "failed":
+        return copy(t, "about.failedCheck");
+      default:
+        return null;
+    }
+  };
   return (
     <>
       <button
@@ -86,7 +126,7 @@ export function About() {
         </header>
         <img src="./icon-192.png" width={64} height={64} alt="" />
         <div>
-          <b>{copy(t, "menu.brand")}</b> <small>v{version}</small>
+          <b>{copy(t, "menu.brand")}</b> <small>{update.current}</small>
         </div>
         {status === "ready" || manual ? (
           <Button
@@ -110,6 +150,8 @@ export function About() {
         {status === "failed" && (
           <div role="status">{copy(t, messages.failed)}</div>
         )}
+        {updateButton()}
+        {updateNotice() && <div>{updateNotice()}</div>}
         {manual && guideOpen && (
           <div>
             <strong>{copy(t, "about.guide")}</strong>
