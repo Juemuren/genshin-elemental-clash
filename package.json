@@ -18,9 +18,10 @@
     "dev": "vite",
     "preview": "vite preview",
     "build": "tsc --noEmit && vite build",
-    "check": "biome check && rumdl check .",
+    "check:markdown": "rumdl check . && node tests/check-markdown.ts",
+    "check": "biome check && pnpm check:markdown",
     "format": "biome format --fix && rumdl fmt .",
-    "lint": "biome lint && rumdl check .",
+    "lint": "biome lint && pnpm check:markdown",
     "test:unit": "vitest run tests/unit/",
     "test:integration": "vitest run tests/integration/",
     "test:e2e": "playwright test"

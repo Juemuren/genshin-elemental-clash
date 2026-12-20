@@ -45,14 +45,11 @@ pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
 
-仅处理 Markdown 时，可以将下列命令中的 `.` 换成文件或目录路径。
+仅修改 Markdown 时运行 `pnpm check:markdown`。它先执行 rumdl，再用 [markdown-it 检查脚本](../../tests/check-markdown.ts)查找仓库根目录和 `docs/` 下正文中未解析的 `**`。
 
-```sh
-pnpm exec rumdl check .
-pnpm exec rumdl fmt .
-```
+加粗链接后紧跟汉字时，把加粗标记放进链接文字中，例如 `[**界面**](ui.md)用 React 组织组件`。要展示字面星号，请转义或使用行内代码。
 
-格式化后仍有错误时，按提示手动修正并复查。规则和排除范围见 [rumdl 配置](../../.rumdl.toml)。
+用 `pnpm exec rumdl fmt .` 格式化 Markdown，可将 `.` 换成文件或目录路径。格式化后仍有错误时，按提示手动修正并复查。rumdl 的规则和排除范围见[配置](../../.rumdl.toml)。
 
 Lefthook 在提交前检查暂存文件，CI 运行 `pnpm check` 检查整个项目。
 
