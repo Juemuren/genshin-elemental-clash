@@ -53,10 +53,8 @@ pnpm check
 pnpm test:unit
 ```
 
-单元测试内容包含：
-
-- `engine/`：规则扩展与结算恢复
-- `content/`：原子效果与元素反应
+- 引擎测试覆盖[规则注册与响应恢复](../../tests/unit/engine/registration.test.ts)、原子效果和[技能交互](../../tests/unit/engine/dsl.test.ts)。
+- 内容测试核对[图鉴与模板](../../tests/unit/content/archives.test.ts)，验证[不同附着顺序下的元素反应](../../tests/unit/content/reactions.test.ts)。
 
 ## 集成测试
 
@@ -66,10 +64,10 @@ pnpm test:unit
 pnpm test:integration
 ```
 
-集成测试内容包含：
-
-- `engine/`：回合推进与通用结算
-- `modes/`：模式规则与对局流程
+- [引擎结算](../../tests/integration/engine/settlement.test.ts)验证回合推进和关键效果的结算顺序。
+- [训练对局](../../tests/integration/modes/training.test.ts)验证角色能击败木桩。[模式胜负](../../tests/integration/modes/outcomes.test.ts)通过完整对局和构造局面检查单挑、弑神、身份和国战的阵营胜负、投降、议和与平局。
+- [房间排座](../../tests/integration/modes/room.test.ts)验证随机排座和一人控制多个座位时的人机分配。
+- **国战开局（待复验）**。[规则](../user/rules.md#国战模式开始)要求四个势力，目前只有蒙德、璃月、稻妻的【原神】角色能组成同势力双将。[开局逻辑](../../src/content/mode-setup.ts)因此只使用这三个势力。第四个势力可用后，验证开局能选取四个势力、候选只来自入选势力且主副将同属一个势力。
 
 ## 端到端测试
 
@@ -80,7 +78,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-测试内容包括：
-
-- 界面交互：选角、技能与出牌
-- 完整对局：开局、结算与返回
+- [主菜单](../../tests/e2e/main-menu.spec.ts)检查返回大厅后是否保留所选模式。
+- [训练对局](../../tests/e2e/training.spec.ts)覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
+- [存档与回放](../../tests/e2e/records.spec.ts)覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
+- [联机单挑](../../tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](multiplayer.md#验证)实测。
