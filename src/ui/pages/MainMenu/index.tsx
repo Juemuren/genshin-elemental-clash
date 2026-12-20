@@ -1,6 +1,7 @@
 import { css } from "@emotion/react";
 import { History, Network, Play, Swords } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import type { Snapshot } from "../../../application/record";
@@ -40,7 +41,11 @@ const scene = css({
       color: "var(--text)",
       background: "var(--panel)",
       border: "1px solid var(--border)",
-      "&:hover": { color: "var(--accent)", borderColor: "var(--accent)" },
+      "&:hover, &:focus-visible": {
+        color: "var(--accent)",
+        borderColor: "var(--accent)",
+        background: "var(--selection)",
+      },
     },
     width: 310,
     padding: "16px 24px",
@@ -100,6 +105,50 @@ export function MainMenu({
   records: () => void;
 }) {
   const { t } = useTranslation();
+  return (
+    <MenuScene>
+      <h1>{copy(t, "menu.brand")}</h1>
+      <p>{copy(t, "menu.brandEn")}</p>
+      {auto && (
+        <motion.button
+          aria-label={copy(t, "match.continue")}
+          type="button"
+          onClick={resume}
+          whileHover={{ x: 6 }}
+        >
+          <ButtonIcon icon={Play} size="menu" />
+          {copy(t, "match.continue")}
+          <small>
+            <Summary snapshot={auto} />
+          </small>
+        </motion.button>
+      )}
+      <motion.button
+        data-secondary={auto ? true : undefined}
+        type="button"
+        onClick={onStart}
+        whileHover={{ x: 6 }}
+      >
+        <ButtonIcon icon={Swords} size="menu" />
+        {copy(t, "menu.newMatch")}
+      </motion.button>
+      <motion.button data-secondary type="button" onClick={onLan}>
+        <ButtonIcon icon={Network} size="menu" />
+        {copy(t, "lan.title")}
+      </motion.button>
+      <motion.button
+        data-secondary
+        type="button"
+        onClick={records}
+        whileHover={{ x: 6 }}
+      >
+        <ButtonIcon icon={History} size="menu" />
+        {copy(t, "records.title")}
+      </motion.button>
+    </MenuScene>
+  );
+}
+export function MenuScene({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   return (
     <section css={scene}>
@@ -107,44 +156,7 @@ export function MainMenu({
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
       >
-        <h1>{copy(t, "menu.brand")}</h1>
-        <p>{copy(t, "menu.brandEn")}</p>
-        {auto && (
-          <motion.button
-            aria-label={copy(t, "match.continue")}
-            type="button"
-            onClick={resume}
-            whileHover={{ x: 6 }}
-          >
-            <ButtonIcon icon={Play} size="menu" />
-            {copy(t, "match.continue")}
-            <small>
-              <Summary snapshot={auto} />
-            </small>
-          </motion.button>
-        )}
-        <motion.button
-          data-secondary={auto ? true : undefined}
-          type="button"
-          onClick={onStart}
-          whileHover={{ x: 6 }}
-        >
-          <ButtonIcon icon={Swords} size="menu" />
-          {copy(t, "menu.newMatch")}
-        </motion.button>
-        <motion.button data-secondary type="button" onClick={onLan}>
-          <ButtonIcon icon={Network} size="menu" />
-          {copy(t, "lan.title")}
-        </motion.button>
-        <motion.button
-          data-secondary
-          type="button"
-          onClick={records}
-          whileHover={{ x: 6 }}
-        >
-          <ButtonIcon icon={History} size="menu" />
-          {copy(t, "records.title")}
-        </motion.button>
+        {children}
       </motion.div>
       <div css={orbit} aria-hidden="true">
         {[12, 66, 134, 189, 230, 287, 326].map((angle) => (

@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import rules from "../../../../docs/user/rules.md?raw";
 import { CloseButton } from "../../components/Button";
@@ -15,14 +15,23 @@ const sections = new Map(
   ),
 );
 
-export function ModeHeading({ mode }: { mode: string }) {
+export function ModeHeading({
+  mode,
+  children,
+}: {
+  mode: string;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const blocks = sections.get(mode);
   return (
     <S.ModeHeading>
-      <h1>{mode}</h1>
+      <h1>
+        {mode}
+        {children}
+      </h1>
       {blocks && (
         <>
           <S.RulesButton

@@ -41,6 +41,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     await page.goto("/");
     await page.getByText("局域网联机", { exact: true }).click();
   }
+  await host.getByRole("button", { name: "创建房间" }).click();
   await host.getByText("邀请玩家").click();
   await guest.getByText("加入房间").click();
   await expect(host.getByRole("dialog")).toHaveCount(0);
@@ -87,8 +88,10 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await guest.getByRole("button", { name: /2 号位.*房主/ }).click();
   await host.getByRole("button", { name: /同意与/ }).click();
   await start.click();
-  await host.getByRole("button", { name: "八重神子", exact: true }).click();
-  await guest.getByRole("button", { name: "琴", exact: true }).click();
+  await host.getByRole("button", { name: /八重神子/ }).click();
+  await host.getByRole("button", { name: "确认选角" }).click();
+  await guest.getByRole("button", { name: /琴/ }).click();
+  await guest.getByRole("button", { name: "确认选角" }).click();
   for (const page of [host, guest, host, guest]) {
     await page.getByRole("button", { name: "跳过摸牌" }).click();
     await page.getByRole("button", { name: "结束出牌" }).click();
@@ -124,15 +127,15 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.getByRole("button", { name: "弑神模式" }).click();
   await expect(guest.getByRole("heading", { name: /弑神模式/ })).toBeVisible();
   await start.click();
-  await host.getByRole("button", { name: "巴尔泽布", exact: true }).click();
+  await host.getByRole("button", { name: /巴尔泽布/ }).click();
+  await host.getByRole("button", { name: "确认选角" }).click();
   const human = guest
-    .getByRole("heading", { name: "选择出战角色" })
-    .locator("..")
-    .getByRole("button")
-    .filter({ hasNotText: "联机诊断" });
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button");
   for (const remaining of [9, 8, 7]) {
     await expect(human).toHaveCount(remaining);
     await human.first().click();
+    await guest.getByRole("button", { name: "确认选角" }).click();
   }
   await guest.getByText("查看所控座位").click();
   await expect(guest.locator("details[open] p")).toHaveCount(3);
@@ -161,10 +164,16 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await expect(button("加入房间")).toBeVisible();
+  await expect(button("邀请玩家")).toHaveCount(0);
+  await button("创建房间").click();
+  await expect(page.getByText("【房主】玩家 1", { exact: true })).toBeVisible();
   await button("邀请玩家").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button("复制邀请码").click();
   await expect(button("已复制")).toBeVisible();
+  await button("取消邀请").click();
+  await button("返回").click();
   await button("加入房间").click();
   await button("扫码二维码").click();
   await expect(page.getByRole("alert")).toContainText("摄像头");
@@ -172,6 +181,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   await button("粘贴邀请码").click();
   await expect(button("复制回信码")).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
+  await button("返回").click();
   await button("创建房间").click();
   await button("邀请玩家").click();
   await expect(button("复制邀请码")).toBeEnabled();
@@ -195,12 +205,15 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await button("创建房间").click();
   await button("邀请玩家").click();
   await button("复制邀请码").click();
   const field = page.getByRole("textbox");
   const offer = await field.inputValue();
   expect(offer).toContain("candidate:");
   await button("关闭").click();
+  await button("取消邀请").click();
+  await button("返回").click();
   await button("加入房间").click();
   await button("粘贴邀请码").click();
   await expect(field).toBeFocused();
@@ -244,6 +257,7 @@ test("连接失败保留关闭前的状态，手机可手动复制不含凭据�
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await button("创建房间").click();
   await button("邀请玩家").click();
   await expect(button("复制邀请码")).toBeEnabled();
   await page.evaluate(() => window.dispatchEvent(new Event("simulateFailure")));
@@ -298,6 +312,7 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").tap();
+  await button("创建房间").tap();
   await button("邀请玩家").tap();
   await button("显示二维码").tap();
   const qr = page.getByRole("dialog").getByRole("img");

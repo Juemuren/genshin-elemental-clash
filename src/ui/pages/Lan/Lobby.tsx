@@ -1,18 +1,32 @@
+import {
+  Activity,
+  ArrowLeft,
+  ArrowLeftRight,
+  LogIn,
+  UserRoundCheck,
+  UserRoundPlus,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { modes, sizes } from "../../../application/lan/table";
-import { Button } from "../../components/Button";
+import { Button, ButtonIcon } from "../../components/Button";
+import { CharacterPicker } from "../../components/CharacterPicker";
+import { Choice } from "../../components/Choice";
 import { cardFace, copy, entity } from "../../i18n";
+import { ModeHeading } from "../Lobby/ModeHeading";
+import { RoomSeat } from "../Lobby/RoomSeat";
+import * as L from "../Lobby/styles";
+import { Selection } from "../Match/selection.styles";
 import type { useRoom } from "./hooks";
 import * as S from "./styles";
 
 type Session = ReturnType<typeof useRoom>;
 export function RoomPanel({
   room,
-  join,
+  back,
   diagnose,
 }: {
   room: Session;
-  join: () => void;
+  back: () => void;
   diagnose: () => void;
 }) {
   const { t } = useTranslation();
@@ -22,14 +36,8 @@ export function RoomPanel({
     state;
   const host = id === 0;
   const name = (player: number) =>
-    [
-      copy(t, "lan.player", { id: player + 1 }),
-      player === 0 && copy(t, "lan.host"),
-      player === id && copy(t, "lan.me"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  const number = (n: number) => copy(t, "lan.seat", { n: n + 1 });
+    copy(t, player === 0 ? "lan.host" : "lan.player", { id: player + 1 });
+  const number = (n: number) => copy(t, "fighter.seatNumber", { seat: n + 1 });
   if (frames.length) {
     const done = frames[0].game.result;
     return (
@@ -65,183 +73,237 @@ export function RoomPanel({
   }
   const count = seats.filter((s) => s.player !== null).length;
   const own = seats.findIndex((s) => s.player === id);
-  const active = draft?.findIndex((d) => d.active && d.owner === id) ?? -1;
-  const choices = draft?.find((d) => d.choices.length)?.choices ?? [];
-  return (
-    <S.Panel>
-      <header>
-        <h1>
-          {mode} · {count} / {seats.length}
-        </h1>
-        {!draft && host && (
-          <>
-            {count === 1 && (
-              <Button type="button" onClick={join}>
-                {copy(t, "lan.join")}
-              </Button>
-            )}
-            {available && (
-              <Button type="button" variant="primary" onClick={invite}>
-                {copy(t, "lan.invitePlayer")}
-              </Button>
-            )}
-          </>
-        )}
-        <Button type="button" onClick={diagnose}>
-          {copy(t, "lan.diagnostics")}
-        </Button>
-      </header>
-      <p>
-        {copy(
-          t,
-          mode === "单挑模式"
-            ? "lan.random"
-            : mode === "身份模式"
-              ? "lan.roleHint"
-              : "lan.godHint",
-        )}
-      </p>
-      {draft ? (
-        <>
-          <S.Grid>
-            {draft.map(({ owner, role, character, confirmed, active }, i) => (
-              <article key={number(i)}>
-                <strong>
-                  {number(i)} {role}
-                </strong>{" "}
-                · {name(owner)}
-                <p>
-                  {character ??
-                    (confirmed
-                      ? copy(t, "lan.confirmed")
-                      : active
-                        ? copy(t, "lan.choosing")
-                        : "—")}
-                </p>
-              </article>
-            ))}
-          </S.Grid>
-          <h2>{copy(t, active < 0 ? "lan.wait" : "lan.pick")}</h2>
-          <S.Grid>
-            {choices.map((choice) => (
-              <Button
-                type="button"
-                key={choice}
-                disabled={active < 0}
-                onClick={() =>
-                  send({ kind: "pick", seat: active, name: choice })
-                }
-              >
-                {choice}
-              </Button>
-            ))}
-          </S.Grid>
-        </>
-      ) : (
-        <>
-          {host && (
-            <nav>
-              {modes.map((m) => (
-                <Button
-                  type="button"
-                  key={m}
-                  aria-pressed={mode === m}
-                  disabled={!sizes(m).some((n) => n >= count) || mode === m}
-                  onClick={() =>
-                    send({
-                      kind: "configure",
-                      mode: m,
-                      count: sizes(m).find((n) => n >= count) ?? count,
-                    })
-                  }
-                >
-                  {m}
-                </Button>
-              ))}
-              <label>
-                {copy(t, "lan.count")}{" "}
-                <select
-                  value={seats.length}
-                  onChange={(e) =>
-                    send({
-                      kind: "configure",
-                      mode,
-                      count: Number(e.target.value),
-                    })
-                  }
-                >
-                  {sizes(mode).map((n) => (
-                    <option key={n} disabled={n < count}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </nav>
-          )}
-          <p>{copy(t, "lan.moveHint")}</p>
-          <S.Grid>
-            {seats.map(({ player, roles, offline }, i) => (
-              <Button
-                type="button"
+  if (draft) {
+    const active = draft.findIndex((d) => d.active && d.owner === id);
+    const choosing = draft.findIndex((d) => d.choices.length);
+    const choices = draft[choosing]?.choices;
+    const status = (seat: (typeof draft)[number]) =>
+      seat.character ??
+      (seat.confirmed
+        ? copy(t, "lan.confirmed")
+        : seat.active
+          ? copy(t, "lan.choosing")
+          : "—");
+    return (
+      <Selection>
+        <header>
+          <p>
+            {mode} · {draft.filter((d) => d.confirmed).length} / {draft.length}
+          </p>
+          <h1>
+            {copy(t, active < 0 ? "lan.wait" : "character.chooseCharacter")}
+          </h1>
+        </header>
+        {choices ? (
+          <CharacterPicker
+            key={choosing}
+            candidates={choices}
+            initial={choices[0]}
+            busy={active < 0}
+            confirm={({ character }) => {
+              if (active >= 0)
+                send({ kind: "pick", seat: active, name: character });
+            }}
+          />
+        ) : (
+          <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+            {draft.map((seat, i) => (
+              <RoomSeat
                 key={number(i)}
-                disabled={
-                  i === own ||
-                  (player !== null && swaps.some((s) => s.from === own))
+                number={i + 1}
+                occupant="player"
+                current={seat.owner === id}
+                name={name(seat.owner)}
+                detail={seat.role && ` · ${seat.role}`}
+              >
+                <span>{status(seat)}</span>
+              </RoomSeat>
+            ))}
+          </L.RoomSeats>
+        )}
+        {choices && (
+          <S.Progress>
+            {draft.map((seat, i) => (
+              <li
+                key={number(i)}
+                aria-current={seat.owner === id}
+                data-active={seat.active}
+              >
+                <span>
+                  {number(i)} {seat.role}
+                </span>
+                <strong>{name(seat.owner)}</strong>
+                <span>{status(seat)}</span>
+              </li>
+            ))}
+          </S.Progress>
+        )}
+      </Selection>
+    );
+  }
+  const options = sizes(mode).filter((n) => n >= count);
+  const pending = swaps.find((s) => s.from === own);
+  return (
+    <L.LobbyLayout>
+      <L.Modes aria-label={copy(t, "lobby.chooseMode")}>
+        {host && count === 1 && (
+          <Button type="button" onClick={back}>
+            <ButtonIcon icon={ArrowLeft} />
+            {copy(t, "menu.back")}
+          </Button>
+        )}
+        {host &&
+          modes.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={m === mode}
+              disabled={!sizes(m).some((n) => n >= count)}
+              onClick={() => {
+                if (mode !== m)
+                  send({
+                    kind: "configure",
+                    mode: m,
+                    count: sizes(m).find((n) => n >= count) ?? count,
+                  });
+              }}
+            >
+              {m}
+            </button>
+          ))}
+        <S.Diagnose type="button" onClick={diagnose}>
+          <ButtonIcon icon={Activity} />
+          {copy(t, "lan.diagnostics")}
+        </S.Diagnose>
+      </L.Modes>
+      <ModeHeading mode={mode}>
+        <S.Count>
+          {" "}
+          {count} / {seats.length}
+        </S.Count>
+      </ModeHeading>
+      <L.Setup>
+        <L.RoomControls>
+          {host && sizes(mode).length > 1 && (
+            <div>
+              {copy(t, "lobby.playerCount")}
+              <Choice
+                label={copy(t, "lobby.playerCount")}
+                options={options.map((n) => [n, String(n)] as const)}
+                value={seats.length}
+                disabled={options.length === 1}
+                onChange={(count) => {
+                  if (count !== seats.length)
+                    send({ kind: "configure", mode, count });
+                }}
+              />
+            </div>
+          )}
+          {mode === "单挑模式" && <S.Note>{copy(t, "lan.random")}</S.Note>}
+        </L.RoomControls>
+        <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+          {seats.map(({ player, roles, offline }, i) => {
+            const request = swaps.find((s) => s.from === i && s.to === own);
+            const target =
+              player === null ? copy(t, "lan.empty") : name(player);
+            const action = copy(
+              t,
+              player === null
+                ? "lan.move"
+                : pending?.to === i
+                  ? "lan.requested"
+                  : "lan.swap",
+            );
+            return (
+              <RoomSeat
+                key={number(i)}
+                number={i + 1}
+                occupant={player === null ? "empty" : "player"}
+                current={i === own}
+                name={target}
+                detail={
+                  <>
+                    {roles[0] && ` · ${roles.join("、")}`}
+                    {player !== null && (
+                      <S.Dot
+                        role="img"
+                        aria-label={copy(
+                          t,
+                          offline ? "lan.offline" : "lan.online",
+                        )}
+                        data-offline={offline}
+                      />
+                    )}
+                  </>
                 }
-                aria-pressed={i === own}
-                onClick={() => send({ kind: "move", to: i })}
               >
-                <strong>
-                  {number(i)} {roles.join(" / ")}
-                </strong>
-                <br />
-                {player === null ? copy(t, "lan.empty") : name(player)}
-                <br />
-                {player !== null &&
-                  copy(t, offline ? "lan.offline" : "lan.online")}
-              </Button>
-            ))}
-          </S.Grid>
-          {swaps
-            .filter((s) => s.to === own)
-            .map(({ from }) => (
-              <nav key={from}>
-                <Button
-                  type="button"
-                  onClick={() => send({ kind: "reply", from, accept: true })}
-                >
-                  {copy(t, "lan.acceptSwap", {
-                    name: name(seats[from].player ?? 0),
-                  })}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => send({ kind: "reply", from, accept: false })}
-                >
-                  {copy(t, "lan.reject")}
-                </Button>
-              </nav>
-            ))}
-          <nav>
-            {host && (
-              <Button
-                type="button"
-                variant="primary"
-                disabled={!!blocked}
-                onClick={() => send({ kind: "start" })}
-              >
-                {copy(t, "lan.start")}
-              </Button>
-            )}
-            <p role="status">
-              {blocked
-                ? copy(t, `lan.${blocked}`)
-                : !host && copy(t, "lan.waitingStart")}
-            </p>
-          </nav>
-        </>
-      )}
-    </S.Panel>
+                {i === own ? (
+                  <S.Self aria-label={copy(t, "lan.me")} role="img">
+                    <UserRoundCheck size={22} />
+                  </S.Self>
+                ) : request ? (
+                  <S.Reply>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      aria-label={copy(t, "lan.acceptSwap", { name: target })}
+                      onClick={() =>
+                        send({ kind: "reply", from: i, accept: true })
+                      }
+                    >
+                      {copy(t, "lan.accept")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        send({ kind: "reply", from: i, accept: false })
+                      }
+                    >
+                      {copy(t, "lan.reject")}
+                    </Button>
+                  </S.Reply>
+                ) : (
+                  <Button
+                    type="button"
+                    data-seat-action=""
+                    disabled={player !== null && !!pending}
+                    aria-label={`${action} ${number(i)} ${target}`}
+                    onClick={() => send({ kind: "move", to: i })}
+                  >
+                    <ButtonIcon
+                      icon={player === null ? LogIn : ArrowLeftRight}
+                    />
+                    {action}
+                  </Button>
+                )}
+              </RoomSeat>
+            );
+          })}
+        </L.RoomSeats>
+        <L.RoomActions>
+          <S.Status role="status">
+            {blocked
+              ? copy(t, `lan.${blocked}`)
+              : !host && copy(t, "lan.waitingStart")}
+          </S.Status>
+          {host && available && (
+            <Button type="button" onClick={invite}>
+              <ButtonIcon icon={UserRoundPlus} />
+              {copy(t, "lan.invitePlayer")}
+            </Button>
+          )}
+          {host && (
+            <Button
+              type="button"
+              variant="primary"
+              disabled={!!blocked}
+              onClick={() => send({ kind: "start" })}
+            >
+              {copy(t, "lan.start")}
+            </Button>
+          )}
+        </L.RoomActions>
+      </L.Setup>
+    </L.LobbyLayout>
   );
 }

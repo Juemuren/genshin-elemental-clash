@@ -24,6 +24,7 @@ test.describe("默认 WebRTC 设置", () => {
           await p.goto("/");
           await p.getByRole("button", { name: "局域网联机" }).click();
         }
+        await host.getByRole("button", { name: "创建房间" }).click();
         await host.getByText("邀请玩家").click();
         await guest.getByText("加入房间").click();
         const settings = async (page: typeof host) =>
@@ -78,9 +79,11 @@ test.describe("默认 WebRTC 设置", () => {
         }
         await host.getByRole("button", { name: "开始游戏" }).click();
         await expect(
-          host.getByRole("heading", { name: "选择出战角色" }),
+          host.getByRole("heading", { name: "选择角色" }),
         ).toBeVisible();
-        await expect(guest.getByText("选择出战角色")).toBeVisible();
+        await expect(
+          guest.getByRole("heading", { name: "选择角色" }),
+        ).toBeVisible();
         await guest.close();
       },
     );

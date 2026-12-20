@@ -14,6 +14,7 @@ import { useSettings } from "./hooks/useSettings";
 import { useViewport } from "./hooks/useViewport";
 import { copy } from "./i18n";
 import { Lobby } from "./pages/Lobby";
+import { LobbyLayout } from "./pages/Lobby/styles";
 import { MainMenu } from "./pages/MainMenu";
 import { MatchScreen } from "./pages/Match";
 import { CharacterSelection } from "./pages/Match/CharacterSelection";
@@ -56,15 +57,6 @@ const stage = css({
   gridTemplateRows: "46px minmax(0, 1fr)",
   overflow: "clip",
 });
-const lobby = css({
-  minHeight: 0,
-  padding: "20px 28px",
-  overflow: "clip",
-  "&:not([hidden])": {
-    display: "grid",
-    gridTemplateRows: "auto auto minmax(0, 1fr)",
-  },
-});
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
@@ -72,7 +64,7 @@ export function App() {
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
 
-  const [lan, setLan] = useState(false);
+  const [lan, setLan] = useState<"entry" | "host" | "guest">();
   const [page, setPage] = useState<Page>("home");
   const [mode, selectMode] = useState<string>(lobbyModes[0]);
   const [draft, setDraft] = useState<RoomDraft>();
@@ -154,7 +146,7 @@ export function App() {
       <div css={viewport}>
         <main css={stage} {...viewportProps}>
           <AppHeader
-            scene={lan ? "lan" : scene}
+            scene={lan === "entry" ? "lanEntry" : lan ? "lan" : scene}
             settings={settings}
             paused={paused}
             protecting={!!replace}
@@ -171,7 +163,7 @@ export function App() {
                       game.result ||
                       window.confirm(copy(t, "lan.confirm"))
                     )
-                      setLan(false);
+                      setLan(undefined);
                   }
                 : goHome
             }
@@ -184,7 +176,7 @@ export function App() {
           />
           {lan && (
             <Suspense fallback={null}>
-              <Lan />
+              <Lan screen={lan} change={setLan} />
             </Suspense>
           )}
           {game && paused && (
@@ -202,7 +194,7 @@ export function App() {
 
           {!lan && scene === "home" && !replace && (
             <MainMenu
-              onLan={() => setLan(true)}
+              onLan={() => setLan("entry")}
               onStart={() => protect(() => setPage("lobby"))}
               auto={auto?.snapshot}
               resume={() => auto && openEntry(auto)}
@@ -221,9 +213,9 @@ export function App() {
             />
           )}
           <ErrorNotice />
-          <section css={lobby} hidden={scene !== "lobby"}>
+          <LobbyLayout hidden={scene !== "lobby"}>
             <Lobby selected={mode} select={selectMode} enter={setDraft} />
-          </section>
+          </LobbyLayout>
           {game ? (
             <MatchScreen
               key={scene === "playback" ? "replay" : "live"}

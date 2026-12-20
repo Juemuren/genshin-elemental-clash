@@ -38,12 +38,13 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
     pages.map(async (p) => {
       await p.goto("/");
       await button(p, "局域网联机").click();
-      if (p !== host) await button(p, "加入房间").click();
+      await button(p, p === host ? "创建房间" : "加入房间").click();
     }),
   );
   const start = Date.now();
   await button(host, "身份模式").click();
-  await host.getByRole("combobox", { name: "目标人数" }).selectOption("8");
+  await host.getByRole("combobox", { name: "玩家人数" }).click();
+  await host.getByRole("option", { name: "8" }).click();
   await button(host, "邀请玩家").click();
   async function transfer(from: Page, to: Page, label: string) {
     await button(from, `复制${label}`).click();
@@ -66,11 +67,11 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await expect(button(host, "开始游戏")).toBeEnabled();
   const elapsed = Date.now() - start;
   await button(host, "开始游戏").click();
-  const pick = (p: Page) => p.getByRole("heading", { name: "选择出战角色" });
+  const pick = (p: Page) => p.getByRole("heading", { name: "选择角色" });
   await Promise.all(
     pages.map((p) =>
       expect(
-        p.getByRole("heading", { name: /选择出战角色|等待对方选角/ }),
+        p.getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
       ).toBeVisible(),
     ),
   );
@@ -78,7 +79,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   expect(flags.filter(Boolean)).toHaveLength(1);
   const choose = async (p: Page) => {
     await expect(pick(p)).toBeVisible();
-    await pick(p).locator("..").getByRole("button").last().click();
+    await button(p, "确认选角").click();
   };
   await choose(pages[flags.indexOf(true)]);
   await Promise.all(pages.filter((_, i) => !flags[i]).map(choose));
@@ -96,10 +97,11 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   ).toBeVisible({ timeout: 30000 });
   await button(host, "结束本局并返回大厅").click();
   await expect(pages[1].getByRole("heading", { name: /7 \/ 8/ })).toBeVisible();
-  await host.getByRole("combobox").selectOption("7");
+  await host.getByRole("combobox").click();
+  await host.getByRole("option", { name: "7" }).click();
   await button(host, "开始游戏").click();
   await expect(
-    pages[1].getByRole("heading", { name: /选择出战角色|等待对方选角/ }),
+    pages[1].getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
   ).toBeVisible();
   await pages[6].close();
   await expect(host.getByRole("heading", { name: /6 \/ 7/ })).toBeVisible({

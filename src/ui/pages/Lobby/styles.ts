@@ -97,6 +97,16 @@ export const RoomSeats = styled.section(panelScrollbar, {
 
 export const RoomSeat = styled.article({
   minHeight: 145,
+  position: "relative",
+  "button[data-seat-action]:enabled::after": {
+    content: '""',
+    position: "absolute",
+    inset: 0,
+    borderRadius: "inherit",
+  },
+  "&:has(button[data-seat-action]:enabled:hover)": {
+    borderColor: "var(--accent)",
+  },
   display: "grid",
   alignContent: "space-between",
   justifyItems: "start",
@@ -108,7 +118,7 @@ export const RoomSeat = styled.article({
   span: { color: "var(--text-muted)", fontSize: typography.size.detail },
   strong: { fontSize: typography.size.heading },
   button: { padding: "0.4rem 0.65rem" },
-  '&[data-occupant="player"]': {
+  '&[data-occupant="player"]:not([aria-current="false"])': {
     borderColor: "var(--accent)",
     strong: { color: "var(--accent)" },
   },
@@ -137,4 +147,14 @@ export const BotChoices = styled.div({
   boxShadow: "0 6px 22px rgb(0 0 0 / 25%)",
   "&:popover-open": { display: "grid", gap: spacing.xs },
   button: { minHeight: "2.6rem", paddingInline: "1.2rem" },
+});
+
+export const LobbyLayout = styled.section({
+  minHeight: 0,
+  padding: "20px 28px",
+  overflow: "clip",
+  "&:not([hidden])": {
+    display: "grid",
+    gridTemplateRows: "auto auto minmax(0, 1fr)",
+  },
 });

@@ -1,9 +1,12 @@
 import {
   Activity,
+  ArrowLeft,
   Check,
   ClipboardPaste,
   Copy,
   FileText,
+  LogIn,
+  Plus,
   QrCode,
   ScanLine,
   Settings2,
@@ -17,6 +20,7 @@ import { useMatch } from "../../../application/match";
 import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { LanCode } from "../LanCode";
+import { MenuScene } from "../MainMenu";
 import { useRoom } from "./hooks";
 import { RoomPanel } from "./Lobby";
 import * as S from "./styles";
@@ -288,12 +292,6 @@ function Exchange({
           host ? "lan.invite" : waiting ? "lan.returnCode" : "lan.joinTitle",
         )}
       </h1>
-      <p role="status">
-        {copy(
-          t,
-          host ? "lan.hostHint" : waiting ? "lan.waitHost" : "lan.guestHint",
-        )}
-      </p>
       {output && (
         <S.Actions>
           <Button type="button" variant="primary" onClick={room.copyCode}>
@@ -330,25 +328,57 @@ function Exchange({
   );
 }
 
-export function Lan() {
-  const [host, setHost] = useState(true);
+type Screen = "entry" | "host" | "guest";
+export function Lan({
+  screen,
+  change,
+}: {
+  screen: Screen;
+  change: (s: Screen) => void;
+}) {
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
+  if (screen === "entry")
+    return (
+      <MenuScene>
+        <h1>{copy(t, "lan.title")}</h1>
+        <S.Entry>
+          <motion.button
+            type="button"
+            whileHover={{ x: 6 }}
+            onClick={() => change("host")}
+          >
+            <ButtonIcon icon={Plus} size="menu" />
+            {copy(t, "lan.create")}
+          </motion.button>
+          <motion.button
+            data-secondary
+            type="button"
+            whileHover={{ x: 6 }}
+            onClick={() => change("guest")}
+          >
+            <ButtonIcon icon={LogIn} size="menu" />
+            {copy(t, "lan.join")}
+          </motion.button>
+        </S.Entry>
+      </MenuScene>
+    );
   return (
     <Room
-      key={String(host) + attempt}
-      host={host}
-      change={setHost}
+      key={screen + attempt}
+      host={screen === "host"}
+      back={() => change("entry")}
       retry={() => setAttempt((n) => n + 1)}
     />
   );
 }
 function Room({
   host,
-  change,
+  back,
   retry,
 }: {
   host: boolean;
-  change: (value: boolean) => void;
+  back: () => void;
   retry: () => void;
 }) {
   const { t } = useTranslation();
@@ -359,52 +389,24 @@ function Room({
   const { state, inviting, modal, setModal, output } = room;
   const panel = state && !inviting;
   const lobby = (
-    <RoomPanel
-      room={room}
-      join={() => change(false)}
-      diagnose={() => setDiagnose(true)}
-    />
+    <RoomPanel room={room} back={back} diagnose={() => setDiagnose(true)} />
   );
   return (
     <>
-      {game && lobby}
-      {!game && (
-        <S.Scene>
-          {panel ? (
-            lobby
-          ) : (
-            <>
+      {panel
+        ? lobby
+        : !game && (
+            <S.Scene>
               <S.Art aria-hidden="true">
                 <img src={cardBack} alt="" />
                 <img src={cardBack} alt="" />
               </S.Art>
               <S.Content>
                 <nav>
-                  {inviting && (
-                    <Button type="button" onClick={room.cancel}>
-                      {copy(t, "lan.cancelInvite")}
-                    </Button>
-                  )}
-                  {!inviting && (
-                    <Button
-                      type="button"
-                      aria-pressed={host}
-                      onClick={() => change(true)}
-                    >
-                      {copy(t, "lan.create")}
-                    </Button>
-                  )}
-                  {(!state ||
-                    state.seats.filter((s) => s.player !== null).length ===
-                      1) && (
-                    <Button
-                      type="button"
-                      aria-pressed={!host}
-                      onClick={() => change(false)}
-                    >
-                      {copy(t, "lan.join")}
-                    </Button>
-                  )}
+                  <Button type="button" onClick={inviting ? room.cancel : back}>
+                    <ButtonIcon icon={ArrowLeft} />
+                    {copy(t, inviting ? "lan.cancelInvite" : "menu.back")}
+                  </Button>
                 </nav>
                 <Exchange
                   room={room}
@@ -439,10 +441,8 @@ function Room({
                   </Button>
                 </footer>
               </S.Content>
-            </>
+            </S.Scene>
           )}
-        </S.Scene>
-      )}
       {!game && diagnose && (
         <Diagnostics
           allowConnect={!host && room.status === "waiting"}

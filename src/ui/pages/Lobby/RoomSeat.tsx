@@ -9,26 +9,40 @@ export function RoomSeat({
   occupant,
   bot = "idleBot",
   children,
+  name,
+  detail,
+  current,
 }: {
   number: number;
   occupant: "player" | "bot" | "empty";
   bot?: BotType;
   children?: ReactNode;
+  name?: ReactNode;
+  detail?: ReactNode;
+  current?: boolean;
 }) {
   const { t } = useTranslation();
   const title = useId();
   return (
-    <S.RoomSeat aria-labelledby={title} data-occupant={occupant}>
-      <span id={title}>{copy(t, "fighter.seatNumber", { seat: number })}</span>
+    <S.RoomSeat
+      aria-labelledby={title}
+      data-occupant={occupant}
+      aria-current={current}
+    >
+      <span id={title}>
+        {copy(t, "fighter.seatNumber", { seat: number })}
+        {detail}
+      </span>
       <strong>
-        {copy(
-          t,
-          occupant === "player"
-            ? "fighter.localSeat"
-            : occupant === "bot"
-              ? `lobby.${bot}`
-              : "lobby.emptyRoomSeat",
-        )}
+        {name ??
+          copy(
+            t,
+            occupant === "player"
+              ? "fighter.localSeat"
+              : occupant === "bot"
+                ? `lobby.${bot}`
+                : "lobby.emptyRoomSeat",
+          )}
       </strong>
       {children}
     </S.RoomSeat>

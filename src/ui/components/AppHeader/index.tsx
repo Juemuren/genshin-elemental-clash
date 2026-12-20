@@ -63,7 +63,7 @@ const topActions = css({
 });
 
 interface NavigationProps {
-  scene: Scene | "lan";
+  scene: Scene | "lan" | "lanEntry";
   onHome: () => void;
   onBack: () => void;
   onPause: () => void;
@@ -86,6 +86,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
           />
         </>
       );
+    case "lanEntry":
     case "lobby":
     case "records":
       return (
@@ -153,7 +154,7 @@ export function AppHeader({
         scene !== "home" && (
           <>
             <strong>✦ {copy(t, "menu.brand")}</strong>
-            {scene === "lan" ? (
+            {scene === "lan" || scene === "lanEntry" ? (
               <span>{copy(t, "lan.title")}</span>
             ) : scene === "lobby" ? (
               <span>{copy(t, "menu.newMatch")}</span>

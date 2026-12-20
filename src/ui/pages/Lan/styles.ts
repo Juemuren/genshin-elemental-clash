@@ -15,7 +15,7 @@ export const Scene = styled.section({
     "&& button": { fontSize: 22, minHeight: 68 },
     "&& nav": { marginBottom: 26 },
     "&& h2": { marginTop: 20 },
-    "&& h1+p": { marginBottom: 20 },
+    "&& h1": { marginBottom: 20 },
   },
   h1: {
     font: "bold 40px/1.35 'Songti SC',SimSun,serif",
@@ -76,12 +76,8 @@ export const Content = styled.div({
     letterSpacing: 2,
     borderBottom: "3px solid transparent",
   },
-  "nav [aria-pressed=true]": {
-    color: "var(--accent)",
-    borderColor: "var(--accent)",
-  },
   "nav button:hover,footer button:hover": { color: "var(--accent)" },
-  "h1+p": { marginTop: 12, marginBottom: 28 },
+  h1: { marginBottom: 28 },
   footer: {
     marginTop: "auto",
     display: "flex",
@@ -117,40 +113,54 @@ export const Actions = styled.div({
   "button:active:not(:disabled)": { transform: "translateY(0)" },
 });
 
-export const Panel = styled.section({
-  gridColumn: "1/-1",
-  width: "min(90%,1180px)",
-  maxHeight: "94%",
-  overflowY: "auto",
-  justifySelf: "center",
-  padding: 16,
-  "header,nav": {
-    display: "flex",
-    gap: 16,
-    alignItems: "center",
-    marginBlock: 16,
+export const Entry = styled.div({ marginTop: 48 });
+export const Count = styled.small({
+  fontSize: "0.65em",
+  color: "var(--text-muted)",
+  fontWeight: 400,
+});
+export const Diagnose = styled.button({ marginLeft: "auto" });
+export const Note = styled.span({ color: "var(--text-muted)" });
+export const Status = styled.div({
+  alignSelf: "center",
+  color: "var(--text-muted)",
+  marginRight: "auto",
+});
+export const Reply = styled.div({ display: "flex", gap: 8 });
+export const Dot = styled.i({
+  display: "inline-block",
+  width: 9,
+  height: 9,
+  borderRadius: "50%",
+  background: "var(--accent)",
+  marginLeft: 10,
+  "&[data-offline=true]": { background: "var(--text-muted)" },
+});
+export const Self = styled.div({
+  color: "var(--accent)",
+  padding: "0.4rem 0.65rem",
+});
+export const Progress = styled.ol({
+  display: "grid",
+  gridAutoFlow: "column",
+  gridAutoColumns: "minmax(0,1fr)",
+  gap: 10,
+  padding: 0,
+  margin: 0,
+  li: {
+    display: "grid",
+    padding: "8px 10px",
+    gap: 4,
+    background: "var(--panel)",
+    borderRadius: 10,
+    border: "1px solid var(--border)",
   },
-  h1: { marginRight: "auto" },
-  h2: { color: "var(--accent)" },
-  "button,select": { fontSize: 19, padding: "12px 20px", borderRadius: 8 },
-  "button[aria-pressed=true]": {
+  span: { color: "var(--text-muted)", fontSize: "0.85rem" },
+  "[aria-current=true]": {
     borderColor: "var(--accent)",
     color: "var(--accent)",
-    opacity: 1,
   },
-  strong: { color: "var(--accent)" },
-});
-export const Grid = styled.div({
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit,minmax(245px,1fr))",
-  gap: 14,
-  marginBlock: 16,
-  "article,button": {
-    border: "1px solid var(--border)",
-    padding: 16,
-    lineHeight: 1.6,
-    borderRadius: 10,
-  },
+  "[data-active=true]": { background: "var(--selection)" },
 });
 export const Tools = styled.aside({
   position: "absolute",
