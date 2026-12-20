@@ -1,0 +1,125 @@
+import type { createModeMatch } from "@gec/content/mode-match";
+import type { PlayerState } from "@gec/controllers/types";
+import type { Card, State } from "@gec/engine/types";
+
+type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
+  isLocal: (state: State, seat: number) => boolean;
+};
+
+export function playerState(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+): PlayerState {
+  const acting = state.decision?.seat ?? state.turn;
+  const seat =
+    viewer ??
+    (!state.result && match.isLocal(state, acting)
+      ? acting
+      : match.seats.findIndex((_, index) => match.isLocal(state, index)));
+  const teams = match.teamsFor(state);
+  const fighters = state.fighters.map((fighter, index) => {
+    const info = match.seats[index];
+    const local =
+      viewer === undefined ? match.isLocal(state, index) : viewer === index;
+    const { hand, ...publicFighter } = fighter;
+    const generals = state.generals?.[index];
+    const shown = generals?.shown ?? 0;
+    const hidden = Boolean(generals && !local && shown === 0);
+    const visibleTeam = () => {
+      if (generals && shown) {
+        if (teams[index].startsWith("野心家-")) {
+          return "野心家";
+        }
+        return teams[index];
+      }
+      return undefined;
+    };
+    return {
+      fighter: {
+        ...publicFighter,
+        character: generals && !local ? "" : fighter.character,
+        instanceId: generals && !local ? undefined : fighter.instanceId,
+        element: hidden ? undefined : match.elementAt(state, index),
+        piles: Object.fromEntries(
+          Object.entries(publicFighter.piles).map(([name, cards]) => [
+            name,
+            cards.map((card) =>
+              card.faceDown && card.placedBy !== seat
+                ? { id: card.id, kind: "", rank: 0, suit: "", faceDown: true }
+                : card,
+            ),
+          ]),
+        ),
+      },
+      character: !generals || local || shown & 1 ? info.character : undefined,
+      deputy: !generals || local || shown & 2 ? info.deputy : undefined,
+      hidden,
+      generals,
+      team: visibleTeam(),
+      handCount: hand.length,
+      role: local || match.rolePublic(state, index) ? info.role : undefined,
+      hp: fighter.hpLimit ?? info.rule.hp,
+      ap: fighter.apLimit ?? info.rule.ap,
+      skills: local ? match.skillIdsAt(state, index) : [],
+    };
+  });
+  return {
+    mode,
+    objective: match.objectiveAt(state, seat),
+    seat,
+    fighters,
+    player: { ...fighters[seat], hand: state.fighters[seat].hand },
+    turn: state.turn,
+    round: state.round,
+    phase: state.phase,
+    deckCount: state.deck.length,
+    discardCount: state.discard.length,
+  };
+}
+
+export function visibleState(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+) {
+  const visible = playerState(mode, match, state, viewer);
+  const decision =
+    state.decision?.seat === visible.seat ? state.decision : undefined;
+  return {
+    ...visible,
+    result: state.result,
+    decision: decision?.title,
+    responseContext: decision?.responseContext,
+    responseSeats: decision?.responseSeats,
+    rescueTarget:
+      decision?.handler.kind === "rescue" ? decision.handler.target : undefined,
+    activationSkill: decision?.activationSkill,
+    preview: decision?.preview ?? [],
+  };
+}
+
+export function view(
+  mode: string,
+  match: RunningMatch,
+  state: State,
+  viewer?: number,
+) {
+  const visible = visibleState(mode, match, state, viewer);
+  const acting = state.decision?.seat ?? state.turn;
+  const waitingFor =
+    !state.result && acting !== visible.seat ? acting : undefined;
+  return {
+    showSeat: match.interaction?.显示座次 ?? true,
+    editablePiles: match.interaction?.允许管理牌堆
+      ? { deck: state.deck, discard: state.discard }
+      : undefined,
+    waitingFor,
+    ...visible,
+    offers:
+      waitingFor === undefined ? match.legalActions(state, visible.seat) : [],
+    cost: (card: Card) => match.costAt(state, visible.seat, card),
+  };
+}

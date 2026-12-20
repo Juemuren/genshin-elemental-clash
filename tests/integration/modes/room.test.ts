@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import duel from "../../../data/modes/单挑模式";
-import war from "../../../data/modes/国战模式";
-import god from "../../../data/modes/弑神模式";
-import identity from "../../../data/modes/身份模式";
-import { assignBots } from "../../../src/application/room";
-import { draftLocalMatch } from "../../../src/content/mode-setup";
+import { assignBots } from "../../../apps/web/application/room";
+import { draftLocalMatch } from "../../../packages/content/mode-setup";
+import duel from "../../../packages/data/modes/单挑模式";
+import war from "../../../packages/data/modes/国战模式";
+import god from "../../../packages/data/modes/弑神模式";
+import identity from "../../../packages/data/modes/身份模式";
 
 test("抽到主公后按围坐顺序旋转人机和玩家", () => {
   const draft = draftLocalMatch(identity, 3, 0, 0x80000000);

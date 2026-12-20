@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
-import { 定义元素反应 } from "../../../data/dsl";
-import { reactionAt } from "../../../data/language/elements";
-import { reactionTemplates } from "../../../data/templates/reactions";
 import {
   type Element,
   elements,
   loadReactions,
   reactionFor,
-} from "../../../src/content/elements";
+} from "../../../packages/content/elements";
+import { 定义元素反应 } from "../../../packages/data/schemas/reactions";
+import { reactionTemplates } from "../../../packages/data/templates/reactions";
+import { reactionAt } from "../../../packages/dsl/language/elements";
 
 const reactions = [
   ["hydro", "pyro", "蒸发反应"],

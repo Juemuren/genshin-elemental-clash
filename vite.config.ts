@@ -65,7 +65,7 @@ export default defineConfig({
           includeDependenciesRecursively: true,
           minSize: 100_000,
           maxSize: 500_000,
-          groups: [{ name: "app", test: /[\\/]src[\\/]ui[\\/]main\.tsx$/ }],
+          groups: [{ name: "app", test: /[\\/]web[\\/]ui[\\/]main\.tsx$/ }],
         },
       },
     },

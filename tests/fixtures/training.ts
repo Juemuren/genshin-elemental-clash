@@ -1,4 +1,4 @@
-import type { Card } from "../../src/content/cards";
+import type { Card } from "../../packages/content/cards";
 import {
   type Action,
   dispatch,

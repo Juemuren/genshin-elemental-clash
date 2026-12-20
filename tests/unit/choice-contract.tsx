@@ -1,4 +1,4 @@
-import { Choice } from "../../src/ui/components/Choice";
+import { Choice } from "../../apps/web/ui/components/Choice";
 
 const options = [
   ["latest", "新"],

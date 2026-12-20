@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { createMatch } from "../../../src/application/session";
-import { createModeMatch } from "../../../src/content/mode-match";
-import { decideIdle } from "../../../src/controllers";
+import { createMatch } from "../../../apps/web/application/session";
+import { createModeMatch } from "../../../packages/content/mode-match";
+import { decideIdle } from "../../../packages/controllers";
 
 const bot = { character: "琴", local: false };
 const player = { character: "迪卢克", local: true };
@@ -200,7 +200,7 @@ test("询问仅向回答座位提供标题、关联技能和展示牌", async ()
       preview,
       options: [{ id: "confirm", label: title }],
       handler: { kind: "modeChoice" },
-    } satisfies import("../../../src/engine/types").Decision,
+    } satisfies import("../../../packages/engine/types").Decision,
   };
   const prompt = raw.actionsAt(state, 1).prompt;
   expect(prompt).toEqual({

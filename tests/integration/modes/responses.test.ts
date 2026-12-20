@@ -1,9 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { useMatch } from "../../../src/application/match";
-import { createMatch } from "../../../src/application/session";
-import { playerState, view } from "../../../src/application/view";
-import { createModeMatch } from "../../../src/content/mode-match";
-import { basic, decideBasic, decideIdle, idle } from "../../../src/controllers";
+import { useMatch } from "../../../apps/web/application/match";
+import { createMatch } from "../../../apps/web/application/session";
+import { basic, idle } from "../../../apps/web/application/thinking-time";
+import { playerState, view } from "../../../apps/web/application/view";
+import { createModeMatch } from "../../../packages/content/mode-match";
+import { decideBasic, decideIdle } from "../../../packages/controllers";
 import { queueFrames } from "../../fixtures/frames";
 import { card } from "../../fixtures/training";
 

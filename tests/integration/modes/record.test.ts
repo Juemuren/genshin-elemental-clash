@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { useMatch } from "../../../src/application/match";
-import { replay, type Snapshot } from "../../../src/application/record";
-import { decodeSave } from "../../../src/application/saves";
-import { decideIdle } from "../../../src/controllers";
-import type { Answer } from "../../../src/engine/types";
+import { useMatch } from "../../../apps/web/application/match";
+import { replay, type Snapshot } from "../../../apps/web/application/record";
+import { decodeSave } from "../../../apps/web/application/saves";
+import { decideIdle } from "../../../packages/controllers";
+import type { Answer } from "../../../packages/engine/types";
 
 const store = useMatch.getState;
 const player = { character: "迪卢克", local: true };

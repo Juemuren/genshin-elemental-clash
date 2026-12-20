@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
-import { createMatch } from "../../../src/application/session";
-import type { Action, State } from "../../../src/engine/types";
+import { createMatch } from "../../../apps/web/application/session";
+import type { Action, State } from "../../../packages/engine/types";
 import { queueFrames } from "../../fixtures/frames";
 
 const player = { character: "迪卢克", local: true };
@@ -259,7 +259,7 @@ test("响应对方议和，接受后终止所有操作", async () => {
           label: { kind: "modeOption", option: "同意议和" },
         },
       ],
-    } satisfies import("../../../src/engine/types").Decision,
+    } satisfies import("../../../packages/engine/types").Decision,
   };
   const accepted = await match.dispatch(state, {
     kind: "answer",

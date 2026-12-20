@@ -24,14 +24,14 @@ import {
   选择角色,
   附着元素,
   顺序,
-} from "../../../data/language";
-import { programSchema, responses } from "../../../data/language/ast";
+} from "../../../packages/dsl/language";
+import { programSchema, responses } from "../../../packages/dsl/language/ast";
 import {
   answer,
   begin,
   step,
   waitForOrder,
-} from "../../../src/engine/interpreter";
+} from "../../../packages/engine/interpreter";
 
 const play = {
   名称: "雷樱",

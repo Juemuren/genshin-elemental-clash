@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
-import { modeTemplates } from "../../../data/modes";
 import {
   createTable,
   type Operation,
-} from "../../../src/application/lan/table";
-import { characters } from "../../../src/content/characters";
-import { deputiesFor } from "../../../src/content/mode-setup";
+} from "../../../apps/web/application/lan/table";
+import { characters } from "../../../packages/content/characters";
+import { deputiesFor } from "../../../packages/content/mode-setup";
+import { modeTemplates } from "../../../packages/data/modes";
 
 function room(seed = 2 ** 31) {
   const table = createTable(async () => seed);

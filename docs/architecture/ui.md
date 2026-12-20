@@ -85,7 +85,7 @@ ui/
 
 各语言文案资源位于：
 
-- 中文：`src/ui/i18n/locales/zh-CN/`
+- 中文：`apps/web/ui/i18n/locales/zh-CN/`
 
 文件按用途拆分为：
 

@@ -1,15 +1,15 @@
 # 添加人机
 
-在 [AI 策略目录](../../src/controllers/ai/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的[无为人机和基础人机](../architecture/ai.md)分别展示了按顺序选择和按收益评分的做法。
+在 [AI 策略目录](../../packages/controllers/ai/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的[无为人机和基础人机](../architecture/ai.md)分别展示了按顺序选择和按收益评分的做法。
 
 ## 实现决策函数
 
-[BotController](../../src/controllers/types.ts) 接收当前座位的决策请求，可同步返回操作或返回 Promise。只用 `state` 中的可见信息评估收益，从 `offers` 选择合法操作，按 `prompt` 处理必须完成的选择。
+[BotController](../../packages/controllers/types.ts) 接收当前座位的决策请求，可同步返回操作或返回 Promise。只用 `state` 中的可见信息评估收益，从 `offers` 选择合法操作，按 `prompt` 处理必须完成的选择。
 
 下面的策略尽量摸一张牌，手牌区只剩一张或更少时结束出牌。询问时直接选第一项，即使没有放弃选项也能回答。
 
 ```ts
-import type { Action, Selection } from "../../engine/types";
+import type { Action, Selection } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
 
 export function example({ prompt, offers, state }: DecisionRequest): Action {
@@ -48,14 +48,14 @@ function select({ cards, count }: Selection) {
 
 - **回合外响应**。二号位在一号位的回合响应时，`state.seat` 是 1，`state.turn` 是 0。自己的手牌从 `state.player.hand` 读取，手牌区数量用 `handCount`，两者可能不同。`fighters` 按座位排列，不含手牌。
 - **评估角色**。当前生命和行动点数读 `player.fighter.hp` 和 `player.fighter.ap`，上限读 `player.hp` 和 `player.ap`。隐藏牌的空牌名和零点数不能用作真实牌面。
-- **强制选择**。保留[操作模板](../../data/runtime/game.ts)中的其他字段，只向 `cards` 填入恰好 `count` 个互不重复的候选牌编号。没有 `pass` 时必须选一个现有选项。
+- **强制选择**。保留[操作模板](../../packages/dsl/runtime/game.ts)中的其他字段，只向 `cards` 填入恰好 `count` 个互不重复的候选牌编号。没有 `pass` 时必须选一个现有选项。
 - **分配顺序**。`distribution.lanes` 依次接收指定张数。例如两个去向分别接收两张和一张时，`[7, 3, 9]` 把 7、3 交给第一个去向，9 交给第二个。有 `groupBy` 时只能在各组内排序。示例保留候选顺序。
 
 ## 接入房间
 
-1. 在[控制器入口](../../src/controllers/index.ts)导出 `example`。如需模拟思考时间，可仿照[无为人机](../../src/controllers/ai/idle.ts)用 `withThinkingTime(example, 1000, 1500)` 包装它，分别设置询问和回合行动的最短等待毫秒数。
-2. 在[房间配置](../../src/application/room.ts)导入策略，向 `botTypes` 添加 `"exampleBot"`，向 `controllers` 添加 `exampleBot: example`。该标识也用于[存档校验](../../src/application/saves.ts)，更名会影响旧存档。
-3. 在 [botLabels](../../src/ui/i18n/text.ts) 添加 `exampleBot: "lobby.exampleBot"`，在[中文文案](../../src/ui/i18n/locales/zh-CN/ui.json)的 `lobby` 下添加显示名称。[房间选择器](../../src/ui/pages/Lobby/BotPicker.tsx)会遍历注册列表。
+1. 在[控制器入口](../../packages/controllers/index.ts)导出 `example`。如需模拟思考时间，可在 [Web 决策服务](../../apps/web/application/thinking-time.ts) 中用 `withThinkingTime(example, 1000, 1500)` 包装它，分别设置询问和回合行动的最短等待毫秒数。
+2. 在[房间配置](../../apps/web/application/room.ts)导入策略，向 `botTypes` 添加 `"exampleBot"`，向 `controllers` 添加 `exampleBot: example`。该标识也用于[存档校验](../../apps/web/application/saves.ts)，更名会影响旧存档。
+3. 在 [botLabels](../../apps/web/ui/i18n/text.ts) 添加 `exampleBot: "lobby.exampleBot"`，在[中文文案](../../apps/web/ui/i18n/locales/zh-CN/ui.json)的 `lobby` 下添加显示名称。[房间选择器](../../apps/web/ui/pages/Lobby/BotPicker.tsx)会遍历注册列表。
 
 ## 验证
 

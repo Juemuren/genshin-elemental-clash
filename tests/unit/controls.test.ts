@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { Offer } from "../../src/engine/types";
-import { pulse, readPad } from "../../src/ui/hooks/controls";
-import { restoreDraft } from "../../src/ui/pages/Match/hooks";
+import { pulse, readPad } from "../../apps/web/ui/hooks/controls";
+import { restoreDraft } from "../../apps/web/ui/pages/Match/hooks";
+import type { Offer } from "../../packages/engine/types";
 
 test("接入时忽略按住的键，只有方向允许重复", () => {
   const update = pulse();

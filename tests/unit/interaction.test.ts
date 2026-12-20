@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
-import { decisionIntent } from "../../src/application/interaction";
-import type { Offer } from "../../src/engine/types";
+import { decisionIntent } from "../../apps/web/application/interaction";
 import {
   initial,
   interactionView,
   transition,
-} from "../../src/ui/pages/Match/interaction";
+} from "../../apps/web/ui/pages/Match/interaction";
+import type { Offer } from "../../packages/engine/types";
 
 function skill(count: number, as?: string): Offer {
   return {

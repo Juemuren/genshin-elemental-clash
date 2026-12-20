@@ -1,16 +1,19 @@
 import { expect, test } from "vitest";
-import * as lang from "../../../data/language";
-import { skillTemplates } from "../../../data/templates";
-import attack from "../../../data/templates/cards/基本牌/攻击牌/普通攻击";
-import tree from "../../../data/templates/skills/l/雷樱";
-import { createModeRulebook } from "../../../src/content/mode-engine";
-import { createEngine } from "../../../src/engine";
-import { analyzeProgram, analyzeRulebook } from "../../../src/engine/analyze";
-import { previewAction } from "../../../src/engine/preview";
-import type { Rulebook } from "../../../src/engine/rules";
-import { simulate } from "../../../src/engine/simulation";
-import { registerSkills } from "../../../src/engine/skills";
-import type { TraceEntry } from "../../../src/engine/trace";
+import { createModeRulebook } from "../../../packages/content/mode-engine";
+import { skillTemplates } from "../../../packages/data/templates";
+import attack from "../../../packages/data/templates/cards/基本牌/攻击牌/普通攻击";
+import tree from "../../../packages/data/templates/skills/l/雷樱";
+import * as lang from "../../../packages/dsl/language";
+import { createEngine } from "../../../packages/engine";
+import {
+  analyzeProgram,
+  analyzeRulebook,
+} from "../../../packages/engine/analyze";
+import { previewAction } from "../../../packages/engine/preview";
+import type { Rulebook } from "../../../packages/engine/rules";
+import { simulate } from "../../../packages/engine/simulation";
+import { registerSkills } from "../../../packages/engine/skills";
+import type { TraceEntry } from "../../../packages/engine/trace";
 
 function rules(): Rulebook {
   if (!attack.使用) throw new Error("缺少攻击");

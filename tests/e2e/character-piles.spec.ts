@@ -13,9 +13,9 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
         .getEntriesByType("resource")
         .find(
           (entry) =>
-            new URL(entry.name).pathname === "/src/application/match.ts",
-        )?.name ?? "/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(entry.name).pathname === "/apps/web/application/match.ts",
+        )?.name ?? "/apps/web/application/match.ts";
+    const { useMatch }: typeof import("../../apps/web/application/match") =
       await import(path);
     const game = useMatch.getState().game;
     if (!game) throw Error("未进入对局");

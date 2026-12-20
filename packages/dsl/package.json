@@ -1,0 +1,29 @@
+{
+  "name": "@gec/dsl",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dsl.ts",
+    "./domain": "./domain.ts",
+    "./encoding": "./encoding.ts",
+    "./language": "./language/index.ts",
+    "./language/ast": "./language/ast.ts",
+    "./language/card-effects": "./language/card-effects.ts",
+    "./language/cards": "./language/cards.ts",
+    "./language/elements": "./language/elements.ts",
+    "./language/query": "./language/query.ts",
+    "./language/targets": "./language/targets.ts",
+    "./runtime/game": "./runtime/game.ts",
+    "./runtime/game-message": "./runtime/game-message.ts",
+    "./runtime/program": "./runtime/program.ts",
+    "./schemas/shared": "./schemas/shared.ts",
+    "./schemas/skills": "./schemas/skills.ts",
+    "./types/cards": "./types/cards.ts",
+    "./types/characters": "./types/characters.ts",
+    "./types/modes": "./types/modes.ts",
+    "./types/stories": "./types/stories.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

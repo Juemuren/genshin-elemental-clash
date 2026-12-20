@@ -1,22 +1,21 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { Network, type PeerLink } from "../../src/application/lan/peer";
+import { Network, type PeerLink } from "../../apps/web/application/lan/peer";
 import {
   createRoom,
   negotiate,
   SignalFailure,
   Signaling,
-} from "../../src/application/lan/room";
-import { loadSaves } from "../../src/application/saves";
-import { createMatch } from "../../src/application/session";
-import { completeLevel, readProgress } from "../../src/application/story";
-import { decideIdle } from "../../src/controllers";
+} from "../../apps/web/application/lan/room";
+import { loadSaves } from "../../apps/web/application/saves";
+import { createMatch } from "../../apps/web/application/session";
+import { completeLevel, readProgress } from "../../apps/web/application/story";
 import {
   ControllerFailure,
   DecisionServices,
   withThinkingTime,
-} from "../../src/controllers/ai/thinking-time";
+} from "../../apps/web/application/thinking-time";
 import {
   Clock,
   currentTime,
@@ -27,8 +26,9 @@ import {
   Random,
   Storage,
   StorageFailure,
-} from "../../src/infrastructure/services";
-import { runTask } from "../../src/infrastructure/tasks";
+} from "../../apps/web/infrastructure/services";
+import { runTask } from "../../apps/web/infrastructure/tasks";
+import { decideIdle } from "../../packages/controllers";
 
 test("替换控制器与计时服务，服务失败后同一种子仍能重开", async () => {
   const waits: number[] = [];

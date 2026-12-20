@@ -4,11 +4,11 @@
 
 ## 无为人机
 
-[无为人机](../../src/controllers/ai/idle.ts)跳过摸牌、立即结束出牌，有放弃选项时总是放弃。必须响应时选第一项，必须选牌时按原顺序取足要求的数量。策略不使用随机数，适合构造可复现的对局。
+[无为人机](../../packages/controllers/ai/idle.ts)跳过摸牌、立即结束出牌，有放弃选项时总是放弃。必须响应时选第一项，必须选牌时按原顺序取足要求的数量。策略不使用随机数，适合构造可复现的对局。
 
 ## 基础人机
 
-代码实现见 [basic.ts](../../src/controllers/ai/basic.ts)。
+代码实现见 [basic.ts](../../packages/controllers/ai/basic.ts)。
 
 ### 基础人机的策略
 

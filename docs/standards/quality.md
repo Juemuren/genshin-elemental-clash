@@ -40,7 +40,7 @@ tests/
 使用 Biome 检查和格式化源码，使用 rumdl 检查和格式化 Markdown。
 
 ```sh
-pnpm check  # 检查规则和格式，不写入文件
+pnpm check  # 检查规则、格式和工作区边界，不写入文件
 pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
@@ -75,7 +75,7 @@ pnpm test:integration
 - [引擎结算](../../tests/integration/engine/settlement.test.ts)验证回合推进和关键效果的结算顺序。
 - [训练对局](../../tests/integration/modes/training.test.ts)验证角色能击败木桩。[模式胜负](../../tests/integration/modes/outcomes.test.ts)通过完整对局和构造局面检查单挑、弑神、身份和国战的阵营胜负、投降、议和与平局。
 - [房间排座](../../tests/integration/modes/room.test.ts)验证随机排座和一人控制多个座位时的人机分配。
-- **国战开局（待复验）**。[规则](../user/rules.md#国战模式开始)要求四个势力，目前只有蒙德、璃月、稻妻的【原神】角色能组成同势力双将。[开局逻辑](../../src/content/mode-setup.ts)因此只使用这三个势力。第四个势力可用后，验证开局能选取四个势力、候选只来自入选势力且主副将同属一个势力。
+- **国战开局（待复验）**。[规则](../user/rules.md#国战模式开始)要求四个势力，目前只有蒙德、璃月、稻妻的【原神】角色能组成同势力双将。[开局逻辑](../../packages/content/mode-setup.ts)因此只使用这三个势力。第四个势力可用后，验证开局能选取四个势力、候选只来自入选势力且主副将同属一个势力。
 
 ## 端到端测试
 

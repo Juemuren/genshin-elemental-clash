@@ -1,11 +1,11 @@
 import * as z from "zod";
-import training from "../../data/modes/训练模式";
-import { createMatch } from "../../src/application/session";
-import { visibleState } from "../../src/application/view";
-import { characterPool } from "../../src/content/mode-setup";
-import type { State } from "../../src/engine/types";
+import { createMatch } from "../../apps/web/application/session";
+import { visibleState } from "../../apps/web/application/view";
+import { characterPool } from "../../packages/content/mode-setup";
+import training from "../../packages/data/modes/训练模式";
+import type { State } from "../../packages/engine/types";
 
-export type { Action, State } from "../../src/engine";
+export type { Action, State } from "../../packages/engine";
 
 export const trainingOpponent = "木桩";
 export const playable = characterPool(training.开始.选角[0].牌池);

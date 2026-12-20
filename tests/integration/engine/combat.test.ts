@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createModeMatch } from "../../../src/content/mode-match";
+import { createModeMatch } from "../../../packages/content/mode-match";
 import { queueFrames } from "../../fixtures/frames";
 import { card, playing, send } from "../../fixtures/training";
 import {

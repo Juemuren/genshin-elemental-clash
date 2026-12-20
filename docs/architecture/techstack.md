@@ -1,6 +1,6 @@
 # 技术栈
 
-依赖和版本见 [package.json](../../package.json)，开发环境见[本地运行](../../README.md#本地运行)。
+工具依赖见[根清单](../../package.json)，运行依赖见 [Web 清单](../../apps/web/package.json)和[出版清单](../../apps/publication/package.json)，开发环境见[本地运行](../../README.md#本地运行)。
 
 - **规则与数据**用 TypeScript 表达，[引擎](engine.md)以显式结算栈支持中断和恢复。Zod 校验内容和存档。
 - **对局调度**用 Zustand 发布状态，Effect 管理控制器等待、取消及串行任务。异步边界见[对局管理](README.md#对局边界)。

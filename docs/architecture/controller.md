@@ -4,12 +4,12 @@
 
 引擎提供合法操作和当前座位的可见状态，应用层按座位调度控制器。控制器只返回操作，不修改局面、不依赖界面组件，也不能通过交互泄露隐藏信息。新增人机无需让引擎或游戏模式按策略分支。
 
-- [本地玩家](../../src/controllers/human.ts)通过界面操作。单机最后一名本地角色阵亡后，玩家按座次接管首名存活的同阵营人机。接管只改变操作归属，胜负仍按原阵营判定。
-- [人机策略](ai.md)根据[决策请求](../../src/controllers/types.ts)返回操作。实现示例和房间注册步骤见[添加人机](../guides/add-bot.md)。
+- [本地玩家](../../packages/controllers/human.ts)通过界面操作。单机最后一名本地角色阵亡后，玩家按座次接管首名存活的同阵营人机。接管只改变操作归属，胜负仍按原阵营判定。
+- [人机策略](ai.md)根据[决策请求](../../packages/controllers/types.ts)返回操作。实现示例和房间注册步骤见[添加人机](../guides/add-bot.md)。
 - [远程玩家](multiplayer.md#决策与可见信息)接收房主投影的局面，提交的操作由房主校验。
 
 ## 应用服务与取消
 
-[决策服务](../../src/controllers/ai/thinking-time.ts)并行执行策略和最短等待计时。测试可通过 [createMatch](../../src/application/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。
+[决策服务](../../apps/web/application/thinking-time.ts)并行执行策略和最短等待计时。测试可通过 [createMatch](../../apps/web/application/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。
 
 异步控制器可监听 `AbortSignal` 释放资源。即使控制器忽略信号，退出仍会中断等待。[会话](README.md#对局边界)负责暂停、取消和身份检查，避免晚到的结果写入新局。

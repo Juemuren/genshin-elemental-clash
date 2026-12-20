@@ -1,13 +1,13 @@
-import type { createExecution } from "../../src/application/execution";
-import type { createMatch } from "../../src/application/session";
-import type { createTeamMatch } from "../../src/content/mode-engine";
-import type { createModeMatch } from "../../src/content/mode-match";
-import type { createEngine } from "../../src/engine";
+import type { createExecution } from "../../apps/web/application/execution";
+import type { createMatch } from "../../apps/web/application/session";
+import type { createTeamMatch } from "../../packages/content/mode-engine";
+import type { createModeMatch } from "../../packages/content/mode-match";
+import type { createEngine } from "../../packages/engine";
 import type {
   Control,
   SettledState,
   Transition,
-} from "../../src/engine/control";
+} from "../../packages/engine/control";
 import type {
   Action,
   ActionPrompt,
@@ -15,7 +15,7 @@ import type {
   ExecutionState,
   Frame,
   Result,
-} from "../../src/engine/types";
+} from "../../packages/engine/types";
 
 type Execution = ReturnType<typeof createExecution>;
 type Match = ReturnType<typeof createMatch>;

@@ -5,20 +5,20 @@
 ## 目录结构
 
 ```text
-assets/                     # 美术资源
-publication/                # 出版系统
+assets/                         # 美术资源
+apps/publication/                # 出版系统
 ├── content/                    # 内容提取与配置
 ├── deck.ts                     # 变体展开与副本统计
 ├── card/                       # 单张牌面绘制
 └── print/                      # 排版与文档导出
-artifacts/                  # 出版产物
+artifacts/                      # 出版产物
 ```
 
 ## 数据流
 
 ```mermaid
 flowchart TD
-    DSL[游戏内容<br>data/templates/]
+    DSL[游戏内容<br>packages/data/templates/]
     RulesSource[规则正文<br>rules.md]
     Templates[牌面模板<br>templates.ts]
     Artwork[可选本地插图]
@@ -61,28 +61,28 @@ flowchart TD
 
 ### 提取游戏内容
 
-[catalog.ts](../../publication/content/catalog.ts) 从 DSL 提取名称、属性、费用和效果文本，并按技能列表的顺序取出角色和装备的完整技能描述。
+[catalog.ts](../../apps/publication/content/catalog.ts) 从 DSL 提取名称、属性、费用和效果文本，并按技能列表的顺序取出角色和装备的完整技能描述。
 
 ### 展开变体与统计副本
 
-[deck.ts](../../publication/deck.ts) 按花色和点数展开手牌变体。相同牌面共用一份 SVG，印刷清单记录每种牌面需要打印的张数。
+[deck.ts](../../apps/publication/deck.ts) 按花色和点数展开手牌变体。相同牌面共用一份 SVG，印刷清单记录每种牌面需要打印的张数。
 
 ### 样张排版
 
-[preview.ts](../../publication/print/preview.ts) 选取角色牌、手牌、点数牌和标记牌，排成一张 A4 样张。调整版式时可在这里替换试印条目，检查长文本或特殊牌面。
+[preview.ts](../../apps/publication/print/preview.ts) 选取角色牌、手牌、点数牌和标记牌，排成一张 A4 样张。调整版式时可在这里替换试印条目，检查长文本或特殊牌面。
 
 ### 测量文字与换行
 
-[layout.ts](../../publication/card/layout.ts) 用 Chromium Canvas 测量正文各字符在指定字体下的宽度，按可用宽度断行。中文术语可跨行，尽量避免标点出现在行首、开括号落在行尾。
+[layout.ts](../../apps/publication/card/layout.ts) 用 Chromium Canvas 测量正文各字符在指定字体下的宽度，按可用宽度断行。中文术语可跨行，尽量避免标点出现在行首、开括号落在行尾。
 
 ### 绘制牌面
 
-[svg.ts](../../publication/card/svg.ts) 通过字距对齐非末行，段末行保持自然宽度。说明区从底部向上展开，使用最小字号仍放不下时报告牌名并停止生成。
+[svg.ts](../../apps/publication/card/svg.ts) 通过字距对齐非末行，段末行保持自然宽度。说明区从底部向上展开，使用最小字号仍放不下时报告牌名并停止生成。
 
 ### 双面拼版
 
-[sheets.ts](../../publication/print/sheets.ts) 按牌组和尺寸排列副本。每个正面页紧跟对应背页。长边翻转时，每行的背面位置连同末尾空位一起反序，牌背图案保持正向。点数牌和标记牌的背面使用与正面相同的图案。
+[sheets.ts](../../apps/publication/print/sheets.ts) 按牌组和尺寸排列副本。每个正面页紧跟对应背页。长边翻转时，每行的背面位置连同末尾空位一起反序，牌背图案保持正向。点数牌和标记牌的背面使用与正面相同的图案。
 
 ### 文档导出
 
-[render.ts](../../publication/print/render.ts) 使用 Chromium 导出所有 PDF。图鉴和规则先在内存中试排一次，再用 pdf-lib 读取目录链接指向的实际页码。回填页码后再次导出，若链接目标的页码发生变化，生成命令会报错。
+[render.ts](../../apps/publication/print/render.ts) 使用 Chromium 导出所有 PDF。图鉴和规则先在内存中试排一次，再用 pdf-lib 读取目录链接指向的实际页码。回填页码后再次导出，若链接目标的页码发生变化，生成命令会报错。

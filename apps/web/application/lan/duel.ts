@@ -1,0 +1,118 @@
+import { draftLocalMatch } from "@gec/content/mode-setup";
+import { modeTemplates } from "@gec/data/modes";
+import type { 模式开局 } from "@gec/dsl/types/modes";
+import { actionSchema, type GameEvent } from "@gec/engine/types";
+import { z } from "zod";
+import { createExecution } from "../execution";
+import { view } from "../view";
+
+const mode = "单挑模式";
+export const command = z.strictObject({
+  revision: z.int().nonnegative(),
+  action: actionSchema,
+});
+const publicMessages = new Set([
+  "started",
+  "revealed",
+  "phase",
+  "drew",
+  "discarded",
+  "played",
+  "skillActivated",
+  "placedAbove",
+  "placedAboveHidden",
+  "healed",
+  "damaged",
+  "died",
+  "surrendered",
+  "dodged",
+  "guarded",
+  "rescued",
+  "attached",
+  "reacted",
+  "restored",
+]);
+
+export function draftDuel(seed: number) {
+  const definition = modeTemplates.get(mode);
+  if (!definition) throw new Error(mode);
+  const draft = draftLocalMatch(definition, 2, 0, seed);
+  return (seat: 0 | 1) => draft.options(seat, new Set());
+}
+
+export async function duel(first: string, second: string, seed: number) {
+  return networkMatch(
+    mode,
+    {
+      座位: [
+        { character: first, local: true },
+        { character: second, local: false },
+      ],
+    },
+    seed,
+  );
+}
+export async function networkMatch(
+  mode: string,
+  setup: 模式开局,
+  seed: number,
+) {
+  const { engine } = createExecution(mode, setup, {
+    continueAfterElimination: true,
+  });
+  let { state, events } = await engine.start(seed);
+  let revision = 0;
+  function frame(seat: number) {
+    const { cost, editablePiles: _, ...game } = view(mode, engine, state, seat);
+    if (state.winningTeam)
+      game.result =
+        engine.teamsFor(state)[seat] === state.winningTeam
+          ? "victory"
+          : "defeat";
+    const costs = Object.fromEntries(
+      game.player.hand.map((card) => [card.id, cost(card)]),
+    );
+    return {
+      revision,
+      game,
+      costs,
+      events: events
+        .filter((e) => publicMessages.has(e.message.kind))
+        .map(({ cards: _, ...event }) => event),
+    };
+  }
+  async function submit(seat: number, input: unknown) {
+    const parsed = command.safeParse(input);
+    if (
+      !parsed.success ||
+      parsed.data.revision !== revision ||
+      state.result ||
+      (state.decision?.seat ?? state.turn) !== seat
+    )
+      return false;
+    const next = await engine.dispatch(state, parsed.data.action, seat);
+    if (!next.ok || parsed.data.revision !== revision) return false;
+    revision++;
+    state = next.state;
+    events = [...events, ...next.events].slice(-60);
+    return true;
+  }
+  return {
+    frame,
+    submit,
+    acting: () => state.decision?.seat ?? state.turn,
+    finished: () => !!state.result,
+  };
+}
+export type Frame = ReturnType<
+  Awaited<ReturnType<typeof networkMatch>>["frame"]
+>;
+export function present({ game, costs, events }: Frame): {
+  game: ReturnType<typeof view>;
+  events: GameEvent[];
+} {
+  return {
+    game: { ...game, editablePiles: undefined, cost: (card) => costs[card.id] },
+    events,
+  };
+}

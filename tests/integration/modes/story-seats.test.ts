@@ -1,12 +1,12 @@
 import { expect, it, vi } from "vitest";
-import { stories } from "../../../data/stories";
-import { useMatch } from "../../../src/application/match";
-import { decodeSave } from "../../../src/application/saves";
-import { createMatch } from "../../../src/application/session";
-import { storyConfig } from "../../../src/application/story";
+import { useMatch } from "../../../apps/web/application/match";
+import { decodeSave } from "../../../apps/web/application/saves";
+import { createMatch } from "../../../apps/web/application/session";
+import { storyConfig } from "../../../apps/web/application/story";
+import { stories } from "../../../packages/data/stories";
 
-vi.mock("../../../data/stories", async () => {
-  const { 定义关卡 } = await import("../../../data/types/stories");
+vi.mock("../../../packages/data/stories", async () => {
+  const { 定义关卡 } = await import("../../../packages/dsl/types/stories");
   const player = {
     角色: "迪卢克",
     控制: "玩家",

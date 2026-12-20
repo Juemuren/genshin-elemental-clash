@@ -1,0 +1,16 @@
+{
+  "name": "@gec/engine",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./control": "./control.ts",
+    "./core": "./core.ts",
+    "./mode": "./mode.ts",
+    "./rules": "./rules.ts",
+    "./types": "./types/index.ts"
+  },
+  "dependencies": {
+    "@gec/dsl": "workspace:*"
+  }
+}

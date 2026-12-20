@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import * as lang from "../../../data/language";
-import attack from "../../../data/templates/cards/基本牌/攻击牌/普通攻击";
-import { createEngine } from "../../../src/engine";
-import type { Rulebook } from "../../../src/engine/rules";
-import type { State } from "../../../src/engine/types";
+import attack from "../../../packages/data/templates/cards/基本牌/攻击牌/普通攻击";
+import * as lang from "../../../packages/dsl/language";
+import { createEngine } from "../../../packages/engine";
+import type { Rulebook } from "../../../packages/engine/rules";
+import type { State } from "../../../packages/engine/types";
 
 function registeredRules() {
   if (!attack.使用) throw new Error("缺少攻击");

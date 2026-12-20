@@ -11,8 +11,8 @@ import {
   禁止,
   计算,
   设为,
-} from "../../../data/language/query";
-import { query } from "../../../src/engine/query";
+} from "../../../packages/dsl/language/query";
+import { query } from "../../../packages/engine/query";
 
 const facts = { hp: 4, ap: 3, self: "甲", available: 10, playDamage: 0 };
 
@@ -45,8 +45,8 @@ test("注册拒绝跨事件读取与错误结果种类", () => {
     expect(queries.safeParse([rule]).success).toBe(false);
 });
 
-import { cardRequirement } from "../../../data/language/cards";
-import { cardGroups } from "../../../src/engine/dsl";
+import { cardRequirement } from "../../../packages/dsl/language/cards";
+import { cardGroups } from "../../../packages/engine/dsl";
 
 test("选牌条件经 JSON 往返后先过滤再按指定字段分组，保留组内顺序", () => {
   const rule = cardRequirement.parse(

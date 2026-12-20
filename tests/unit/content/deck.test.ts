@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createDeck } from "../../../src/content/cards";
+import { createDeck } from "../../../packages/content/cards";
 
 test("牌组中每张牌都有唯一的实体编号", () => {
   const deck = createDeck();

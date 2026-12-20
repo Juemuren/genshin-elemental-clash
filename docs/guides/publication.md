@@ -79,7 +79,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 设计变量
 
-[templates.ts](../../publication/card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
+[templates.ts](../../apps/publication/card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
 
 目前的设计变量包含：
 
@@ -103,19 +103,19 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 - 甘雨：`图片: "角色牌/甘雨.png"`
 - 风鹰剑：`图片: "手牌/装备牌/武器牌/风鹰剑.png"`
 
-构建时如果添加 `--art`，则 [artwork.ts](../../publication/content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
+构建时如果添加 `--art`，则 [artwork.ts](../../apps/publication/content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
 
 由于插图来自原神公开的解包数据，考虑到版权风险，`assets/resources/` 不提交到 Git 仓库，仅供本地使用。
 
 ### 图鉴与规则排版
 
-[book.ts](../../publication/print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
+[book.ts](../../apps/publication/print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
 
 - 图鉴在每个条目旁展示一张代表牌面。手牌有多个变体时，选用第一个变体。
 - 规则在正文中嵌入示例插图，离线阅读时无需另附图片文件。
 
 ### 封面与打印
 
-[实体卡封面](../../publication/print/deck-cover.html)显示卡牌统计和末页页码，[图鉴与规则封面](../../publication/print/book-cover.html)嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
+[实体卡封面](../../apps/publication/print/deck-cover.html)显示卡牌统计和末页页码，[图鉴与规则封面](../../apps/publication/print/book-cover.html)嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
 
-[print.css](../../publication/print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。
+[print.css](../../apps/publication/print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。

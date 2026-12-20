@@ -1,0 +1,88 @@
+import { cards } from "@gec/content/cards";
+import { wingSlotCards } from "@gec/engine/core";
+import type { Card, Fighter } from "@gec/engine/types";
+import { useTranslation } from "react-i18next";
+import { cardFace, copy, entity } from "../../i18n";
+import { suitAppearance } from "../../presentation/suit-appearance";
+import { cardDetails } from "./CardButton";
+import * as S from "./styles";
+import type { DetailBinding } from "./useDetails";
+
+const slots = [
+  { type: "武器牌", icon: "⚔", label: "slot.weapon", index: 0 },
+  { type: "防具牌", icon: "⬡", label: "slot.armor", index: 0 },
+  { type: "翅膀牌", icon: "❯", label: "slot.wing", index: 0 },
+  { type: "翅膀牌", icon: "❯", label: "slot.wing", index: 1 },
+  { type: "宝物牌", icon: "✧", label: "slot.treasure", index: 0 },
+] as const;
+
+export function EquipmentSlots({
+  compact = false,
+  equipment,
+  inspect,
+  wingSlots,
+}: {
+  compact?: boolean;
+  equipment: readonly Card[];
+  inspect: DetailBinding;
+  wingSlots?: Fighter["wingSlots"];
+}) {
+  const { t } = useTranslation();
+  const wings = wingSlotCards(
+    equipment.filter(({ kind }) => cards[kind]?.template.子类型 === "翅膀牌"),
+    wingSlots,
+  );
+  return (
+    <S.EquipmentSlots>
+      {slots.map(({ type, icon, label, index }) => {
+        if (
+          compact &&
+          type === "翅膀牌" &&
+          !wings[index] &&
+          (index === 1 || wings[1])
+        )
+          return null;
+        const card =
+          type === "翅膀牌"
+            ? wings[index]
+            : equipment.find(
+                ({ kind }) => cards[kind]?.template.子类型 === type,
+              );
+        const slot = copy(t, label, { index: index + 1 });
+        const key = `${type}-${index}`;
+        if (!card)
+          return (
+            <S.EmptySlot
+              key={key}
+              aria-label={copy(t, "slot.empty", { slot })}
+              title={slot}
+            >
+              <span aria-hidden="true">{icon}</span>
+            </S.EmptySlot>
+          );
+        const name = entity(t, "cards", card.kind, "name");
+        const face = cardFace(t, card, true);
+
+        return (
+          <S.FilledSlot
+            data-equipped={card.id}
+            data-zone={compact ? "equipment" : undefined}
+            data-half={
+              compact && type === "翅膀牌" && Boolean(wings[0] && wings[1])
+            }
+            type="button"
+            key={key}
+            aria-label={`${slot} · ${name} ${face}`}
+            {...inspect(cardDetails(t, card.kind, card))}
+          >
+            <span aria-hidden="true">{icon}</span>
+            <strong>{name}</strong>
+            {!compact && (
+              <span style={suitAppearance(card.suit).style}>{face}</span>
+            )}
+          </S.FilledSlot>
+        );
+      })}
+    </S.EquipmentSlots>
+  );
+}

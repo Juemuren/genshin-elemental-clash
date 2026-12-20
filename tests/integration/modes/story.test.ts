@@ -1,16 +1,16 @@
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
-import { stories } from "../../../data/stories";
-import { useMatch } from "../../../src/application/match";
+import { useMatch } from "../../../apps/web/application/match";
 import {
   decodeSave,
   trackMatches,
   useSaves,
-} from "../../../src/application/saves";
-import { createMatch } from "../../../src/application/session";
-import { readProgress, storyConfig } from "../../../src/application/story";
-import { liveApp } from "../../../src/infrastructure/services";
-import { runTask } from "../../../src/infrastructure/tasks";
+} from "../../../apps/web/application/saves";
+import { createMatch } from "../../../apps/web/application/session";
+import { readProgress, storyConfig } from "../../../apps/web/application/story";
+import { liveApp } from "../../../apps/web/infrastructure/services";
+import { runTask } from "../../../apps/web/infrastructure/tasks";
+import { stories } from "../../../packages/data/stories";
 
 async function open(index = 0) {
   const { mode, setup, seed } = storyConfig(stories[index]);

@@ -4,10 +4,10 @@ import {
   cardTemplates,
   characterTemplates,
   skillTemplates,
-} from "../../../data/templates";
-import { pointTemplates } from "../../../data/templates/points";
-import { reactionTemplates } from "../../../data/templates/reactions";
-import { statusTemplates } from "../../../data/templates/statuses";
+} from "../../../packages/data/templates";
+import { pointTemplates } from "../../../packages/data/templates/points";
+import { reactionTemplates } from "../../../packages/data/templates/reactions";
+import { statusTemplates } from "../../../packages/data/templates/statuses";
 
 const archive = readFileSync(
   new URL("../../../docs/user/archives.md", import.meta.url),

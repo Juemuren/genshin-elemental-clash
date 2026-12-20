@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
-import { createMatch } from "../../../src/application/session";
-import { playerState } from "../../../src/application/view";
-import { createModeMatch } from "../../../src/content/mode-match";
+import { createMatch } from "../../../apps/web/application/session";
+import { playerState } from "../../../apps/web/application/view";
+import { createModeMatch } from "../../../packages/content/mode-match";
 import {
   type DecisionRequest,
   decideBasic,
   decideIdle,
-} from "../../../src/controllers";
+} from "../../../packages/controllers";
 
 const bot = { character: "琴", local: false };
 const opponent = { character: "迪卢克", local: false };

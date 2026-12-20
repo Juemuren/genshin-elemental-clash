@@ -184,6 +184,78 @@ settings:
 importers:
 
   .:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.6.9
+        version: 2.6.9
+      '@playwright/test':
+        specifier: ^1.65.2
+        version: 1.65.2
+      '@types/markdown-it':
+        specifier: ^14.2.0
+        version: 14.2.0
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      effect:
+        specifier: ^4.2.0
+        version: 4.2.0
+      lefthook:
+        specifier: ^2.3.3
+        version: 2.3.3
+      markdown-it:
+        specifier: ^15.0.3
+        version: 15.0.3
+      rumdl:
+        specifier: ^0.4.1
+        version: 0.4.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(terser@5.51.4)
+      vite-plugin-pwa:
+        specifier: ^2.0.0
+        version: 2.0.0(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))(workbox-build@7.4.1)(workbox-window@7.4.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  apps/publication:
+    dependencies:
+      '@gec/data':
+        specifier: workspace:*
+        version: link:../../packages/data
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:../../packages/dsl
+      '@playwright/test':
+        specifier: ^1.65.2
+        version: 1.65.2
+      github-slugger:
+        specifier: ^2.0.0
+        version: 2.0.0
+      markdown-it:
+        specifier: ^15.0.3
+        version: 15.0.3
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(terser@5.51.4)
+
+  apps/web:
     dependencies:
       '@emotion/react':
         specifier: ^11.14.0
@@ -191,6 +263,21 @@ importers:
       '@emotion/styled':
         specifier: ^11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
+      '@gec/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+      '@gec/controllers':
+        specifier: workspace:*
+        version: link:../../packages/controllers
+      '@gec/data':
+        specifier: workspace:*
+        version: link:../../packages/data
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:../../packages/dsl
+      '@gec/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       effect:
         specifier: ^4.2.0
         version: 4.2.0
@@ -230,46 +317,48 @@ importers:
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
-    devDependencies:
-      '@biomejs/biome':
-        specifier: ^2.6.9
-        version: 2.6.9
-      '@playwright/test':
-        specifier: ^1.65.2
-        version: 1.65.2
-      '@types/markdown-it':
-        specifier: ^14.2.0
-        version: 14.2.0
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@types/react':
-        specifier: ^19.3.3
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      lefthook:
-        specifier: ^2.3.3
-        version: 2.3.3
-      pdf-lib:
-        specifier: ^1.17.1
-        version: 1.17.1
-      rumdl:
-        specifier: ^0.4.1
-        version: 0.4.1
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@26.6.11)(terser@5.51.4)
-      vite-plugin-pwa:
-        specifier: ^2.0.0
-        version: 2.0.0(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))(workbox-build@7.4.1)(workbox-window@7.4.1)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
+
+  packages/content:
+    dependencies:
+      '@gec/data':
+        specifier: workspace:*
+        version: link:../data
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:../dsl
+      '@gec/engine':
+        specifier: workspace:*
+        version: link:../engine
+
+  packages/controllers:
+    dependencies:
+      '@gec/content':
+        specifier: workspace:*
+        version: link:../content
+      '@gec/engine':
+        specifier: workspace:*
+        version: link:../engine
+
+  packages/data:
+    dependencies:
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:../dsl
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/dsl:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/engine:
+    dependencies:
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:../dsl
 
 packages:
 

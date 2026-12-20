@@ -7,20 +7,19 @@
   },
   "files": {
     "includes": [
-      "data/**",
-      "publication/**",
-      "src/**",
+      "packages/**",
+      "apps/**",
       "tests/**",
       "index.html",
       "package.json",
       "biome.json",
-      "tsconfig.json",
+      "tsconfig*.json",
       "*.config.ts"
     ]
   },
   "overrides": [
     {
-      "includes": ["src/ui/**"],
+      "includes": ["apps/web/ui/**"],
       "linter": {
         "rules": {
           "correctness": {

@@ -26,7 +26,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.goto("/");
   const seed = await host.evaluate(async () => {
     const { draftDuel, duel } = await import(
-      "/src/application/lan/duel.ts" as string
+      "/apps/web/application/lan/duel.ts" as string
     );
     let seed = 0;
     while (

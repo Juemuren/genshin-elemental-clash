@@ -13,9 +13,11 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
       const path =
         performance
           .getEntriesByType("resource")
-          .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
-          ?.name ?? "/src/application/match.ts";
-      const { useMatch }: typeof import("../../src/application/match") =
+          .find(
+            (e) =>
+              new URL(e.name).pathname === "/apps/web/application/match.ts",
+          )?.name ?? "/apps/web/application/match.ts";
+      const { useMatch }: typeof import("../../apps/web/application/match") =
         await import(path);
       const game = useMatch.getState().game;
       if (!game) throw Error("未进入对局");
@@ -112,10 +114,14 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
               .getEntriesByType("resource")
               .find(
                 (entry) =>
-                  new URL(entry.name).pathname === "/src/application/match.ts",
-              )?.name ?? "/src/application/match.ts";
-          const { useMatch }: typeof import("../../src/application/match") =
-            await import(path);
+                  new URL(entry.name).pathname ===
+                  "/apps/web/application/match.ts",
+              )?.name ?? "/apps/web/application/match.ts";
+          const {
+            useMatch,
+          }: typeof import("../../apps/web/application/match") = await import(
+            path
+          );
           const game = useMatch.getState().game;
           if (!game) throw Error("未进入对局");
           const name = (
@@ -303,9 +309,10 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
     const path =
       performance
         .getEntriesByType("resource")
-        .find((e) => new URL(e.name).pathname === "/src/application/match.ts")
-        ?.name ?? "/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+        .find(
+          (e) => new URL(e.name).pathname === "/apps/web/application/match.ts",
+        )?.name ?? "/apps/web/application/match.ts";
+    const { useMatch }: typeof import("../../apps/web/application/match") =
       await import(path);
     const game = useMatch.getState().game;
     if (!game) throw Error("未进入对局");
@@ -359,13 +366,14 @@ test("单目标随光标确认，重复视图保留草稿，失效目标不会�
   const update = async (targets: number[], decisionId = 88) =>
     page.evaluate(
       async ({ targets, decisionId }) => {
-        const { useMatch }: typeof import("../../src/application/match") =
+        const { useMatch }: typeof import("../../apps/web/application/match") =
           await import(
             performance
               .getEntriesByType("resource")
               .find(
-                (e) => new URL(e.name).pathname === "/src/application/match.ts",
-              )?.name ?? "/src/application/match.ts"
+                (e) =>
+                  new URL(e.name).pathname === "/apps/web/application/match.ts",
+              )?.name ?? "/apps/web/application/match.ts"
           );
         const game = useMatch.getState().game;
         if (!game) throw Error("未进入对局");

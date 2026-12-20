@@ -1,34 +1,34 @@
 import { expect, test } from "vitest";
-import type { SkillTemplate } from "../../../data/dsl";
-import { 定义手牌, 定义技能, 花色点数对 } from "../../../data/dsl";
-import * as lang from "../../../data/language";
-import { 从其他角色, 增加, 计算 } from "../../../data/language/query";
-import rescueCard from "../../../data/templates/cards/基本牌/恢复牌/甜甜花酿鸡";
-import steal from "../../../data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
-import cocoon from "../../../data/templates/skills/b/冰蛹";
-import chalk from "../../../data/templates/skills/b/白垩";
-import bloom from "../../../data/templates/skills/f/风花";
-import rejudge from "../../../data/templates/skills/g/改命";
-import thirst from "../../../data/templates/skills/k/渴血";
-import dawn from "../../../data/templates/skills/l/黎明";
-import gift from "../../../data/templates/skills/m/卖萌";
-import mirror from "../../../data/templates/skills/s/水镜";
-import burst from "../../../data/templates/skills/w/无想";
-import bird from "../../../data/templates/skills/x/巡翼";
-import cloud from "../../../data/templates/skills/y/云来";
-import protect from "../../../data/templates/skills/y/樱佑";
-import hunt from "../../../data/templates/skills/y/眼狩";
-import oracle from "../../../data/templates/skills/z/占卜";
-import zhao from "../../../data/templates/skills/z/昭理";
-import plan from "../../../data/templates/skills/z/智谋";
-import exchange from "../../../data/templates/skills/z/质变";
-import { statuses } from "../../../src/content/statuses";
+import { statuses } from "../../../packages/content/statuses";
+import rescueCard from "../../../packages/data/templates/cards/基本牌/恢复牌/甜甜花酿鸡";
+import steal from "../../../packages/data/templates/cards/锦囊牌/即时锦囊牌/顺手牵羊";
+import cocoon from "../../../packages/data/templates/skills/b/冰蛹";
+import chalk from "../../../packages/data/templates/skills/b/白垩";
+import bloom from "../../../packages/data/templates/skills/f/风花";
+import rejudge from "../../../packages/data/templates/skills/g/改命";
+import thirst from "../../../packages/data/templates/skills/k/渴血";
+import dawn from "../../../packages/data/templates/skills/l/黎明";
+import gift from "../../../packages/data/templates/skills/m/卖萌";
+import mirror from "../../../packages/data/templates/skills/s/水镜";
+import burst from "../../../packages/data/templates/skills/w/无想";
+import bird from "../../../packages/data/templates/skills/x/巡翼";
+import cloud from "../../../packages/data/templates/skills/y/云来";
+import protect from "../../../packages/data/templates/skills/y/樱佑";
+import hunt from "../../../packages/data/templates/skills/y/眼狩";
+import oracle from "../../../packages/data/templates/skills/z/占卜";
+import zhao from "../../../packages/data/templates/skills/z/昭理";
+import plan from "../../../packages/data/templates/skills/z/智谋";
+import exchange from "../../../packages/data/templates/skills/z/质变";
+import type { SkillTemplate } from "../../../packages/dsl/dsl";
+import { 定义手牌, 定义技能, 花色点数对 } from "../../../packages/dsl/dsl";
+import * as lang from "../../../packages/dsl/language";
+import { 从其他角色, 增加, 计算 } from "../../../packages/dsl/language/query";
 import {
   createEngine as buildEngine,
   dealOpening,
   prepareGame,
   settle,
-} from "../../../src/engine";
+} from "../../../packages/engine";
 
 type Fixture = Omit<Rulebook, "mode"> & {
   mode: Rulebook["mode"] & { initialize?: (game: Resolution) => void };
@@ -55,14 +55,14 @@ function createEngine(input: Fixture, templates: SkillTemplate[] = []) {
   };
 }
 
-import { attack } from "../../../src/engine/combat";
-import { Resolution } from "../../../src/engine/core";
-import { characterId, pay } from "../../../src/engine/dsl";
+import { attack } from "../../../packages/engine/combat";
+import { Resolution } from "../../../packages/engine/core";
+import { characterId, pay } from "../../../packages/engine/dsl";
 import {
   convertedCard,
   queueSkillTriggers,
-} from "../../../src/engine/dsl-skills";
-import type { Rulebook } from "../../../src/engine/rules";
+} from "../../../packages/engine/dsl-skills";
+import type { Rulebook } from "../../../packages/engine/rules";
 
 const delayed = 定义手牌({
   名称: "测试延时牌",
@@ -1574,7 +1574,7 @@ test("连续判定", async () => {
   );
   const start = await engine.start(["a", "b", "c"], 12);
   const play = await engine.dispatch(start.state, { kind: "draw", count: 0 });
-  let state: import("../../../src/engine").State = play.state;
+  let state: import("../../../packages/engine").State = play.state;
   state.fighters[0].ap = 2;
   state.deck.forEach((card, i) => {
     card.suit = i % 2 === 0 ? "club" : "heart";
@@ -1701,11 +1701,11 @@ test.each([1, 2])(
   },
 );
 
-import sword from "../../../data/templates/cards/装备牌/武器牌/黑剑";
-import armor from "../../../data/templates/cards/装备牌/防具牌/雨帘剑";
-import shield from "../../../data/templates/skills/d/盾术";
-import swapGear from "../../../data/templates/skills/g/公英";
-import spear from "../../../data/templates/skills/q/枪术";
+import sword from "../../../packages/data/templates/cards/装备牌/武器牌/黑剑";
+import armor from "../../../packages/data/templates/cards/装备牌/防具牌/雨帘剑";
+import shield from "../../../packages/data/templates/skills/d/盾术";
+import swapGear from "../../../packages/data/templates/skills/g/公英";
+import spear from "../../../packages/data/templates/skills/q/枪术";
 
 test.each([shield, spear, swapGear])(
   "多目标与备选费用按候选支付并结算 $名称",
@@ -1777,16 +1777,18 @@ test.each([shield, spear, swapGear])(
   },
 );
 
-import thunderbird from "../../../data/templates/skills/l/雷鸟";
-import whip from "../../../data/templates/skills/m/魔鞭";
-import hunting from "../../../data/templates/skills/s/狩猎";
+import thunderbird from "../../../packages/data/templates/skills/l/雷鸟";
+import whip from "../../../packages/data/templates/skills/m/魔鞭";
+import hunting from "../../../packages/data/templates/skills/s/狩猎";
 
 test.each([hunting, whip, thunderbird])(
   "伤害响应核对来源、装备类型与放置者并可读档 $名称",
   async (skill) => {
     const n = skill.名称;
     const wing = (
-      await import("../../../data/templates/cards/装备牌/翅膀牌/雪隐之翼")
+      await import(
+        "../../../packages/data/templates/cards/装备牌/翅膀牌/雪隐之翼"
+      )
     ).default;
     for (const ok of [true, false]) {
       const engine = createEngine(
@@ -1878,8 +1880,8 @@ test.each([hunting, whip, thunderbird])(
   },
 );
 
-import jadeCost from "../../../data/templates/skills/t/天权";
-import jadeGuard from "../../../data/templates/skills/t/天玑";
+import jadeCost from "../../../packages/data/templates/skills/t/天权";
+import jadeGuard from "../../../packages/data/templates/skills/t/天玑";
 
 test.each([jadeCost, jadeGuard])(
   "玉的数量、阶段角色 AP 与来源距离边界 $名称",
@@ -1947,9 +1949,9 @@ test.each([jadeCost, jadeGuard])(
   },
 );
 
-import bull from "../../../data/templates/skills/d/斗岳";
-import boom from "../../../data/templates/skills/h/轰轰";
-import firework from "../../../data/templates/skills/y/烟花";
+import bull from "../../../packages/data/templates/skills/d/斗岳";
+import boom from "../../../packages/data/templates/skills/h/轰轰";
+import firework from "../../../packages/data/templates/skills/y/烟花";
 
 test.each([boom, bull, firework])(
   "移牌响应按来源、同花色和技能历史结算 $名称",
@@ -2051,11 +2053,11 @@ test.each([boom, bull, firework])(
   },
 );
 
-import bomb from "../../../data/templates/skills/b/蹦蹦";
-import oni from "../../../data/templates/skills/g/鬼王";
-import grudge from "../../../data/templates/skills/j/记仇";
-import { modifiedDamageElement } from "../../../src/engine/dsl-skills";
-import { registerSkills } from "../../../src/engine/skills";
+import bomb from "../../../packages/data/templates/skills/b/蹦蹦";
+import oni from "../../../packages/data/templates/skills/g/鬼王";
+import grudge from "../../../packages/data/templates/skills/j/记仇";
+import { modifiedDamageElement } from "../../../packages/engine/dsl-skills";
+import { registerSkills } from "../../../packages/engine/skills";
 
 test.each([oni, grudge, bomb])(
   "混合技能分别结算效果和修正 $名称",
@@ -2106,7 +2108,7 @@ test.each([oni, grudge, bomb])(
       };
       const engine = createEngine(config, [skill]);
       const start = await engine.start(["a", "b"], 12);
-      let state: import("../../../src/engine/types").State = start.state;
+      let state: import("../../../packages/engine/types").State = start.state;
       async function submit(action: unknown, seat = 0) {
         const result = await engine.dispatch(state, action, seat);
         expect(result.ok).toBe(true);
@@ -2159,19 +2161,23 @@ test.each([oni, grudge, bomb])(
   },
 );
 
-import smoked from "../../../data/templates/cards/基本牌/恢复牌/北地烟熏鸡";
-import windMask from "../../../data/templates/skills/j/靖妖";
-import evilEye from "../../../data/templates/skills/x/邪眼";
-import karma from "../../../data/templates/skills/y/业障";
+import smoked from "../../../packages/data/templates/cards/基本牌/恢复牌/北地烟熏鸡";
+import windMask from "../../../packages/data/templates/skills/j/靖妖";
+import evilEye from "../../../packages/data/templates/skills/x/邪眼";
+import karma from "../../../packages/data/templates/skills/y/业障";
 
 test.each([windMask, evilEye, karma])(
   "限定技响应只在发动后生效 $名称",
   async (skill) => {
     const n = skill.名称;
     const basic = (
-      await import("../../../data/templates/cards/基本牌/攻击牌/普通攻击")
+      await import(
+        "../../../packages/data/templates/cards/基本牌/攻击牌/普通攻击"
+      )
     ).default;
-    const { pointTemplates } = await import("../../../data/templates/points");
+    const { pointTemplates } = await import(
+      "../../../packages/data/templates/points"
+    );
     for (const ok of [true, false]) {
       const engine = createEngine(
         {
@@ -2224,7 +2230,7 @@ test.each([windMask, evilEye, karma])(
         [skill],
       );
       const start = await engine.start(["a", "b"], 12);
-      let state: import("../../../src/engine/types").State = start.state;
+      let state: import("../../../packages/engine/types").State = start.state;
       async function submit(action: unknown) {
         const result = await engine.dispatch(state, action, 0);
         expect(result.ok).toBe(true);
@@ -2263,10 +2269,10 @@ test.each([windMask, evilEye, karma])(
   },
 );
 
-import counter from "../../../data/templates/skills/f/反击";
-import maple from "../../../data/templates/skills/f/枫刃";
-import plum from "../../../data/templates/skills/x/血梅";
-import detonate from "../../../data/templates/skills/y/引爆";
+import counter from "../../../packages/data/templates/skills/f/反击";
+import maple from "../../../packages/data/templates/skills/f/枫刃";
+import plum from "../../../packages/data/templates/skills/x/血梅";
+import detonate from "../../../packages/data/templates/skills/y/引爆";
 
 test.each([plum, detonate, maple, counter])(
   "多时机响应与拼点逐步读档后维持牌数及伤害 $名称",
@@ -2334,7 +2340,7 @@ test.each([plum, detonate, maple, counter])(
         [skill],
       );
       const start = await engine.start(["a", "b"], 12);
-      let state: import("../../../src/engine/types").State = start.state;
+      let state: import("../../../packages/engine/types").State = start.state;
       for (let i = 0; state.decision && i < 6; i++) {
         const { seat, options } = state.decision;
         const opt =
@@ -2373,9 +2379,9 @@ test.each([plum, detonate, maple, counter])(
   },
 );
 
-import stargaze from "../../../data/templates/skills/g/观星";
-import undead from "../../../data/templates/skills/j/僵尸";
-import strategy from "../../../data/templates/skills/z/智谋";
+import stargaze from "../../../packages/data/templates/skills/g/观星";
+import undead from "../../../packages/data/templates/skills/j/僵尸";
+import strategy from "../../../packages/data/templates/skills/z/智谋";
 
 test.each([stargaze, strategy, undead])(
   "牌堆分配、放弃和重复点数的结果可恢复 $名称",
@@ -2419,7 +2425,7 @@ test.each([stargaze, strategy, undead])(
         [skill],
       );
       const start = await engine.start(["a", "b"], 12);
-      let state: import("../../../src/engine/types").State = start.state;
+      let state: import("../../../packages/engine/types").State = start.state;
       async function submit(action: unknown, seat = 0) {
         const result = await engine.dispatch(state, action, seat);
         expect(result.ok).toBe(true);
@@ -2462,16 +2468,16 @@ test.each([stargaze, strategy, undead])(
   },
 );
 
-import dice from "../../../data/templates/skills/l/络命";
-import vortex from "../../../data/templates/skills/x/旋流";
-import whale from "../../../data/templates/skills/y/游鲸";
+import dice from "../../../packages/data/templates/skills/l/络命";
+import vortex from "../../../packages/data/templates/skills/x/旋流";
+import whale from "../../../packages/data/templates/skills/y/游鲸";
 
 test.each([whale, vortex, dice])(
   "多人打出、弃牌及逐次选项可恢复 $名称",
   async (skill) => {
     const n = skill.名称;
     const dodge = (
-      await import("../../../data/templates/cards/基本牌/防御牌/闪避")
+      await import("../../../packages/data/templates/cards/基本牌/防御牌/闪避")
     ).default;
     for (const ok of [true, false]) {
       const engine = createEngine(
@@ -2503,7 +2509,7 @@ test.each([whale, vortex, dice])(
         [skill],
       );
       const start = await engine.start(["a", "b", "c"], 12);
-      let state: import("../../../src/engine/types").State = start.state;
+      let state: import("../../../packages/engine/types").State = start.state;
       async function submit(action: unknown, seat = 0) {
         const result = await engine.dispatch(state, action, seat);
         expect(result.ok).toBe(true);

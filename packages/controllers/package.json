@@ -1,0 +1,13 @@
+{
+  "name": "@gec/controllers",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./types": "./types.ts"
+  },
+  "dependencies": {
+    "@gec/content": "workspace:*",
+    "@gec/engine": "workspace:*"
+  }
+}
