@@ -6,8 +6,6 @@
 
 ## fix
 
-- [ ] 控制台报错 `The pseudo class ":nth-child" is potentially unsafe when doing server-side rendering. Try changing it to ":nth-of-type".` / `The pseudo class ":first-child" is potentially unsafe when doing server-side rendering. Try changing it to ":first-of-type".`
-
 ## feat
 
 ## chore

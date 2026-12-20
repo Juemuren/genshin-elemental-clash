@@ -87,8 +87,8 @@ const orbit = css({
     filter: "drop-shadow(0 14px 17px var(--menu-shadow))",
     transform: "translate(-11%, 4%) rotate(-4deg)",
   },
-  "img:first-child": { transform: "translate(-35%, -3%) rotate(-23deg)" },
-  "img:nth-child(2)": { transform: "translate(32%, -6%) rotate(16deg)" },
+  "img:first-of-type": { transform: "translate(-35%, -3%) rotate(-23deg)" },
+  "img:nth-of-type(2)": { transform: "translate(32%, -6%) rotate(16deg)" },
 });
 
 export function MainMenu({

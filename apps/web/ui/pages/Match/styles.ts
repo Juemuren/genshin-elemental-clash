@@ -706,7 +706,7 @@ export const MatchCounters = styled.div({
   flexWrap: "wrap",
   alignItems: "center",
   gap: 3,
-  "& > :first-child": { color: "var(--accent)" },
+  "& > span:first-of-type": { color: "var(--accent)" },
   padding: "5px 7px",
   border: "1px solid var(--hud-border)",
   borderRadius: radius.md,

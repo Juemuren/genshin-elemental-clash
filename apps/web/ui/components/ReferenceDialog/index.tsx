@@ -127,7 +127,7 @@ const article = css({
     verticalAlign: "middle",
   },
   img: { maxWidth: "100%", height: "auto" },
-  "& > :first-child": { marginTop: 0 },
+  "& > :not(* + *)": { marginTop: 0 },
 });
 
 export default function ReferenceDialog({

@@ -2,6 +2,16 @@ import { expect, test } from "@playwright/test";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", async ({ page }) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message
+        .text()
+        .includes("is potentially unsafe when doing server-side rendering")
+    ) {
+      warnings.push(message.text());
+    }
+  });
   await page.goto("/");
   const rules = page.getByRole("button", { name: "规则", exact: true });
   await rules.click();
@@ -57,6 +67,7 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
   await expect(
     page.getByRole("button", { name: "暂停", exact: true }),
   ).toBeVisible();
+  expect(warnings).toEqual([]);
 });
 
 test.describe("移动端横屏弹窗", () => {
