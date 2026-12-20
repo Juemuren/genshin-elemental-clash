@@ -11,6 +11,7 @@ import {
   availableFactions,
   draftLocalMatch,
 } from "../../../content/mode-setup";
+import { nextSeed } from "../../../infrastructure/services";
 import { Button, ButtonIcon } from "../../components/Button";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
@@ -152,7 +153,7 @@ export function ModeSetup({
               definition,
               count,
               group,
-              crypto.getRandomValues(new Uint32Array(1))[0],
+              nextSeed(),
               factions,
             );
             if (full) enter(assignBots(draft, opponents, groups, group));

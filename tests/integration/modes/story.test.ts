@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
 import { stories } from "../../../data/stories";
 import { useMatch } from "../../../src/application/match";
@@ -8,6 +9,8 @@ import {
 } from "../../../src/application/saves";
 import { createMatch } from "../../../src/application/session";
 import { readProgress, storyConfig } from "../../../src/application/story";
+import { liveApp } from "../../../src/infrastructure/services";
+import { runTask } from "../../../src/infrastructure/tasks";
 
 async function open(index = 0) {
   const { mode, setup, seed } = storyConfig(stories[index]);
@@ -68,7 +71,10 @@ it("persists completed levels separately and replays a two-card victory", async 
       expect(useSaves.getState().completed).toContain(level.编号);
       store().leave();
     }
-    expect(readProgress()).toEqual(["1-1", "1-2"]);
+    expect(await runTask(Effect.provide(readProgress, liveApp))).toEqual([
+      "1-1",
+      "1-2",
+    ]);
   } finally {
     stop();
     store().leave();

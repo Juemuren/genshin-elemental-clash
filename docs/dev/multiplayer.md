@@ -36,7 +36,7 @@
 
 ## 决策与可见信息
 
-- [连接层](../../src/application/lan/peer.ts)负责信令和有序 DataChannel。[房间](../../src/application/lan/room.ts)将连接绑定到客人座位，按选角、对局两个阶段处理消息。每局使用独立连接。
+- [连接层](../../src/application/lan/peer.ts)通过可替换的 Network 服务创建连接，负责信令和有序 DataChannel；计时与时间戳来自 Timers 和 Clock 服务。[房间](../../src/application/lan/room.ts)将连接绑定到客人座位，按选角、对局两个阶段处理消息。每局使用独立连接。
 - [单挑](../../src/application/lan/duel.ts)复用单步引擎。房主按 `state.decision?.seat ?? state.turn` 检查操作权，校验决策序号与动作合法性，每次成功推进后增加序号。拒绝时返回该座位的当前视图，解除提交锁，不自动重试。
 - 从各自座位生成视图。只有决策者拿到合法动作、预览与响应信息。附带本人手牌费用和最近事件中的公开消息，过滤事件附加卡牌。完整状态、随机种子、指令历史和存档留在网络协议之外。房主运行引擎，双方需信任房主。
 - [应用层](../../src/application/match.ts)以 `game`、`decisionId`、`busy`、`error` 和 `submit` 对接对局界面。等待时合法候选为空，提交中禁止重发。设备按键、光标、手牌排序和未确认的选择都由界面维护。后续[键盘与手柄控制](../proposals/键盘与手柄控制.md)可沿用此入口。

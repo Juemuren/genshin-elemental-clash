@@ -568,6 +568,7 @@ function enqueue(game: Resolution, state: Execution) {
 }
 export function advanceProgram(game: Resolution, state: Execution) {
   const seat = seatOf(game, state.self);
+  const instruction = state.remaining[0]?.kind;
   const phase = state.locals.find(
     (l) => l.kind === "character" && l.name === "阶段角色",
   );
@@ -593,8 +594,27 @@ export function advanceProgram(game: Resolution, state: Execution) {
     available: game.availableCards,
     playDamage: game.state.playDamage?.[seat] ?? 0,
   });
-  if (result.kind === "done") return;
+  if (result.kind === "done") {
+    game.recordTrace({
+      kind: "done",
+      program: state.program,
+      self: state.self,
+      instruction,
+      remaining: 0,
+      locals: state.locals,
+    });
+    return;
+  }
   const { next, command } = result;
+  game.recordTrace({
+    kind: "step",
+    program: state.program,
+    self: state.self,
+    instruction,
+    command: command.kind,
+    remaining: next.remaining.length,
+    locals: state.locals,
+  });
   const skill = state.card ? undefined : state.program;
   if (command.kind === "revealTop" || command.kind === "filterSuit") {
     let value: string[];

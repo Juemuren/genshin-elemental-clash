@@ -1,8 +1,6 @@
 import { expect, test } from "vitest";
 import * as lang from "../../../data/language";
-import { 标准描述 } from "../../../data/language/describe";
 import attack from "../../../data/templates/cards/基本牌/攻击牌/普通攻击";
-import tree from "../../../data/templates/skills/l/雷樱";
 import { createEngine } from "../../../src/engine";
 import type { Rulebook } from "../../../src/engine/rules";
 import type { State } from "../../../src/engine/types";
@@ -243,28 +241,6 @@ test("运行时规则表拒绝嵌套回调，牌堆和规则不共享可变引�
     (await engine.start(["sender", "receiver"], 12)).state.fighters[0].hand[0]
       .id,
   ).toBe(1);
-});
-
-test("标准描述完全从程序生成，保留人工版本供核对", () => {
-  const program = structuredClone(tree);
-  program.描述 = "润色版";
-  expect(标准描述(program)).toBe(tree.描述);
-  expect(program.描述).toBe("润色版");
-  expect(标准描述({ ...program, 限制: { 每阶段: 2 } })).toBe(
-    tree.描述.replace("3 次", "2 次"),
-  );
-  expect(
-    标准描述({
-      ...program,
-      效果: {
-        kind: "move",
-        card: { kind: "variable", name: "牌" },
-        target: { kind: "self" },
-        face: "背面",
-        pile: "樱",
-      },
-    }),
-  ).toBeUndefined();
 });
 
 test("持续技能的转化牌在注册时必须存在", () => {

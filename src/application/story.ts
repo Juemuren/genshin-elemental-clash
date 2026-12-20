@@ -1,5 +1,7 @@
+import * as Effect from "effect/Effect";
 import { stories } from "../../data/stories";
 import type { 关卡定义 } from "../../data/types/stories";
+import { Storage } from "../infrastructure/services";
 import type { MatchConfig } from "./record";
 import type { BotType } from "./room";
 
@@ -23,11 +25,14 @@ export function storyConfig(level: 关卡定义): MatchConfig {
   };
 }
 const key = (id: string) => `clash:story:${id}`;
-export function readProgress(storage: Pick<Storage, "getItem"> = localStorage) {
-  return stories
-    .filter((s) => storage.getItem(key(s.编号)) === "1")
-    .map((s) => s.编号);
-}
+export const readProgress = Effect.gen(function* () {
+  const storage = yield* Storage;
+  const completed: string[] = [];
+  for (const level of stories)
+    if ((yield* storage.getItem(key(level.编号))) === "1")
+      completed.push(level.编号);
+  return completed;
+});
 export function completeLevel(id: string) {
-  localStorage.setItem(key(id), "1");
+  return Effect.flatMap(Storage, (storage) => storage.setItem(key(id), "1"));
 }

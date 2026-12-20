@@ -1,19 +1,32 @@
+import * as Effect from "effect/Effect";
 import { useState } from "react";
 import { useSaves } from "../../application/saves";
+import { browserStorage, Storage } from "../../infrastructure/services";
+import { runSync } from "../../infrastructure/tasks";
 export const ratios = { "4:3": 960, "16:10": 1152, "16:9": 1280, "21:9": 1680 };
 type Ratio = keyof typeof ratios;
 
 // 浏览器可能禁用本地存储，设置仍可在本次会话中生效。
 function readSetting(key: string) {
   try {
-    return localStorage.getItem(key);
+    return runSync(
+      Effect.provide(
+        Effect.flatMap(Storage, (storage) => storage.getItem(key)),
+        browserStorage,
+      ),
+    );
   } catch {
     return null;
   }
 }
 function writeSetting(key: string, value: string) {
   try {
-    localStorage.setItem(key, value);
+    runSync(
+      Effect.provide(
+        Effect.flatMap(Storage, (storage) => storage.setItem(key, value)),
+        browserStorage,
+      ),
+    );
   } catch {
     useSaves.setState({ error: { kind: "settingFailed" } });
   }

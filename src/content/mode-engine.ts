@@ -1,30 +1,37 @@
 import { skillTemplates } from "../../data/templates";
 import type { 已分配座位, 模式定义 } from "../../data/types/modes";
 import { createEngine } from "../engine";
-import type { CharacterRule, Mode } from "../engine/rules";
+import type { CharacterRule, Mode, Rulebook } from "../engine/rules";
 import { cards, createDeck } from "./cards";
 import { characters } from "./characters";
 import { reactions } from "./elements";
 import { points } from "./points";
 import { rescueStatus, statuses } from "./statuses";
 
+export function createModeRulebook(
+  mode: Mode,
+  roster: Readonly<Record<string, CharacterRule>> = characters,
+): Rulebook {
+  return {
+    cards,
+    characters: roster,
+    statuses,
+    skills: {},
+
+    reactions,
+    deck: createDeck(),
+    points,
+    rescueStatus,
+    mode,
+  };
+}
+
 export function createModeEngine(
   mode: Mode,
   roster: Readonly<Record<string, CharacterRule>> = characters,
 ) {
   return createEngine(
-    {
-      cards,
-      characters: roster,
-      statuses,
-      skills: {},
-
-      reactions,
-      deck: createDeck(),
-      points,
-      rescueStatus,
-      mode,
-    },
+    createModeRulebook(mode, roster),
     skillTemplates.values(),
   );
 }

@@ -283,6 +283,8 @@ return {
 
 ## 应用服务与取消
 
+异步任务和同步存储操作依赖基础设施服务，定义见 [services.ts](../../src/infrastructure/services.ts)。`Storage` 统一读写浏览器存储并区分读取、写入、删除失败；`Clock` 提供当前时间；`Random` 提供安全随机整数；`Timers` 提供定时器；`Network` 创建联机连接。真实实现由 Layer 提供，测试可替换为内存或失败实现。
+
 决策程序需要 DecisionServices。真实 Layer 将控制器异常映射到 ControllerFailure，并发执行控制器和最短思考计时。测试可以在 createMatch 的第四个参数替换两者。非法操作由应用层在决策返回后检查。控制器只能看到当前座位的请求，暂停、取消和会话身份检查仍由会话负责。
 
-异步服务在 runTask 之前用 Layer 提供。联机协商依赖 Signaling，预期错误为 SignalFailure，房间关闭会中断等待，底层连接由房间关闭。存档扫描依赖 SaveStorage，读取失败和隔离失败分别报告。同步的手动存档和删除仍由存档仓库直接返回结果。Effect 的中断沿用 AbortSignal 原因，缺陷不经服务错误分支恢复。
+异步服务在 runTask 之前用 Layer 提供；同步存储操作经 runSync 使用同一组 Layer，避免绕过环境依赖。联机协商依赖 Signaling，预期错误为 SignalFailure，房间关闭会中断等待，底层连接由房间关闭。存档扫描与故事进度依赖 Storage，读取失败和隔离失败分别报告；持久化、删除和设置写入同样经过 Storage，失败映射到对应错误提示。联机连接通过 Network 创建，计时与时间戳由 Timers 和 Clock 提供。Effect 的中断沿用 AbortSignal 原因，缺陷不经服务错误分支恢复。

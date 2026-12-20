@@ -4,6 +4,7 @@ import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
 import { displayName, mandatorySkill } from "./generals";
 import { objectiveMet, onDeath, outcome } from "./mode";
 import { isAttack, isLocked, type Rulebook } from "./rules";
+import type { TraceEntry, TraceSink } from "./trace";
 import type {
   Action,
   AnswerOption,
@@ -129,9 +130,19 @@ export class Resolution {
   readonly events: GameEvent[] = [];
   readonly state: State;
   readonly rules: Rulebook;
-  constructor(state: State, rules: Rulebook) {
+  private traceSeq = 0;
+  constructor(
+    state: State,
+    rules: Rulebook,
+    readonly trace?: TraceSink,
+  ) {
     this.state = state;
     this.rules = rules;
+  }
+
+  recordTrace(entry: Omit<TraceEntry, "seq">) {
+    if (!this.trace) return;
+    this.trace({ seq: ++this.traceSeq, ...entry });
   }
 
   private transition(next: ExecutionState) {
@@ -143,6 +154,13 @@ export class Resolution {
 
   waitFor(decision: Decision) {
     this.transition({ decision, stack: this.state.stack });
+    this.recordTrace({
+      kind: "wait",
+      seat: decision.seat,
+      decision: decision.title.kind,
+      handler: decision.handler.kind,
+      options: decision.options.length,
+    });
   }
 
   clearDecision() {
@@ -606,6 +624,7 @@ export class Resolution {
       reason = { kind: "missingObjective" };
     }
     this.transition({ result, stack: [] });
+    this.recordTrace({ kind: "finish", result });
     this.log(
       { kind: "finished", result, reason },
       seat === undefined ? undefined : [seat],

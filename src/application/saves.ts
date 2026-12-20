@@ -1,13 +1,20 @@
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as z from "zod";
 import { create } from "zustand";
 import { modeTemplates } from "../../data/modes";
 import { stories } from "../../data/stories";
 import { characters } from "../content/characters";
 import { actionSchema } from "../engine/types";
-import { runTask } from "../infrastructure/tasks";
+import {
+  browserStorage,
+  currentTime,
+  liveApp,
+  nextId,
+  Random,
+  Storage,
+  StorageFailure,
+} from "../infrastructure/services";
+import { runSync, runTask } from "../infrastructure/tasks";
 import { useMatch } from "./match";
 import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
@@ -132,7 +139,14 @@ interface Unreadable {
 const prefix = "clash:records:";
 const isolated = "clash:unreadable:";
 const auto = "auto";
-const newId = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
+function writeEntry(entry: Entry) {
+  return Effect.flatMap(Storage, (storage) =>
+    storage.setItem(prefix + entry.id, JSON.stringify(entry)),
+  );
+}
+function deleteEntry(key: string) {
+  return Effect.flatMap(Storage, (storage) => storage.removeItem(key));
+}
 type Problem =
   | "isolatedAuto"
   | "isolatedRecords"
@@ -145,38 +159,17 @@ type Problem =
   | "isolateFailed";
 type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
 
-export class SaveStorage extends Context.Service<
-  SaveStorage,
-  () => Pick<Storage, "getItem" | "setItem" | "removeItem">
->()("clash/SaveStorage") {}
-const browserStorage = Layer.succeed(SaveStorage, () => localStorage);
-class StorageFailure extends Error {
-  readonly _tag = "StorageFailure";
-  constructor(
-    readonly operation: "readFailed" | "isolateFailed",
-    cause: unknown,
-  ) {
-    super(operation, { cause });
-  }
-}
-function read<A>(operation: () => A) {
-  return Effect.try({
-    try: operation,
-    catch: (cause) => new StorageFailure("readFailed", cause),
-  });
-}
 export const loadSaves = Effect.gen(function* () {
   const entries: Entry[] = [];
   const unreadable: Unreadable[] = [];
   let completed: string[] = [];
   let error: Issue | undefined;
-  const open = yield* SaveStorage;
+  const storage = yield* Storage;
   const scan = Effect.gen(function* () {
-    const storage = yield* read(open);
-    completed = yield* read(() => readProgress(storage));
-    for (const key of yield* read(() => Object.keys(storage))) {
+    completed = yield* readProgress;
+    for (const key of yield* storage.keys) {
       if (!key.startsWith(prefix) && !key.startsWith(isolated)) continue;
-      const raw = yield* read(() => storage.getItem(key));
+      const raw = yield* storage.getItem(key);
       if (raw === null) continue;
       if (key.startsWith(isolated)) {
         unreadable.push({ key, raw, auto: key.startsWith(`${isolated}auto:`) });
@@ -203,15 +196,15 @@ export const loadSaves = Effect.gen(function* () {
       else {
         // 先保留原文，再释放原键。空间不足时保留原键，避免新局覆盖无法读取的自动存档。
         const moved = yield* Effect.result(
-          Effect.try({
-            try: () => {
-              const backup =
-                isolated + (id === auto ? "auto:" : "record:") + newId();
-              storage.setItem(backup, raw);
-              storage.removeItem(key);
-              return backup;
-            },
-            catch: (cause) => new StorageFailure("isolateFailed", cause),
+          Effect.gen(function* () {
+            const random = yield* Random;
+            const backup =
+              isolated +
+              (id === auto ? "auto:" : "record:") +
+              random.uint32s(4).join("-");
+            yield* storage.setItem(backup, raw);
+            yield* storage.removeItem(key);
+            return backup;
           }),
         );
         if (moved._tag === "Success") {
@@ -227,7 +220,7 @@ export const loadSaves = Effect.gen(function* () {
     }
   });
   const result = yield* Effect.result(scan);
-  if (result._tag === "Failure") error = { kind: result.failure.operation };
+  if (result._tag === "Failure") error = { kind: "readFailed" };
   return {
     completed,
     entries: entries.sort((a, b) => b.time - a.time),
@@ -254,7 +247,7 @@ export const useSaves = create<Saves>((set, get) => {
       return false;
     }
     try {
-      localStorage.setItem(key, JSON.stringify(entry));
+      runSync(Effect.provide(writeEntry(entry), liveApp));
       set({
         entries: [
           entry,
@@ -264,6 +257,7 @@ export const useSaves = create<Saves>((set, get) => {
       });
       return true;
     } catch (reason) {
+      const cause = reason instanceof StorageFailure ? reason.cause : reason;
       const kind =
         entry.id === auto
           ? "autoFailed"
@@ -275,8 +269,8 @@ export const useSaves = create<Saves>((set, get) => {
           kind,
           backup: entry.snapshot,
           full:
-            reason instanceof DOMException &&
-            reason.name === "QuotaExceededError",
+            cause instanceof DOMException &&
+            cause.name === "QuotaExceededError",
         },
       });
       return false;
@@ -284,7 +278,7 @@ export const useSaves = create<Saves>((set, get) => {
   }
   function erase(key: string) {
     try {
-      localStorage.removeItem(key);
+      runSync(Effect.provide(deleteEntry(key), liveApp));
       return true;
     } catch {
       set({ error: { kind: "deleteFailed" } });
@@ -296,11 +290,11 @@ export const useSaves = create<Saves>((set, get) => {
     entries: [],
     unreadable: [],
     dismiss: () => set({ error: undefined }),
-    save(snapshot, id = newId(), name) {
+    save(snapshot, id = nextId(), name) {
       const existing = get().entries.find((e) => e.id === id);
       return persist({
         id,
-        time: Date.now(),
+        time: currentTime(),
         snapshot,
         name: name?.trim() || existing?.name,
       });
@@ -337,7 +331,7 @@ export function autoSave(snapshot: Snapshot) {
 }
 
 export async function trackMatches() {
-  useSaves.setState(await runTask(Effect.provide(loadSaves, browserStorage)));
+  useSaves.setState(await runTask(Effect.provide(loadSaves, liveApp)));
   return useMatch.subscribe((current, previous) => {
     if (
       !current.game ||
@@ -361,7 +355,7 @@ export async function trackMatches() {
     ) {
       useSaves.setState((s) => ({ completed: [...s.completed, id] }));
       try {
-        completeLevel(id);
+        runSync(Effect.provide(completeLevel(id), browserStorage));
       } catch {
         useSaves.setState({ error: { kind: "settingFailed" } });
       }

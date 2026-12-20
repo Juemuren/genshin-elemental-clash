@@ -1,5 +1,17 @@
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { z } from "zod";
-
+import {
+  type ClockShape,
+  liveClock,
+  liveClockService,
+  liveRandom,
+  liveTimers,
+  liveTimersService,
+  type TimerHandle,
+  type TimersShape,
+} from "../../infrastructure/services";
 import { tracePeer } from "./diagnostics";
 
 const signal = z.strictObject({
@@ -67,25 +79,47 @@ export type Failure =
   | "signalError"
   | "gatherError";
 
-export function peer(
+export type PeerLink = {
+  local(): Promise<string>;
+  accept(text: string): Promise<string>;
+  send(message: unknown): void;
+  close(): void;
+  connect(): Promise<void>;
+  report(): string;
+};
+export interface PeerHandlers {
+  opened(): void;
+  receive(data: unknown): void;
+  failed(reason: Failure): void;
+}
+export class Network extends Context.Service<
+  Network,
+  {
+    open(host: boolean, handlers: PeerHandlers): Effect.Effect<PeerLink>;
+  }
+>()("clash/Network") {}
+
+function openPeer(
+  timers: TimersShape,
+  clock: ClockShape,
   host: boolean,
   opened: () => void,
   receive: (data: unknown) => void,
   failed: (reason: Failure) => void,
-) {
+): PeerLink {
   const pc = new RTCPeerConnection({ iceServers: [] });
-  const trace = tracePeer(pc, host);
+  const trace = tracePeer(pc, host, timers, clock);
   let channel: RTCDataChannel | undefined;
   let closed = false;
   let connected = false;
   let pending: string[] = [];
-  let grace: number | undefined;
-  let timer: number | undefined;
+  let grace: TimerHandle | undefined;
+  let timer: TimerHandle | undefined;
   function close() {
     trace.freeze();
     closed = true;
-    clearTimeout(timer);
-    clearTimeout(grace);
+    timer?.cancel();
+    grace?.cancel();
     channel?.close();
     pc.close();
   }
@@ -98,7 +132,7 @@ export function peer(
   function watch() {
     if (closed || connected || timer !== undefined) return;
     trace.sample();
-    timer = window.setTimeout(() => fail("timeout"), 30000);
+    timer = timers.setTimeout(() => fail("timeout"), 30000);
   }
   function attach(link: RTCDataChannel) {
     if (closed || channel || link.label !== protocol) {
@@ -111,7 +145,7 @@ export function peer(
       trace.record("channel=open");
       connected = true;
       trace.stop();
-      clearTimeout(timer);
+      timer?.cancel();
       if (!closed) opened();
     };
     link.onclose = () => {
@@ -144,9 +178,9 @@ export function peer(
     if (pc.iceConnectionState === "checking") watch();
   });
   pc.onconnectionstatechange = () => {
-    clearTimeout(grace);
+    grace?.cancel();
     if (pc.connectionState === "disconnected")
-      grace = window.setTimeout(() => fail(), 8000);
+      grace = timers.setTimeout(() => fail(), 8000);
     if (["failed", "closed"].includes(pc.connectionState)) fail();
   };
   async function local() {
@@ -154,10 +188,13 @@ export function peer(
     await pc.setLocalDescription();
     if (pc.iceGatheringState !== "complete")
       await new Promise<void>((resolve, reject) => {
-        const timeout = window.setTimeout(reject, 12000);
+        const timeout = timers.setTimeout(
+          () => reject(new Error("ICE")),
+          12000,
+        );
         pc.onicegatheringstatechange = () => {
           if (pc.iceGatheringState === "complete") {
-            clearTimeout(timeout);
+            timeout.cancel();
             resolve();
           }
         };
@@ -225,3 +262,22 @@ export function peer(
     report: trace.report,
   };
 }
+export const liveNetwork = Layer.succeed(Network, {
+  open: (host, handlers) =>
+    Effect.sync(() =>
+      openPeer(
+        liveTimersService,
+        liveClockService,
+        host,
+        handlers.opened,
+        handlers.receive,
+        handlers.failed,
+      ),
+    ),
+});
+export const livePeerServices = Layer.mergeAll(
+  liveNetwork,
+  liveTimers,
+  liveClock,
+  liveRandom,
+);

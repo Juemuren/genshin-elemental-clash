@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { type BotController, ControllerFailure } from "../controllers";
 import type { SettledState as State } from "../engine/control";
 import type { Action, GameEvent, GameMessage } from "../engine/types";
+import { nextSeed } from "../infrastructure/services";
 import { serialTasks } from "../infrastructure/tasks";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
@@ -330,7 +331,7 @@ export const useMatch = create<Match>((set, get) => {
       try {
         const config = structuredClone({
           ...input,
-          seed: input.seed ?? crypto.getRandomValues(new Uint32Array(1))[0],
+          seed: input.seed ?? nextSeed(),
         });
         return run({
           kind: "start",

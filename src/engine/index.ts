@@ -859,6 +859,7 @@ export function prepareGame(
   rules: Rulebook,
   characters: readonly string[],
   seed: number,
+  trace?: import("./trace").TraceSink,
 ) {
   function fighter(character: string, index: number): Fighter {
     if (!Object.hasOwn(rules.characters, character))
@@ -909,7 +910,7 @@ export function prepareGame(
     nextEvent: 1,
   };
   shuffle(state, state.deck);
-  const game = new Resolution(state, rules);
+  const game = new Resolution(state, rules, trace);
   initializeGenerals(game);
   initializeOpening(game);
   return game;
@@ -926,8 +927,14 @@ export function dealOpening(game: Resolution) {
 export function createEngine(
   rulebook: Rulebook,
   templates: Iterable<SkillTemplate> = [],
+  options: { trace?: import("./trace").TraceSink } = {},
 ) {
   const rules = registerSkills(rulebook, templates);
+  let traceSeq = 0;
+  const trace = options.trace
+    ? (entry: import("./trace").TraceEntry) =>
+        options.trace?.({ ...entry, seq: ++traceSeq })
+    : undefined;
   type Command =
     | { kind: "start"; characters: readonly string[]; seed: number }
     | { kind: "submit"; state: State; transition: Transition; seat: Seat };
@@ -937,7 +944,9 @@ export function createEngine(
     switch (command.kind) {
       case "start":
         return settle(
-          dealOpening(prepareGame(rules, command.characters, command.seed)),
+          dealOpening(
+            prepareGame(rules, command.characters, command.seed, trace),
+          ),
         );
       case "submit":
         return settle(
@@ -951,7 +960,7 @@ export function createEngine(
   }
 
   function actionsAt(state: State, seat: Seat) {
-    return offersFor(new Resolution(state, rules), seat);
+    return offersFor(new Resolution(state, rules, trace), seat);
   }
 
   function legalActions(state: State, seat: Seat = 0) {
@@ -967,7 +976,7 @@ export function createEngine(
 
   function applyAction(state: State, { action }: Transition, seat: Seat) {
     const next = structuredClone(state);
-    const game = new Resolution(next, rules);
+    const game = new Resolution(next, rules, trace);
     switch (action.kind) {
       case "surrender":
         game.finish(
@@ -1079,12 +1088,12 @@ export function createEngine(
     legalActions,
     dispatch,
     displayNameAt: (state: State, seat: Seat) =>
-      new Resolution(state, rules).characterId(seat),
+      new Resolution(state, rules, trace).characterId(seat),
     skillIdsAt: (state: State, seat: Seat) =>
-      new Resolution(state, rules).skillIds(seat),
+      new Resolution(state, rules, trace).skillIds(seat),
     costAt: (state: State, seat: Seat, card: Card) =>
-      new Resolution(state, rules).cost(seat, card),
+      new Resolution(state, rules, trace).cost(seat, card),
     elementAt: (state: State, seat: Seat) =>
-      visionElement(new Resolution(state, rules), seat),
+      visionElement(new Resolution(state, rules, trace), seat),
   };
 }

@@ -15,6 +15,13 @@ export async function runTask<A, E extends Error>(
   throw Cause.squash(exit.cause);
 }
 
+// 同步存储等无等待操作共用同一套环境依赖，避免另建运行边界。
+export function runSync<A, E extends Error>(task: Effect.Effect<A, E>): A {
+  const exit = Effect.runSyncExit(task);
+  if (Exit.isSuccess(exit)) return exit.value;
+  throw Cause.squash(exit.cause);
+}
+
 // 一个房间或回放独占一个队列。失败处理也在许可内完成，后续任务才能读取最新状态。
 export function serialTasks() {
   const mutex = Semaphore.makeUnsafe(1);

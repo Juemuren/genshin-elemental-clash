@@ -1,4 +1,9 @@
 import { z } from "zod";
+import type {
+  ClockShape,
+  TimerHandle,
+  TimersShape,
+} from "../../infrastructure/services";
 
 // 仅提取候选端点，避免将 ICE 凭据、指纹或整段信令写入日志。
 const address = z.union([
@@ -25,14 +30,19 @@ function endpoints(sdp?: string) {
   return entries.join("\n") || "-";
 }
 
-export function tracePeer(pc: RTCPeerConnection, host: boolean) {
-  const start = performance.now();
-  const time = new Date().toISOString();
+export function tracePeer(
+  pc: RTCPeerConnection,
+  host: boolean,
+  timers: TimersShape,
+  clock: ClockShape,
+) {
+  const start = clock.now();
+  const time = new Date(clock.now()).toISOString();
   const events: string[] = [];
   let frozen: string | undefined;
   let remote = "-";
   let pairs = "pending";
-  let interval: number | undefined;
+  let interval: TimerHandle | undefined;
   let channel: RTCDataChannel | undefined;
   const states = () => [
     `signaling=${pc.signalingState}`,
@@ -43,9 +53,7 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
   ];
   function record(event: string) {
     if (frozen !== undefined) return;
-    events.push(
-      `+${((performance.now() - start) / 1000).toFixed(3)}s ${event}`,
-    );
+    events.push(`+${((clock.now() - start) / 1000).toFixed(3)}s ${event}`);
     if (events.length > 100) events.shift();
   }
   async function collect() {
@@ -67,7 +75,7 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
     }
   }
   function stop() {
-    clearInterval(interval);
+    interval?.cancel();
     if (frozen === undefined) void collect();
   }
   record("create");
@@ -99,7 +107,7 @@ export function tracePeer(pc: RTCPeerConnection, host: boolean) {
     },
     sample() {
       void collect();
-      interval = window.setInterval(collect, 1000);
+      interval = timers.setInterval(collect, 1000);
     },
     stop,
     report: () => `${report()}\nICE pairs (last sample)\n${pairs}`,

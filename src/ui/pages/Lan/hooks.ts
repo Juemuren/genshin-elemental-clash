@@ -24,7 +24,9 @@ function legacyCopy(text: string) {
   }
 }
 export function useRoom(host: boolean) {
-  const room = useRef<ReturnType<typeof createRoom> | undefined>(undefined);
+  const room = useRef<Awaited<ReturnType<typeof createRoom>> | undefined>(
+    undefined,
+  );
 
   const [code, setOutput] = useState("");
   const [address, setAddress] = useState("");
@@ -49,13 +51,17 @@ export function useRoom(host: boolean) {
       }
     }
     async function setup() {
-      const current = createRoom(
+      const current = await createRoom(
         host,
         (names) => {
           if (active) setChoices(names);
         },
         fail,
       );
+      if (!active) {
+        current.close();
+        return;
+      }
       room.current = current;
       const code = host ? await current.offer() : "";
       if (active) {
