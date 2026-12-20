@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSaves } from "../../../application/saves";
 import { Button } from "../../components/Button";
+import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { radius, shadow, typography } from "../../styles/tokens";
 
@@ -64,7 +65,7 @@ const panel = css({
     gridTemplateColumns: "minmax(0,1fr)",
     gap: 12,
     paddingTop: 6,
-    "select,input": {
+    "[role=combobox],input": {
       width: "100%",
       padding: 12,
       background: "var(--inset)",
@@ -143,25 +144,28 @@ export function PausePanel({
             }}
           >
             {entries.length > 0 && (
-              <select
-                aria-label={copy(t, "records.select")}
+              <Choice
+                label={copy(t, "records.select")}
                 value={id}
-                onChange={(e) => {
-                  const key = e.target.value;
+                options={[
+                  ["", copy(t, "records.newSave")],
+                  ...entries.map(
+                    (entry) =>
+                      [
+                        entry.id,
+                        (entry.name || entry.snapshot.record.config.mode) +
+                          " · " +
+                          new Date(entry.time).toLocaleString(i18n.language, {
+                            hour12: false,
+                          }),
+                      ] as const,
+                  ),
+                ]}
+                onChange={(key) => {
                   setId(key);
                   setName(entries.find((item) => item.id === key)?.name ?? "");
                 }}
-              >
-                <option value="">{copy(t, "records.newSave")}</option>
-                {entries.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name || entry.snapshot.record.config.mode} ·{" "}
-                    {new Date(entry.time).toLocaleString(i18n.language, {
-                      hour12: false,
-                    })}
-                  </option>
-                ))}
-              </select>
+              />
             )}
             <input
               ref={field}

@@ -467,7 +467,8 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   await expect(cards.locator("strong")).toHaveText(
     names.filter((name) => name.includes(names[2])),
   );
-  await category.selectOption("基本牌");
+  await category.click();
+  await page.getByRole("option", { name: "基本", exact: true }).click();
   await search.fill("不存在的牌名");
   await expect(cards).toHaveCount(0);
   await search.clear();
@@ -475,7 +476,8 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   expect(
     (await cards.allTextContents()).every((text) => text.includes("基本/")),
   ).toBe(true);
-  await category.selectOption("");
+  await category.click();
+  await page.getByRole("option", { name: "全部类别", exact: true }).click();
   await expect(cards).toHaveCount(names.length);
   await search.hover();
   await cards.first().hover();

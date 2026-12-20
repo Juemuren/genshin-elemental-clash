@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { Snapshot } from "../../../application/record";
 import { decodeSave, type Entry, useSaves } from "../../../application/saves";
 import { Button, ButtonIcon, IconButton } from "../../components/Button";
+import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
 
 const page = css({
@@ -24,19 +25,19 @@ const page = css({
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
-  "button, select, input": {
+  "button, [role=combobox], input": {
     fontSize: 14,
     padding: "8px 12px",
     whiteSpace: "nowrap",
   },
-  "select,input": {
+  "[role=combobox],input": {
     background: "var(--inset)",
     color: "var(--text)",
     border: "1px solid var(--border)",
     borderRadius: 8,
   },
-  "nav select": { marginLeft: "auto" },
-  "nav button": {
+  "nav [role=combobox]": { marginLeft: "auto" },
+  "nav button[aria-pressed]": {
     background: "transparent",
     borderColor: "transparent",
     color: "var(--text-muted)",
@@ -207,15 +208,16 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
             </Button>
           ) : null,
         )}
-        <select
-          aria-label={copy(t, "records.sort")}
-          disabled={filter === "unreadable"}
+        <Choice
+          label={copy(t, "records.sort")}
           value={oldest ? "oldest" : "latest"}
-          onChange={(e) => setOldest(e.target.value === "oldest")}
-        >
-          <option value="latest">{copy(t, "records.latest")}</option>
-          <option value="oldest">{copy(t, "records.oldest")}</option>
-        </select>
+          disabled={filter === "unreadable"}
+          options={[
+            ["latest", copy(t, "records.latest")],
+            ["oldest", copy(t, "records.oldest")],
+          ]}
+          onChange={(key) => setOldest(key === "oldest")}
+        />
       </nav>
       <section>
         {!visible.length && !damaged.length && (

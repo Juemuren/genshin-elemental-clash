@@ -13,6 +13,7 @@ import {
 } from "../../../content/mode-setup";
 import { nextSeed } from "../../../infrastructure/services";
 import { Button, ButtonIcon } from "../../components/Button";
+import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
@@ -68,47 +69,46 @@ export function ModeSetup({
             </label>
           ))}
         {max > min && (
-          <label>
+          <div>
             {copy(t, "lobby.playerCount")}
-            <select
+            <Choice
+              label={copy(t, "lobby.playerCount")}
               value={count}
-              onChange={(event) => {
-                const next = Number(event.target.value);
+              options={Array.from(
+                { length: max - min + 1 },
+                (_, i) => [min + i, String(min + i)] as const,
+              )}
+              onChange={(next) => {
                 setCount(next);
                 setGroup(0);
                 setBots((current) => current.slice(0, next - 1));
               }}
-            >
-              {Array.from(
-                { length: max - min + 1 },
-                (_, offset) => min + offset,
-              ).map((amount) => (
-                <option key={amount}>{amount}</option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
         )}
         {groups && (
-          <label>
+          <div>
             {copy(t, "lobby.controlledSeats")}
-            <select
+            <Choice
+              label={copy(t, "lobby.controlledSeats")}
               value={group}
-              onChange={(event) => setGroup(Number(event.target.value))}
-            >
-              {groups.map((positions, index) => (
-                <option key={positions.join(",")} value={index}>
-                  {positions
-                    .map(
-                      (seat) =>
-                        definition.阵营.座位身份?.[seat - 1] ?? String(seat),
-                    )
-                    .join("、")}
-                  {" · "}
-                  {positions.join("、")}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={groups.map(
+                (positions, index) =>
+                  [
+                    index,
+                    positions
+                      .map(
+                        (seat) =>
+                          definition.阵营.座位身份?.[seat - 1] ?? String(seat),
+                      )
+                      .join("、") +
+                      " · " +
+                      positions.join("、"),
+                  ] as const,
+              )}
+              onChange={setGroup}
+            />
+          </div>
         )}
       </S.RoomControls>
       <S.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>

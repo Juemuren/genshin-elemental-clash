@@ -7,7 +7,8 @@ async function startEightPlayerMatch(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
-  await page.getByLabel("玩家人数").selectOption("8");
+  await page.getByRole("combobox", { name: "玩家人数" }).click();
+  await page.getByRole("option", { name: "8", exact: true }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
@@ -312,6 +313,11 @@ test.describe("触屏", () => {
     const log = page.getByRole("log");
     await expect(log).toContainText("八号位");
     await expect(page.locator('[data-rotated="true"]')).toBeVisible();
+    await page.getByRole("button", { name: "暂停", exact: true }).tap();
+    const resume = page.getByRole("button", { name: "继续对局" });
+    const bounds = await resume.boundingBox();
+    expect(bounds?.height).toBeGreaterThan(bounds?.width ?? 0);
+    await resume.tap();
     const { x, y, top } = await log.evaluate((node) => {
       node.parentElement?.style.setProperty("max-height", "300px");
       node.scrollTop = node.scrollHeight;
@@ -342,10 +348,16 @@ test.describe("触屏", () => {
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "设置", exact: true }).tap();
-    await page.getByLabel("宽高比").selectOption("4:3");
+    await page.getByRole("combobox", { name: "宽高比" }).tap();
+    const option = page.getByRole("option", { name: "4:3", exact: true });
+    const box = await option.boundingBox();
+    expect(box?.height).toBeGreaterThan(box?.width ?? 0);
+    await option.tap();
     await page.reload();
     await page.getByRole("button", { name: "设置", exact: true }).tap();
-    await expect(page.getByLabel("宽高比")).toHaveValue("4:3");
+    await expect(page.getByRole("combobox", { name: "宽高比" })).toHaveText(
+      "4:3",
+    );
     await page
       .getByRole("dialog", { name: "设置" })
       .getByRole("button", { name: "关闭" })

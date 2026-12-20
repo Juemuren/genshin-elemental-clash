@@ -1,9 +1,9 @@
 import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-react";
-
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { IconButton } from "../../components/Button";
+import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 export function Playback() {
   const { t } = useTranslation();
@@ -34,8 +34,8 @@ export function Playback() {
         gap: 6,
         alignItems: "center",
         fontSize: 13,
-        "button,select": { padding: "4px 8px" },
-        select: { background: "var(--panel)", color: "var(--text)" },
+        "button,[role=combobox]": { padding: "4px 8px" },
+        "[role=combobox]": { background: "var(--panel)", color: "var(--text)" },
         input: { width: 110, accentColor: "var(--accent)" },
       }}
     >
@@ -86,17 +86,12 @@ export function Playback() {
       <span>
         {index} / {total}
       </span>
-      <select
-        aria-label={copy(t, "records.speed")}
+      <Choice
+        label={copy(t, "records.speed")}
         value={speed}
-        onChange={(e) => setSpeed(Number(e.target.value))}
-      >
-        {[0.5, 1, 2, 4].map((n) => (
-          <option key={n} value={n}>
-            {n}×
-          </option>
-        ))}
-      </select>
+        options={[0.5, 1, 2, 4].map((n) => [n, `${n}×`] as const)}
+        onChange={setSpeed}
+      />
     </div>
   );
 }

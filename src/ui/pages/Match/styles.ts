@@ -981,7 +981,7 @@ export const PileLayer = styled(HelpLayer)({
 export const PileFilters = styled.div({
   display: "flex",
   gap: spacing.sm,
-  "input, select": {
+  "input, [role=combobox]": {
     font: "inherit",
     color: "var(--text)",
     background: "var(--panel-raised)",

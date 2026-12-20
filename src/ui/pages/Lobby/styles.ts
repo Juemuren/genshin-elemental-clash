@@ -73,8 +73,8 @@ export const RoomControls = styled.div({
   flexWrap: "wrap",
   gap: spacing.section,
   "&:empty": { display: "none" },
-  label: { display: "flex", alignItems: "center", gap: "0.65rem" },
-  select: {
+  "label, > div": { display: "flex", alignItems: "center", gap: "0.65rem" },
+  "[role=combobox]": {
     background: "var(--control)",
     color: "var(--text)",
     border: "1px solid var(--control-border)",

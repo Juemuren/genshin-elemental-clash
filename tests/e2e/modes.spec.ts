@@ -109,7 +109,8 @@ test("普通房间可添加、移除和切换人机策略", async ({ page }) => 
   await expect(start).toBeDisabled();
   await page.getByRole("button", { name: "身份模式", exact: true }).click();
   await expect(seats.getByRole("article")).toHaveCount(3);
-  await page.getByLabel("玩家人数").selectOption("8");
+  await page.getByRole("combobox", { name: "玩家人数" }).click();
+  await page.getByRole("option", { name: "8", exact: true }).click();
   await expect(seats.getByRole("article")).toHaveCount(8);
   const third = seats.getByRole("article", { name: "3 号位" });
   await third.getByRole("button", { name: "添加人机" }).click();

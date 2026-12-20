@@ -6,8 +6,12 @@ import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton, IconButton } from "../Button";
+import { Choice } from "../Choice";
 import { useFullscreen } from "./hooks";
 
+const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
+  (key) => [key, key] as const,
+);
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const settings = css({
@@ -68,8 +72,8 @@ const settings = css({
     alignItems: "center",
     gap: spacing.sm,
   },
-  select: {
-    appearance: "none",
+  "[role=combobox]": {
+    "&::after": { content: "none" },
     border: "1px solid var(--control-border)",
     borderRadius: radius.sm,
     padding: "5px 24px 5px 8px",
@@ -79,7 +83,7 @@ const settings = css({
       "linear-gradient(45deg, transparent 50%, var(--text-muted) 50%) right 12px center / 5px 5px no-repeat, linear-gradient(135deg, var(--text-muted) 50%, transparent 50%) right 7px center / 5px 5px no-repeat, var(--control)",
     cursor: "pointer",
   },
-  option: { background: "var(--control)", color: "var(--text)" },
+
   "input[type=checkbox]": {
     appearance: "none",
     width: 30,
@@ -189,19 +193,15 @@ export function Settings({
           aria-labelledby={`${id}-interfaceSettings`}
           hidden={active !== "interfaceSettings"}
         >
-          <label>
+          <div>
             {copy(t, "menu.aspectRatio")}
-            <select
+            <Choice
+              label={copy(t, "menu.aspectRatio")}
               value={ratio}
-              onChange={(event) =>
-                setRatio(event.target.value as keyof typeof ratios)
-              }
-            >
-              {Object.keys(ratios).map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
+              options={ratioOptions}
+              onChange={setRatio}
+            />
+          </div>
           <label>
             {copy(t, "menu.fullscreen")}
             <input

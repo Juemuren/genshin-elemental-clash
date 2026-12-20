@@ -83,7 +83,8 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expect(slider).toHaveValue("1");
   await button("上一步").click();
   await expect(slider).toHaveValue("0");
-  await page.getByLabel("播放速度").selectOption("4");
+  await page.getByRole("combobox", { name: "播放速度" }).click();
+  await page.getByRole("option", { name: "4×", exact: true }).click();
   await button("播放").click();
   await expect(slider).not.toHaveValue("0");
   await button("暂停").click();
@@ -146,7 +147,8 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
   await button("跳过摸牌").click();
   await button("暂停").click();
   await button("手动存档").click();
-  await page.getByLabel("存档位置").selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "存档位置" }).click();
+  await page.getByRole("option").nth(1).click();
   await button("确认覆盖").click();
   await page.evaluate(() =>
     localStorage.setItem("clash:records:auto", "broken"),

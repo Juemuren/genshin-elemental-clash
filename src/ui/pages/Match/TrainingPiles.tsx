@@ -4,6 +4,7 @@ import { useMatch } from "../../../application/match";
 import { cards as cardRules } from "../../../content/cards";
 import type { Card } from "../../../engine/types";
 import { Button, CloseButton } from "../../components/Button";
+import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
 import { CardButton } from "./CardButton";
 import * as D from "./Distribution/styles";
@@ -34,7 +35,9 @@ export function TrainingPiles({
   const [zone, setZone] = useState<Zone>("deck");
   const [id, select] = useState<number>();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState<"" | (typeof categories)[number]>(
+    "",
+  );
   const details = useDetails();
   const cards = piles[zone];
   const keyword = query.trim().toLowerCase();
@@ -119,21 +122,21 @@ export function TrainingPiles({
                   setQuery(event.target.value);
                 }}
               />
-              <select
-                aria-label={copy(t, "pile.category")}
+              <Choice
+                label={copy(t, "pile.category")}
                 value={category}
-                onChange={(event) => {
+                options={[
+                  ["", copy(t, "pile.allCategories")],
+                  ...categories.map(
+                    (type) =>
+                      [type, entity(t, "cardTypeLabels", type)] as const,
+                  ),
+                ]}
+                onChange={(key) => {
                   clearSelection();
-                  setCategory(event.target.value);
+                  setCategory(key);
                 }}
-              >
-                <option value="">{copy(t, "pile.allCategories")}</option>
-                {categories.map((type) => (
-                  <option key={type} value={type}>
-                    {entity(t, "cardTypeLabels", type)}
-                  </option>
-                ))}
-              </select>
+              />
             </S.PileFilters>
           </D.Heading>
           <CloseButton label={copy(t, "menu.closeReference")} onClick={close} />

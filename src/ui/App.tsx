@@ -43,7 +43,7 @@ const stage = css({
   '&[data-rotated="true"]': {
     "--dialog-width": "100dvh",
     "--dialog-height": "100vw",
-    "& dialog, & [popover]": {
+    "& dialog:modal, & :popover-open": {
       positionArea: "none",
       inset: "50% auto auto 50%",
       margin: 0,
