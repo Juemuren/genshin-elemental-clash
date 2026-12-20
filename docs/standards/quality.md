@@ -52,7 +52,7 @@ pnpm exec rumdl check .
 pnpm exec rumdl fmt .
 ```
 
-[rumdl 配置](../../.rumdl.toml)启用表格列对齐（MD060），允许长行（MD013）和多个一级标题（MD025），跳过许可证和自动生成的[游戏图鉴](../user/archives.md)。格式化后仍有错误时，按提示手动修正，再运行检查。
+格式化后仍有错误时，按提示手动修正并复查。规则和排除范围见 [rumdl 配置](../../.rumdl.toml)。
 
 Lefthook 在提交前检查暂存文件，CI 运行 `pnpm check` 检查整个项目。
 

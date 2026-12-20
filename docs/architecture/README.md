@@ -1,42 +1,16 @@
-# 架构
+# 架构概览
 
-本项目采用纯前端 Web 架构，所有游戏逻辑均在浏览器中运行。构建后生成静态资源，通过静态网站托管服务进行部署，访问 URL 即可游玩。
+游戏在浏览器内运行，构建后可[部署到静态站点](../standards/ci.md#部署)。引擎独立于界面和浏览器服务，便于用相同的规则、初始状态、种子和操作序列复现对局。工具选型见[技术栈](techstack.md)。
 
-完整技术栈见 [techstack.md](techstack.md)。
+## 模块与入口
 
-## 设计目标
-
-架构设计应遵循以下原则：
-
-- 轻量部署：支持静态网站托管，无需安装客户端或维护服务器。
-- 逻辑分离：界面表现、游戏规则和数据内容互相解耦。
-- 数据驱动：通过独立的内容定义管理卡牌、角色和技能。
-- 确定性：相同初始状态、随机种子和操作序列产生相同的游戏结果。
-- 可扩展性：支持新增角色、卡牌、游戏模式及玩家控制方式。
-- 可测试性：游戏引擎可脱离浏览器界面独立运行和测试。
-
-## 系统架构
-
-采用模块化分层架构，各层职责如下：
-
-| 层级           | 职责                                   |
-| -------------- | -------------------------------------- |
-| Presentation   | 界面、文档、交互、动画                 |
-| Application    | 对局管理、状态订阅、控制器调度         |
-| Engine         | 游戏规则、状态转换及效果结算           |
-| Content        | 卡牌、角色、技能、元素、状态、积分     |
-| Controller     | 本地玩家、远程玩家和人工智能的操作决策 |
-| Infrastructure | 本地存储、网络通信及异步运算           |
-
-具体架构见：
-
-- 游戏引擎 [engine.md](engine.md)
-- 游戏内容 [content.md](content.md)
-- 游戏消息 [message.md](message.md)
-- 游戏存储 [store.md](store.md)
-- 玩家控制器 [controller.md](controller.md)
-- 多人联机 [multiplayer.md](multiplayer.md)
-- 人工智能 [ai.md](ai.md)
+- [界面](ui.md)在 [src/ui](../../src/ui) 展示座位可见信息，收集输入并渲染[结构化消息](message.md)。
+- [对局管理](#对局边界)由 [src/application](../../src/application) 负责，调度控制器、发布局面，协调[存档与回放](store.md)和[多人联机](multiplayer.md)。
+- [玩家控制器](controller.md)在 [src/controllers](../../src/controllers) 将决策请求交给本地玩家或[人机策略](ai.md)。
+- [游戏引擎](engine.md)在 [src/engine](../../src/engine) 校验指令、推进回合并[解释规则和结算效果](resolution.md)。
+- [游戏内容](content.md)由 [src/content](../../src/content) 从 [DSL 模板](../DSL/README.md)和[模式定义](../../data/modes)加载为规则数据。
+- [基础设施](../../src/infrastructure)提供存储、网络、时间、随机数和任务队列。
+- [出版系统](publication.md)与游戏共用内容模板，独立生成图鉴、规则插图和印刷文件。
 
 ## 对局边界
 
@@ -48,47 +22,4 @@
 
 [任务边界](../../src/infrastructure/tasks.ts)只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](../../src/infrastructure/services.ts) 的 Layer 提供。控制器决策与最低等待时间并行。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
 
-## 设计文档的维护
-
-每项独立的改动在 [提案目录](../proposals/) 中单独讨论。各提案可并行推进，有依赖时写明所需的接口或行为，不按版本编号安排先后。
-
-`docs/proposals/` 只存放临时方案、待讨论的选择和未实施的工作。分批落地时，把已验证的架构边界、适用条件、兼容约束与验证方法写入对应的 `docs/dev/` 文档，并从提案删去已实施部分。提案没有待办内容时移除文件，更新引用。历史方案和当时的验收数字可从版本记录查阅。
-
-## 目录结构
-
-采用单仓库模块化目录结构：
-
-```txt
-public/         静态资源
-docs/           文档
-  dev/            开发者文档
-  proposals/      待实施或讨论中的方案
-  user/           用户文档
-data/           游戏数据
-  modes/          游戏模式定义
-  runtime/        对局状态、结算帧和消息类型
-  templates/      游戏内容模板
-src/            源代码
-  engine/         游戏引擎
-    index.ts        对局入口与回合推进
-    control.ts      控制状态与合法迁移
-    core.ts         结算上下文
-    dsl.ts          DSL 上下文与原子操作
-  content/        游戏内容
-  controllers/    玩家控制器
-  application/    对局管理
-  infrastructure/ Effect 运行边界与任务队列
-  ui/             用户界面
-tests/            测试
-  unit/             单元测试
-  integration/      集成测试
-  e2e/              端到端测试
-  fixtures/         测试共用场景与数据
-```
-
-更详细的目录结构见：
-
-- 玩家控制器 [controller.md](controller.md)
-- 游戏内容 [content.md](content.md)
-- 用户界面 [ui.md](ui.md)
-- 测试 [quality.md](../standards/quality.md)
+异步服务在 `runTask` 前注入，同步存储通过 `runSync` 使用同组服务，测试可以替换为内存或故障实现。联机协商失败由 `SignalFailure` 表示，关闭房间时需中断等待并关闭底层连接。中断沿用 `AbortSignal` 的原因，程序缺陷不走预期服务错误的恢复分支。

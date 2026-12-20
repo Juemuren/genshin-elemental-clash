@@ -1,42 +1,9 @@
 # 技术栈
 
-## 核心逻辑
+依赖和版本见 [package.json](../../package.json)，开发环境见[本地运行](../../README.md#本地运行)。
 
-- 编程语言 TypeScript
-- 结算使用 TypeScript、显式结算栈和 Promise。控制器等待、取消及房间和回放的串行任务由 Effect 管理，见[架构](README.md)。
-- 状态管理 Zustand
-- 数据与存档校验 Zod
-- 国际化 i18next
-
-相关编程要求见 [guides.md](../standards/coding.md)。
-
-## 用户界面
-
-- 组件 React
-- 样式 Emotion
-- 动画 Motion
-
-用户界面的设计要求见 [ui.md](ui.md)。
-
-## 代码质量
-
-- 静态检查和格式化 Biome
-- 单元测试 Vitest
-- 端到端测试 Playwright
-
-代码质量详细文档见 [quality.md](../standards/quality.md)。
-
-## 持续集成
-
-- 包管理 pnpm
-- 构建 Vite
-- 部署 GitHub
-
-持续集成详细文档见 [ci.md](../standards/ci.md)。
-
-## JavaScript / Web API
-
-- 存档格式 JSON
-- 本地存储 LocalStorage
-- 人工智能异步计算 WebWorker
-- 多人联机 WebRTC
+- **规则与数据**用 TypeScript 表达，[引擎](engine.md)以显式结算栈支持中断和恢复。Zod 校验内容和存档。
+- **对局调度**用 Zustand 发布状态，Effect 管理控制器等待、取消及串行任务。异步边界见[对局管理](README.md#对局边界)。
+- **浏览器服务**用 localStorage 保存 [JSON 记录](store.md)，用 WebRTC 建立[点对点连接](multiplayer.md)。
+- **[界面](ui.md)**用 React 组织组件、Emotion 编写样式、Motion 播放动画、i18next 管理文案。
+- **[质量检查](../standards/quality.md)**用 Biome 和 rumdl 检查源码与文档，Vitest 和 Playwright 分别执行逻辑测试和浏览器测试。Vite 构建的站点通过 [GitHub Actions](../standards/ci.md) 发布。

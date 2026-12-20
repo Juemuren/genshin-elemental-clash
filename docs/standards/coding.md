@@ -29,7 +29,7 @@
 ## 结构化消息
 
 - 引擎和游戏内容不允许直接打印用户可见的文案，必须通过 `GameMessage` 处理消息。
-- 消息生成和展示的具体流程见 [message.md](../architecture/message.md)。
+- 消息生成和展示的具体流程见 [消息](../architecture/message.md)。
 
 ## 运行时校验
 

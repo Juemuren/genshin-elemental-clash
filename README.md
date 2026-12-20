@@ -35,8 +35,10 @@ pnpm dev
 
 ## 开发文档
 
-- **项目概览**：[架构](docs/architecture/README.md) · [技术栈](docs/architecture/techstack.md) · [提案](docs/proposals/)
-- **开发流程**：[贡献指南](CONTRIBUTING.md) · [编程规范](docs/standards/coding.md) · [代码质量](docs/standards/quality.md) · [持续集成](docs/standards/ci.md)
+- [贡献指南](CONTRIBUTING.md)
+- [文档索引](docs/README.md)
+- [架构概览](docs/architecture/README.md)
+- [添加游戏内容](docs/DSL/README.md)
 
 ## 许可证
 
