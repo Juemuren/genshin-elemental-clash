@@ -16,6 +16,7 @@ import { copy, referenceLabels } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";
 import type { Scene } from "../../presentation/scene";
 import { spacing } from "../../styles/tokens";
+import { About } from "../About";
 import { ButtonIcon, IconButton } from "../Button";
 import type { Reference } from "../ReferenceDialog";
 import { Settings } from "../Settings";
@@ -202,6 +203,7 @@ export function AppHeader({
             </button>
           ))}
 
+        {scene === "home" && <About />}
         <Settings {...settings} />
         <Navigation {...navigation} />
       </div>
