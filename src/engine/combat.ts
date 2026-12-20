@@ -41,6 +41,7 @@ import type {
   Answer,
   AnswerHandler,
   Card,
+  Frame,
   GameMessage,
   Hit,
   Seat,
@@ -196,44 +197,65 @@ export function applyAttachment(
     },
     [seat],
   );
-  const reaction =
-    previous && reactionAt(game.rules.reactions, previous, incoming);
+  fighter.aura = incoming;
+  if (previous)
+    game.push({
+      kind: "checkReaction",
+      target: seat,
+      source: hit.source,
+      previous,
+      incoming,
+      direct,
+    });
   const element = elementalName(incoming);
-  const notify = () => {
-    if (!element) return;
-    const event = {
-      种类: "附着元素后",
-      角色: characterId(game, seat),
-      元素: element,
-    } as const;
-    queueSkillTriggers(game, event, [seat]);
-    const cards = game.canUseCards(seat)
-      ? responseChoices(game, seat, "打出", (card) =>
-          cardAction(game, seat, card, "打出", event),
-        )
-      : undefined;
-    if (cards)
-      respond(game, seat, { kind: "auraResponse", element: incoming }, cards, {
-        kind: "dslCard",
-        event,
-      });
-  };
-  if (!previous || !reaction) {
-    fighter.aura = incoming;
-    notify();
+  if (!element) return;
+  const event = {
+    种类: "附着元素后",
+    角色: characterId(game, seat),
+    元素: element,
+  } as const;
+  queueSkillTriggers(game, event, [seat]);
+  const cards = game.canUseCards(seat)
+    ? responseChoices(game, seat, "打出", (card) =>
+        cardAction(game, seat, card, "打出", event),
+      )
+    : undefined;
+  if (cards)
+    respond(game, seat, { kind: "auraResponse", element: incoming }, cards, {
+      kind: "dslCard",
+      event,
+    });
+}
+
+export function checkReaction(
+  game: Resolution,
+  {
+    target: seat,
+    source,
+    previous,
+    incoming,
+    direct,
+  }: Extract<Frame, { kind: "checkReaction" }>,
+) {
+  const fighter = game.state.fighters[seat];
+  if (fighter.aura !== incoming) {
+    if (!fighter.aura) fighter.aura = previous;
     return;
   }
+  const reaction = reactionAt(game.rules.reactions, previous, incoming);
+  if (!reaction) return;
   delete fighter.aura;
   game.log(
     { kind: "reacted", reaction: reaction.name },
-    hit.source === undefined ? [seat] : [seat, hit.source],
+    source === undefined ? [seat] : [seat, source],
   );
-  recordReaction(game, hit.source, seat, reaction.name);
+  recordReaction(game, source, seat, reaction.name);
+  const stack = game.state.stack;
+  const continuation = stack.at(-1);
   const bonus = direct ? undefined : reaction.bonus?.[incoming];
-  if (bonus !== undefined) hit.amount += bonus;
+  if (bonus !== undefined && continuation?.kind === "afterAttachment")
+    continuation.hit.amount += bonus;
   else {
-    const stack = game.state.stack;
-    const continuation = stack.at(-1);
     const reaction = {
       kind: "reaction" as const,
       target: seat,
@@ -244,7 +266,6 @@ export function applyAttachment(
       game.spliceFrames(stack.length - 1, 0, reaction);
     else game.push(reaction);
   }
-  notify();
   queueSkillTriggers(
     game,
     {

@@ -102,6 +102,14 @@ export type Frame =
   | { kind: "hit"; hit: Hit }
   | { kind: "defend"; hit: Hit }
   | { kind: "afterAttachment"; hit: Hit }
+  | {
+      kind: "checkReaction";
+      target: Seat;
+      source?: Seat;
+      previous: string;
+      incoming: string;
+      direct: boolean;
+    }
   | { kind: "applyAttachment"; hit: Hit; element: string; direct: boolean }
   | { kind: "applyHit"; hit: Hit }
   | { kind: "reaction"; target: Seat; previous: string; incoming: string }

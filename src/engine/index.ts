@@ -9,6 +9,7 @@ import {
   attack,
   attackResponse,
   beginHit,
+  checkReaction,
   defend,
   dying,
   reply,
@@ -568,6 +569,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
       break;
     case "applyAttachment":
       applyAttachment(game, frame.hit, frame.element, frame.direct);
+      break;
+    case "checkReaction":
+      checkReaction(game, frame);
       break;
     case "defend":
       defend(game, frame.hit);

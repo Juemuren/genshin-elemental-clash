@@ -287,6 +287,40 @@ test("角色与装备的开始阶段技能可按任意顺序发动", async () =>
   }
 });
 
+test("第二种元素附着后先响应净化，再按剩余元素判定蒸发", async () => {
+  const { state } = await startTraining("迪卢克", 73);
+  const reset = card("净化重置");
+  const player = state.fighters[0];
+  player.hand = [reset];
+  player.aura = "hydro";
+  queueFrames(state, {
+    kind: "hit",
+    hit: { target: 0, amount: 1, element: "pyro" },
+  });
+  const pending = await dispatch(state, { kind: "draw", count: 0 });
+  expect(pending.events.some((e) => e.message.kind === "reacted")).toBe(false);
+  const options = legalActions(pending.state);
+  for (const purify of [true, false]) {
+    const offer = options.find((o) =>
+      purify
+        ? o.responseCard === reset.id
+        : o.action.kind === "answer" && o.action.option === "pass",
+    );
+    if (!offer) throw Error("缺少净化或放弃选项");
+    const result = await dispatch(pending.state, offer.action);
+    expect(
+      await dispatch(JSON.parse(JSON.stringify(pending.state)), offer.action),
+    ).toEqual(result);
+    expect(result.ok).toBe(true);
+    const after = result.state.fighters[0];
+    expect(after.aura).toBe(purify ? "hydro" : undefined);
+    expect(after.hp).toBe(player.hp - (purify ? 1 : 2));
+    expect(
+      result.events.filter((e) => e.message.kind === "reacted"),
+    ).toHaveLength(purify ? 0 : 1);
+  }
+});
+
 test("附着响应指明元素，打出净化重置后恢复结算", async () => {
   const { state } = await startTraining("迪卢克", 73);
   const reset = card("净化重置");
