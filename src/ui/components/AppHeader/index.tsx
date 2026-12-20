@@ -5,7 +5,6 @@ import {
   CircleQuestionMark,
   House,
   LibraryBig,
-  LogOut,
   Pause,
   RotateCw,
 } from "lucide-react";
@@ -76,25 +75,17 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
     case "home":
       return null;
     case "lan":
-      return (
-        <>
-          {busy && copy(t, "lan.pending")}
-          <IconButton
-            type="button"
-            icon={LogOut}
-            label={copy(t, "lan.leave")}
-            onClick={onHome}
-          />
-        </>
-      );
     case "lanEntry":
     case "lobby":
     case "records":
       return (
-        <button type="button" onClick={onHome}>
-          <ButtonIcon icon={House} />
-          {copy(t, "menu.mainMenu")}
-        </button>
+        <>
+          {scene === "lan" && busy && copy(t, "lan.pending")}
+          <button type="button" onClick={onHome}>
+            <ButtonIcon icon={House} />
+            {copy(t, "menu.mainMenu")}
+          </button>
+        </>
       );
     case "match":
       return (

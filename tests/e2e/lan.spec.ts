@@ -160,7 +160,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await guest.getByText("查看所控座位").click();
   await expect(guest.locator("details[open] p")).toHaveCount(3);
   guest.once("dialog", (dialog) => dialog.accept());
-  await guest.getByRole("button", { name: "退出房间" }).click();
+  await guest.getByRole("button", { name: "返回主菜单" }).click();
   await expect(guest.getByRole("button", { name: "新建对局" })).toBeVisible();
   await expect(guest.getByRole("button", { name: "继续对局" })).toHaveCount(0);
   await guest.close();
@@ -206,7 +206,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   await button("邀请玩家").click();
   await expect(button("复制邀请码")).toBeEnabled();
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await button("退出房间").click();
+  await button("返回主菜单").click();
   await expect(button("新建对局")).toBeVisible();
 });
 test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码", async ({
