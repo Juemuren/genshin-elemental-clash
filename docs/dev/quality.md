@@ -37,13 +37,24 @@ tests/
 
 ## 静态检查和格式化
 
-使用 Biome 进行静态检查和格式化：
+使用 Biome 检查和格式化源码，使用 rumdl 检查和格式化 Markdown。
 
 ```sh
-pnpm check
+pnpm check  # 检查规则和格式，不写入文件
+pnpm lint   # 仅检查规则
+pnpm format # 写入格式化结果
 ```
 
-已包含在 Lefthook 中，提交前会自动检查。
+仅处理 Markdown 时，可以将下列命令中的 `.` 换成文件或目录路径。
+
+```sh
+pnpm exec rumdl check .
+pnpm exec rumdl fmt .
+```
+
+[rumdl 配置](../../.rumdl.toml)启用表格列对齐（MD060），允许长行（MD013）和多个一级标题（MD025），跳过许可证和自动生成的[游戏图鉴](../user/archives.md)。格式化后仍有错误时，按提示手动修正，再运行检查。
+
+Lefthook 在提交前检查暂存文件，CI 运行 `pnpm check` 检查整个项目。
 
 ## 单元测试
 

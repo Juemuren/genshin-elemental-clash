@@ -1,0 +1,8 @@
+[global]
+disable = ["MD013", "MD025"]
+exclude = ["LICENSE.md", "docs/user/archives.md"]
+force-exclude = true
+
+[MD060]
+enabled = true
+style = "aligned"

@@ -1,6 +1,6 @@
 {
   "recommendations": [
-    "DavidAnson.vscode-markdownlint",
+    "rvben.rumdl",
     "biomejs.biome",
     "ms-playwright.playwright",
     "vitest.explorer",

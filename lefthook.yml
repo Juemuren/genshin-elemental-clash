@@ -1,4 +1,7 @@
 pre-commit:
   jobs:
     - name: biome
-      run: pnpm check --staged --no-errors-on-unmatched
+      run: pnpm exec biome check --staged --no-errors-on-unmatched
+    - name: markdown
+      glob: "*.md"
+      run: pnpm exec rumdl check {staged_files}
