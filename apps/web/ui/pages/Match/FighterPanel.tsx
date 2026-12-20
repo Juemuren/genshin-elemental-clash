@@ -1,4 +1,5 @@
-import type { Fighter, Phase } from "@gec/engine/types";
+import type { VisibleSeat } from "@gec/controllers/types";
+import type { Phase } from "@gec/engine/types";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import apIcon from "../../../../../assets/icons/points/AP.svg";
@@ -72,7 +73,7 @@ export function FighterPanel({
   focused,
   children,
 }: {
-  fighter: Omit<Fighter, "hand">;
+  fighter: VisibleSeat["fighter"];
   handCount: number;
   character?: string;
   deputy?: string;

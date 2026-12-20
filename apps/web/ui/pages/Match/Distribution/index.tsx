@@ -1,4 +1,4 @@
-import type { Action, Card, Offer, Seat } from "@gec/engine/types";
+import type { Action, Offer, PreviewCard, Seat } from "@gec/engine/types";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
@@ -32,7 +32,7 @@ export function Distribution({
   inert,
 }: {
   seat: Seat;
-  cards: Card[];
+  cards: PreviewCard[];
   offers: Offer[];
   title: string;
   inspect: DetailBinding;
@@ -237,7 +237,7 @@ export function Distribution({
     4,
   );
   const selectedLane = lane;
-  function renderCard(card: Card, lane: number, index: number) {
+  function renderCard(card: PreviewCard, lane: number, index: number) {
     const moving = drag?.id === card.id;
     return (
       <S.Cell

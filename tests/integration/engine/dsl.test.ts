@@ -147,9 +147,6 @@ test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续�
   expect(waiting.state.decision?.preview).toEqual(
     [first, second].map(({ id }) => ({
       id,
-      kind: "",
-      suit: "",
-      rank: 0,
       faceDown: true,
     })),
   );

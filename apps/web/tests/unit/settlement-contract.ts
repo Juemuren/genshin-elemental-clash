@@ -8,6 +8,7 @@ import type {
   Decision,
   ExecutionState,
   Frame,
+  HiddenCard,
   Result,
 } from "@gec/engine/types";
 import type { createExecution } from "../../application/execution";
@@ -29,6 +30,9 @@ type LegacyKeys<T> = T extends unknown
   : never;
 
 export type SettlementContract = [
+  RequireFalse<
+    HiddenCard extends Parameters<Match["costAt"]>[2] ? true : false
+  >,
   RequirePromise<ReturnType<Layer["start"]>>,
   RequirePromise<ReturnType<Layer["dispatch"]>>,
   RequirePromise<ReturnType<Execution["act"]>>,

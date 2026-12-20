@@ -76,6 +76,7 @@ import {
   type Fighter,
   type Frame,
   type Offer,
+  type PreviewCard,
   type PreviewZone,
   type Seat,
   type State,
@@ -165,7 +166,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
 
 function previewZones(
   game: Resolution,
-  preview?: Card[],
+  preview?: PreviewCard[],
 ): PreviewZone[] | undefined {
   if (!preview?.length) return;
   const ids = new Set(preview.map((card) => card.id));

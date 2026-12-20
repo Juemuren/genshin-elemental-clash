@@ -1,4 +1,5 @@
 import { createModeMatch } from "@gec/content/mode-match";
+import { isKnownCard } from "@gec/engine/types";
 import { describe, expect, test } from "vitest";
 import { createMatch } from "../../../application/session";
 import { view } from "../../../application/view";
@@ -149,7 +150,13 @@ test("濒死仍通过进入状态事件发动僵尸", async () => {
   expect(resolved.decision).toBeUndefined();
 });
 
-test("顺手牵羊预览暗牌时不显示费用，选中后获得该牌", async () => {
+test("识别旧存档中的暗牌和放置者可见的背面牌", () => {
+  const legacy = { id: 1, faceDown: true, kind: "", suit: "", rank: 0 };
+  expect(isKnownCard(legacy)).toBe(false);
+  expect(isKnownCard({ ...card("普通攻击"), faceDown: true })).toBe(true);
+});
+
+test("顺手牵羊预览隐藏牌面，选中后获得该牌", async () => {
   const state = await playing("迪卢克");
   state.fighters[0].hand = [card("顺手牵羊")];
   const stolen = card("元素攻击", 1002);
@@ -162,8 +169,12 @@ test("顺手牵羊预览暗牌时不显示费用，选中后获得该牌", async
   });
   const pending = await send(state, { kind: "play", card: 1000, target: 1 });
   const game = view("训练模式", match, pending, 0);
-  expect(game.preview.map(game.cost)).toEqual([undefined, undefined]);
-  const resolved = await send(pending, {
+  expect(game.preview).toEqual([
+    { id: 1001, faceDown: true },
+    { id: stolen.id, faceDown: true },
+  ]);
+  expect(game.preview.some(isKnownCard)).toBe(false);
+  const resolved = await send(JSON.parse(JSON.stringify(pending)), {
     kind: "answer",
     option: "confirm",
     cards: [stolen.id],
@@ -256,8 +267,8 @@ test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () =>
     { owner: 1, zone: "判定区", cards: [1201] },
   ]);
   const preview = played.state.decision?.preview ?? [];
-  expect(preview.filter((c) => !c.kind)).toHaveLength(40);
-  expect(preview.filter((c) => c.kind).map((c) => c.kind)).toEqual([
+  expect(preview.filter((c) => !isKnownCard(c))).toHaveLength(40);
+  expect(preview.filter(isKnownCard).map((c) => c.kind)).toEqual([
     "决斗之枪",
     "摸鱼真好",
   ]);

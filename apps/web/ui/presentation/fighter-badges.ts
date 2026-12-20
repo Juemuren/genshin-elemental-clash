@@ -1,7 +1,7 @@
-import type { Fighter } from "@gec/engine/types";
+import type { VisibleSeat } from "@gec/controllers/types";
 import type { UiKey } from "../i18n/text";
 
-type PublicFighter = Omit<Fighter, "hand">;
+type PublicFighter = VisibleSeat["fighter"];
 interface FighterBadge {
   key: UiKey;
   icon: string;

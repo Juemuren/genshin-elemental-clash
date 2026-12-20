@@ -51,7 +51,7 @@ import {
 } from "./interpreter";
 import { isAttack } from "./rules";
 import { selectTargets } from "./targets";
-import type { Card, Distribution, Seat } from "./types";
+import { type Card, type Distribution, hiddenCard, type Seat } from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
@@ -1349,9 +1349,7 @@ function promptSelection(
                 card,
               )) ||
             (card.faceDown && card.placedBy !== seat);
-          return hidden
-            ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
-            : card;
+          return hidden ? hiddenCard(card) : card;
         })
       : undefined;
   const selection = selectCards(cards, request.count);

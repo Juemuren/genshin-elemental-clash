@@ -1,4 +1,4 @@
-import type { Card, Offer } from "@gec/engine/types";
+import { isKnownCard, type Offer, type PreviewCard } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
@@ -36,8 +36,8 @@ export function useNavigation(
   game: Game,
   view: ReturnType<typeof useInteraction>,
   details: ReturnType<typeof useDetails>,
-  hand: Card[],
-  rows: { cards: Card[] }[],
+  hand: PreviewCard[],
+  rows: { cards: PreviewCard[] }[],
   locked: boolean,
   identity: unknown,
   openPile: () => void,
@@ -242,7 +242,9 @@ export function useNavigation(
       fighter.generals?.shown === 3 ? fighter.deputy : undefined,
     );
   } else if ((area === "hand" || area?.startsWith("row")) && card) {
-    content = cardDetails(t, card.kind, card, game.cost(card));
+    content = isKnownCard(card)
+      ? cardDetails(t, card.kind, card, game.cost(card))
+      : copy(t, "card.faceDownCard");
   } else {
     content = undefined;
   }

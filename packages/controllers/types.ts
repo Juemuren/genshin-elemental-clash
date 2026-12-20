@@ -7,10 +7,13 @@ import type {
   NonEmptyArray,
   Offer,
   Phase,
+  PreviewCard,
 } from "@gec/engine/types";
 
 export interface VisibleSeat {
-  fighter: Omit<Fighter, "hand">;
+  fighter: Omit<Fighter, "hand" | "piles"> & {
+    piles: Record<string, PreviewCard[]>;
+  };
   character?: string;
   deputy?: string;
   role?: string;

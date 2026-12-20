@@ -1,5 +1,10 @@
 import { cards } from "@gec/content/cards";
-import type { Action, GameMessage, Seat } from "@gec/engine/types";
+import {
+  type Action,
+  type GameMessage,
+  isKnownCard,
+  type Seat,
+} from "@gec/engine/types";
 import { Fragment, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
@@ -165,9 +170,10 @@ export function MatchScreen({
     truce,
   );
   const { choose, skill: selectSkill, target: selectTarget } = nav;
-  const selectedCard = hand.find(({ id }) => id === cardPlay.card);
+  const knownHand = hand.filter(isKnownCard);
+  const selectedCard = knownHand.find(({ id }) => id === cardPlay.card);
   const selectedKind = selectedCard?.kind;
-  const responseCard = hand.find(({ id }) => id === response);
+  const responseCard = knownHand.find(({ id }) => id === response);
   const renderPrompt = (message: GameMessage, seats?: Seat[]) => {
     if (
       !(
@@ -782,7 +788,7 @@ export function MatchScreen({
                 <CardButton
                   key={card.id}
                   card={card}
-                  cost={card.kind ? game.cost(card) : undefined}
+                  cost={isKnownCard(card) ? game.cost(card) : undefined}
                   enabled={enabled}
                   index={
                     !hasPreview && orderedSelection

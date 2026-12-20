@@ -1,5 +1,5 @@
 import { cards } from "@gec/content/cards";
-import type { Card } from "@gec/engine/types";
+import { type Card, isKnownCard, type PreviewCard } from "@gec/engine/types";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../assets/card-back.svg";
@@ -56,9 +56,9 @@ export function cardDetails(
   };
 }
 
-export function CardFace({ card, cost }: { card: Card; cost?: number }) {
+export function CardFace({ card, cost }: { card: PreviewCard; cost?: number }) {
   const { t } = useTranslation();
-  if (!card.kind)
+  if (!isKnownCard(card))
     return <S.CardBack src={cardBack} alt={copy(t, "card.faceDownCard")} />;
   const template = cards[card.kind]?.template;
   const metric = cardMetric(t, card.kind, cost);
@@ -88,7 +88,7 @@ export function CardButton({
   selected,
   showDetails,
 }: {
-  card: Card;
+  card: PreviewCard;
   cost?: number;
   onClick: () => void;
   index: number;
@@ -97,7 +97,9 @@ export function CardButton({
   showDetails: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const details = cardDetails(t, card.kind, card, cost);
+  const details = isKnownCard(card)
+    ? cardDetails(t, card.kind, card, cost)
+    : copy(t, "card.faceDownCard");
   return (
     <S.PlayCard
       type="button"

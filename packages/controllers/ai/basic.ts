@@ -1,5 +1,10 @@
 import { cards } from "@gec/content/cards";
-import type { Action, AnswerOption, Selection } from "@gec/engine/types";
+import {
+  type Action,
+  type AnswerOption,
+  isKnownCard,
+  type Selection,
+} from "@gec/engine/types";
 import type { DecisionRequest, PlayerState } from "../types";
 
 type Candidate = { action: Action; score: number };
@@ -72,7 +77,8 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
   if (template?.类型 === "装备牌") {
     const equipped = self.piles.装备区 ?? [];
     return equipped.some(
-      (c) => cards[c.kind]?.template?.子类型 === template.子类型,
+      (c) =>
+        isKnownCard(c) && cards[c.kind]?.template?.子类型 === template.子类型,
     )
       ? 0
       : 2;
@@ -179,7 +185,9 @@ export function decideBasic(request: DecisionRequest): Action {
     ...Object.values(player.fighter.piles).flat(),
     ...player.hand,
   ];
-  const faces = new Map(visibleCards.map((card) => [card.id, card.kind]));
+  const faces = new Map(
+    visibleCards.filter(isKnownCard).map((card) => [card.id, card.kind]),
+  );
   const value = (id: number) => retention(faces.get(id) ?? "", hp);
   // 选牌成本可加，取最低的 count 张即为最优组合，避免枚举子集。
   function select(selection?: Selection) {

@@ -1,6 +1,6 @@
 import { cards } from "@gec/content/cards";
 import { wingSlotCards } from "@gec/engine/core";
-import type { Card, Fighter } from "@gec/engine/types";
+import { type Fighter, isKnownCard, type PreviewCard } from "@gec/engine/types";
 import { useTranslation } from "react-i18next";
 import { cardFace, copy, entity } from "../../i18n";
 import { suitAppearance } from "../../presentation/suit-appearance";
@@ -18,16 +18,17 @@ const slots = [
 
 export function EquipmentSlots({
   compact = false,
-  equipment,
+  equipment: previews,
   inspect,
   wingSlots,
 }: {
   compact?: boolean;
-  equipment: readonly Card[];
+  equipment: readonly PreviewCard[];
   inspect: DetailBinding;
   wingSlots?: Fighter["wingSlots"];
 }) {
   const { t } = useTranslation();
+  const equipment = previews.filter(isKnownCard);
   const wings = wingSlotCards(
     equipment.filter(({ kind }) => cards[kind]?.template.子类型 === "翅膀牌"),
     wingSlots,

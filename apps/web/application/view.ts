@@ -1,6 +1,6 @@
 import type { createModeMatch } from "@gec/content/mode-match";
 import type { PlayerState } from "@gec/controllers/types";
-import type { Card, State } from "@gec/engine/types";
+import { type Card, hiddenCard, type State } from "@gec/engine/types";
 
 type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
   isLocal: (state: State, seat: number) => boolean;
@@ -46,9 +46,7 @@ export function playerState(
           Object.entries(publicFighter.piles).map(([name, cards]) => [
             name,
             cards.map((card) =>
-              card.faceDown && card.placedBy !== seat
-                ? { id: card.id, kind: "", rank: 0, suit: "", faceDown: true }
-                : card,
+              card.faceDown && card.placedBy !== seat ? hiddenCard(card) : card,
             ),
           ]),
         ),
@@ -120,7 +118,6 @@ export function view(
     ...visible,
     offers:
       waitingFor === undefined ? match.legalActions(state, visible.seat) : [],
-    cost: (card: Card) =>
-      card.kind ? match.costAt(state, visible.seat, card) : undefined,
+    cost: (card: Card) => match.costAt(state, visible.seat, card),
   };
 }

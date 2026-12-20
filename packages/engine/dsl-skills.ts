@@ -21,7 +21,14 @@ import { activationFor, advanceProgram, launch, listens } from "./program";
 import { query } from "./query";
 import { isLocked } from "./rules";
 import { canAct, selectTargets } from "./targets";
-import type { Card, Decision, Frame, Offer, Seat } from "./types";
+import {
+  type Card,
+  type Decision,
+  type Frame,
+  hiddenCard,
+  type Offer,
+  type Seat,
+} from "./types";
 
 function readModifier(
   game: Resolution,
@@ -880,9 +887,7 @@ export function triggerSkill(
       !game.state.fighters[seat].hand.some((face) => face.id === card.id),
   )
     ? selecting.map((card) =>
-        card.faceDown && card.placedBy !== seat
-          ? { id: card.id, kind: "", suit: "", rank: 0, faceDown: true }
-          : card,
+        card.faceDown && card.placedBy !== seat ? hiddenCard(card) : card,
       )
     : undefined;
   game.waitFor({

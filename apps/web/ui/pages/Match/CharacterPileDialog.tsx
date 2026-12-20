@@ -1,4 +1,4 @@
-import type { Card } from "@gec/engine/types";
+import { isKnownCard, type PreviewCard } from "@gec/engine/types";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { CloseButton } from "../../components/Button";
@@ -16,7 +16,7 @@ export function CharacterPileDialog({
   close,
 }: {
   name: string;
-  cards: readonly Card[];
+  cards: readonly PreviewCard[];
   close: () => void;
 }) {
   const { t } = useTranslation();
@@ -59,7 +59,7 @@ export function CharacterPileDialog({
           render={(card) => (
             <S.PlayCard
               type="button"
-              {...(card.kind
+              {...(isKnownCard(card)
                 ? details.bind(cardDetails(t, card.kind, card))
                 : { tabIndex: -1 })}
             >

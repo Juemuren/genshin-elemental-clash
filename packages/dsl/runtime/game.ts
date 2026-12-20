@@ -34,13 +34,27 @@ export type Result = "victory" | "defeat" | "draw";
 export const cardSchema = z.object({
   id: z.number().int(),
   instanceId: z.string().optional(),
-  kind: z.string(),
+  kind: z.string().min(1),
   suit: z.string(),
   rank: z.number().int(),
   placedBy: seatSchema.optional(),
   faceDown: z.boolean().optional(),
 });
 export type Card = z.infer<typeof cardSchema>;
+
+// faceDown 表示放置朝向，放置者仍可看见牌面。
+export type HiddenCard = { id: number; faceDown: true };
+export type PreviewCard = Card | HiddenCard;
+
+export function hiddenCard({ id }: Card): HiddenCard {
+  return { id, faceDown: true };
+}
+
+export function isKnownCard(card: PreviewCard): card is Card {
+  // 旧存档用空牌名表示暗牌。
+  return "kind" in card && card.kind !== "";
+}
+
 export const hitSchema = z.object({
   target: seatSchema,
   amount: z.number(),
@@ -205,7 +219,7 @@ export interface Decision {
   title: GameMessage;
   options: AnswerOptions;
   handler: AnswerHandler;
-  preview?: Card[];
+  preview?: PreviewCard[];
 }
 const count = z.number().int().nonnegative();
 const cardIds = z.array(count);
@@ -247,7 +261,7 @@ export interface Offer {
   apChoice?: number;
   previewZones?: PreviewZone[];
   activationSkill?: string;
-  preview?: Card[];
+  preview?: PreviewCard[];
   prompt?: GameMessage;
   key: string;
   label: GameMessage;
@@ -264,7 +278,7 @@ export type ActionPrompt =
       kind: "answer";
       title: GameMessage;
       activationSkill?: string;
-      preview: Card[];
+      preview: PreviewCard[];
       options: AnswerOptions;
       damageByReduction?: number[];
     };

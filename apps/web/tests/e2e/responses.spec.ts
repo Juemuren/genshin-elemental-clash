@@ -179,7 +179,12 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
               : {}),
             game: {
               ...game,
-              player: { ...game.player, hand },
+              player: {
+                ...game.player,
+                hand: preview
+                  ? hand.map((c) => ({ ...c, id: c.id + 10 }))
+                  : hand,
+              },
               responseContext:
                 kind === "useTrickResponse"
                   ? {
@@ -195,7 +200,9 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                     }
                   : undefined,
               responseSeats: kind === "useTrickResponse" ? [1, 0] : undefined,
-              preview: preview ? hand : [],
+              preview: preview
+                ? hand.map(({ id }) => ({ id, faceDown: true as const }))
+                : [],
               decision: decision(),
               offers: [
                 ...(available ? options : []),
@@ -231,8 +238,10 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
         "aria-disabled",
         String(!available),
       );
-      if (preview)
+      if (preview) {
         await expect(hand.first()).toHaveAttribute("aria-disabled", "true");
+        await expect(cards.first().getByRole("img")).toBeVisible();
+      }
       if (kind === "selectCards") {
         await expect(
           controls.getByRole("heading", { name: "血梅", exact: true }),

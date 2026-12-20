@@ -1,4 +1,4 @@
-import type { Card } from "@gec/engine/types";
+import type { PreviewCard } from "@gec/engine/types";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../../i18n";
@@ -13,8 +13,8 @@ export function SlotRow({
   label,
   activate,
 }: {
-  cards: Card[];
-  render: (card: Card, index: number) => ReactNode;
+  cards: PreviewCard[];
+  render: (card: PreviewCard, index: number) => ReactNode;
   limit?: number;
   available: boolean;
   label: string;

@@ -1,4 +1,5 @@
-import type { Fighter } from "@gec/engine/types";
+import type { VisibleSeat } from "@gec/controllers/types";
+import { isKnownCard } from "@gec/engine/types";
 import { useTranslation } from "react-i18next";
 import { copy, entity } from "../../i18n";
 import { cardDetails } from "./CardButton";
@@ -10,7 +11,7 @@ export function FighterPiles({
 
   inspect,
 }: {
-  piles: Fighter["piles"];
+  piles: VisibleSeat["fighter"]["piles"];
 
   inspect: DetailBinding;
 }) {
@@ -20,14 +21,18 @@ export function FighterPiles({
   return (
     <S.Zone aria-label={copy(t, "zone.judgment")}>
       {judgments.map((card) => {
-        const name = entity(t, "cards", card.kind, "name");
+        const name = isKnownCard(card)
+          ? entity(t, "cards", card.kind, "name")
+          : copy(t, "card.faceDownCard");
         return (
           <S.ZoneCard
             type="button"
             key={card.id}
             data-zone="judgment"
             aria-label={name}
-            {...inspect(cardDetails(t, card.kind, card))}
+            {...inspect(
+              isKnownCard(card) ? cardDetails(t, card.kind, card) : name,
+            )}
           >
             <span aria-hidden="true">◇</span>
             {name.slice(0, 1)}
@@ -42,7 +47,7 @@ export function CharacterPiles({
   piles,
   open,
 }: {
-  piles: Fighter["piles"];
+  piles: VisibleSeat["fighter"]["piles"];
   open: (name: string) => void;
 }) {
   const { t } = useTranslation();

@@ -1,4 +1,4 @@
-import type { Card } from "@gec/engine/types";
+import type { PreviewCard } from "@gec/engine/types";
 import {
   type CSSProperties,
   type PointerEvent,
@@ -48,12 +48,12 @@ export function CardRow({
   render,
   onDrag,
 }: {
-  cards: readonly Card[];
+  cards: readonly PreviewCard[];
   reorder?: boolean;
   cursor?: number;
   onOrder?: (ids: number[]) => void;
   onBrowse?: (id: number) => void;
-  render: (card: Card, index: number) => ReactNode;
+  render: (card: PreviewCard, index: number) => ReactNode;
   onDrag?: () => void;
 }) {
   const [order, setOrder] = useState<number[]>([]);
