@@ -36,8 +36,7 @@ export function draftDuel(seed: number) {
   const definition = modeTemplates.get(mode);
   if (!definition) throw new Error(mode);
   const draft = draftLocalMatch(definition, 2, 0, seed);
-  return (first?: string) =>
-    draft.options(first ? 1 : 0, new Set(first ? [first] : []));
+  return (seat: 0 | 1) => draft.options(seat, new Set());
 }
 
 export async function duel(first: string, second: string, seed: number) {
@@ -102,7 +101,9 @@ export async function networkMatch(
     finished: () => !!state.result,
   };
 }
-export type Frame = ReturnType<Awaited<ReturnType<typeof duel>>["frame"]>;
+export type Frame = ReturnType<
+  Awaited<ReturnType<typeof networkMatch>>["frame"]
+>;
 export function present({ game, costs, events }: Frame): {
   game: ReturnType<typeof view>;
   events: GameEvent[];

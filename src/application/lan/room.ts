@@ -1,11 +1,11 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { z } from "zod";
+
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
 import { useMatch } from "../match";
-import { draftDuel, duel, type Frame, present } from "./duel";
+import { present } from "./duel";
 import {
   type Failure,
   livePeerServices,
@@ -13,22 +13,8 @@ import {
   type PeerHandlers,
   type PeerLink,
 } from "./peer";
+import { createTable, type Operation, packet, type Snapshot } from "./table";
 
-const options = z.array(z.string()).min(1).max(8);
-const update = z.object({
-  frame: z.custom<Frame>((value) => {
-    const f = value as Frame;
-    return (
-      Number.isSafeInteger(f?.revision) &&
-      f.game?.seat === 1 &&
-      Array.isArray(f.game.offers) &&
-      Array.isArray(f.game.player?.hand) &&
-      Array.isArray(f.events) &&
-      !!f.costs
-    );
-  }),
-  rejected: z.boolean(),
-});
 function randomSeed(services: Layer.Layer<Network | Random>) {
   return runTask(
     Effect.provide(
@@ -40,16 +26,6 @@ function randomSeed(services: Layer.Layer<Network | Random>) {
     ),
   );
 }
-
-type Duel = Awaited<ReturnType<typeof duel>>;
-type Room =
-  | { kind: "connecting" }
-  | { kind: "selecting"; choices: string[] }
-  | { kind: "invited"; first: string; choices: string[] }
-  | { kind: "joining" }
-  | { kind: "hosting"; match: Duel }
-  | { kind: "joined" }
-  | { kind: "closed" };
 
 export class Signaling extends Context.Service<
   Signaling,
@@ -73,148 +49,186 @@ export function negotiate(code?: string) {
 
 export async function createRoom(
   host: boolean,
-  select: (names: string[]) => void,
+  update: (state: Snapshot) => void,
   failed: (reason: Failure) => void,
   services: Layer.Layer<Network | Random> = livePeerServices,
 ) {
   const tasks = serialTasks();
   const lifetime = new AbortController();
-  const candidates = host ? draftDuel(await randomSeed(services)) : undefined;
-  let link: PeerLink | undefined;
-  let room: Room = { kind: "connecting" };
-  function fail(reason: Failure) {
-    if (room.kind === "closed") return;
-    room = { kind: "closed" };
+  const table = createTable(() => randomSeed(services));
+  const peers = new Map<number, PeerLink>();
+  let next = 1;
+  let pending: number | undefined;
+  let lastReport = "";
+  let current: Snapshot | undefined;
+  function cancel() {
+    if (!host || pending === undefined) return;
+    const link = peers.get(pending);
+    peers.delete(pending);
+    pending = undefined;
+    link?.close();
+  }
+  function close() {
+    if (lifetime.signal.aborted) return;
     lifetime.abort();
     tasks.close();
-    link?.close();
-    if (!useMatch.getState().game?.result) {
-      useMatch.getState().leave();
-      failed(reason);
-    }
+    lastReport = report();
+    for (const link of peers.values()) link.close();
+    peers.clear();
+    if (current?.frames.length) useMatch.getState().leave();
+    current = undefined;
+  }
+  function fail(reason: Failure) {
+    if (lifetime.signal.aborted) return;
+    close();
+    failed(reason);
   }
   function enqueue(task: () => Promise<void>) {
-    void tasks.submit(task, () => {
-      fail("resolutionError");
-      link?.close();
-    });
+    void tasks.submit(task, () => fail("resolutionError"));
   }
-  function display(frame: Frame, rejected = false) {
-    const current = useMatch.getState();
-    if (room.kind !== "hosting" && room.kind !== "joined") return;
-    if (frame.revision < (current.decisionId ?? -1)) return;
-    if (current.decisionId === frame.revision && !rejected) return;
-    const owner = room;
+  function send(state: Snapshot, op: Operation) {
+    if (lifetime.signal.aborted) return;
+    const { version, phase, round } = state;
+    const input = { version, phase, round, op };
+    if (host) enqueue(() => apply(0, input));
+    else peers.get(0)?.send(input);
+  }
+  function display(state: Snapshot, rejected = false) {
+    if (lifetime.signal.aborted) return;
+    const previous = current;
+    current = state;
+    update(state);
+    const frame =
+      state.frames.find((f) => f.game.seat === state.acting) ?? state.frames[0];
+    if (!frame) {
+      if (previous?.frames.length) useMatch.getState().leave();
+      return;
+    }
     useMatch.setState({
       ...present(frame),
       decisionId: frame.revision,
-      busy: false,
+      busy: state.paused,
       error: rejected ? { kind: "illegalAction" } : undefined,
       sendAction(action) {
-        if (room !== owner || useMatch.getState().decisionId !== frame.revision)
+        if (
+          current !== state ||
+          state.paused ||
+          useMatch.getState().busy ||
+          state.acting !== frame.game.seat
+        )
           return;
-        const input = { revision: frame.revision, action };
         useMatch.setState({ busy: true, error: undefined });
-        if (room !== owner) return;
-        if (owner.kind === "hosting") enqueue(() => apply(owner, 0, input));
-        else link?.send(input);
+        send(state, {
+          kind: "play",
+          seat: frame.game.seat,
+          input: { revision: frame.revision, action },
+        });
       },
     });
   }
-  type Hosting = Extract<Room, { kind: "hosting" }>;
-  function publish(owner: Hosting) {
-    if (room !== owner) return;
-    display(owner.match.frame(0));
-    if (room === owner)
-      link?.send({ frame: owner.match.frame(1), rejected: false });
+  function deliver(id: number, rejected = false) {
+    const state = table.snapshot(id);
+    if (id === 0) display(state, rejected);
+    else peers.get(id)?.send({ state, rejected });
   }
-  async function apply(owner: Hosting, seat: 0 | 1, input: unknown) {
-    if (room !== owner) return;
-    const accepted = await owner.match.submit(seat, input);
-    if (room !== owner) return;
-    if (accepted) publish(owner);
-    else if (seat) link?.send({ frame: owner.match.frame(1), rejected: true });
-    else display(owner.match.frame(0), true);
+  function publish() {
+    if (lifetime.signal.aborted) return;
+    if (!table.available()) cancel();
+    deliver(0);
+    for (const id of peers.keys()) if (id !== pending) deliver(id);
   }
-  async function receive(input: unknown) {
-    const current = room;
-    switch (current.kind) {
-      case "hosting":
-        return apply(current, 1, input);
-      case "invited": {
-        if (typeof input !== "string" || !current.choices.includes(input))
-          return;
-        const match = await duel(
-          current.first,
-          input,
-          await randomSeed(services),
-        );
-        if (room !== current) return;
-        room = { kind: "hosting", match };
-        publish(room);
-        return;
-      }
-      case "selecting": {
-        if (host) return;
-        const choices = options.parse(input);
-        room = { kind: "selecting", choices };
-        select(choices);
-        return;
-      }
-      case "joining":
-      case "joined": {
-        const { frame, rejected } = update.parse(input);
-        if (current.kind === "joining") room = { kind: "joined" };
-        display(frame, rejected);
-        return;
-      }
-      case "connecting":
-      case "closed":
-        return;
+  async function apply(id: number, input: unknown) {
+    if (await table.submit(id, input)) publish();
+    else if (!lifetime.signal.aborted) deliver(id, true);
+  }
+  async function open() {
+    const id = host ? next++ : 0;
+    pending = id;
+    const handlers: PeerHandlers = {
+      opened: () =>
+        enqueue(async () => {
+          if (!host || pending !== id) return;
+          if (!table.join(id)) {
+            cancel();
+            return;
+          }
+          pending = undefined;
+          publish();
+        }),
+      receive: (input) =>
+        enqueue(async () => {
+          if (!peers.has(id)) return;
+          if (host) {
+            if (pending !== id) await apply(id, input);
+            return;
+          }
+          const { state, rejected } = packet.parse(input);
+          display(state, rejected);
+        }),
+      failed: (reason) =>
+        enqueue(async () => {
+          const link = peers.get(id);
+          if (!link) return;
+          if (!host) return fail(reason);
+          lastReport = link.report();
+          peers.delete(id);
+          if (pending === id) {
+            pending = undefined;
+            failed(reason);
+          } else {
+            table.leave(id);
+            publish();
+          }
+        }),
+    };
+    const link = await runTask(
+      Effect.provide(
+        Effect.flatMap(Network, (n) => n.open(host, handlers)),
+        services,
+      ),
+      lifetime.signal,
+    );
+    if (pending !== id || lifetime.signal.aborted) {
+      link.close();
+      throw new Error("Cancelled");
     }
+    peers.set(id, link);
+    return link;
   }
-  function pick(name: string) {
-    if (room.kind !== "selecting" || !room.choices.includes(name)) return;
-    room = candidates
-      ? { kind: "invited", first: name, choices: candidates(name) }
-      : { kind: "joining" };
-    select([]);
-    link?.send(room.kind === "invited" ? room.choices : name);
+  async function exchange(code?: string) {
+    if (host && code === undefined) {
+      if (!table.available()) throw new Error("Closed");
+      cancel();
+    }
+    const link =
+      host && code === undefined
+        ? await open()
+        : pending === undefined
+          ? undefined
+          : peers.get(pending);
+    if (!link) throw new Error("Missing connection");
+    return runTask(
+      Effect.provide(negotiate(code), Layer.succeed(Signaling, link)),
+      lifetime.signal,
+    );
   }
-  const handlers: PeerHandlers = {
-    opened: () => {
-      if (room.kind !== "connecting") return;
-      const choices = candidates?.() ?? [];
-      room = { kind: "selecting", choices };
-      select(choices);
-    },
-    receive: (input) => enqueue(() => receive(input)),
-    failed: fail,
-  };
-  link = await runTask(
-    Effect.provide(
-      Effect.flatMap(Network, (network) => network.open(host, handlers)),
-      services,
-    ),
-    lifetime.signal,
-  );
-  const signaling = Layer.succeed(Signaling, link);
-  function exchange(code?: string) {
-    return runTask(Effect.provide(negotiate(code), signaling), lifetime.signal);
+  function report() {
+    if (!peers.size) return lastReport;
+    const logs = Array.from(peers, ([id, link]) =>
+      host ? `#${id} ${link.report()}` : link.report(),
+    );
+    if (host && lastReport) logs.push(lastReport);
+    return logs.join("\n") || lastReport;
   }
-  const connected = link;
+  if (host) publish();
+  else await open();
   return {
-    connect: connected.connect,
-    report: connected.report,
+    close,
+    send,
+    cancel,
+    report,
+    connect: () => peers.get(0)?.connect(),
     offer: () => exchange(),
     accept: (code: string) => exchange(code),
-    pick,
-    close() {
-      room = { kind: "closed" };
-      lifetime.abort();
-      tasks.close();
-      connected.close();
-      useMatch.getState().leave();
-    },
   };
 }

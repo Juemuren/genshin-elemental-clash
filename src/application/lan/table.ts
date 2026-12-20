@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { modeTemplates } from "../../../data/modes";
 import { draftLocalMatch } from "../../content/mode-setup";
-import { command, networkMatch } from "./duel";
+import { command, type Frame, networkMatch } from "./duel";
 
 export const modes = ["单挑模式", "弑神模式", "身份模式"] as const;
 type Mode = (typeof modes)[number];
@@ -126,11 +126,14 @@ export function createTable(random: () => Promise<number>) {
   let swaps: Swap[] = [];
   let version = 0,
     round = 0;
-  let selection: ReturnType<typeof draft> | undefined;
-  let match: Match | undefined;
+  type Stage =
+    | { kind: "lobby" }
+    | { kind: "selecting"; selection: ReturnType<typeof draft> }
+    | { kind: "match"; owners: number[]; match: Match; phase: number };
+  let stage: Stage = { kind: "lobby" };
   const offline = new Set<number>();
   const players = () => seats.filter((id) => id !== null);
-  const available = () => !selection && seats.includes(null);
+  const available = () => stage.kind === "lobby" && seats.includes(null);
   function clear(...changed: number[]) {
     swaps = swaps.filter(
       ({ from, to }) => !changed.includes(from) && !changed.includes(to),
@@ -145,8 +148,7 @@ export function createTable(random: () => Promise<number>) {
   function reset() {
     seats = seats.map((id) => (id !== null && offline.has(id) ? null : id));
     offline.clear();
-    selection = undefined;
-    match = undefined;
+    stage = { kind: "lobby" };
     swaps = [];
     version++;
   }
@@ -154,11 +156,11 @@ export function createTable(random: () => Promise<number>) {
     const at = seats.indexOf(id);
     if (at < 0) return;
     offline.add(id);
-    if (match) {
+    if (stage.kind === "match") {
       version++;
       return;
     }
-    if (selection) return reset();
+    if (stage.kind === "selecting") return reset();
     seats[at] = null;
     offline.delete(id);
     clear(at);
@@ -170,7 +172,16 @@ export function createTable(random: () => Promise<number>) {
     if (offline.size) return "offline" as const;
   }
   function stamp() {
-    return { version, round, phase: selection?.phase() ?? 0 };
+    return {
+      version,
+      round,
+      phase:
+        stage.kind === "lobby"
+          ? 0
+          : stage.kind === "match"
+            ? stage.phase
+            : stage.selection.phase(),
+    };
   }
   async function submit(id: number, input: unknown) {
     const parsed = request.safeParse(input);
@@ -182,7 +193,8 @@ export function createTable(random: () => Promise<number>) {
       token.phase !== stamp().phase
     )
       return false;
-    if (match) {
+    if (stage.kind === "match") {
+      const { match, owners } = stage;
       if (
         op.kind === "return" &&
         id === 0 &&
@@ -194,15 +206,21 @@ export function createTable(random: () => Promise<number>) {
       return (
         op.kind === "play" &&
         !offline.size &&
-        selection?.owners[op.seat] === id &&
+        owners[op.seat] === id &&
         match.submit(op.seat, op.input)
       );
     }
-    if (selection) {
+    if (stage.kind === "selecting") {
+      const { selection } = stage;
       if (op.kind !== "pick" || !selection.pick(id, op.seat, op.name))
         return false;
       if (selection.complete())
-        match = await networkMatch(mode, selection.finish(), await random());
+        stage = {
+          kind: "match",
+          owners: selection.owners,
+          phase: selection.phase(),
+          match: await networkMatch(mode, selection.finish(), await random()),
+        };
       return true;
     }
     const from = seats.indexOf(id);
@@ -243,7 +261,10 @@ export function createTable(random: () => Promise<number>) {
       }
       case "start":
         if (id !== 0 || blocked()) return false;
-        selection = draft(mode, players(), await random(), await random());
+        stage = {
+          kind: "selecting",
+          selection: draft(mode, players(), await random(), await random()),
+        };
         round++;
         break;
       default:
@@ -252,15 +273,15 @@ export function createTable(random: () => Promise<number>) {
     version++;
     return true;
   }
-  function snapshot(id: number) {
+  function snapshot(id: number): Snapshot {
     const labels = definition(mode).阵营.座位身份;
     const control = groups(mode, seats.length);
-    const game = match;
+    const game = stage.kind === "match" ? stage.match : undefined;
+    const selection = stage.kind === "selecting" ? stage.selection : undefined;
+    const owners = stage.kind === "match" ? stage.owners : selection?.owners;
     const frames =
-      game && selection
-        ? selection.owners.flatMap((owner, i) =>
-            owner === id ? [game.frame(i)] : [],
-          )
+      game && owners
+        ? owners.flatMap((owner, i) => (owner === id ? [game.frame(i)] : []))
         : [];
     const acting = game?.acting();
     return {
@@ -276,12 +297,71 @@ export function createTable(random: () => Promise<number>) {
         offline: player !== null && offline.has(player),
         roles: control[i].map((n) => labels?.[n - 1] ?? ""),
       })),
-      draft: game ? undefined : selection?.project(id),
-      owners: selection?.owners,
+      draft: selection?.project(id),
+      owners,
       frames,
       acting,
     };
   }
   return { join, leave, available, submit, snapshot };
 }
-export type Snapshot = ReturnType<ReturnType<typeof createTable>["snapshot"]>;
+const frameSchema = z.custom<Frame>((value) => {
+  const f = value as Frame;
+  return (
+    Number.isSafeInteger(f?.revision) &&
+    Number.isSafeInteger(f.game?.seat) &&
+    Array.isArray(f.game.offers) &&
+    Array.isArray(f.game.fighters) &&
+    Array.isArray(f.game.player?.hand) &&
+    Array.isArray(f.events) &&
+    !!f.costs
+  );
+});
+export const packet = z.strictObject({
+  rejected: z.boolean(),
+  state: z
+    .strictObject({
+      version: index,
+      round: index,
+      phase: index,
+      id: index,
+      mode: z.enum(modes),
+      seats: z
+        .array(
+          z.strictObject({
+            player: index.nullable(),
+            offline: z.boolean(),
+            roles: z.array(z.string()),
+          }),
+        )
+        .min(2)
+        .max(8),
+      swaps: z.array(z.strictObject({ from: index, to: index })).max(8),
+      blocked: z.enum(["missing", "pendingSwap", "offline"]).optional(),
+      available: z.boolean(),
+      paused: z.boolean(),
+      owners: z.array(index).max(8).optional(),
+      acting: index.optional(),
+      draft: z
+        .array(
+          z.strictObject({
+            owner: index,
+            role: z.string().optional(),
+            confirmed: z.boolean(),
+            character: z.string().optional(),
+            active: z.boolean(),
+            choices: z.array(z.string()),
+          }),
+        )
+        .max(8)
+        .optional(),
+      frames: z.array(frameSchema).max(3),
+    })
+    .refine(
+      (s) =>
+        s.seats.some((seat) => seat.player === s.id) &&
+        s.frames.every((f) => s.owners?.[f.game.seat] === s.id),
+    ),
+});
+
+export type Snapshot = z.infer<typeof packet>["state"];

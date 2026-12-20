@@ -7,6 +7,8 @@ import {
 } from "../../../application/lan/peer";
 import { createRoom } from "../../../application/lan/room";
 
+import type { Operation, Snapshot } from "../../../application/lan/table";
+
 // 普通局域网 HTTP 页面可能没有 Clipboard API。
 function legacyCopy(text: string) {
   const field = document.createElement("textarea");
@@ -36,7 +38,39 @@ export function useRoom(host: boolean) {
   const [status, setStatus] = useState<
     "preparing" | "ready" | "working" | "waiting" | "failed"
   >("preparing");
-  const [choices, setChoices] = useState<string[]>();
+  const [state, setState] = useState<Snapshot>();
+  const [inviting, setInviting] = useState(false);
+  const generation = useRef(0);
+  function cancel() {
+    generation.current++;
+    room.current?.cancel();
+    setInviting(false);
+    setModal(undefined);
+    setOutput("");
+    setStatus("ready");
+  }
+  const invite = useCallback(() => {
+    const current = room.current;
+    if (!current) return;
+    const token = ++generation.current;
+    setInviting(true);
+    setOutput("");
+    setCopied(false);
+    setModal(undefined);
+    setStatus("preparing");
+    current.offer().then(
+      (code) => {
+        if (token !== generation.current) return;
+        setOutput(code);
+        setStatus("ready");
+      },
+      () => {
+        if (token !== generation.current) return;
+        setReason("gatherError");
+        setStatus("failed");
+      },
+    );
+  }, []);
   const [modal, setModal] = useState<
     "show" | "scan" | "settings" | "manual" | "text" | "transfer"
   >();
@@ -44,8 +78,15 @@ export function useRoom(host: boolean) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     let active = true;
+    let lastId = 0;
     function fail(reason: Failure) {
       if (active) {
+        if (!host || reason === "resolutionError") {
+          setState(undefined);
+          setInviting(false);
+        }
+        generation.current++;
+        setModal(undefined);
         setReason(reason);
         setStatus("failed");
       }
@@ -53,8 +94,19 @@ export function useRoom(host: boolean) {
     async function setup() {
       const current = await createRoom(
         host,
-        (names) => {
-          if (active) setChoices(names);
+        (snapshot) => {
+          if (!active) return;
+          setState(snapshot);
+          const newest = Math.max(...snapshot.seats.map((s) => s.player ?? 0));
+          if (!host || !snapshot.available || newest > lastId) {
+            generation.current++;
+            setModal(undefined);
+            setInviting(false);
+            setStatus("ready");
+            setOutput("");
+            if (host && snapshot.available && newest > lastId) invite();
+          }
+          lastId = Math.max(newest, lastId);
         },
         fail,
       );
@@ -63,19 +115,16 @@ export function useRoom(host: boolean) {
         return;
       }
       room.current = current;
-      const code = host ? await current.offer() : "";
-      if (active) {
-        setOutput(code);
-        setStatus("ready");
-      }
+      setStatus("ready");
     }
     setup().catch(() => fail("gatherError"));
     return () => {
       active = false;
+      generation.current++;
       room.current?.close();
       room.current = undefined;
     };
-  }, [host]);
+  }, [host, invite]);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2500);
@@ -104,16 +153,17 @@ export function useRoom(host: boolean) {
       setInvalid(false);
       setModal(undefined);
       setStatus("working");
+      const token = generation.current;
       try {
         const answer = await current.accept(text);
-        if (room.current !== current) return;
+        if (room.current !== current || token !== generation.current) return;
         if (answer) {
           setOutput(answer);
           if (scanned) setModal("show");
         }
         setStatus((previous) => (previous === "failed" ? previous : "waiting"));
       } catch {
-        if (room.current !== current) return;
+        if (room.current !== current || token !== generation.current) return;
         setReason("signalError");
         setStatus("failed");
       }
@@ -121,11 +171,13 @@ export function useRoom(host: boolean) {
     [host, status],
   );
   async function pasteCode() {
+    const token = generation.current;
     try {
       const text = await navigator.clipboard.readText();
 
-      await accept(text);
+      if (token === generation.current) await accept(text);
     } catch {
+      if (token !== generation.current) return;
       setInvalid(false);
       setModal("manual");
     }
@@ -145,7 +197,10 @@ export function useRoom(host: boolean) {
     report: () => room.current?.report() ?? (host ? "host" : "guest"),
     status,
     reason,
-    choices,
+    state,
+    invite,
+    cancel,
+    inviting,
     modal,
     setModal,
     openManual: () => {
@@ -165,6 +220,6 @@ export function useRoom(host: boolean) {
     pasteCode,
     scanned,
     accept,
-    pick: (name: string) => room.current?.pick(name),
+    send: (op: Operation) => state && room.current?.send(state, op),
   };
 }

@@ -17,8 +17,8 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     let seed = 0;
     while (
       seed < 1000 &&
-      (!draftDuel(seed)().includes("八重神子") ||
-        !draftDuel(seed)("八重神子").includes("琴") ||
+      (!draftDuel(seed)(0).includes("八重神子") ||
+        !draftDuel(seed)(1).includes("琴") ||
         !(await duel("八重神子", "琴", seed))
           .frame(0)
           .game.player.hand.some(
@@ -41,7 +41,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     await page.goto("/");
     await page.getByText("局域网联机", { exact: true }).click();
   }
-  await host.getByText("创建房间").click();
+  await host.getByText("邀请玩家").click();
   await guest.getByText("加入房间").click();
   await expect(host.getByRole("dialog")).toHaveCount(0);
   await host.getByRole("button", { name: "显示二维码" }).click();
@@ -75,6 +75,18 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.getByRole("button", { name: "手动交换" }).click();
   await host.getByRole("button", { name: "手动粘贴" }).click();
   await host.getByRole("textbox", { name: "接收回信码" }).fill(answer);
+  const start = host.getByRole("button", { name: "开始游戏" });
+  await expect(start).toBeEnabled();
+  await expect(guest.getByRole("button", { name: "开始游戏" })).toHaveCount(0);
+  await guest.getByRole("button", { name: /1 号位.*房主/ }).click();
+  await expect(start).toBeDisabled();
+  await host.getByRole("button", { name: /同意与/ }).click();
+  await expect(
+    guest.getByRole("button", { name: /2 号位.*房主/ }),
+  ).toBeVisible();
+  await guest.getByRole("button", { name: /2 号位.*房主/ }).click();
+  await host.getByRole("button", { name: /同意与/ }).click();
+  await start.click();
   await host.getByRole("button", { name: "八重神子", exact: true }).click();
   await guest.getByRole("button", { name: "琴", exact: true }).click();
   for (const page of [host, guest, host, guest]) {
@@ -107,6 +119,24 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.getByRole("button", { name: "确认投降" }).click();
   await expect(host.getByRole("heading", { name: /失败|战败/ })).toBeVisible();
   await expect(guest.getByRole("heading", { name: /胜利/ })).toBeVisible();
+  await host.getByText("返回房间大厅").click();
+  await expect(guest.getByText("等待房主开始游戏")).toBeVisible();
+  await host.getByRole("button", { name: "弑神模式" }).click();
+  await expect(guest.getByRole("heading", { name: /弑神模式/ })).toBeVisible();
+  await start.click();
+  await host.getByRole("button", { name: "巴尔泽布", exact: true }).click();
+  const human = guest
+    .getByRole("heading", { name: "选择出战角色" })
+    .locator("..")
+    .getByRole("button")
+    .filter({ hasNotText: "联机诊断" });
+  for (const remaining of [9, 8, 7]) {
+    await expect(human).toHaveCount(remaining);
+    await human.first().click();
+  }
+  await guest.getByText("查看所控座位").click();
+  await expect(guest.locator("details[open] p")).toHaveCount(3);
+  guest.once("dialog", (dialog) => dialog.accept());
   await guest.getByRole("button", { name: "退出房间" }).click();
   await expect(guest.getByRole("button", { name: "新建对局" })).toBeVisible();
   await expect(guest.getByRole("button", { name: "继续对局" })).toHaveCount(0);
@@ -131,6 +161,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await button("邀请玩家").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button("复制邀请码").click();
   await expect(button("已复制")).toBeVisible();
@@ -142,6 +173,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   await expect(button("复制回信码")).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await button("创建房间").click();
+  await button("邀请玩家").click();
   await expect(button("复制邀请码")).toBeEnabled();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await button("退出房间").click();
@@ -163,6 +195,7 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await button("邀请玩家").click();
   await button("复制邀请码").click();
   const field = page.getByRole("textbox");
   const offer = await field.inputValue();
@@ -211,6 +244,7 @@ test("连接失败保留关闭前的状态，手机可手动复制不含凭据�
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
+  await button("邀请玩家").click();
   await expect(button("复制邀请码")).toBeEnabled();
   await page.evaluate(() => window.dispatchEvent(new Event("simulateFailure")));
   await expect(page.getByRole("alert")).toBeVisible();
@@ -264,6 +298,7 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").tap();
+  await button("邀请玩家").tap();
   await button("显示二维码").tap();
   const qr = page.getByRole("dialog").getByRole("img");
   await expect(qr).toBeInViewport({ ratio: 0.99 });

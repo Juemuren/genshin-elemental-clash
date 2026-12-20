@@ -130,3 +130,74 @@ test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
   await send(0, { kind: "start" });
   expect(await pick(others[0], snapshots[0])).toBe(false);
 });
+
+test("并发换座、空座和配置变动只保留有效申请", async () => {
+  const { join, leave, send, view } = room();
+  const config = { kind: "configure", mode: "弑神模式", count: 4 } as const;
+  await send(0, config);
+  join(1);
+  join(2);
+  expect(await send(1, config)).toBe(false);
+  expect(await send(0, { ...config, count: 2 })).toBe(false);
+  const old = view(2);
+  await send(1, { kind: "move", to: 0 });
+  expect(await send(2, { kind: "move", to: 0 }, old)).toBe(false);
+  await send(2, { kind: "move", to: 0 });
+  await send(0, { kind: "reply", from: 1, accept: true });
+  expect(view(0).swaps).toHaveLength(0);
+  expect(await send(1, { kind: "reply", from: 2, accept: true })).toBe(false);
+  await send(0, { kind: "move", to: 2 });
+  await send(2, { kind: "move", to: 3 });
+  expect(view(0).swaps).toHaveLength(0);
+  await send(2, { kind: "move", to: 1 });
+  await send(0, { ...config, mode: "身份模式", count: 3 });
+  expect(view(0).seats.map((s) => s.player)).toEqual([1, 0, 2]);
+  expect(view(0).swaps).toHaveLength(0);
+  leave(1);
+  expect(view(0).seats[0].player).toBeNull();
+  expect(await send(0, { kind: "start" })).toBe(false);
+});
+test("一人控制三个角色只可操作当前决策座位，暂停时禁止提交", async () => {
+  const { join, send, pick, view, leave } = room();
+  await send(0, { kind: "configure", mode: "弑神模式", count: 2 });
+  join(1);
+  await send(0, { kind: "start" });
+  for (const id of [0, 1, 1, 1]) await pick(id);
+  const draw = {
+    kind: "play",
+    seat: 0,
+    input: { revision: 0, action: { kind: "draw", count: 0 } },
+  } as const;
+  expect(await send(1, draw)).toBe(false);
+  expect(await send(0, draw)).toBe(true);
+  expect(
+    await send(0, {
+      kind: "play",
+      seat: 0,
+      input: { revision: 1, action: { kind: "end" } },
+    }),
+  ).toBe(true);
+  for (let i = 0; view(0).acting === 0 && i < 5; i++) {
+    const { revision, game } = view(0).frames[0];
+    const pass = game.offers.find(
+      (o) => o.action.kind === "answer" && o.action.option === "pass",
+    );
+    if (!pass) throw Error("Missing pass");
+    await send(0, {
+      kind: "play",
+      seat: 0,
+      input: { revision, action: pass.action },
+    });
+  }
+  const { revision, game } = view(1).frames[0];
+  const next = {
+    ...draw,
+    seat: 1,
+    input: { action: game.offers[0].action, revision },
+  };
+  expect(await send(1, { ...next, seat: 2 })).toBe(false);
+  expect(await send(1, next)).toBe(true);
+  leave(1);
+  expect(view(0).paused).toBe(true);
+  expect(await send(1, next)).toBe(false);
+});

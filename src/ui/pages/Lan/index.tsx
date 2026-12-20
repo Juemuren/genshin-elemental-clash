@@ -18,6 +18,7 @@ import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { LanCode } from "../LanCode";
 import { useRoom } from "./hooks";
+import { RoomPanel } from "./Lobby";
 import * as S from "./styles";
 
 type Session = ReturnType<typeof useRoom>;
@@ -355,26 +356,22 @@ function Room({
 
   const room = useRoom(host);
   const [diagnose, setDiagnose] = useState(false);
-  const { choices, modal, setModal, output } = room;
+  const { state, inviting, modal, setModal, output } = room;
+  const panel = state && !inviting;
+  const lobby = (
+    <RoomPanel
+      room={room}
+      join={() => change(false)}
+      diagnose={() => setDiagnose(true)}
+    />
+  );
   return (
     <>
+      {game && lobby}
       {!game && (
         <S.Scene>
-          {choices && room.status !== "failed" ? (
-            <S.Selection>
-              <h1>{copy(t, choices.length ? "lan.pick" : "lan.wait")}</h1>
-              <div>
-                {choices.map((name) => (
-                  <Button
-                    type="button"
-                    key={name}
-                    onClick={() => room.pick(name)}
-                  >
-                    {name}
-                  </Button>
-                ))}
-              </div>
-            </S.Selection>
+          {panel ? (
+            lobby
           ) : (
             <>
               <S.Art aria-hidden="true">
@@ -383,22 +380,37 @@ function Room({
               </S.Art>
               <S.Content>
                 <nav>
-                  <Button
-                    type="button"
-                    aria-pressed={host}
-                    onClick={() => change(true)}
-                  >
-                    {copy(t, "lan.create")}
-                  </Button>
-                  <Button
-                    type="button"
-                    aria-pressed={!host}
-                    onClick={() => change(false)}
-                  >
-                    {copy(t, "lan.join")}
-                  </Button>
+                  {inviting && (
+                    <Button type="button" onClick={room.cancel}>
+                      {copy(t, "lan.cancelInvite")}
+                    </Button>
+                  )}
+                  {!inviting && (
+                    <Button
+                      type="button"
+                      aria-pressed={host}
+                      onClick={() => change(true)}
+                    >
+                      {copy(t, "lan.create")}
+                    </Button>
+                  )}
+                  {(!state ||
+                    state.seats.filter((s) => s.player !== null).length ===
+                      1) && (
+                    <Button
+                      type="button"
+                      aria-pressed={!host}
+                      onClick={() => change(false)}
+                    >
+                      {copy(t, "lan.join")}
+                    </Button>
+                  )}
                 </nav>
-                <Exchange room={room} host={host} retry={retry} />
+                <Exchange
+                  room={room}
+                  host={host}
+                  retry={inviting ? room.invite : retry}
+                />
                 <footer>
                   {(room.status === "ready" ||
                     (!host && room.status === "waiting")) && (
@@ -439,7 +451,7 @@ function Room({
         />
       )}
       {!game &&
-        !choices &&
+        !panel &&
         room.status !== "failed" &&
         modal &&
         (modal === "show" || modal === "scan" ? (

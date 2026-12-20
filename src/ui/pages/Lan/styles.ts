@@ -116,18 +116,57 @@ export const Actions = styled.div({
   "button:hover:not(:disabled)": { transform: "translateY(-2px)" },
   "button:active:not(:disabled)": { transform: "translateY(0)" },
 });
-export const Selection = styled.section({
+
+export const Panel = styled.section({
   gridColumn: "1/-1",
-  width: "86%",
+  width: "min(90%,1180px)",
+  maxHeight: "94%",
+  overflowY: "auto",
   justifySelf: "center",
-  textAlign: "center",
-  div: {
-    marginTop: 48,
-    display: "grid",
-    gridTemplateColumns: "repeat(4,1fr)",
-    gap: 20,
+  padding: 16,
+  "header,nav": {
+    display: "flex",
+    gap: 16,
+    alignItems: "center",
+    marginBlock: 16,
   },
-  button: { paddingBlock: 46, fontSize: 23 },
+  h1: { marginRight: "auto" },
+  h2: { color: "var(--accent)" },
+  "button,select": { fontSize: 19, padding: "12px 20px", borderRadius: 8 },
+  "button[aria-pressed=true]": {
+    borderColor: "var(--accent)",
+    color: "var(--accent)",
+    opacity: 1,
+  },
+  strong: { color: "var(--accent)" },
+});
+export const Grid = styled.div({
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit,minmax(245px,1fr))",
+  gap: 14,
+  marginBlock: 16,
+  "article,button": {
+    border: "1px solid var(--border)",
+    padding: 16,
+    lineHeight: 1.6,
+    borderRadius: 10,
+  },
+});
+export const Tools = styled.aside({
+  position: "absolute",
+  top: 8,
+  left: "38%",
+  zIndex: 100,
+  display: "flex",
+  alignItems: "center",
+  gap: 16,
+  "summary,button,strong,p": {
+    background: "var(--header)",
+    padding: "10px 16px",
+    fontSize: 18,
+  },
+  summary: { cursor: "pointer" },
+  details: { maxWidth: 580 },
 });
 export const Dialog = styled.dialog({
   position: "fixed",

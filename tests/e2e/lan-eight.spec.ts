@@ -1,0 +1,108 @@
+import { expect, type Page, test } from "@playwright/test";
+
+test.use({
+  launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] },
+});
+test("八个页面连续入房、同步选角、断线暂停和保留座次", async ({
+  page: host,
+  context,
+}) => {
+  test.setTimeout(90000);
+  const button = (p: Page, name: string) =>
+    p.getByRole("button", { name, exact: true });
+  const pages = [
+    host,
+    ...(await Promise.all(Array.from({ length: 7 }, () => context.newPage()))),
+  ];
+  await context.addInitScript(() => {
+    let code = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        readText: async () => code,
+        writeText: async (text: string) => {
+          code = text;
+        },
+      },
+    });
+    const send = RTCDataChannel.prototype.send;
+    RTCDataChannel.prototype.send = function (data) {
+      if (typeof data === "string" && JSON.parse(data).state?.frames.length) {
+        document.documentElement.dataset.bytes = String(
+          new TextEncoder().encode(data).length,
+        );
+      }
+      return Reflect.apply(send, this, [data]);
+    };
+  });
+  await Promise.all(
+    pages.map(async (p) => {
+      await p.goto("/");
+      await button(p, "局域网联机").click();
+      if (p !== host) await button(p, "加入房间").click();
+    }),
+  );
+  const start = Date.now();
+  await button(host, "身份模式").click();
+  await host.getByRole("combobox", { name: "目标人数" }).selectOption("8");
+  await button(host, "邀请玩家").click();
+  async function transfer(from: Page, to: Page, label: string) {
+    await button(from, `复制${label}`).click();
+    const code = await from.evaluate(() => navigator.clipboard.readText());
+    await to.evaluate((code) => navigator.clipboard.writeText(code), code);
+    await button(to, `粘贴${label}`).click();
+  }
+  for (const [i, p] of pages.slice(1).entries()) {
+    await transfer(host, p, "邀请码");
+    await transfer(p, host, "回信码");
+    await expect(
+      p.getByRole("heading", { name: new RegExp(`${i + 2} / 8`) }),
+    ).toBeVisible();
+    if (i === 0) {
+      await button(host, "取消邀请").click();
+      await expect(host.getByRole("heading", { name: /2 \/ 8/ })).toBeVisible();
+      await button(host, "邀请玩家").click();
+    }
+  }
+  await expect(button(host, "开始游戏")).toBeEnabled();
+  const elapsed = Date.now() - start;
+  await button(host, "开始游戏").click();
+  const pick = (p: Page) => p.getByRole("heading", { name: "选择出战角色" });
+  await Promise.all(
+    pages.map((p) =>
+      expect(
+        p.getByRole("heading", { name: /选择出战角色|等待对方选角/ }),
+      ).toBeVisible(),
+    ),
+  );
+  const flags = await Promise.all(pages.map((p) => pick(p).isVisible()));
+  expect(flags.filter(Boolean)).toHaveLength(1);
+  const choose = async (p: Page) => {
+    await expect(pick(p)).toBeVisible();
+    await pick(p).locator("..").getByRole("button").last().click();
+  };
+  await choose(pages[flags.indexOf(true)]);
+  await Promise.all(pages.filter((_, i) => !flags[i]).map(choose));
+  await Promise.all(pages.map((p) => expect(p.getByRole("log")).toBeVisible()));
+  const bytes = await host.evaluate(
+    () => document.documentElement.dataset.bytes,
+  );
+  test.info().annotations.push({
+    type: "LAN",
+    description: JSON.stringify({ elapsed, bytes }),
+  });
+  await pages[7].close();
+  await expect(
+    host.getByRole("status").filter({ hasText: "玩家离线" }),
+  ).toBeVisible({ timeout: 30000 });
+  await button(host, "结束本局并返回大厅").click();
+  await expect(pages[1].getByRole("heading", { name: /7 \/ 8/ })).toBeVisible();
+  await host.getByRole("combobox").selectOption("7");
+  await button(host, "开始游戏").click();
+  await expect(
+    pages[1].getByRole("heading", { name: /选择出战角色|等待对方选角/ }),
+  ).toBeVisible();
+  await pages[6].close();
+  await expect(host.getByRole("heading", { name: /6 \/ 7/ })).toBeVisible({
+    timeout: 30000,
+  });
+});
