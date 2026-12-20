@@ -35,7 +35,7 @@ function reveal(game: Resolution, seat: number, mask: number) {
   if (wasHidden && game.state.revealedSeats?.length === 1)
     game.draw(seat, game.rules.mode.team?.play?.首次亮将摸牌 ?? 0);
   if (wasHidden && !game.state.result) {
-    const result = outcome(game, seat);
+    const result = outcome(game);
     if (result)
       game.finish(
         result,

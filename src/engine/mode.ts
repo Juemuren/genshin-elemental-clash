@@ -152,7 +152,7 @@ export function canSurrender(game: Resolution, seat: Seat) {
     active.filter((team) => team === currentTeams[seat]).length === 1
   );
 }
-export function outcome(game: Resolution, defeated: Seat): Result | undefined {
+export function outcome(game: Resolution, defeated?: Seat): Result | undefined {
   const team = game.rules.mode.team;
   if (!team) return;
   const { seats } = team;
@@ -160,7 +160,7 @@ export function outcome(game: Resolution, defeated: Seat): Result | undefined {
   const currentTeams = teamsFor(team, game.state);
   const remaining = new Set(active.map((seat) => currentTeams[seat]));
   const winner =
-    keyWinner(game, team, defeated) ??
+    (defeated === undefined ? undefined : keyWinner(game, team, defeated)) ??
     (remaining.size === 1 ? remaining.values().next().value : undefined);
   if (winner !== undefined) {
     game.state.winningTeam = winner;
