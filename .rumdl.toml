@@ -1,7 +1,9 @@
 [global]
 disable = ["MD013", "MD025"]
 exclude = ["LICENSE.md", "docs/user/archives.md"]
-force-exclude = true
+
+[per-file-ignores]
+"README.md" = ["MD033", "MD041"]
 
 [MD060]
 enabled = true

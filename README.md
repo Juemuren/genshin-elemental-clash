@@ -1,5 +1,3 @@
-<!-- markdownlint-disable-file MD033 MD041 -->
-
 <p align="center">
   <img src="assets/icons/favicon.svg" width="96" height="96" alt="">
 </p>
