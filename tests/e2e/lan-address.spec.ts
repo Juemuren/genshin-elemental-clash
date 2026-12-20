@@ -28,14 +28,14 @@ test.describe("默认 WebRTC 设置", () => {
         const settings = async (page: typeof host) =>
           page.getByRole("button", { name: "连接设置" }).click();
         async function read(page: typeof host) {
-          await settings(page);
-          await page.getByRole("button", { name: "查看本机代码" }).click();
+          await page.getByRole("button", { name: "手动交换" }).click();
+          await page.getByRole("button", { name: "手动复制" }).click();
           const code = await page.getByRole("textbox").inputValue();
           await page.keyboard.press("Escape");
           return code;
         }
         async function paste(page: typeof host, code: string) {
-          await settings(page);
+          await page.getByRole("button", { name: "手动交换" }).click();
           await page.getByRole("button", { name: "手动粘贴" }).click();
           await page.getByRole("textbox").fill(code);
         }
@@ -71,8 +71,10 @@ test.describe("默认 WebRTC 设置", () => {
           host,
           manual ? answer : answer.replace(/[\w-]+\.local/g, "missing.local"),
         );
-        if (!manual)
+        if (!manual) {
+          await guest.getByRole("button", { name: "联机诊断" }).click();
           await guest.getByRole("button", { name: "主动连接" }).click();
+        }
         await expect(
           host.getByRole("heading", { name: "选择出战角色" }),
         ).toBeVisible();

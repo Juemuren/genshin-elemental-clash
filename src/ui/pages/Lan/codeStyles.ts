@@ -17,14 +17,11 @@ export const Modal = styled.dialog({
   background: "var(--canvas)",
   color: "var(--text)",
   "&[open]": { display: "grid", placeItems: "center" },
-  "header,footer,output": {
+  header: {
     position: "absolute",
     zIndex: 1,
     background: "var(--panel)",
     borderRadius: 12,
-    padding: "6px 12px",
-  },
-  header: {
     top: 12,
     right: "max(12px,env(safe-area-inset-right))",
     display: "flex",
@@ -33,18 +30,23 @@ export const Modal = styled.dialog({
     color: "var(--accent)",
   },
   button: { minHeight: 44, minWidth: 44 },
-  footer: { right: "max(12px,env(safe-area-inset-right))", bottom: 12 },
-  output: { bottom: 16 },
-  p: { maxWidth: "min(65%,440px)", lineHeight: 1.6 },
+  p: {
+    width: "min(680px,82%)",
+    padding: "32px",
+    fontSize: 19,
+    lineHeight: 1.8,
+    background: "var(--panel)",
+    borderRadius: 16,
+    border: "1px solid var(--border)",
+  },
   "svg[role=img]": {
     display: "block",
-
     height: "auto",
   },
   "&[data-show=true]": {
-    gridTemplateColumns: "minmax(0,1fr) 200px",
-    paddingInline: 16,
-    "svg[role=img]": { width: "min(100%,calc(var(--h) - 32px),680px)" },
+    gridTemplateColumns: "minmax(0,1fr)",
+    paddingInline: 88,
+    "svg[role=img]": { width: "min(100%,calc(var(--h) - 8px),680px)" },
   },
   video: {
     position: "absolute",
@@ -63,8 +65,8 @@ export const Modal = styled.dialog({
   },
   "@media (max-aspect-ratio: 6/5)": {
     "main:not([data-rotated=true]) &[data-show=true]": {
-      gridTemplateColumns: "1fr",
-      "svg[role=img]": { width: "min(100%,calc(var(--h) - 210px),680px)" },
+      paddingInline: 16,
+      "svg[role=img]": { width: "min(100%,calc(var(--h) - 164px),680px)" },
     },
   },
 });

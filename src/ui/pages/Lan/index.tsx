@@ -1,9 +1,9 @@
 import {
+  Activity,
   Check,
   ClipboardPaste,
   Copy,
-  LogOut,
-  Network,
+  FileText,
   QrCode,
   ScanLine,
   Settings2,
@@ -14,21 +14,23 @@ import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import { validAddress } from "../../../application/lan/peer";
 import { useMatch } from "../../../application/match";
-import {
-  Button,
-  ButtonIcon,
-  CloseButton,
-  IconButton,
-} from "../../components/Button";
+import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { copy } from "../../i18n";
 import { LanCode } from "../LanCode";
 import { useRoom } from "./hooks";
 import * as S from "./styles";
 
-type Props = { exit: () => void };
 type Session = ReturnType<typeof useRoom>;
 
-function Diagnostics({ room, close }: { room: Session; close: () => void }) {
+function Diagnostics({
+  room,
+  close,
+  allowConnect,
+}: {
+  allowConnect: boolean;
+  room: Session;
+  close: () => void;
+}) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -89,7 +91,19 @@ function Diagnostics({ room, close }: { room: Session; close: () => void }) {
         spellCheck={false}
       />
       {feedback && <p role="status">{copy(t, `lan.${feedback}`)}</p>}
+      {allowConnect && <p>{copy(t, "lan.connectHint")}</p>}
       <footer>
+        {allowConnect && (
+          <Button
+            type="button"
+            onClick={() => {
+              close();
+              room.connect();
+            }}
+          >
+            {copy(t, "lan.connectGuest")}
+          </Button>
+        )}
         <Button type="button" onClick={copyLog}>
           {copy(t, "lan.copyLog")}
         </Button>
@@ -114,7 +128,12 @@ function Details({ room, host }: { room: Session; host: boolean }) {
         ? "lan.offer"
         : "lan.answer",
   );
-  const title = settings ? copy(t, "lan.settings") : label;
+  const transfer = room.modal === "transfer";
+  const title = transfer
+    ? copy(t, "lan.transfer")
+    : settings
+      ? copy(t, "lan.settings")
+      : label;
   const close = () => room.setModal(undefined);
   useEffect(() => {
     const node = dialog.current;
@@ -129,7 +148,25 @@ function Details({ room, host }: { room: Session; host: boolean }) {
         <strong>{title}</strong>
         <CloseButton label={copy(t, "lan.close")} onClick={close} />
       </header>
-      {settings ? (
+      {transfer ? (
+        <>
+          <p>{copy(t, "lan.hint")}</p>
+          <S.Actions>
+            {room.output && (
+              <Button type="button" onClick={() => room.setModal("text")}>
+                <Copy />
+                {copy(t, "lan.viewCode")}
+              </Button>
+            )}
+            {room.status === "ready" && (
+              <Button type="button" onClick={room.openManual}>
+                <ClipboardPaste />
+                {copy(t, "lan.enterCode")}
+              </Button>
+            )}
+          </S.Actions>
+        </>
+      ) : settings ? (
         <Settings room={room} ip={ip} change={setIp} close={close} />
       ) : (
         <>
@@ -189,26 +226,7 @@ function Settings({
           )}
         </>
       )}
-      <p>{copy(t, "lan.hint")}</p>
       <footer>
-        {room.output && (
-          <Button
-            type="button"
-            onClick={() => room.setModal("text")}
-            disabled={ip !== room.address}
-          >
-            {copy(t, "lan.viewCode")}
-          </Button>
-        )}
-        {room.status === "ready" && (
-          <Button
-            type="button"
-            disabled={ip !== room.address}
-            onClick={() => room.setModal("manual")}
-          >
-            {copy(t, "lan.enterCode")}
-          </Button>
-        )}
         <Button
           type="button"
           variant="primary"
@@ -257,84 +275,61 @@ function Exchange({
       </h1>
     );
   return (
-    <>
-      <motion.div
-        key={status}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
-      >
-        <h1>
-          {copy(
-            t,
-            host ? "lan.invite" : waiting ? "lan.returnCode" : "lan.joinTitle",
-          )}
-        </h1>
-        <p role="status">
-          {copy(
-            t,
-            host ? "lan.hostHint" : waiting ? "lan.waitHost" : "lan.guestHint",
-          )}
-        </p>
-        {output && (
-          <S.Actions>
-            <Button type="button" variant="primary" onClick={room.copyCode}>
-              {copied ? <Check /> : <Copy />}
-              {copy(
-                t,
-                copied
-                  ? "lan.copied"
-                  : host
-                    ? "lan.copyOffer"
-                    : "lan.copyAnswer",
-              )}
-            </Button>
-            <Button type="button" onClick={() => setModal("show")}>
-              <QrCode />
-              {copy(t, "lan.qr")}
-            </Button>
-          </S.Actions>
+    <motion.div
+      key={status}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22 }}
+    >
+      <h1>
+        {copy(
+          t,
+          host ? "lan.invite" : waiting ? "lan.returnCode" : "lan.joinTitle",
         )}
-        {host && <h2>{copy(t, "lan.gotReply")}</h2>}
-        {ready && (
-          <S.Actions>
-            <Button
-              type="button"
-              variant={host ? undefined : "primary"}
-              onClick={room.pasteCode}
-            >
-              <ClipboardPaste />
-              {copy(t, host ? "lan.pasteReply" : "lan.pasteInvite")}
-            </Button>
-            <Button type="button" onClick={() => setModal("scan")}>
-              <ScanLine />
-              {copy(t, host ? "lan.scanAnswer" : "lan.scan")}
-            </Button>
-          </S.Actions>
+      </h1>
+      <p role="status">
+        {copy(
+          t,
+          host ? "lan.hostHint" : waiting ? "lan.waitHost" : "lan.guestHint",
         )}
-      </motion.div>
-      <footer>
-        <Button type="button" onClick={() => setModal("settings")}>
-          <ButtonIcon icon={Settings2} />
-          {copy(t, "lan.settings")}
-          {room.address && " · IPv4"}
-        </Button>
-        {waiting && (
-          <Button type="button" onClick={room.connect}>
-            {copy(t, "lan.connectGuest")}
+      </p>
+      {output && (
+        <S.Actions>
+          <Button type="button" variant="primary" onClick={room.copyCode}>
+            {copied ? <Check /> : <Copy />}
+            {copy(
+              t,
+              copied ? "lan.copied" : host ? "lan.copyOffer" : "lan.copyAnswer",
+            )}
           </Button>
-        )}
-        {waiting && (
-          <Button type="button" onClick={retry}>
-            {copy(t, "lan.retry")}
+          <Button type="button" onClick={() => setModal("show")}>
+            <QrCode />
+            {copy(t, "lan.qr")}
           </Button>
-        )}
-      </footer>
-    </>
+        </S.Actions>
+      )}
+      {host && <h2>{copy(t, "lan.gotReply")}</h2>}
+      {ready && (
+        <S.Actions>
+          <Button
+            type="button"
+            variant={host ? undefined : "primary"}
+            onClick={room.pasteCode}
+          >
+            <ClipboardPaste />
+            {copy(t, host ? "lan.pasteReply" : "lan.pasteInvite")}
+          </Button>
+          <Button type="button" onClick={() => setModal("scan")}>
+            <ScanLine />
+            {copy(t, "lan.scan")}
+          </Button>
+        </S.Actions>
+      )}
+    </motion.div>
   );
 }
 
-export function Lan({ exit }: Props) {
+export function Lan() {
   const [host, setHost] = useState(true);
   const [attempt, setAttempt] = useState(0);
   return (
@@ -343,7 +338,6 @@ export function Lan({ exit }: Props) {
       host={host}
       change={setHost}
       retry={() => setAttempt((n) => n + 1)}
-      exit={exit}
     />
   );
 }
@@ -351,43 +345,19 @@ function Room({
   host,
   change,
   retry,
-  exit,
-}: Props & {
+}: {
   host: boolean;
   change: (value: boolean) => void;
   retry: () => void;
 }) {
   const { t } = useTranslation();
   const game = useMatch((s) => s.game);
-  const busy = useMatch((s) => s.busy);
+
   const room = useRoom(host);
   const [diagnose, setDiagnose] = useState(false);
   const { choices, modal, setModal, output } = room;
   return (
     <>
-      <S.Header>
-        <strong>
-          <ButtonIcon icon={Network} />
-          {copy(t, "lan.title")}
-          <span>{copy(t, "lan.duel")}</span>
-        </strong>
-        {!game && (
-          <Button type="button" onClick={() => setDiagnose(true)}>
-            {copy(t, "lan.diagnostics")}
-          </Button>
-        )}
-        {busy && copy(t, "lan.pending")}
-        <IconButton
-          type="button"
-          icon={LogOut}
-          label={copy(t, "lan.leave")}
-          onClick={() => {
-            if (game && !game.result && !window.confirm(copy(t, "lan.confirm")))
-              return;
-            exit();
-          }}
-        />
-      </S.Header>
       {!game && (
         <S.Scene>
           {choices && room.status !== "failed" ? (
@@ -410,9 +380,6 @@ function Room({
               <S.Art aria-hidden="true">
                 <img src={cardBack} alt="" />
                 <img src={cardBack} alt="" />
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <i key={n}>✦</i>
-                ))}
               </S.Art>
               <S.Content>
                 <nav>
@@ -432,13 +399,44 @@ function Room({
                   </Button>
                 </nav>
                 <Exchange room={room} host={host} retry={retry} />
+                <footer>
+                  {(room.status === "ready" ||
+                    (!host && room.status === "waiting")) && (
+                    <>
+                      <Button
+                        type="button"
+                        onClick={() => setModal("transfer")}
+                      >
+                        <ButtonIcon icon={FileText} />
+                        {copy(t, "lan.transfer")}
+                      </Button>
+                      {room.canOverride && (
+                        <Button
+                          type="button"
+                          onClick={() => setModal("settings")}
+                        >
+                          <ButtonIcon icon={Settings2} />
+                          {copy(t, "lan.settings")}
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  <Button type="button" onClick={() => setDiagnose(true)}>
+                    <ButtonIcon icon={Activity} />
+                    {copy(t, "lan.diagnostics")}
+                  </Button>
+                </footer>
               </S.Content>
             </>
           )}
         </S.Scene>
       )}
       {!game && diagnose && (
-        <Diagnostics room={room} close={() => setDiagnose(false)} />
+        <Diagnostics
+          allowConnect={!host && room.status === "waiting"}
+          room={room}
+          close={() => setDiagnose(false)}
+        />
       )}
       {!game &&
         !choices &&
@@ -449,8 +447,6 @@ function Room({
             host={host}
             value={modal === "show" ? output : undefined}
             close={() => setModal(undefined)}
-            scan={() => setModal("scan")}
-            connect={room.connect}
             onCode={room.scanned}
           />
         ) : (

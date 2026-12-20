@@ -153,29 +153,39 @@ export function App() {
       <GlobalStyles />
       <div css={viewport}>
         <main css={stage} {...viewportProps}>
-          {lan ? (
+          <AppHeader
+            scene={lan ? "lan" : scene}
+            settings={settings}
+            paused={paused}
+            protecting={!!replace}
+            help={help}
+            onHelp={() => setHelp(!help)}
+            onReference={setReference}
+            onRestart={restart}
+            onWatch={watchResult}
+            onHome={
+              lan
+                ? () => {
+                    if (
+                      !game ||
+                      game.result ||
+                      window.confirm(copy(t, "lan.confirm"))
+                    )
+                      setLan(false);
+                  }
+                : goHome
+            }
+            onBack={leaveScene}
+            onPause={() => {
+              setHelp(false);
+              setSaved(false);
+              setPaused(true);
+            }}
+          />
+          {lan && (
             <Suspense fallback={null}>
-              <Lan exit={() => setLan(false)} />
+              <Lan />
             </Suspense>
-          ) : (
-            <AppHeader
-              scene={scene}
-              settings={settings}
-              paused={paused}
-              protecting={!!replace}
-              help={help}
-              onHelp={() => setHelp(!help)}
-              onReference={setReference}
-              onRestart={restart}
-              onWatch={watchResult}
-              onHome={goHome}
-              onBack={leaveScene}
-              onPause={() => {
-                setHelp(false);
-                setSaved(false);
-                setPaused(true);
-              }}
-            />
           )}
           {game && paused && (
             <PausePanel

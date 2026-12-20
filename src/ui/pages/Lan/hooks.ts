@@ -38,7 +38,7 @@ export function useRoom(host: boolean) {
   >("preparing");
   const [choices, setChoices] = useState<string[]>();
   const [modal, setModal] = useState<
-    "show" | "scan" | "settings" | "manual" | "text"
+    "show" | "scan" | "settings" | "manual" | "text" | "transfer"
   >();
   const [invalid, setInvalid] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -148,6 +148,10 @@ export function useRoom(host: boolean) {
     choices,
     modal,
     setModal,
+    openManual: () => {
+      setInvalid(false);
+      setModal("manual");
+    },
     invalid,
     output,
     canOverride: canOverride || (!host && !code),

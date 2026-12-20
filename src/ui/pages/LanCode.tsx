@@ -1,9 +1,8 @@
 import jsQR from "jsqr";
-import { ScanLine } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, ButtonIcon, CloseButton } from "../components/Button";
+import { CloseButton } from "../components/Button";
 import { copy } from "../i18n";
 
 import { Modal } from "./Lan/codeStyles";
@@ -109,10 +108,7 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
   return failed ? (
     <p role="alert">{copy(t, "lan.cameraError")}</p>
   ) : (
-    <>
-      <video ref={video} muted playsInline />
-      <output>{copy(t, "lan.aim")}</output>
-    </>
+    <video ref={video} muted playsInline />
   );
 }
 
@@ -120,15 +116,13 @@ export function LanCode({
   value,
   host,
   close,
-  scan,
-  connect,
+
   onCode,
 }: {
   value?: string;
   host: boolean;
   close: () => void;
-  scan: () => void;
-  connect: () => void;
+
   onCode: (text: string) => void;
 }) {
   const { t } = useTranslation();
@@ -145,28 +139,10 @@ export function LanCode({
   return (
     <Modal data-show={!!value} ref={ref} aria-label={title} onCancel={close}>
       <header>
-        <strong>{title}</strong>
         <CloseButton label={copy(t, "lan.close")} onClick={close} />
       </header>
       {value ? (
-        <>
-          <Codes key={value} value={value} title={title} />
-          {!host && (
-            <footer>
-              <Button type="button" onClick={connect}>
-                {copy(t, "lan.connectGuest")}
-              </Button>
-            </footer>
-          )}
-          {host && (
-            <footer>
-              <Button type="button" onClick={scan}>
-                <ButtonIcon icon={ScanLine} />
-                {copy(t, "lan.scanAnswer")}
-              </Button>
-            </footer>
-          )}
-        </>
+        <Codes key={value} value={value} title={title} />
       ) : (
         <Camera onCode={onCode} />
       )}

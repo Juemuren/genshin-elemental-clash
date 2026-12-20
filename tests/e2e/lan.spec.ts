@@ -59,12 +59,12 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
       return stream;
     };
   }, qr.toString("base64"));
-  await guest.getByRole("button", { name: "扫码" }).click();
+  await guest.getByRole("button", { name: "扫码二维码" }).click();
   await expect(guest.getByRole("dialog", { name: "分享回信码" })).toBeVisible();
   await guest.getByRole("button", { name: "关闭", exact: true }).click();
   await host.getByRole("button", { name: "关闭", exact: true }).click();
-  await guest.getByRole("button", { name: "连接设置" }).click();
-  await guest.getByRole("button", { name: "查看本机代码" }).click();
+  await guest.getByRole("button", { name: "手动交换" }).click();
+  await guest.getByRole("button", { name: "手动复制" }).click();
   const answer = await guest
     .getByRole("textbox", { name: "分享回信码" })
     .inputValue();
@@ -72,7 +72,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await guest.getByRole("button", { name: "联机诊断" }).click();
   await expect(guest.getByRole("textbox")).toHaveValue(/ICE=new/);
   await guest.keyboard.press("Escape");
-  await host.getByRole("button", { name: "连接设置" }).click();
+  await host.getByRole("button", { name: "手动交换" }).click();
   await host.getByRole("button", { name: "手动粘贴" }).click();
   await host.getByRole("textbox", { name: "接收回信码" }).fill(answer);
   await host.getByRole("button", { name: "八重神子", exact: true }).click();
@@ -135,7 +135,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
   await button("复制邀请码").click();
   await expect(button("已复制")).toBeVisible();
   await button("加入房间").click();
-  await button("扫码").click();
+  await button("扫码二维码").click();
   await expect(page.getByRole("alert")).toContainText("摄像头");
   await page.keyboard.press("Escape");
   await button("粘贴邀请码").click();
@@ -183,7 +183,9 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
   await expect(field).toHaveCount(0);
   await page.getByRole("button", { name: /连接设置/ }).click();
   await expect(button("完成")).toBeInViewport({ ratio: 1 });
-  await button("查看本机代码").click();
+  await button("完成").click();
+  await button("手动交换").click();
+  await button("手动复制").click();
   expect(await field.inputValue()).toMatch(/10\.127\.134\.92 \d+ typ host/);
   await page.close();
 });
@@ -282,15 +284,14 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
   }, imageData.toString("base64"));
   await guest.getByRole("button", { name: "局域网联机" }).click();
   await guest.getByRole("button", { name: "加入房间" }).click();
-  await guest.getByRole("button", { name: "扫码" }).click();
+  await guest.getByRole("button", { name: "扫码二维码" }).click();
   await expect(guest.getByRole("dialog", { name: "分享回信码" })).toBeVisible({
     timeout: 10000,
   });
   await guest.close();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "扫描回信码" })
-    .tap();
+  await expect(page.getByRole("dialog").getByRole("button")).toHaveCount(1);
+  await button("关闭").tap();
+  await button("扫码二维码").tap();
   const video = page.locator("video");
   for (const size of [
     { width: 844, height: 390 },

@@ -1,25 +1,5 @@
 import styled from "@emotion/styled";
 
-export const Header = styled.header({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: "0 24px",
-  background: "var(--header)",
-  color: "var(--accent)",
-  button: { background: "transparent", border: 0 },
-  "@media (pointer:coarse)": {
-    fontSize: 20,
-    "button svg": { width: 27, height: 27 },
-  },
-  span: {
-    marginLeft: 16,
-    paddingLeft: 16,
-    borderLeft: "1px solid var(--border)",
-    color: "var(--text-muted)",
-    fontWeight: 400,
-  },
-});
 export const Scene = styled.section({
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
@@ -55,14 +35,6 @@ export const Art = styled.div({
   border: "1px solid var(--menu-orbit)",
   outline: "1px dashed var(--menu-orbit)",
   outlineOffset: 18,
-  "::before,::after": {
-    content: '""',
-    position: "absolute",
-    inset: "13%",
-    border: "1px solid var(--menu-orbit)",
-    transform: "rotate(45deg)",
-  },
-  "::after": { borderRadius: "50%", inset: "6%", borderStyle: "dotted" },
   img: {
     position: "absolute",
     width: "46%",
@@ -73,19 +45,6 @@ export const Art = styled.div({
     opacity: 0.82,
   },
   "img:last-of-type": { transform: "translate(30%,5%) rotate(13deg)" },
-  i: {
-    position: "absolute",
-    fontStyle: "normal",
-    color: "var(--accent)",
-    textShadow: "0 0 16px var(--accent)",
-    lineHeight: 1,
-  },
-  "i:nth-of-type(1)": { left: "15%", top: "9%", fontSize: 31 },
-  "i:nth-of-type(2)": { right: "9%", top: "13%", fontSize: 18 },
-  "i:nth-of-type(3)": { left: "8%", bottom: "18%", fontSize: 16 },
-  "i:nth-of-type(4)": { right: "4%", bottom: "22%", fontSize: 34 },
-  "i:nth-of-type(5)": { top: "-2%", fontSize: 18 },
-  "i:nth-of-type(6)": { bottom: "-2%", fontSize: 18 },
 });
 export const Content = styled.div({
   width: "min(90%,520px)",
@@ -143,6 +102,7 @@ export const Actions = styled.div({
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
   gap: 16,
+  "& > button:only-child": { gridColumn: "1/-1" },
   button: {
     display: "flex",
     justifyContent: "center",
@@ -174,15 +134,10 @@ export const Dialog = styled.dialog({
   inset: "50% auto auto 50%",
   transform: "translate(-50%, -50%)",
   margin: 0,
-  width: "min(510px, 90vmax)",
-  maxHeight: "min(92dvh,640px)",
-  "main[data-rotated=true] &": { maxHeight: "92vmin" },
-  "@media (pointer:coarse)": {
-    padding: 14,
-    "&& p": { lineHeight: 1.45, fontSize: 14 },
-    "&& footer": { marginTop: 12 },
-  },
-  padding: 24,
+  width: "min(760px, calc(var(--dialog-width,100vw) - 48px))",
+  maxHeight: "calc(var(--dialog-height,100dvh) - 24px)",
+  overflow: "auto",
+  padding: "clamp(18px,4vmin,36px)",
   background: "var(--panel)",
   color: "var(--text)",
   border: "1px solid var(--border)",
@@ -193,7 +148,7 @@ export const Dialog = styled.dialog({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 12,
-    fontSize: 20,
+    fontSize: 24,
     color: "var(--accent)",
   },
   "input,textarea": {
@@ -209,10 +164,11 @@ export const Dialog = styled.dialog({
   },
   textarea: {
     resize: "none",
-    height: "min(210px,38vmin)",
+    height: "clamp(96px,calc(var(--dialog-height,100dvh) - 236px),340px)",
+    lineHeight: 1.5,
     overflowWrap: "anywhere",
   },
-  p: { fontSize: 15, marginBottom: 12 },
+  p: { fontSize: 17, lineHeight: 1.55, marginBlock: 14 },
   "[role=alert]": { color: "var(--danger)" },
   footer: {
     display: "flex",

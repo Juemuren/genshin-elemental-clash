@@ -5,10 +5,12 @@ import {
   CircleQuestionMark,
   House,
   LibraryBig,
+  LogOut,
   Pause,
   RotateCw,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useMatch } from "../../../application/match";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";
@@ -32,7 +34,11 @@ const header = css({
     alignSelf: "start",
   },
   strong: { color: "var(--accent)" },
-  small: { color: "var(--text-muted)", letterSpacing: "0.16em" },
+  span: {
+    color: "var(--text)",
+    borderLeft: "1px solid var(--border)",
+    paddingLeft: 16,
+  },
 });
 const topActions = css({
   marginLeft: "auto",
@@ -57,16 +63,29 @@ const topActions = css({
 });
 
 interface NavigationProps {
-  scene: Scene;
+  scene: Scene | "lan";
   onHome: () => void;
   onBack: () => void;
   onPause: () => void;
 }
 function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
   const { t } = useTranslation();
+  const busy = useMatch((s) => s.busy);
   switch (scene) {
     case "home":
       return null;
+    case "lan":
+      return (
+        <>
+          {busy && copy(t, "lan.pending")}
+          <IconButton
+            type="button"
+            icon={LogOut}
+            label={copy(t, "lan.leave")}
+            onClick={onHome}
+          />
+        </>
+      );
     case "lobby":
     case "records":
       return (
@@ -134,7 +153,13 @@ export function AppHeader({
         scene !== "home" && (
           <>
             <strong>✦ {copy(t, "menu.brand")}</strong>
-            <small>{copy(t, "menu.brandEn")}</small>
+            {scene === "lan" ? (
+              <span>{copy(t, "lan.title")}</span>
+            ) : scene === "lobby" ? (
+              <span>{copy(t, "menu.newMatch")}</span>
+            ) : scene === "records" ? (
+              <span>{copy(t, "records.title")}</span>
+            ) : null}
           </>
         )
       )}
