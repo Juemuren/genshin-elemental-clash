@@ -1,7 +1,7 @@
 {
   "about": {
     "accepted": "已确认安装，请查看系统提示。",
-    "available": "发现新版本 {{build}}，点击刷新",
+    "available": "发现新版本 {{build}}，点击刷新。",
     "check": "检查更新",
     "checking": "正在检查更新…",
     "failed": "无法打开安装窗口，请尝试手动安装。",
@@ -14,6 +14,7 @@
     "license": "使用许可",
     "manual": "iPhone / iPad\n用 Safari 打开本页，选择「分享」→「添加到主屏幕」→「添加」。\n\nPC / Android\n在浏览器地址栏或菜单中选择「安装应用」或「添加到主屏幕」。",
     "pending": "等待确认…",
+    "refresh": "刷新",
     "repository": "源码仓库",
     "title": "关于"
   },

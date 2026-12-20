@@ -69,6 +69,9 @@ export default defineConfig({
           sizes: `${size}x${size}`,
           type: "image/png",
         })),
+        related_applications: [
+          { platform: "webapp", url: "./manifest.webmanifest" },
+        ],
       },
       workbox: {
         globPatterns: ["**/*.{html,js,css,svg,png,webp,woff,woff2}"],

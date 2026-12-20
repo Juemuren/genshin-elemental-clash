@@ -1,6 +1,6 @@
 import { css } from "@emotion/react";
-import { Download, ExternalLink, Info, RefreshCw } from "lucide-react";
-import { useRef, useState } from "react";
+import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
 import { radius, spacing, typography } from "../../styles/tokens";
@@ -50,53 +50,82 @@ const panel = css({
 const messages = {
   pending: "about.pending",
   accepted: "about.accepted",
-  installed: "about.installed",
-  failed: "about.failed",
 } as const;
+
+const noticeTitle = "about.check";
 
 export function About() {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
+  const guide = useRef<HTMLDialogElement>(null);
+  const notice = useRef<HTMLDialogElement>(null);
   const { status, install } = useInstall();
   const update = useUpdate();
-  const [guideOpen, setGuideOpen] = useState(false);
-  const manual = status === "manual" || status === "failed";
   const title = copy(t, "about.title");
-  const updateButton = () => {
-    switch (update.state.status) {
-      case "available":
+  useEffect(() => {
+    const { status: result } = update.state;
+    const node = notice.current;
+    if (!node || node.open) return;
+    if (result === "latest" || result === "failed" || result === "available") {
+      node.showModal();
+    }
+  }, [update.state]);
+  const installButton = () => {
+    switch (status) {
+      case "installed":
         return (
-          <Button type="button" variant="primary" onClick={update.refresh}>
-            <ButtonIcon icon={RefreshCw} />
-            {copy(t, "about.available", {
-              build: buildLabel(update.state.build),
-            })}
+          <Button type="button" disabled>
+            <ButtonIcon icon={Check} />
+            {copy(t, "about.installed")}
           </Button>
         );
-      default:
+      case "ready":
         return (
           <Button
             type="button"
-            disabled={update.state.status === "checking"}
-            onClick={() => void update.check()}
+            variant="primary"
+            onClick={() => void install()}
           >
-            <ButtonIcon icon={RefreshCw} />
-            {copy(
-              t,
-              update.state.status === "checking"
-                ? "about.checking"
-                : "about.check",
-            )}
+            <ButtonIcon icon={Download} />
+            {copy(t, "about.install")}
           </Button>
         );
+      case "manual":
+      case "failed":
+        return (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => guide.current?.showModal()}
+          >
+            <ButtonIcon icon={Download} />
+            {copy(t, "about.install")}
+          </Button>
+        );
+      default:
+        return <div role="status">{copy(t, messages[status])}</div>;
     }
   };
-  const updateNotice = () => {
+  const updateResult = () => {
     switch (update.state.status) {
       case "latest":
-        return copy(t, "about.latest");
+        return <p>{copy(t, "about.latest")}</p>;
       case "failed":
-        return copy(t, "about.failedCheck");
+        return <p>{copy(t, "about.failedCheck")}</p>;
+      case "available":
+        return (
+          <>
+            <p>
+              {copy(t, "about.available", {
+                build: buildLabel(update.state.build),
+              })}
+            </p>
+            <Button type="button" variant="primary" onClick={update.refresh}>
+              <ButtonIcon icon={RefreshCw} />
+              {copy(t, "about.refresh")}
+            </Button>
+          </>
+        );
       default:
         return null;
     }
@@ -111,12 +140,7 @@ export function About() {
         <ButtonIcon icon={Info} />
         {title}
       </button>
-      <dialog
-        ref={dialog}
-        css={panel}
-        aria-label={title}
-        onClose={() => setGuideOpen(false)}
-      >
+      <dialog ref={dialog} css={panel} aria-label={title}>
         <header>
           <strong>{title}</strong>
           <CloseButton
@@ -128,42 +152,49 @@ export function About() {
         <div>
           <b>{copy(t, "menu.brand")}</b> <small>{update.current}</small>
         </div>
-        {status === "ready" || manual ? (
-          <Button
-            type="button"
-            variant="primary"
-            aria-expanded={manual ? guideOpen : undefined}
-            onClick={() => {
-              if (manual) setGuideOpen(!guideOpen);
-              else {
-                setGuideOpen(false);
-                void install();
-              }
-            }}
-          >
-            <ButtonIcon icon={Download} />
-            {copy(t, "about.install")}
-          </Button>
-        ) : (
-          <div role="status">{copy(t, messages[status])}</div>
-        )}
+        {installButton()}
         {status === "failed" && (
-          <div role="status">{copy(t, messages.failed)}</div>
+          <div role="status">{copy(t, "about.failed")}</div>
         )}
-        {updateButton()}
-        {updateNotice() && <div>{updateNotice()}</div>}
-        {manual && guideOpen && (
-          <div>
-            <strong>{copy(t, "about.guide")}</strong>
-            <p>{copy(t, "about.manual")}</p>
-          </div>
-        )}
+        <Button
+          type="button"
+          disabled={update.state.status === "checking"}
+          onClick={() => void update.check()}
+        >
+          <ButtonIcon icon={RefreshCw} />
+          {copy(
+            t,
+            update.state.status === "checking"
+              ? "about.checking"
+              : "about.check",
+          )}
+        </Button>
         {links.map(([key, url]) => (
           <a key={key} href={url} target="_blank" rel="noopener noreferrer">
             {copy(t, key)}
             <ButtonIcon icon={ExternalLink} />
           </a>
         ))}
+      </dialog>
+      <dialog ref={guide} css={panel} aria-label={copy(t, "about.guide")}>
+        <header>
+          <strong>{copy(t, "about.guide")}</strong>
+          <CloseButton
+            label={copy(t, "common.close")}
+            onClick={() => guide.current?.close()}
+          />
+        </header>
+        <p>{copy(t, "about.manual")}</p>
+      </dialog>
+      <dialog ref={notice} css={panel} aria-label={copy(t, noticeTitle)}>
+        <header>
+          <strong>{copy(t, noticeTitle)}</strong>
+          <CloseButton
+            label={copy(t, "common.close")}
+            onClick={() => notice.current?.close()}
+          />
+        </header>
+        {updateResult()}
       </dialog>
     </>
   );

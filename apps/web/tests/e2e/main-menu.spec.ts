@@ -13,17 +13,19 @@ test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => 
   await expect(duel).toHaveAttribute("aria-pressed", "true");
 });
 
-test("关于弹窗处理一次性安装提示和安装完成事件", async ({ page }) => {
+test("关于弹窗用独立弹窗显示安装指南并处理一次性安装提示", async ({ page }) => {
   await page.goto("/");
   const about = page.getByRole("button", { name: "关于" });
   await expect(about).toHaveText("关于");
   await about.click();
   const dialog = page.getByRole("dialog", { name: "关于" });
-  const guide = dialog.getByText("安装指南");
+  const guide = page.getByRole("dialog", { name: "安装指南" });
   const install = dialog.getByRole("button", { name: "安装应用" });
   await expect(guide).toBeHidden();
   await install.click();
-  await expect(dialog.getByText(/Safari/)).toBeVisible();
+  await expect(guide.getByText(/Safari/)).toBeVisible();
+  await guide.getByRole("button", { name: "关闭" }).click();
+  await expect(guide).toBeHidden();
   for (const outcome of ["dismissed", "accepted"]) {
     await page.evaluate((outcome) => {
       const event = Object.assign(
@@ -40,10 +42,23 @@ test("关于弹窗处理一次性安装提示和安装完成事件", async ({ pa
     }, outcome);
     await expect(guide).toBeHidden();
     await install.click();
-    if (outcome === "dismissed")
-      await expect(install).toHaveAttribute("aria-expanded", "false");
+    if (outcome === "dismissed") await expect(guide).toBeHidden();
   }
-  await expect(dialog.getByRole("status")).toHaveText("已安装");
+  await expect(dialog.getByRole("button", { name: "已安装" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("浏览器中识别到已安装的相关应用时不提供安装按钮", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "getInstalledRelatedApps", {
+      configurable: true,
+      value: () => Promise.resolve([{ platform: "webapp" }]),
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "关于" }).click();
+  const dialog = page.getByRole("dialog", { name: "关于" });
+  await expect(dialog.getByRole("button", { name: "已安装" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "安装应用" })).toBeHidden();
 });

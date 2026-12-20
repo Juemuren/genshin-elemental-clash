@@ -14,11 +14,29 @@ interface InstallEvent extends Event {
 type Status = "manual" | "pending" | "accepted" | "installed" | "failed";
 const useOffer = create<Status | InstallEvent>(() => "manual");
 
-export function listenForInstall() {
-  if (
+interface RelatedAppsNavigator extends Navigator {
+  getInstalledRelatedApps?: () => Promise<unknown[]>;
+}
+
+function standalone() {
+  return (
     window.matchMedia("(display-mode: standalone)").matches ||
     ("standalone" in navigator && navigator.standalone)
-  ) {
+  );
+}
+
+async function relatedAppInstalled() {
+  const api = (navigator as RelatedAppsNavigator).getInstalledRelatedApps;
+  if (!api) return false;
+  try {
+    return (await api.call(navigator)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function listenForInstall() {
+  if (standalone()) {
     useOffer.setState("installed");
     return;
   }
@@ -28,6 +46,9 @@ export function listenForInstall() {
     useOffer.setState(event as InstallEvent, true);
   });
   window.addEventListener("appinstalled", () => useOffer.setState("installed"));
+  void relatedAppInstalled().then((installed) => {
+    if (installed) useOffer.setState("installed");
+  });
 }
 
 async function install() {
