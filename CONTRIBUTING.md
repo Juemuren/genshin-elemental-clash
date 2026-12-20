@@ -2,6 +2,10 @@
 
 开发前请阅读[编程规范](docs/dev/guides.md)，修改代码后按[代码质量](docs/dev/quality.md)要求运行检查。
 
+## 文档规范
+
+编写、精简或审阅文档时，请遵循[文档规范](docs/dev/documentation.md)。
+
 ## 提交规范
 
 开发者和 AI 统一遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/zh-hans/v1.0.0/)。以下约定适用于本项目的新提交。
