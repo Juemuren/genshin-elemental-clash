@@ -12,7 +12,5 @@
 - 架构设计 [architecture.md](docs/dev/architecture.md)
 - 编程规范 [guides.md](docs/dev/guides.md)
 - 用户界面 [ui.md](docs/dev/ui.md)
-
-## 代码质量
-
-修改代码后，按照 [quality.md](docs/dev/quality.md) 中的要求运行静态检查和格式化。
+- 修改代码后，运行 [静态检查和格式化](docs/dev/quality.md#静态检查和格式化)，并按 [测试原则](docs/dev/quality.md#测试原则) 添加形式化验证或测试。
+- 拟写提交信息或执行提交前，阅读并遵循 [提交规范](CONTRIBUTING.md#提交规范)。

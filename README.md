@@ -36,7 +36,7 @@ pnpm dev
 ## 开发文档
 
 - **项目概览**：[架构](docs/dev/architecture.md) · [技术栈](docs/dev/techstack.md) · [提案](docs/proposals/)
-- **开发流程**：[编程规范](docs/dev/guides.md) · [代码质量](docs/dev/quality.md) · [持续集成](docs/dev/ci.md)
+- **开发流程**：[贡献指南](CONTRIBUTING.md) · [编程规范](docs/dev/guides.md) · [代码质量](docs/dev/quality.md) · [持续集成](docs/dev/ci.md)
 
 ## 许可证
 
