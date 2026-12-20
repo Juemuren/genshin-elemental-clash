@@ -12,7 +12,11 @@ import { storyObjective } from "./story";
 
 type SeatSetup = 模式开局["座位"][number];
 
-export function createModeMatch(名称: string, setup: 模式开局) {
+export function createModeMatch(
+  名称: string,
+  setup: 模式开局,
+  options: { continueAfterElimination?: boolean } = {},
+) {
   const definition = modeTemplates.get(名称);
   if (!definition) throw new Error(`未知模式：${名称}`);
   const level =
@@ -112,6 +116,7 @@ export function createModeMatch(名称: string, setup: 模式开局) {
     });
   }
   const team: TeamRules = {
+    continueAfterElimination: options.continueAfterElimination,
     teams,
     roles,
     seats,

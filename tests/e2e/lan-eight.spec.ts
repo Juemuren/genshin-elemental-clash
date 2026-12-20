@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { assignGenerals } from "./general-selection";
+
 test.use({
   launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] },
 });
@@ -107,4 +109,32 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await expect(host.getByRole("heading", { name: /6 \/ 7/ })).toBeVisible({
     timeout: 30000,
   });
+  await button(host, "国战模式").click();
+  await host.getByRole("radio", { name: "随机座位" }).check();
+  await expect(pages[1].getByText("随机座位", { exact: true })).toBeVisible();
+  await expect(pages[1].getByRole("radio", { name: "随机座位" })).toHaveCount(
+    0,
+  );
+  await button(host, "开始游戏").click();
+  const remaining = pages.slice(0, 6);
+  await Promise.all(
+    remaining.map(async (p) => {
+      await expect(pick(p)).toBeVisible();
+      await assignGenerals(p);
+      await button(p, "确认选角").click();
+    }),
+  );
+  await Promise.all(
+    remaining.map((p) => expect(p.getByRole("log")).toBeVisible()),
+  );
+  const revealers = await Promise.all(
+    remaining.map((p) => button(p, "亮出双将").isVisible()),
+  );
+  expect(revealers.filter(Boolean)).toHaveLength(1);
+  const first = remaining[revealers.indexOf(true)];
+  await button(first, "亮出双将").click();
+  await expect(first.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
+  await Promise.all(
+    remaining.map((p) => expect(p.getByRole("log")).toContainText("亮出")),
+  );
 });

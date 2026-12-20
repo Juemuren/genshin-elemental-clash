@@ -5,8 +5,12 @@ import type { Action, State } from "../engine/types";
 import { moveCard, type PileCommand } from "./commands";
 
 // 单步执行只结算当前指令，不请求下一位控制器。
-export function createExecution(mode: string, setup: 模式开局) {
-  const { actionsAt, ...rules } = createModeMatch(mode, setup);
+export function createExecution(
+  mode: string,
+  setup: 模式开局,
+  options?: Parameters<typeof createModeMatch>[2],
+) {
+  const { actionsAt, ...rules } = createModeMatch(mode, setup, options);
   const localSeat = rules.seats.findIndex(({ local }) => local);
   function isLocal(state: State, seat: number) {
     if (rules.seats[seat]?.local) return true;

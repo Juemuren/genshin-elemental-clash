@@ -170,6 +170,7 @@ export function outcome(game: Resolution, defeated?: Seat): Result | undefined {
       ? "victory"
       : "defeat";
   }
+  if (team.continueAfterElimination) return;
   const localTeam = currentTeams[seats.findIndex(({ local }) => local)];
   if (!active.some((seat) => seats[seat].local) && !remaining.has(localTeam))
     return "defeat";

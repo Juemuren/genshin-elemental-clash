@@ -17,6 +17,7 @@ import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
+import { SeatOrder } from "./SeatOrder";
 import * as S from "./styles";
 
 export function ModeSetup({
@@ -30,6 +31,7 @@ export function ModeSetup({
   const definition = modeTemplates.get(mode);
   const [min, max] = definition?.阵营.人数 ?? [2, 2];
   const [count, setCount] = useState(min);
+  const [randomSeats, setRandomSeats] = useState(false);
   const [group, setGroup] = useState(0);
   const [bots, setBots] = useState<(BotType | undefined)[]>([]);
   const factionCount = Math.min(
@@ -86,35 +88,62 @@ export function ModeSetup({
             />
           </div>
         )}
-        {groups && (
+        <SeatOrder random={randomSeats} change={setRandomSeats} />
+        {!randomSeats && (
           <div>
             {copy(t, "lobby.controlledSeats")}
             <Choice
               label={copy(t, "lobby.controlledSeats")}
               value={group}
-              options={groups.map(
-                (positions, index) =>
-                  [
-                    index,
-                    positions
-                      .map(
-                        (seat) =>
-                          definition.阵营.座位身份?.[seat - 1] ?? String(seat),
-                      )
-                      .join("、") +
-                      " · " +
-                      positions.join("、"),
-                  ] as const,
-              )}
+              options={
+                groups
+                  ? groups.map(
+                      (positions, index) =>
+                        [
+                          index,
+                          positions
+                            .map(
+                              (seat) =>
+                                definition.阵营.座位身份?.[seat - 1] ??
+                                String(seat),
+                            )
+                            .join("、") +
+                            " · " +
+                            positions.join("、"),
+                        ] as const,
+                    )
+                  : Array.from(
+                      { length: count },
+                      (_, i) =>
+                        [
+                          i,
+                          copy(t, "fighter.seatNumber", { seat: i + 1 }),
+                        ] as const,
+                    )
+              }
               onChange={setGroup}
             />
           </div>
         )}
       </S.RoomControls>
       <S.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
-        <RoomSeat number={1} occupant="player" />
-        {opponents.map((bot, index) => {
-          const seat = index + 2;
+        {Array.from({ length: count }, (_, position) => {
+          const seat = position + 1;
+          const detail =
+            !randomSeats && groups
+              ? ` · ${groups[position].map((n) => definition.阵营.座位身份?.[n - 1]).join("、")}`
+              : undefined;
+          if (position === group)
+            return (
+              <RoomSeat
+                key={seat}
+                number={seat}
+                detail={detail}
+                occupant="player"
+              />
+            );
+          const index = position < group ? position : position - 1;
+          const bot = opponents[index];
           const change = (next?: BotType) =>
             setBots(
               opponents.map((current, i) => (i === index ? next : current)),
@@ -123,6 +152,7 @@ export function ModeSetup({
             <RoomSeat
               key={seat}
               number={seat}
+              detail={detail}
               bot={bot}
               occupant={bot ? "bot" : "empty"}
             >
@@ -155,8 +185,12 @@ export function ModeSetup({
               group,
               nextSeed(),
               factions,
+              {
+                lordSeed: mode === "身份模式" ? nextSeed() : undefined,
+                shuffleSeed: randomSeats ? nextSeed() : undefined,
+              },
             );
-            if (full) enter(assignBots(draft, opponents, groups, group));
+            if (full) enter(assignBots(draft, opponents));
           }}
         >
           {copy(t, "lobby.startMatch")}

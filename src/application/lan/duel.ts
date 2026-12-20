@@ -13,6 +13,7 @@ export const command = z.strictObject({
 });
 const publicMessages = new Set([
   "started",
+  "revealed",
   "phase",
   "drew",
   "discarded",
@@ -56,7 +57,9 @@ export async function networkMatch(
   setup: 模式开局,
   seed: number,
 ) {
-  const { engine } = createExecution(mode, setup);
+  const { engine } = createExecution(mode, setup, {
+    continueAfterElimination: true,
+  });
   let { state, events } = await engine.start(seed);
   let revision = 0;
   function frame(seat: number) {

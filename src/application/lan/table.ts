@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { modeTemplates } from "../../../data/modes";
-import { draftLocalMatch } from "../../content/mode-setup";
+import {
+  deputiesFor,
+  draftLocalMatch,
+  type Seating,
+} from "../../content/mode-setup";
 import { command, type Frame, networkMatch } from "./duel";
 
-export const modes = ["单挑模式", "弑神模式", "身份模式"] as const;
+export const modes = ["单挑模式", "弑神模式", "身份模式", "国战模式"] as const;
 type Mode = (typeof modes)[number];
 function definition(mode: Mode) {
   const value = modeTemplates.get(mode);
@@ -27,6 +31,7 @@ const operation = z.discriminatedUnion("kind", [
     mode: z.enum(modes),
     count: index,
   }),
+  z.strictObject({ kind: z.literal("seating"), random: z.boolean() }),
   z.strictObject({ kind: z.literal("move"), to: index }),
   z.strictObject({
     kind: z.literal("reply"),
@@ -34,7 +39,12 @@ const operation = z.discriminatedUnion("kind", [
     accept: z.boolean(),
   }),
   z.strictObject({ kind: z.literal("start") }),
-  z.strictObject({ kind: z.literal("pick"), seat: index, name: z.string() }),
+  z.strictObject({
+    kind: z.literal("pick"),
+    seat: index,
+    name: z.string(),
+    deputy: z.string().optional(),
+  }),
   z.strictObject({ kind: z.literal("play"), seat: index, input: command }),
   z.strictObject({ kind: z.literal("return") }),
 ]);
@@ -47,31 +57,31 @@ const request = z.strictObject({
 });
 type Swap = { from: number; to: number };
 type Match = Awaited<ReturnType<typeof networkMatch>>;
-function draft(mode: Mode, players: number[], seed: number, order: number) {
+function draft(mode: Mode, players: number[], seed: number, seating: Seating) {
   const count = players.length;
-  const offset =
-    mode === "弑神模式" ? 0 : Math.floor((order / 2 ** 32) * count);
-  const setup = draftLocalMatch(definition(mode), count, 0, seed);
-  const control = groups(mode, count);
-  const owners = setup.seats.map(
-    (_, seat) =>
-      players[
-        (control.findIndex((group) => group.includes(seat + 1)) + offset) %
-          count
-      ],
+  const setup = draftLocalMatch(
+    definition(mode),
+    count,
+    0,
+    seed,
+    undefined,
+    seating,
   );
+  const owners = setup.seats.map(({ player }) => players[player]);
   const picks = new Map<number, string>();
+  const deputies = new Map<number, string>();
   let phase = 0;
   function active(seat: number) {
     if (picks.has(seat)) return false;
     if (mode === "弑神模式") return seat === phase;
-    return mode === "单挑模式" || (phase === 0 ? seat === 0 : seat > 0);
+    return mode !== "身份模式" || (phase === 0 ? seat === 0 : seat > 0);
   }
   function choices(seat: number) {
     // 同时选角时，其他玩家的确认不能改变本人的候选。
-    const used =
-      mode === "弑神模式" ? [...picks.values()] : [picks.get(0) ?? ""];
-    return setup.options(seat, new Set(mode === "单挑模式" ? [] : used));
+    const used = new Set(mode === "弑神模式" ? picks.values() : []);
+    const lord = picks.get(0);
+    if (mode === "身份模式" && lord) used.add(lord);
+    return setup.options(seat, used);
   }
   function project(id: number) {
     return owners.map((owner, seat) => {
@@ -93,9 +103,14 @@ function draft(mode: Mode, players: number[], seed: number, order: number) {
       };
     });
   }
-  function pick(id: number, seat: number, name: string) {
+  function pick(id: number, seat: number, name: string, deputy?: string) {
     if (owners[seat] !== id || !active(seat) || !choices(seat).includes(name))
       return false;
+    if (setup.seats[seat].paired) {
+      if (!deputy || !deputiesFor(name, choices(seat)).includes(deputy))
+        return false;
+      deputies.set(seat, deputy);
+    } else if (deputy !== undefined) return false;
     picks.set(seat, name);
     if (!owners.some((_, i) => active(i))) phase++;
     return true;
@@ -106,7 +121,7 @@ function draft(mode: Mode, players: number[], seed: number, order: number) {
       座位: setup.seats.map(({ role }, i) => {
         const character = picks.get(i);
         if (!character) throw new Error("Missing selection");
-        return { role, character, local: i === 0 };
+        return { role, character, deputy: deputies.get(i), local: i === 0 };
       }),
     };
   }
@@ -121,6 +136,7 @@ function draft(mode: Mode, players: number[], seed: number, order: number) {
 }
 
 export function createTable(random: () => Promise<number>) {
+  let randomSeats = false;
   let mode: Mode = "单挑模式";
   let seats: (number | null)[] = [0, null];
   let swaps: Swap[] = [];
@@ -212,7 +228,10 @@ export function createTable(random: () => Promise<number>) {
     }
     if (stage.kind === "selecting") {
       const { selection } = stage;
-      if (op.kind !== "pick" || !selection.pick(id, op.seat, op.name))
+      if (
+        op.kind !== "pick" ||
+        !selection.pick(id, op.seat, op.name, op.deputy)
+      )
         return false;
       if (selection.complete())
         stage = {
@@ -225,6 +244,11 @@ export function createTable(random: () => Promise<number>) {
     }
     const from = seats.indexOf(id);
     switch (op.kind) {
+      case "seating":
+        if (id !== 0) return false;
+        randomSeats = op.random;
+        swaps = [];
+        break;
       case "configure": {
         const current = players();
         if (
@@ -239,7 +263,8 @@ export function createTable(random: () => Promise<number>) {
         break;
       }
       case "move":
-        if (op.to >= seats.length || op.to === from) return false;
+        if (randomSeats || op.to >= seats.length || op.to === from)
+          return false;
         if (seats[op.to] === null) {
           seats[op.to] = id;
           seats[from] = null;
@@ -263,7 +288,10 @@ export function createTable(random: () => Promise<number>) {
         if (id !== 0 || blocked()) return false;
         stage = {
           kind: "selecting",
-          selection: draft(mode, players(), await random(), await random()),
+          selection: draft(mode, players(), await random(), {
+            lordSeed: mode === "身份模式" ? await random() : undefined,
+            shuffleSeed: randomSeats ? await random() : undefined,
+          }),
         };
         round++;
         break;
@@ -288,6 +316,7 @@ export function createTable(random: () => Promise<number>) {
       ...stamp(),
       id,
       mode,
+      randomSeats,
       blocked: blocked(),
       swaps,
       available: available(),
@@ -326,6 +355,7 @@ export const packet = z.strictObject({
       phase: index,
       id: index,
       mode: z.enum(modes),
+      randomSeats: z.boolean(),
       seats: z
         .array(
           z.strictObject({

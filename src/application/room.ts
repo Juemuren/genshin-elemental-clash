@@ -16,16 +16,17 @@ export type RoomDraft = LocalMatchDraft & {
 export function assignBots(
   draft: LocalMatchDraft,
   bots: readonly BotType[],
-  groups?: readonly (readonly number[])[],
-  localGroup = 0,
 ): RoomDraft {
-  const opponents =
-    groups?.filter((_, i) => i !== localGroup) ??
-    draft.seats.flatMap(({ local }, i) => (local ? [] : [[i + 1]]));
+  const local = draft.seats.find((s) => s.local)?.player;
+  if (local === undefined) throw new Error("Missing local player");
   return {
     ...draft,
     bots: Object.fromEntries(
-      opponents.flatMap((seats, i) => seats.map((seat) => [seat - 1, bots[i]])),
+      draft.seats.flatMap(({ player }, i) =>
+        player === local
+          ? []
+          : [[i, bots[player < local ? player : player - 1]]],
+      ),
     ),
   };
 }

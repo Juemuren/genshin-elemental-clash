@@ -48,12 +48,14 @@ export const availableFactions = [
   ),
 ];
 
+export type Seating = { shuffleSeed?: number; lordSeed?: number };
 export function draftLocalMatch(
   mode: 模式定义,
   count: number,
   group: number,
   seed: number,
   factions: readonly string[] = availableFactions.slice(0, mode.开始.势力数),
+  seating: Seating = {},
 ) {
   const limit = mode.开始.势力数;
   if (
@@ -73,15 +75,26 @@ export function draftLocalMatch(
         )
       : [];
   shuffle(rng, roles);
-  if ("身份表" in division) roles.unshift(mode.开始.一号位);
-  const local = groups?.[group] ?? [
-    1 + Math.floor((seed / 0x100000000) * count),
-  ];
+  // 先把身份绑定到大厅玩家，再排座。主公只决定编号起点。
+  const players = Array.from({ length: count }, (_, i) => i);
+  const lord =
+    "身份表" in division
+      ? Math.floor(((seating.lordSeed ?? seed) / 2 ** 32) * count)
+      : undefined;
+  if (lord !== undefined) roles.splice(lord, 0, mode.开始.一号位);
+  if (seating.shuffleSeed !== undefined)
+    shuffle({ seed: seating.shuffleSeed }, players);
+  if (lord !== undefined)
+    players.push(...players.splice(0, players.indexOf(lord)));
   const seatCount = groups && "座次" in division ? division.座次.length : count;
   const sharedPool = [...visionRoster];
   shuffle(rng, sharedPool);
   const seats = Array.from({ length: seatCount }, (_, index) => {
-    const role = roles[index];
+    const position = groups
+      ? groups.findIndex((seats) => seats.includes(index + 1))
+      : index;
+    const player = players[position];
+    const role = roles[player];
     const side = "座次" in division ? division.座次[index] : role;
     const selection =
       mode.开始.选角.find(
@@ -100,7 +113,8 @@ export function draftLocalMatch(
     return {
       role,
       label: mode.阵营.座位身份?.[index] ?? side,
-      local: local.includes(index + 1),
+      player,
+      local: player === group,
       pool: selection.共享候选 ? sharedPool.slice(0, selection.候选数) : pool,
       limit: selection.候选数,
       paired: Boolean(selection.同势力),

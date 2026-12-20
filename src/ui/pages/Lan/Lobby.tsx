@@ -14,6 +14,7 @@ import { Choice } from "../../components/Choice";
 import { cardFace, copy, entity } from "../../i18n";
 import { ModeHeading } from "../Lobby/ModeHeading";
 import { RoomSeat } from "../Lobby/RoomSeat";
+import { SeatOrder } from "../Lobby/SeatOrder";
 import * as L from "../Lobby/styles";
 import { Selection } from "../Match/selection.styles";
 import type { useRoom } from "./hooks";
@@ -98,11 +99,12 @@ export function RoomPanel({
           <CharacterPicker
             key={choosing}
             candidates={choices}
-            initial={choices[0]}
+            paired={mode === "国战模式"}
+            initial={mode === "国战模式" ? undefined : choices[0]}
             busy={active < 0}
-            confirm={({ character }) => {
+            confirm={({ character, deputy }) => {
               if (active >= 0)
-                send({ kind: "pick", seat: active, name: character });
+                send({ kind: "pick", seat: active, name: character, deputy });
             }}
           />
         ) : (
@@ -199,6 +201,12 @@ export function RoomPanel({
               />
             </div>
           )}
+          <SeatOrder
+            random={state.randomSeats}
+            change={
+              host ? (random) => send({ kind: "seating", random }) : undefined
+            }
+          />
         </L.RoomControls>
         <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
           {seats.map(({ player, roles, offline }, i) => {
@@ -222,7 +230,7 @@ export function RoomPanel({
                 name={target}
                 detail={
                   <>
-                    {roles[0] && ` · ${roles.join("、")}`}
+                    {!state.randomSeats && roles[0] && ` · ${roles.join("、")}`}
                     {player !== null && (
                       <S.Dot
                         role="img"
@@ -236,7 +244,7 @@ export function RoomPanel({
                   </>
                 }
               >
-                {i === own ? (
+                {state.randomSeats && i !== own ? null : i === own ? (
                   <S.Self aria-label={copy(t, "lan.me")} role="img">
                     <UserRoundCheck size={22} />
                   </S.Self>

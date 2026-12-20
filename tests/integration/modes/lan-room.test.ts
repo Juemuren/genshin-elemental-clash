@@ -5,9 +5,10 @@ import {
   type Operation,
 } from "../../../src/application/lan/table";
 import { characters } from "../../../src/content/characters";
+import { deputiesFor } from "../../../src/content/mode-setup";
 
-function room() {
-  const table = createTable(async () => 2 ** 31);
+function room(seed = 2 ** 31) {
+  const table = createTable(async () => seed);
   const view = table.snapshot;
   function send(
     id: number,
@@ -40,7 +41,7 @@ test.each([0, 1])(
     expect(await send(0, { kind: "start" }, stale)).toBe(false);
     await send(0, { kind: "start" });
     const other = view(1 - first);
-    expect(other.owners).toEqual([0, 1]);
+    expect(other.owners).toEqual([1, 0]);
     expect(await pick(first)).toBe(true);
     expect(await pick(first)).toBe(false);
     expect(
@@ -201,3 +202,66 @@ test("一人控制三个角色只可操作当前决策座位，暂停时禁止�
   expect(view(0).paused).toBe(true);
   expect(await send(1, next)).toBe(false);
 });
+
+test("只有房主能改随机座位，开局前不改座次，取消旧申请", async () => {
+  const { join, view, send } = room(0);
+  join(1);
+  const random = { kind: "seating", random: true } as const;
+  expect(await send(1, random)).toBe(false);
+  await send(1, { kind: "move", to: 0 });
+  expect(await send(0, random)).toBe(true);
+  expect(view(1).randomSeats).toBe(true);
+  expect(view(0).swaps).toEqual([]);
+  expect(await send(1, { kind: "move", to: 0 })).toBe(false);
+  const seats = view(0).seats;
+  await send(0, { kind: "start" });
+  expect(view(0).owners).toEqual([1, 0]);
+  expect(view(0).seats).toEqual(seats);
+  expect(await send(0, { kind: "seating", random: false })).toBe(false);
+});
+test("弑神随机分配整组控制位", async () => {
+  const { join, view, send } = room(0);
+  await send(0, { kind: "configure", mode: "弑神模式", count: 3 });
+  join(1);
+  join(2);
+  await send(0, { kind: "seating", random: true });
+  await send(0, { kind: "start" });
+  const owners = view(0).owners;
+  expect(owners?.[1]).toBe(owners?.[3]);
+  expect(new Set(owners).size).toBe(3);
+  expect(owners?.[0]).not.toBe(0);
+});
+test.each([false, true])(
+  "国战双将私选、越权与暗置，随机座位 %s",
+  async (random) => {
+    const { join, view, send } = room(0);
+    await send(0, { kind: "configure", mode: "国战模式", count: 4 });
+    for (let i = 1; i < 4; i++) join(i);
+    await send(0, { kind: "seating", random });
+    await send(0, { kind: "start" });
+    const owners = view(0).owners ?? [];
+    expect(owners).toHaveLength(4);
+    expect(owners[0] === 0).toBe(!random);
+    for (const [seat, id] of owners.entries()) {
+      const draft = view(id).draft ?? [];
+      const choices = draft.flatMap((d) => d.choices);
+      expect(choices).toHaveLength(5);
+      expect(draft.filter((d) => d.character)).toHaveLength(0);
+      const name = choices.find((n) => deputiesFor(n, choices).length) ?? "";
+      const op = { kind: "pick", seat, name } as const;
+      expect(await send(id, op)).toBe(false);
+      expect(await send(id, { ...op, deputy: name })).toBe(false);
+      const deputy = deputiesFor(name, choices)[0];
+      expect(await send(id, { ...op, deputy })).toBe(true);
+    }
+    for (const [seat, id] of owners.entries()) {
+      const { game } = view(id).frames[0];
+      expect(game.seat).toBe(seat);
+      expect(game.turn).toBe(0);
+      expect(game.player.deputy).toBeTruthy();
+      expect(game.fighters.filter((f) => f.character || f.deputy)).toHaveLength(
+        1,
+      );
+    }
+  },
+);

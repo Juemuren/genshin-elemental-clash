@@ -182,3 +182,24 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   ]);
   await expect(page.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
 });
+
+test("单机四模式可切换座位分配，固定单挑可以选后手", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  for (const mode of ["弑神模式", "身份模式", "国战模式", "单挑模式"]) {
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    const fixed = page.getByRole("radio", { name: "固定座位" });
+    const control = page.getByRole("combobox", { name: "操控座位" });
+    await expect(fixed).toBeChecked();
+    await page.getByRole("radio", { name: "随机座位" }).check();
+    await expect(control).toHaveCount(0);
+    await fixed.check();
+    await expect(control).toBeVisible();
+  }
+  await page.getByRole("combobox", { name: "操控座位" }).click();
+  await page.getByRole("option", { name: "2 号位" }).click();
+  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "无为人机" }).click();
+  await page.getByRole("button", { name: "开始对局", exact: true }).click();
+  await expect(page.getByText(/单挑模式 · 2 号位 · 后/)).toBeVisible();
+});

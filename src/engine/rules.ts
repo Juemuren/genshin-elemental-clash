@@ -52,6 +52,7 @@ export interface GeneralPair {
   bonus: Readonly<Record<string, number>>;
 }
 export interface TeamRules {
+  continueAfterElimination?: boolean;
   teams: readonly string[];
   roles: readonly string[];
   seats: readonly 已分配座位[];

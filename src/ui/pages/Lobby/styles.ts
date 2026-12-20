@@ -158,3 +158,35 @@ export const LobbyLayout = styled.section({
     gridTemplateRows: "auto auto minmax(0, 1fr)",
   },
 });
+
+export const SeatOrder = styled.div({
+  "&&": { gap: 0 },
+  label: {
+    position: "relative",
+    padding: "0.55rem 0.85rem",
+    border: "1px solid var(--control-border)",
+    background: "var(--control)",
+    cursor: "pointer",
+  },
+  "label:first-of-type": { borderRadius: "0.4rem 0 0 0.4rem" },
+  "label:last-of-type": { borderRadius: "0 0.4rem 0.4rem 0", marginLeft: -1 },
+  "label:has(:checked)": {
+    color: "var(--accent)",
+    background: "var(--selection)",
+    borderColor: "var(--accent)",
+    zIndex: 1,
+  },
+  "label:has(:focus-visible)": {
+    outline: "2px solid var(--accent)",
+    outlineOffset: 3,
+  },
+  input: {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    opacity: 0,
+    cursor: "pointer",
+    margin: 0,
+  },
+});

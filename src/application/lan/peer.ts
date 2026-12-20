@@ -31,7 +31,7 @@ export function validSignal(text: string, host: boolean) {
     return false;
   }
 }
-const protocol = "room-v2";
+const protocol = "room-v3";
 
 // 只处理本机 UDP host 候选。IPv6、TCP 和中继候选保持原样。
 const localCandidate =
