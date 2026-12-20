@@ -26,5 +26,5 @@
 ## 检查改动
 
 1. 修改上述图鉴内容后，运行 `pnpm generate:docs` 更新[游戏图鉴](../user/archives.md)和规则插图。
-2. 运行 `pnpm exec vitest run tests/unit/content/archives.test.ts` 核对模板和文档。状态、积分和反应的描述须与原文逐字一致。
+2. 运行 `pnpm exec vitest run packages/data/tests/unit/archives.test.ts` 核对模板和文档。状态、积分和反应的描述须与原文逐字一致。
 3. 运行 `pnpm check`、`pnpm test:unit` 和 `pnpm test:integration`。新增机制的测试要求见[代码质量](../standards/quality.md)。

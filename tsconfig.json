@@ -1,4 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["tests", "*.config.ts"]
+  "include": [
+    "tests",
+    "*.config.ts",
+    "apps/*/tests",
+    "packages/*/tests",
+    "apps/web/playwright.config.ts"
+  ]
 }

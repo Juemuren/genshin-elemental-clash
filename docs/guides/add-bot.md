@@ -59,10 +59,10 @@ function select({ cards, count }: Selection) {
 
 ## 验证
 
-为纯函数构造没有可用手牌、必须响应和分组选牌的请求，核对返回值匹配候选。参考[控制器集成测试](../../tests/integration/modes/controllers.test.ts)补充对局场景，再运行以下命令。
+为纯函数构造没有可用手牌、必须响应和分组选牌的请求，核对返回值匹配候选。参考[控制器集成测试](../../apps/web/tests/integration/modes/controllers.test.ts)补充对局场景，再运行以下命令。
 
 ```sh
-pnpm exec vitest run tests/integration/modes/controllers.test.ts
+pnpm exec vitest run apps/web/tests/integration/modes/controllers.test.ts
 pnpm build
 ```
 

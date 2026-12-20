@@ -24,7 +24,7 @@
     "lint": "biome lint && pnpm check:markdown",
     "test:unit": "vitest run tests/unit/",
     "test:integration": "vitest run tests/integration/",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "typecheck": "pnpm -r --parallel exec tsc --noEmit && tsc --noEmit",
     "check:workspaces": "node tests/check-workspaces.ts"
   },
@@ -35,7 +35,6 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "effect": "^4.2.0",
     "lefthook": "^2.3.3",
     "markdown-it": "^15.0.3",
     "rumdl": "^0.4.1",
@@ -43,6 +42,9 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "zod": "^4.6.7"
+    "@gec/content": "workspace:*",
+    "@gec/engine": "workspace:*",
+    "@gec/data": "workspace:*",
+    "@gec/dsl": "workspace:*"
   }
 }

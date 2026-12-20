@@ -3,5 +3,6 @@
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
     "types": ["vite/client"]
-  }
+  },
+  "exclude": ["tests", "node_modules", "playwright.config.ts"]
 }

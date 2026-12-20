@@ -25,5 +25,11 @@
   },
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/dsl/tests/"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

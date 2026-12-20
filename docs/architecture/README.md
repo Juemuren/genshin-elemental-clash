@@ -10,7 +10,7 @@
 - [内容包](../../packages/content)把模板转换为引擎规则。[控制器](../../packages/controllers)根据可见信息选择操作，等待时间由 [Web 应用](../../apps/web)控制。
 - [出版应用](../../apps/publication)只依赖 DSL 和数据包。模板注册表随数据包维护，运行 `pnpm generate:docs` 更新。
 
-`pnpm check` 检查[依赖方向和导入路径](../../tests/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区和根目录测试。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
+`pnpm check` 检查[依赖方向和导入路径](../../tests/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查[测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
 
 ## 模块与入口
 

@@ -188,6 +188,18 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.9
         version: 2.6.9
+      '@gec/content':
+        specifier: workspace:*
+        version: link:packages/content
+      '@gec/data':
+        specifier: workspace:*
+        version: link:packages/data
+      '@gec/dsl':
+        specifier: workspace:*
+        version: link:packages/dsl
+      '@gec/engine':
+        specifier: workspace:*
+        version: link:packages/engine
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -203,9 +215,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      effect:
-        specifier: ^4.2.0
-        version: 4.2.0
       lefthook:
         specifier: ^2.3.3
         version: 2.3.3
@@ -227,9 +236,6 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   apps/publication:
     dependencies:
@@ -254,6 +260,10 @@ importers:
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(terser@5.51.4)
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   apps/web:
     dependencies:
@@ -317,6 +327,16 @@ importers:
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.65.2
+        version: 1.65.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(terser@5.51.4)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/content:
     dependencies:
@@ -329,6 +349,10 @@ importers:
       '@gec/engine':
         specifier: workspace:*
         version: link:../engine
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/controllers:
     dependencies:
@@ -338,6 +362,10 @@ importers:
       '@gec/engine':
         specifier: workspace:*
         version: link:../engine
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/data:
     dependencies:
@@ -347,18 +375,30 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/dsl:
     dependencies:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/engine:
     dependencies:
       '@gec/dsl':
         specifier: workspace:*
         version: link:../dsl
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
 packages:
 

@@ -4,5 +4,6 @@
   "compilerOptions": {
     "types": [],
     "lib": ["ES2022"]
-  }
+  },
+  "exclude": ["tests", "node_modules", "playwright.config.ts"]
 }

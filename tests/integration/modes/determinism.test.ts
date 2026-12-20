@@ -1,6 +1,6 @@
+import { createModeMatch } from "@gec/content/mode-match";
+import type { Action, State } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createModeMatch } from "../../../packages/content/mode-match";
-import type { Action, State } from "../../../packages/engine/types";
 
 function serialized<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));

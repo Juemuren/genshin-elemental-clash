@@ -8,11 +8,18 @@
     "./elements": "./elements.ts",
     "./mode-match": "./mode-match.ts",
     "./mode-setup": "./mode-setup.ts",
-    "./story": "./story.ts"
+    "./story": "./story.ts",
+    "./testing": "./tests/testing.ts"
   },
   "dependencies": {
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
     "@gec/engine": "workspace:*"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/content/tests/"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

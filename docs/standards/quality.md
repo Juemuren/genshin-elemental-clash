@@ -1,14 +1,13 @@
 # 代码质量
 
-## 目录结构
+## 测试归属
 
-```txt
-tests/
-├── unit/             # 单元测试
-├── integration/      # 集成测试
-├── e2e/              # 端到端测试
-└── fixtures/         # 测试共用场景与数据
-```
+- 在所属工作区的 `tests/unit/` 和 `tests/integration/` 中验证包内行为。测试可以相对导入本包实现，跨包只用公开入口，开发依赖也遵守[工作区边界](../architecture/README.md#工作区边界)。
+- 需要 Web 会话、存档或联机服务的场景放在 [Web 集成测试](../../apps/web/tests/integration/)，复用[训练对局夹具](../../apps/web/tests/fixtures/)。浏览器流程放在 [Web 端到端测试](../../apps/web/tests/e2e/)。
+- 需要真实模板且跨越多个包的引擎场景放在[根目录集成测试](../../tests/integration/)，通过[模板查询](../../tests/fixtures/templates.ts)按名称取牌和技能。仅供测试的引擎和内容接口通过 `@gec/engine/testing` 和 `@gec/content/testing` 导出，生产代码禁止使用。
+- 根目录的 `tests/unit/` 验证仓库工具。`pnpm typecheck` 分开检查各包生产代码，再统一检查测试、编译期契约和配置。
+
+在仓库根目录运行 `pnpm --filter @gec/engine test` 可单独运行引擎包的 Vitest 测试。替换包名即可检查其他工作区。修改引擎后还应运行 `pnpm test:integration`，覆盖根目录和 Web 应用中的对局场景。
 
 ## 测试原则
 
@@ -21,11 +20,11 @@ tests/
 
 ### 结算契约与状态迁移
 
-- [编译期契约](../../tests/unit/settlement-contract.ts)由 TypeScript 检查，无需启动对局。修改公开类型时运行 `pnpm build`，同时验证类型和生产构建。现有 Biome 配置不能保证发现所有被丢弃的 Promise 或异步回调误用。
+- [编译期契约](../../apps/web/tests/unit/settlement-contract.ts)由 TypeScript 检查，无需启动对局。修改公开类型时运行 `pnpm build`，同时验证类型和生产构建。现有 Biome 配置不能保证发现所有被丢弃的 Promise 或异步回调误用。
 - 修改结算时，使用同一配置、种子和指令序列比较状态、合法候选和有序事件。对中断场景，从内存和 JSON 快照分别恢复，核对费用、随机数、牌的归属及下一次决策。
-- 修改异步调度时，覆盖退出后晚到的结果、重复提交和失败后的可操作性。联机分别检查各座位可见信息。相关测试见[存档与回放](../../tests/integration/modes/record.test.ts)和[联机单挑](../../tests/integration/modes/lan.test.ts)。
+- 修改异步调度时，覆盖退出后晚到的结果、重复提交和失败后的可操作性。联机分别检查各座位可见信息。相关测试见[存档与回放](../../apps/web/tests/integration/modes/record.test.ts)和[联机单挑](../../apps/web/tests/integration/modes/lan.test.ts)。
 
-[有限模型](../../tests/unit/engine/registration.test.ts)遍历双角色、单牌、单轮规则下每个可达局面的双方候选，检查无环、无死锁和终局封闭。它只覆盖该固定规则与初始条件。
+[有限模型](../../tests/integration/engine/registration.test.ts)遍历双角色、单牌、单轮规则下每个可达局面的双方候选，检查无环、无死锁和终局封闭。它只覆盖该固定规则与初始条件。
 
 [生成对局](../../tests/integration/modes/determinism.test.ts)从固定种子生成指令，比较连续执行与每步 JSON 往返的状态、候选和有序事件。失败时按角色、种子和首个失败前缀复现。检查牌实例守恒时，预览只引用原位置，等待替换的新装备和判定帧持有的牌则要单独计入。
 
@@ -61,8 +60,8 @@ Lefthook 在提交前检查暂存文件，CI 运行 `pnpm check` 检查整个项
 pnpm test:unit
 ```
 
-- 引擎测试覆盖[规则注册与响应恢复](../../tests/unit/engine/registration.test.ts)、原子效果和[技能交互](../../tests/unit/engine/dsl.test.ts)。
-- 内容测试核对[图鉴与模板](../../tests/unit/content/archives.test.ts)，验证[不同附着顺序下的元素反应](../../tests/unit/content/reactions.test.ts)。
+- [引擎查询](../../packages/engine/tests/unit/query.test.ts)验证规则条件，[自动响应](../../packages/dsl/tests/unit/responses.test.ts)验证 DSL 对取消效果的限制。
+- 内容测试核对[图鉴与模板](../../packages/data/tests/unit/archives.test.ts)，验证[不同附着顺序下的元素反应](../../packages/content/tests/unit/reactions.test.ts)。
 
 ## 集成测试
 
@@ -72,9 +71,10 @@ pnpm test:unit
 pnpm test:integration
 ```
 
-- [引擎结算](../../tests/integration/engine/settlement.test.ts)验证回合推进和关键效果的结算顺序。
-- [训练对局](../../tests/integration/modes/training.test.ts)验证角色能击败木桩。[模式胜负](../../tests/integration/modes/outcomes.test.ts)通过完整对局和构造局面检查单挑、弑神、身份和国战的阵营胜负、投降、议和与平局。
-- [房间排座](../../tests/integration/modes/room.test.ts)验证随机排座和一人控制多个座位时的人机分配。
+- 引擎测试覆盖[规则注册与响应恢复](../../tests/integration/engine/registration.test.ts)、原子效果和[技能交互](../../tests/integration/engine/dsl.test.ts)。
+- [引擎结算](../../apps/web/tests/integration/engine/settlement.test.ts)验证回合推进和关键效果的结算顺序。
+- [训练对局](../../apps/web/tests/integration/modes/training.test.ts)验证角色能击败木桩。[模式胜负](../../apps/web/tests/integration/modes/outcomes.test.ts)通过完整对局和构造局面检查单挑、弑神、身份和国战的阵营胜负、投降、议和与平局。
+- [房间排座](../../apps/web/tests/integration/modes/room.test.ts)验证随机排座和一人控制多个座位时的人机分配。
 - **国战开局（待复验）**。[规则](../user/rules.md#国战模式开始)要求四个势力，目前只有蒙德、璃月、稻妻的【原神】角色能组成同势力双将。[开局逻辑](../../packages/content/mode-setup.ts)因此只使用这三个势力。第四个势力可用后，验证开局能选取四个势力、候选只来自入选势力且主副将同属一个势力。
 
 ## 端到端测试
@@ -86,7 +86,7 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-- [主菜单](../../tests/e2e/main-menu.spec.ts)检查返回大厅后是否保留所选模式。
-- [训练对局](../../tests/e2e/training.spec.ts)覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
-- [存档与回放](../../tests/e2e/records.spec.ts)覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
-- [联机单挑](../../tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](../architecture/multiplayer.md#验证)实测。
+- [主菜单](../../apps/web/tests/e2e/main-menu.spec.ts)检查返回大厅后是否保留所选模式。
+- [训练对局](../../apps/web/tests/e2e/training.spec.ts)覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
+- [存档与回放](../../apps/web/tests/e2e/records.spec.ts)覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
+- [联机单挑](../../apps/web/tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](../architecture/multiplayer.md#验证)实测。

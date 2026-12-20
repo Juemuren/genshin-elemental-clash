@@ -10,5 +10,11 @@
     "markdown-it": "^15.0.3",
     "pdf-lib": "^1.17.1",
     "vite": "^8.4.1"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run apps/publication/tests/"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

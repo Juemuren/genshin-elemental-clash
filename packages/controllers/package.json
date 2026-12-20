@@ -9,5 +9,11 @@
   "dependencies": {
     "@gec/content": "workspace:*",
     "@gec/engine": "workspace:*"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/controllers/tests/"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

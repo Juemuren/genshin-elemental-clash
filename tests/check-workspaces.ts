@@ -3,6 +3,7 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite";
 
 const allowed: Record<string, string[]> = {
+  tests: ["data", "dsl", "content", "controllers", "engine"],
   dsl: [],
   data: ["dsl"],
   engine: ["dsl"],
@@ -15,7 +16,8 @@ const allowed: Record<string, string[]> = {
 function manifest(path: string) {
   return JSON.parse(readFileSync(path, "utf8")) as {
     name: string;
-    dependencies: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
     exports?: Record<string, string>;
   };
 }
@@ -33,12 +35,21 @@ function report(path: string, reason: string) {
   process.exitCode = 1;
 }
 
+workspaces.set("tests", manifest("package.json"));
 for (const [dir, pkg] of workspaces) {
-  const name = pkg.name.slice(5);
+  const rootTests = dir === "tests";
+  const name = rootTests ? "tests" : pkg.name.slice(5);
   const targets = allowed[name];
   if (!targets) throw new Error(`未定义工作区边界 ${pkg.name}`);
-  for (const [dep, version] of Object.entries(pkg.dependencies)) {
-    if (name === "engine" && dep !== "@gec/dsl")
+  for (const [dep, version] of Object.entries({
+    ...pkg.dependencies,
+    ...pkg.devDependencies,
+  })) {
+    if (
+      name === "engine" &&
+      dep !== "@gec/dsl" &&
+      Object.hasOwn(pkg.dependencies ?? {}, dep)
+    )
       report(dir, `引擎禁止依赖 ${dep}`);
     if (
       dep.startsWith("@gec/") &&
@@ -53,12 +64,20 @@ for (const [dir, pkg] of workspaces) {
     exclude: ["**/node_modules/**", "**/dist/**"],
   })) {
     const path = resolve(dir, file);
+    const browserTest =
+      name === "web" && file.startsWith(`tests${sep}e2e${sep}`);
+    const test =
+      rootTests ||
+      file.startsWith(`tests${sep}`) ||
+      file === "playwright.config.ts";
     function check(source: string) {
       if (source.startsWith(".") || source.startsWith("/")) {
         const target = source.startsWith("/")
           ? resolve(source.slice(1))
           : resolve(dirname(path), source);
         const local = relative(dir, target);
+        if (!test && local.startsWith(`tests${sep}`))
+          report(path, "生产代码不能导入测试文件");
         if (local !== ".." && !local.startsWith(`..${sep}`)) return;
         const shared = relative(".", target).split(sep)[0];
         if (
@@ -71,13 +90,19 @@ for (const [dir, pkg] of workspaces) {
         report(path, `禁止跨包路径 ${source}`);
         return;
       }
-      if (name === "publication" && source.startsWith("node:")) return;
+      if ((test || name === "publication") && source.startsWith("node:"))
+        return;
       const parts = source.split("/");
       const dep = parts.splice(0, source.startsWith("@") ? 2 : 1).join("/");
-      if (!Object.hasOwn(pkg.dependencies, dep))
+      if (
+        !Object.hasOwn(pkg.dependencies ?? {}, dep) &&
+        !(test && Object.hasOwn(pkg.devDependencies ?? {}, dep))
+      )
         report(path, `未声明依赖 ${dep}`);
       if (dep.startsWith("@gec/")) {
         const key = parts.length ? `./${parts.join("/")}` : ".";
+        if (!test && entries.get(dep)?.[key]?.startsWith("./tests/"))
+          report(path, `禁止使用测试入口 ${source}`);
         if (!Object.hasOwn(entries.get(dep) ?? {}, key))
           report(path, `未公开入口 ${source}`);
       }
@@ -121,7 +146,7 @@ for (const [dir, pkg] of workspaces) {
           typeof node.source.value === "string"
         )
           check(node.source.value);
-        else report(path, "动态导入需要明确路径");
+        else if (!browserTest) report(path, "动态导入需要明确路径");
       },
     }).visit(program);
   }

@@ -5,7 +5,9 @@ function firstCards({ cards, count }: Selection) {
   return cards.slice(0, count);
 }
 
-export function decideIdle({ prompt }: DecisionRequest): Action {
+export function decideIdle({
+  prompt,
+}: Pick<DecisionRequest, "prompt">): Action {
   switch (prompt.kind) {
     case "draw":
       return prompt.skip;

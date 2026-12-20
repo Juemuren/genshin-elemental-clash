@@ -8,9 +8,16 @@
     "./core": "./core.ts",
     "./mode": "./mode.ts",
     "./rules": "./rules.ts",
-    "./types": "./types/index.ts"
+    "./types": "./types/index.ts",
+    "./testing": "./tests/testing.ts"
   },
   "dependencies": {
     "@gec/dsl": "workspace:*"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/engine/tests/"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

@@ -65,7 +65,7 @@
 
 ### 验证范围与复现
 
-运行 `pnpm exec vitest run tests/unit/engine/registration.test.ts` 验证注册约束和[有限模型](../standards/quality.md#结算契约与状态迁移)。测试逐步比较直接执行与 JSON 恢复的结果。失败时按牌数、种子、座位和操作前缀复现。模型不含补选牌场景，复杂分配、重洗、判定和嵌套伤害见[专项测试](../../tests/unit/engine/dsl.test.ts)。
+运行 `pnpm exec vitest run tests/integration/engine/registration.test.ts` 验证注册约束和[有限模型](../standards/quality.md#结算契约与状态迁移)。测试逐步比较直接执行与 JSON 恢复的结果。失败时按牌数、种子、座位和操作前缀复现。模型不含补选牌场景，复杂分配、重洗、判定和嵌套伤害见[专项测试](../../tests/integration/engine/dsl.test.ts)。
 
 ### 静态分析、效果预览与模拟
 
