@@ -22,9 +22,9 @@
 
 ## 结构化消息
 
-- 引擎和游戏内容不允许直接打印用户可见的文案，必须通过 `GameMessage` 处理消息
-- 消息生成和展示的具体流程见 [message.md](message.md)
+- 引擎和游戏内容不允许直接打印用户可见的文案，必须通过 `GameMessage` 处理消息。
+- 消息生成和展示的具体流程见 [message.md](message.md)。
 
 ## 运行时校验
 
-- 需要运行时校验的类型，通过 Zod Schema 反推 TypeScript 静态类型，避免维护两份类型定义
+- 需要运行时校验的类型，通过 Zod Schema 反推 TypeScript 静态类型，避免维护两份类型定义。
