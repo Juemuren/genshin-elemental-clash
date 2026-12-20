@@ -228,3 +228,25 @@ test("误隔离的当前版本异步技能记录可重新校验并恢复", async
   await button("读取").click();
   await expect(button("确认分配")).toBeVisible();
 });
+
+test("清空异常记录可以取消，确认后持久删除并返回全部", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("clash:unreadable:auto:a", "broken");
+    localStorage.setItem("clash:unreadable:manual:b", "broken");
+  });
+  await page.reload();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("对局记录").click();
+  await button("异常记录 (2)").click();
+  await button("清空异常记录").click();
+  await button("取消").click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await button("清空异常记录").click();
+  await button("确认清空").click();
+  await expect(button("全部")).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await button("对局记录").click();
+  await expect(page.getByRole("button", { name: /异常记录/ })).toHaveCount(0);
+});

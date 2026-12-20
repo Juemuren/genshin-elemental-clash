@@ -15,11 +15,11 @@ const page = css({
   gridTemplateRows: "auto auto minmax(0,1fr)",
   gap: 16,
   "header,article,nav": { display: "flex", alignItems: "center", gap: 12 },
-  "h1,article div": { marginRight: "auto" },
-  h1: { fontSize: 32, color: "var(--accent)", letterSpacing: 3 },
+  header: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
+  h1: { margin: 0, fontSize: 32, color: "var(--accent)", letterSpacing: 3 },
   "p,small": { color: "var(--text-muted)" },
   article: { padding: "18px 12px", borderBottom: "1px solid var(--border)" },
-  "article div": { display: "grid", gap: 7, minWidth: 0 },
+  "article div": { marginRight: "auto", display: "grid", gap: 7, minWidth: 0 },
   "article strong": {
     whiteSpace: "nowrap",
     overflow: "hidden",
@@ -36,7 +36,12 @@ const page = css({
     border: "1px solid var(--border)",
     borderRadius: 8,
   },
-  "nav [role=combobox]": { marginLeft: "auto" },
+  "nav > div": {
+    marginLeft: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+  },
   "nav button[aria-pressed]": {
     background: "transparent",
     borderColor: "transparent",
@@ -81,6 +86,7 @@ export function downloadSnapshot(snapshot: Snapshot, time = Date.now()) {
     `${snapshot.record.config.mode}-${time}.json`,
   );
 }
+const clearAll = Symbol("clearAll");
 const filters = ["all", "auto", "manual", "replay", "unreadable"] as const;
 function category(entry: Entry) {
   return entry.snapshot.state.result
@@ -95,7 +101,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
     useSaves();
   const input = useRef<HTMLInputElement>(null);
   const [invalid, setInvalid] = useState(false);
-  const [deleting, setDeleting] = useState<string>();
+  const [deleting, setDeleting] = useState<string | typeof clearAll>();
   const [editing, setEditing] = useState<string>();
   const [name, setName] = useState("");
   const [filter, select] = useState<(typeof filters)[number]>("all");
@@ -110,6 +116,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
       const snapshot = await decodeSave(await file.text());
       setInvalid(false);
       if (save(snapshot)) {
+        setDeleting(undefined);
         select("all");
         setOldest(false);
       }
@@ -130,6 +137,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
         )
       )
         return;
+      setDeleting(undefined);
       discardUnreadable(key);
       select(snapshot.state.result ? "replay" : "manual");
       setOldest(false);
@@ -137,7 +145,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
       setInvalid(true);
     }
   }
-  function deletion(key: string, discard: () => boolean) {
+  function deletion(key: string | typeof clearAll, discard: () => boolean) {
     return deleting === key ? (
       <>
         <Button
@@ -147,12 +155,24 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
             if (discard()) setDeleting(undefined);
           }}
         >
-          {copy(t, "records.confirm")}
+          {copy(
+            t,
+            key === clearAll ? "records.confirmClear" : "records.confirm",
+          )}
         </Button>
         <Button type="button" onClick={() => setDeleting(undefined)}>
           {copy(t, "records.cancel")}
         </Button>
       </>
+    ) : key === clearAll ? (
+      <Button
+        type="button"
+        variant="danger"
+        onClick={() => setDeleting(clearAll)}
+      >
+        <ButtonIcon icon={Trash2} />
+        {copy(t, "records.clearUnreadable")}
+      </Button>
     ) : (
       <IconButton
         icon={Trash2}
@@ -174,21 +194,6 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
         ) : (
           <small>{copy(t, "records.tip")}</small>
         )}
-        <input
-          type="file"
-          accept=".json,application/json"
-          ref={input}
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void load(file);
-          }}
-        />
-        <Button type="button" onClick={() => input.current?.click()}>
-          <ButtonIcon icon={Upload} />
-          {copy(t, "records.import")}
-        </Button>
       </header>
       <nav aria-label={copy(t, "records.filter")}>
         {filters.map((key) =>
@@ -208,16 +213,41 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
             </Button>
           ) : null,
         )}
-        <Choice
-          label={copy(t, "records.sort")}
-          value={oldest ? "oldest" : "latest"}
-          disabled={filter === "unreadable"}
-          options={[
-            ["latest", copy(t, "records.latest")],
-            ["oldest", copy(t, "records.oldest")],
-          ]}
-          onChange={(key) => setOldest(key === "oldest")}
-        />
+        <div>
+          {filter === "unreadable" ? (
+            deletion(clearAll, () => {
+              if (!damaged.every(({ key }) => discardUnreadable(key)))
+                return false;
+              select("all");
+              return true;
+            })
+          ) : (
+            <Choice
+              label={copy(t, "records.sort")}
+              value={oldest ? "oldest" : "latest"}
+              options={[
+                ["latest", copy(t, "records.latest")],
+                ["oldest", copy(t, "records.oldest")],
+              ]}
+              onChange={(key) => setOldest(key === "oldest")}
+            />
+          )}
+          <input
+            type="file"
+            accept=".json,application/json"
+            ref={input}
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void load(file);
+            }}
+          />
+          <Button type="button" onClick={() => input.current?.click()}>
+            <ButtonIcon icon={Upload} />
+            {copy(t, "records.import")}
+          </Button>
+        </div>
       </nav>
       <section>
         {!visible.length && !damaged.length && (

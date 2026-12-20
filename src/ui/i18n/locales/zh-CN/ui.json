@@ -108,6 +108,8 @@
     "count": "{{count}} 步",
     "all": "全部",
     "unreadable": "异常记录",
+    "clearUnreadable": "清空异常记录",
+    "confirmClear": "确认清空",
     "isolatedAuto": "自动存档无法读取，已移至「异常记录」",
     "isolatedRecords": "部分记录无法读取，已移至「异常记录」",
     "readFailed": "无法读取本地存储",
