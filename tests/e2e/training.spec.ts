@@ -40,7 +40,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   const preview = page.getByRole("region", { name: "展示牌" });
   await expect(
     preview.getByRole("button", { name: "置于牌堆顶操作提示" }),
-  ).toHaveAccessibleDescription("确认分配后，此槽位中编号最小的将位于牌堆顶。");
+  ).toHaveAccessibleDescription("编号最小的牌位于牌堆顶。");
   const candidates = preview
     .getByRole("region", { name: "牌堆顶 · 待分配" })
     .getByRole("button");
@@ -283,6 +283,35 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
 });
 
+test("技能消耗预览在手柄、鼠标和原生焦点间保持一致", async ({ page }) => {
+  const key = await controller(page, "gamepad");
+  await setSeed(page, 7);
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "黎明", exact: true }).click();
+  const tip = page.getByRole("tooltip");
+  const one = page.getByRole("button", { name: "1 AP", exact: true });
+  await expect(tip).toHaveText("消耗 1 AP，剩余 5 AP");
+  const bounds = await tip.boundingBox();
+  const panel = await page.locator('[data-guide="controls"]').boundingBox();
+  if (!bounds || !panel) throw new Error("未显示预览或操作区");
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(panel.y);
+  await key("ArrowRight", 15);
+  await expect(tip).toHaveText("消耗 2 AP，剩余 4 AP");
+  await one.hover();
+  await expect(tip).toHaveText("消耗 1 AP，剩余 5 AP");
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveText("消耗 2 AP，剩余 4 AP");
+  await page.keyboard.press("Tab");
+  await one.focus();
+  await expect(tip).toHaveText("消耗 1 AP，剩余 5 AP");
+  await expect(one).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    page.getByRole("button", { name: "确认", exact: true }),
+  ).toBeDisabled();
+});
 test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page }) => {
   await setSeed(page, 7);
   await page.goto("/");

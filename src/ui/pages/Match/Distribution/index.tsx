@@ -369,7 +369,7 @@ export function Distribution({
                 ? copy(
                     t,
                     order === "top"
-                      ? "distribution.topOrder"
+                      ? "pile.deckOrderHint"
                       : "distribution.bottomOrder",
                   )
                 : owner === "other"
@@ -434,14 +434,23 @@ export function Distribution({
         </S.Body>
 
         <Actions>
-          {!inert && controls.hint("pick") && (
-            <small>
-              {controls.hint("pick")}{" "}
-              {copy(t, held === undefined ? "control.take" : "control.drop")}{" "}
-              {held !== undefined &&
-                `${controls.hint("back")} ${copy(t, "common.cancel")}`}
-            </small>
-          )}
+          {!inert &&
+            controls.hint("pick") &&
+            (skip || held !== undefined || row.length > 0) && (
+              <small>
+                {controls.hint("pick")}{" "}
+                {copy(
+                  t,
+                  skip
+                    ? "action.skip"
+                    : held === undefined
+                      ? "control.take"
+                      : "control.drop",
+                )}
+                {held !== undefined &&
+                  ` · ${controls.hint("back")} ${copy(t, "common.cancel")}`}
+              </small>
+            )}
           {pass && (
             <button
               data-cursor={controls.enabled && !inert && skip}
@@ -475,7 +484,11 @@ export function Distribution({
             onClick={confirm}
           >
             {copy(t, "distribution.confirm")}{" "}
-            {!inert && controls.hint("accept")}
+            {!inert &&
+              match &&
+              held === undefined &&
+              !skip &&
+              controls.hint("accept")}
           </Button>
         </Actions>
         {error && <p role="alert">{error}</p>}

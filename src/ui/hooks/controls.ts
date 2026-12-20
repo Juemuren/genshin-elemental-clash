@@ -43,7 +43,11 @@ export function useControls() {
         ? ""
         : context.hints === "gamepad"
           ? bindings[key][2]
-          : bindings[key][0].replace(/^(Key|Digit|Arrow)/, ""),
+          : bindings[key][0].startsWith("Arrow")
+            ? bindings[key][2]
+            : key === "back"
+              ? "Esc"
+              : bindings[key][0].replace(/^(Key|Digit)/, ""),
   };
 }
 export function readPad(pad: Pick<Gamepad, "buttons" | "axes">) {

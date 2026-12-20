@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { controller } from "./controls";
 import { assignGenerals } from "./general-selection";
 import { selectTrainingCharacters } from "./training-setup";
 
@@ -457,6 +458,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
 
 test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
+  const key = await controller(page, "keyboard");
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "摩拉克斯");
@@ -475,8 +477,17 @@ test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ pag
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
   const draw = controls.getByRole("button", { name: "摸 3 张" });
   await expect(draw).toHaveText("3");
+  const tip = page.getByRole("tooltip");
+  await key("ArrowRight", 15);
+  await expect(tip).toHaveText("摸 1 张，剩余 7 AP");
   await draw.hover();
-  await expect(page.getByRole("tooltip")).toContainText("摸 3 张，剩余 5 AP");
+  await expect(tip).toHaveText("摸 3 张，剩余 5 AP");
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveText("摸 1 张，剩余 7 AP");
+  await key("ArrowRight", 15);
+  await key("ArrowRight", 15);
+  await expect(tip).toHaveText("摸 3 张，剩余 5 AP");
+  await expect(draw).toHaveAccessibleDescription("摸 3 张，剩余 5 AP");
   const hand = page.locator('[data-zone="hand"] button');
   const before = await hand.count();
   await draw.click();

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { Card, Offer } from "../../../engine/types";
 import { useCommands, useControls } from "../../hooks/controls";
-import { copy, formatMessage } from "../../i18n";
+import { copy } from "../../i18n";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
 import type { useInteraction } from "./hooks";
@@ -199,6 +199,7 @@ export function useNavigation(
   }
   function skill(value: string) {
     if (!available.includes(value)) return;
+    details.clear();
     point("skill", value);
     remember((old) => ({
       ...old,
@@ -240,22 +241,6 @@ export function useNavigation(
         : (area === "hand" || area?.startsWith("row")) && card
           ? cardDetails(t, card.kind, card, game.cost(card))
           : undefined;
-  const preview =
-    !enabled && !hint("pick")
-      ? undefined
-      : area === "ap" && typeof id === "number"
-        ? copy(t, "control.apPreview", {
-            count: id,
-            remaining: game.player.fighter.ap - id,
-          })
-        : option?.label.kind === "draw"
-          ? copy(t, "match.drawPreview", {
-              count: option.label.count,
-              remaining: game.player.fighter.ap - option.label.count,
-            })
-          : choice
-            ? formatMessage(t, choice.label)
-            : undefined;
   const confirm = () => (playing ? cardPlay.confirm() : view.confirm());
   const canSubmit = playing
     ? cardPlay.ready
@@ -398,8 +383,25 @@ export function useNavigation(
         actions.some((o) => o.action.kind === "play" && o.action.card === id)
       : area && area !== "public" && area !== "log";
   const singleTarget = area === "seat" && !multi;
-  const canAccept =
-    canSubmit || singleTarget || !!choice || area === "ap" || area === "action";
+  const sameAction =
+    singleTarget || area === "ap" || area === "action" || area === "choice";
+  const skip =
+    option?.label.kind === "skipDraw" ||
+    (option?.action.kind === "answer" && option.action.option === "pass");
+  const action = singleTarget
+    ? "action.confirmTarget"
+    : skip
+      ? "action.skip"
+      : option?.label.kind === "draw"
+        ? "control.draw"
+        : choice &&
+            view.confirmation.kind === "ready" &&
+            view.confirmation.offer === choice
+          ? "common.confirm"
+          : "control.select";
+  const selectKey = sameAction
+    ? [hint("pick"), hint("accept")].join(" / ")
+    : hint("pick");
   return {
     at,
     point,
@@ -416,29 +418,22 @@ export function useNavigation(
     hint: (key: Parameters<typeof hint>[0]) =>
       locked ||
       waiting ||
-      (key === "accept" && !canAccept && !ending) ||
+      (key === "accept" && (!canSubmit || sameAction) && !ending) ||
       (["first", "second", "third"].includes(key) && (playing || selectedSkill))
         ? ""
         : hint(key),
-    info: locked || waiting || game.result ? undefined : preview,
     tips:
-      locked || !hint("pick") || waiting || game.result
+      locked || waiting || game.result || !hint("pick")
         ? ""
         : [
-            items.length > 1 && hint("left") + hint("right"),
-            canPick &&
-              hint("pick") +
-                " " +
-                copy(
-                  t,
-                  area === "seat" && !multi
-                    ? "action.confirmTarget"
-                    : "control.select",
-                ),
-            (canAccept || ending) &&
-              `${hint("accept")} ${copy(t, "skill.confirmSkill")}`,
-            (playing || selectedSkill || picked.length > 0 || ending) &&
-              `${hint("back")} ${copy(t, "common.back")}`,
+            items.length > 1 &&
+              `${hint("left")}${hint("right")} ${copy(t, "control.switch")}`,
+            canPick && `${selectKey} ${copy(t, action)}`,
+            canSubmit &&
+              !sameAction &&
+              `${hint("accept")} ${copy(t, "common.confirm")}`,
+            (playing || selectedSkill || picked.length > 0) &&
+              `${hint("back")} ${copy(t, playing ? "action.cancel" : "common.back")}`,
             content && `${hint("details")} ${copy(t, "control.details")}`,
           ]
             .filter(Boolean)

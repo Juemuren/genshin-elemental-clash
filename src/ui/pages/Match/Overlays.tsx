@@ -107,7 +107,11 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
   useLayoutEffect(() => {
     const node = tooltip.current;
     const board = node?.parentElement;
-    const anchor = detail.anchor;
+    const anchor =
+      detail.placement === "controls"
+        ? (detail.anchor.closest<HTMLElement>('[data-guide="controls"]') ??
+          detail.anchor)
+        : detail.anchor;
     if (!node || !board || !anchor.isConnected) return;
     const position = () => {
       const box = localBox(anchor, board);
@@ -136,6 +140,7 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
     position();
     const observer = new ResizeObserver(position);
     observer.observe(board);
+    observer.observe(anchor);
     observer.observe(node);
     board.addEventListener("scroll", position, true);
     return () => {
@@ -144,7 +149,11 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
     };
   }, [detail]);
   return (
-    <S.Inspector ref={tooltip} role="tooltip">
+    <S.Inspector
+      ref={tooltip}
+      role="tooltip"
+      data-compact={detail.placement === "controls" || undefined}
+    >
       {detail.header}
       {typeof detail.text === "string" ? (
         <p>

@@ -20,12 +20,13 @@ import { useInteraction } from "./hooks";
 import { offerTargets } from "./interaction";
 import { EventMessage, MatchInfo } from "./MatchInfo";
 import { useNavigation } from "./navigation";
+import { OptionButton } from "./OptionButton";
 import { FloatingDetails, Help } from "./Overlays";
 import { SkillShelf } from "./SkillShelf";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 import { TrainingPiles } from "./TrainingPiles";
-import { useDetails } from "./useDetails";
+import { type Detail, useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
 
 export function MatchScreen({
@@ -61,6 +62,15 @@ export function MatchScreen({
   const [pendingSurrender, setPendingSurrender] = useState<typeof game>();
   const leaving = !!game && pendingSurrender === game;
   const details = useDetails();
+  const [previewDetail, setPreviewDetail] = useState<Detail>();
+  const detail = details.detail ?? previewDetail;
+  const optionProps = { inspect: details.bind, onPreview: setPreviewDetail };
+  function apPreview(action: string, cost: number) {
+    return copy(t, "match.apPreview", {
+      action,
+      remaining: game.player.fighter.ap - cost,
+    });
+  }
   const interaction = useInteraction(
     game,
     autoSelectTarget,
@@ -239,7 +249,7 @@ export function MatchScreen({
                 if (finish) interaction.choose(finish);
               }}
             >
-              {copy(t, "skill.confirmSkill")} {nav.hint("accept")}
+              {copy(t, "common.confirm")} {nav.hint("accept")}
             </Button>
             <button type="button" onClick={() => nav.end(false)}>
               {copy(t, "common.cancel")} {nav.hint("back")}
@@ -277,12 +287,18 @@ export function MatchScreen({
             )}
           </h2>
           <S.Actions>
-            {nav.multi && <span>{nav.selected.length}</span>}
+            {nav.multi && (
+              <span>
+                {copy(t, "action.selectedTargets", {
+                  count: nav.selected.length,
+                })}
+              </span>
+            )}
             {cardPlay.cost !== undefined &&
               selectedKind &&
               cards[selectedKind]?.template.类型 !== "装备牌" && (
                 <span aria-live="polite">
-                  {copy(t, "card.targetCost", { cost: cardPlay.cost })}
+                  {copy(t, "match.apCost", { cost: cardPlay.cost })}
                 </span>
               )}
             <Button
@@ -459,13 +475,19 @@ export function MatchScreen({
               ))}
             {selectedSkill &&
               apOptions.map((count) => (
-                <Button
+                <OptionButton
+                  {...optionProps}
+                  preview={apPreview(
+                    copy(t, "match.apCost", { cost: count }),
+                    count,
+                  )}
                   type="button"
                   key={count}
-                  data-cursor={nav.at("ap", count)}
+                  cursor={nav.at("ap", count)}
                   aria-pressed={selectedAp === count}
                   variant={selectedAp === count ? "primary" : undefined}
                   onClick={() => {
+                    details.clear();
                     nav.point("ap", count);
                     selectAp(count);
                   }}
@@ -475,21 +497,28 @@ export function MatchScreen({
                     skill: selectedSkill,
                     count,
                   })}
-                </Button>
+                </OptionButton>
               ))}
             {choices.map((offer) => {
               const as =
                 offer.action.kind === "skill" ? offer.action.当作 : undefined;
               return (
-                <Button
+                <OptionButton
+                  {...optionProps}
+                  preview={
+                    as
+                      ? entity(t, "cards", as, "description")
+                      : formatMessage(t, offer.label)
+                  }
                   key={offer.key}
-                  data-cursor={nav.at("choice", offer.key)}
+                  cursor={nav.at("choice", offer.key)}
                   type="button"
                   aria-pressed={
                     confirmation.kind === "ready" &&
                     confirmation.offer === offer
                   }
                   onClick={() => {
+                    details.clear();
                     nav.point("choice", offer.key);
                     selectChoice(offer.key);
                   }}
@@ -499,7 +528,7 @@ export function MatchScreen({
                         card: entity(t, "cards", as, "name"),
                       })
                     : renderPrompt(offer.label, offerTargets(offer))}
-                </Button>
+                </OptionButton>
               );
             })}
             {(direct || selectedSkill || fixed) && (
@@ -517,7 +546,7 @@ export function MatchScreen({
                       ? copy(t, "skill.useSkill", {
                           skill: entity(t, "skills", selectedSkill, "name"),
                         })
-                      : copy(t, "skill.confirmSkill")}{" "}
+                      : copy(t, "common.confirm")}{" "}
                 {nav.hint("accept")}
               </Button>
             )}
@@ -530,23 +559,21 @@ export function MatchScreen({
                 if (!targetMatch) return null;
                 if (offer.label.kind === "draw") {
                   const { count } = offer.label;
+                  const label = formatMessage(t, offer.label);
                   return (
                     <Fragment key={offer.key}>
                       {count === 1 && <span>{copy(t, "match.drawCount")}</span>}
-                      <S.DrawButton
-                        data-cursor={nav.at("action", offer.key)}
+                      <OptionButton
+                        {...optionProps}
+                        draw
+                        preview={apPreview(label, count)}
+                        cursor={nav.at("action", offer.key)}
                         type="button"
-                        aria-label={formatMessage(t, offer.label)}
-                        {...details.bind(
-                          copy(t, "match.drawPreview", {
-                            count,
-                            remaining: game.player.fighter.ap - count,
-                          }),
-                        )}
+                        aria-label={label}
                         onClick={() => choose(offer)}
                       >
                         {count}
-                      </S.DrawButton>
+                      </OptionButton>
                     </Fragment>
                   );
                 }
@@ -584,16 +611,20 @@ export function MatchScreen({
               </button>
             )}
           </S.Actions>
-          {nav.multi && <span>{nav.selected.length}</span>}
-          {nav.info && <small>{nav.info}</small>}
-          {nav.tips && (
-            <small>
-              {nav.tips}{" "}
-              {selectable &&
-                confirmation.kind === "pending" &&
-                copy(t, "control.adjust")}
-            </small>
+          {nav.multi && (
+            <span>
+              {copy(t, "action.selectedTargets", {
+                count: nav.selected.length,
+              })}
+            </span>
           )}
+          {selectable &&
+            picked.length > 0 &&
+            !counts.includes(picked.length) &&
+            confirmation.kind === "pending" && (
+              <small>{copy(t, "control.adjust")}</small>
+            )}
+          {nav.tips && <small>{nav.tips}</small>}
           {error && <p role="alert">{formatMessage(t, error)}</p>}
         </S.Controls>
       )}
@@ -784,7 +815,7 @@ export function MatchScreen({
           </FighterPanel>
         </S.LocalFighter>
       </S.Footer>
-      {!help && details.detail && <FloatingDetails detail={details.detail} />}
+      {!help && !locked && detail && <FloatingDetails detail={detail} />}
       {help && <Help close={closeHelp} />}
     </S.Board>
   );

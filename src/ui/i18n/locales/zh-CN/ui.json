@@ -13,17 +13,19 @@
     "title": "关于"
   },
   "control": {
-    "apPreview": "支付 {{count}} AP，剩余 {{remaining}} AP",
-    "select": "选取",
+    "draw": "摸牌",
+    "switch": "切换",
+    "select": "选择",
     "details": "详情",
     "end": "确认结束出牌阶段？",
-    "adjust": "请调整选择后确认",
+    "adjust": "请调整所选卡牌",
     "take": "拿起",
     "drop": "放下"
   },
   "common": {
     "back": "返回",
     "cancel": "取消",
+    "confirm": "确认",
     "close": "关闭",
     "done": "完成",
     "helpLabel": "{{label}}操作提示"
@@ -175,7 +177,7 @@
     "unreachable": "未建立点对点连接。请确认双方在同一局域网，可尝试连接同一个 Wi-Fi 后重新交换代码。详情见联机诊断。"
   },
   "character": {
-    "assignGeneral": "拖动角色放入槽位，或先点击角色、再点击槽位。",
+    "assignGeneral": "选择同势力的主将和副将。可将角色拖入槽位，或先选角色再选槽位。",
     "chooseCharacter": "选择角色",
     "confirmCharacter": "确认选角",
     "deputyGeneral": "副将",
@@ -194,8 +196,9 @@
     "discardHeading": "弃牌阶段",
     "drawCount": "摸牌张数",
     "drawHeading": "摸牌阶段",
-    "drawHelp": "每消耗 1 点 AP 摸一张牌。",
-    "drawPreview": "摸 {{count}} 张，剩余 {{remaining}} AP",
+    "drawHelp": "每摸 1 张牌消耗 1 AP。",
+    "apCost": "消耗 {{cost}} AP",
+    "apPreview": "{{action}}，剩余 {{remaining}} AP",
     "home": "主菜单",
     "leaveWarning": "将清除自动存档",
     "pause": "暂停",
@@ -235,8 +238,7 @@
     "namedFace": "{{face}} {{name}}",
     "physical": "物理",
     "range": "Range {{range}}",
-    "suit": "花色",
-    "targetCost": "消耗 {{cost}} AP"
+    "suit": "花色"
   },
   "zone": {
     "aboveCharacter": "角色牌上方",
@@ -285,40 +287,39 @@
     "confirmTarget": "确认目标",
     "confirmUseResponse": "确认使用<face/>",
     "orderedSelection": "已选 {{count}} / {{total}} 张，编号表示选择顺序",
-    "pickSeat": "点击角色牌选择目标。",
+    "pickSeat": "选择目标",
     "preview": "展示牌",
     "previewZone": "{{label}}（{{count}}）",
     "selectCardTarget": "选择{{character}}为目标",
     "selected": "已选 {{count}} / {{total}} 张",
+    "selectedTargets": "已选 {{count}} 个目标",
     "skip": "跳过",
     "useSelectedCard": "使用"
   },
   "skill": {
     "chooseSkill": "可发动的技能",
-    "confirmSkill": "确认",
     "conversion": "当作「{{card}}」",
-    "selectSkill": "选择要发动的技能，或跳过本次机会。",
+    "selectSkill": "选择技能或跳过",
     "skills": "角色技能",
     "useSkill": "发动{{skill}}"
   },
   "distribution": {
     "append": "选中{{label}}槽位",
-    "arrange": "可在待分配区或同一槽位内拖动牌来调整顺序。",
-    "bottomOrder": "确认分配后，此槽位中编号最大的将位于牌堆底。",
+    "arrange": "在同一区域内移动牌可调整顺序。",
+    "bottomOrder": "编号最大的牌位于牌堆底。",
     "browse": "可在待分配的牌上左右滑动，松手时分配最后选中的牌。",
     "confirm": "确认分配",
     "group": "按{{property}}分组，每个槽位最多一组。",
     "hand": "收入手牌",
-    "help": "可在待分配区和槽位间拖动牌。点击待分配区中的牌会移入选中的槽位，点击槽位中的牌会移入待分配区。点击槽位名称切换选中的槽位。",
+    "help": "将牌移入目标槽位，或移回待分配区。可直接拖动，也可先点击槽位再点击牌。",
     "other": "交给其他角色",
     "range": "可分配 {{min}} 至 {{max}} 张",
-    "recipient": "确认分配后，此槽位中的牌将交给指定角色。",
+    "recipient": "分配给指定角色。",
     "reset": "重新分配",
     "sizes": "可分配 {{sizes}} 张",
     "source": "{{source}} · 待分配",
     "toDeck": "置于{{position}}",
-    "topOrder": "确认分配后，此槽位中编号最小的将位于牌堆顶。",
-    "zoneHelp": "确认分配后，此槽位中的牌将移至{{zone}}。"
+    "zoneHelp": "分配至{{zone}}。"
   },
   "info": {
     "allSeats": "全",
@@ -339,9 +340,9 @@
     "counters": "这里显示当前轮次、牌堆剩余张数和弃牌堆张数。",
     "dismissHelp": "关闭帮助",
     "equipment": "五个槽位依次放置武器、防具、两张翅膀和宝物。已装备的牌会显示花色和点数。",
-    "fighter": "这里显示角色点数和状态。点击可用技能进行选择。悬停或长按查看说明。",
-    "hand": "点击手牌可选中，拖动手牌可调整顺序。悬停或长按查看说明。",
-    "judge": "这里显示延时牌。悬停或长按查看说明。",
+    "fighter": "查看角色点数和状态，选择可用技能。悬停或长按可查看详情。",
+    "hand": "选择手牌，拖动可调整顺序。悬停或长按可查看详情。",
+    "judge": "查看延时牌。悬停或长按可查看详情。",
     "log": "「目标」查看获胜条件。\n「对局」查看并筛选事件。\n「聊天」在本机对局中留言。",
     "matchCounters": "概况",
     "operations": "操作提示",

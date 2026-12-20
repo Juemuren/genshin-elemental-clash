@@ -826,6 +826,7 @@ export const CharacterDetails = styled.div({
   "p strong": { color: "var(--accent)" },
 });
 export const Inspector = styled.section(panelScrollbar, {
+  "&[data-compact]": { width: "max-content", maxWidth: 320 },
   "&:has(> div:only-child)": { width: 340, maxHeight: "calc(100% - 16px)" },
   "&:has(section + section)": { width: 650, maxWidth: "95%" },
   position: "absolute",
