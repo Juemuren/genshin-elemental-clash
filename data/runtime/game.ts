@@ -306,6 +306,7 @@ interface Board {
   turn: Seat;
   lastTurn?: Seat;
   turnNumber?: number;
+  winningTeam?: string;
   round: number;
   phase: Phase;
   deck: Card[];

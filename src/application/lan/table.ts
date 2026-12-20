@@ -1,0 +1,287 @@
+import { z } from "zod";
+import { modeTemplates } from "../../../data/modes";
+import { draftLocalMatch } from "../../content/mode-setup";
+import { command, networkMatch } from "./duel";
+
+export const modes = ["单挑模式", "弑神模式", "身份模式"] as const;
+type Mode = (typeof modes)[number];
+function definition(mode: Mode) {
+  const value = modeTemplates.get(mode);
+  if (!value) throw new Error(mode);
+  return value;
+}
+export function sizes(mode: Mode) {
+  const [min, max] = definition(mode).阵营.人数;
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i);
+}
+function groups(mode: Mode, count: number) {
+  return (
+    definition(mode).阵营.控制分配?.[count] ??
+    Array.from({ length: count }, (_, i) => [i + 1])
+  );
+}
+const index = z.int().nonnegative();
+const operation = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("configure"),
+    mode: z.enum(modes),
+    count: index,
+  }),
+  z.strictObject({ kind: z.literal("move"), to: index }),
+  z.strictObject({
+    kind: z.literal("reply"),
+    from: index,
+    accept: z.boolean(),
+  }),
+  z.strictObject({ kind: z.literal("start") }),
+  z.strictObject({ kind: z.literal("pick"), seat: index, name: z.string() }),
+  z.strictObject({ kind: z.literal("play"), seat: index, input: command }),
+  z.strictObject({ kind: z.literal("return") }),
+]);
+export type Operation = z.infer<typeof operation>;
+const request = z.strictObject({
+  version: index,
+  round: index,
+  phase: index,
+  op: operation,
+});
+type Swap = { from: number; to: number };
+type Match = Awaited<ReturnType<typeof networkMatch>>;
+function draft(mode: Mode, players: number[], seed: number, order: number) {
+  const count = players.length;
+  const offset =
+    mode === "弑神模式" ? 0 : Math.floor((order / 2 ** 32) * count);
+  const setup = draftLocalMatch(definition(mode), count, 0, seed);
+  const control = groups(mode, count);
+  const owners = setup.seats.map(
+    (_, seat) =>
+      players[
+        (control.findIndex((group) => group.includes(seat + 1)) + offset) %
+          count
+      ],
+  );
+  const picks = new Map<number, string>();
+  let phase = 0;
+  function active(seat: number) {
+    if (picks.has(seat)) return false;
+    if (mode === "弑神模式") return seat === phase;
+    return mode === "单挑模式" || (phase === 0 ? seat === 0 : seat > 0);
+  }
+  function choices(seat: number) {
+    // 同时选角时，其他玩家的确认不能改变本人的候选。
+    const used =
+      mode === "弑神模式" ? [...picks.values()] : [picks.get(0) ?? ""];
+    return setup.options(seat, new Set(mode === "单挑模式" ? [] : used));
+  }
+  function project(id: number) {
+    return owners.map((owner, seat) => {
+      const mine = owner === id;
+      const shared = mode === "弑神模式" && phase > 0;
+      return {
+        owner,
+        role:
+          mode === "身份模式" && !mine && seat !== 0
+            ? undefined
+            : setup.seats[seat].label,
+        confirmed: picks.has(seat),
+        character:
+          mine || shared || (mode === "身份模式" && seat === 0)
+            ? picks.get(seat)
+            : undefined,
+        active: active(seat),
+        choices: active(seat) && (mine || shared) ? choices(seat) : [],
+      };
+    });
+  }
+  function pick(id: number, seat: number, name: string) {
+    if (owners[seat] !== id || !active(seat) || !choices(seat).includes(name))
+      return false;
+    picks.set(seat, name);
+    if (!owners.some((_, i) => active(i))) phase++;
+    return true;
+  }
+  function finish() {
+    return {
+      玩家人数: count,
+      座位: setup.seats.map(({ role }, i) => {
+        const character = picks.get(i);
+        if (!character) throw new Error("Missing selection");
+        return { role, character, local: i === 0 };
+      }),
+    };
+  }
+  return {
+    pick,
+    project,
+    finish,
+    owners,
+    phase: () => phase,
+    complete: () => picks.size === owners.length,
+  };
+}
+
+export function createTable(random: () => Promise<number>) {
+  let mode: Mode = "单挑模式";
+  let seats: (number | null)[] = [0, null];
+  let swaps: Swap[] = [];
+  let version = 0,
+    round = 0;
+  let selection: ReturnType<typeof draft> | undefined;
+  let match: Match | undefined;
+  const offline = new Set<number>();
+  const players = () => seats.filter((id) => id !== null);
+  const available = () => !selection && seats.includes(null);
+  function clear(...changed: number[]) {
+    swaps = swaps.filter(
+      ({ from, to }) => !changed.includes(from) && !changed.includes(to),
+    );
+  }
+  function join(id: number) {
+    if (!available() || seats.includes(id)) return false;
+    seats[seats.indexOf(null)] = id;
+    version++;
+    return true;
+  }
+  function reset() {
+    seats = seats.map((id) => (id !== null && offline.has(id) ? null : id));
+    offline.clear();
+    selection = undefined;
+    match = undefined;
+    swaps = [];
+    version++;
+  }
+  function leave(id: number) {
+    const at = seats.indexOf(id);
+    if (at < 0) return;
+    offline.add(id);
+    if (match) {
+      version++;
+      return;
+    }
+    if (selection) return reset();
+    seats[at] = null;
+    offline.delete(id);
+    clear(at);
+    version++;
+  }
+  function blocked() {
+    if (seats.includes(null)) return "missing" as const;
+    if (swaps.length) return "pendingSwap" as const;
+    if (offline.size) return "offline" as const;
+  }
+  function stamp() {
+    return { version, round, phase: selection?.phase() ?? 0 };
+  }
+  async function submit(id: number, input: unknown) {
+    const parsed = request.safeParse(input);
+    if (!parsed.success || !seats.includes(id) || offline.has(id)) return false;
+    const { op, ...token } = parsed.data;
+    if (
+      token.version !== version ||
+      token.round !== round ||
+      token.phase !== stamp().phase
+    )
+      return false;
+    if (match) {
+      if (
+        op.kind === "return" &&
+        id === 0 &&
+        (match.finished() || offline.size)
+      ) {
+        reset();
+        return true;
+      }
+      return (
+        op.kind === "play" &&
+        !offline.size &&
+        selection?.owners[op.seat] === id &&
+        match.submit(op.seat, op.input)
+      );
+    }
+    if (selection) {
+      if (op.kind !== "pick" || !selection.pick(id, op.seat, op.name))
+        return false;
+      if (selection.complete())
+        match = await networkMatch(mode, selection.finish(), await random());
+      return true;
+    }
+    const from = seats.indexOf(id);
+    switch (op.kind) {
+      case "configure": {
+        const current = players();
+        if (
+          id !== 0 ||
+          !sizes(op.mode).includes(op.count) ||
+          op.count < current.length
+        )
+          return false;
+        mode = op.mode;
+        seats = Array.from({ length: op.count }, (_, i) => current[i] ?? null);
+        swaps = [];
+        break;
+      }
+      case "move":
+        if (op.to >= seats.length || op.to === from) return false;
+        if (seats[op.to] === null) {
+          seats[op.to] = id;
+          seats[from] = null;
+          clear(from, op.to);
+        } else {
+          if (swaps.some((s) => s.from === from)) return false;
+          swaps = [...swaps, { from, to: op.to }];
+        }
+        break;
+      case "reply": {
+        const swap = swaps.find((s) => s.from === op.from && s.to === from);
+        if (!swap) return false;
+        if (op.accept) {
+          seats[from] = seats[op.from];
+          seats[op.from] = id;
+          clear(from, op.from);
+        } else swaps = swaps.filter((s) => s !== swap);
+        break;
+      }
+      case "start":
+        if (id !== 0 || blocked()) return false;
+        selection = draft(mode, players(), await random(), await random());
+        round++;
+        break;
+      default:
+        return false;
+    }
+    version++;
+    return true;
+  }
+  function snapshot(id: number) {
+    const labels = definition(mode).阵营.座位身份;
+    const control = groups(mode, seats.length);
+    const game = match;
+    const frames =
+      game && selection
+        ? selection.owners.flatMap((owner, i) =>
+            owner === id ? [game.frame(i)] : [],
+          )
+        : [];
+    const acting = game?.acting();
+    return {
+      ...stamp(),
+      id,
+      mode,
+      blocked: blocked(),
+      swaps,
+      available: available(),
+      paused: !!offline.size && !game?.finished(),
+      seats: seats.map((player, i) => ({
+        player,
+        offline: player !== null && offline.has(player),
+        roles: control[i].map((n) => labels?.[n - 1] ?? ""),
+      })),
+      draft: game ? undefined : selection?.project(id),
+      owners: selection?.owners,
+      frames,
+      acting,
+    };
+  }
+  return { join, leave, available, submit, snapshot };
+}
+export type Snapshot = ReturnType<ReturnType<typeof createTable>["snapshot"]>;

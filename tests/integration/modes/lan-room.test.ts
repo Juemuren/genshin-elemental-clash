@@ -1,0 +1,132 @@
+import { expect, test } from "vitest";
+import { modeTemplates } from "../../../data/modes";
+import {
+  createTable,
+  type Operation,
+} from "../../../src/application/lan/table";
+import { characters } from "../../../src/content/characters";
+
+function room() {
+  const table = createTable(async () => 2 ** 31);
+  const view = table.snapshot;
+  function send(
+    id: number,
+    op: Operation,
+    { version, phase, round } = view(id),
+  ) {
+    return table.submit(id, { version, phase, round, op });
+  }
+  function pick(id: number, s = view(id)) {
+    const seat = s.draft?.findIndex((d) => d.owner === id && d.active) ?? -1;
+    return send(
+      id,
+      { kind: "pick", seat, name: s.draft?.[seat]?.choices[0] ?? "" },
+      s,
+    );
+  }
+  return { ...table, view, send, pick };
+}
+test.each([0, 1])(
+  "单挑玩家 %i 先确认，同阶段提交独立且只开局一次",
+  async (first) => {
+    const { join, view, send, pick } = room();
+    join(1);
+    expect(await send(1, { kind: "start" })).toBe(false);
+    const stale = view(0);
+    await send(0, { kind: "move", to: 1 });
+    expect(await send(0, { kind: "start" })).toBe(false);
+    expect(await send(1, { kind: "reply", from: 0, accept: true })).toBe(true);
+    expect(view(0).seats[1].player).toBe(0);
+    expect(await send(0, { kind: "start" }, stale)).toBe(false);
+    await send(0, { kind: "start" });
+    const other = view(1 - first);
+    expect(other.owners).toEqual([0, 1]);
+    expect(await pick(first)).toBe(true);
+    expect(await pick(first)).toBe(false);
+    expect(
+      view(1 - first).draft?.find((d) => d.confirmed)?.character,
+    ).toBeUndefined();
+    expect(await pick(1 - first, other)).toBe(true);
+    expect(await pick(1 - first, other)).toBe(false);
+    expect(view(0).frames[0].revision).toBe(0);
+  },
+);
+test.each([2, 3, 4])("弑神 %i 人顺序与控制权", async (count) => {
+  const { join, view, send, pick } = room();
+  await send(0, { kind: "configure", mode: "弑神模式", count });
+  for (let i = 1; i < count; i++) join(i);
+  await send(0, { kind: "start" });
+  expect(view(1).draft?.flatMap((d) => d.choices)).toEqual([]);
+  await pick(0);
+  const old = view(1);
+  for (const [i, id] of [
+    1,
+    count === 2 ? 1 : 2,
+    count === 4 ? 3 : 1,
+  ].entries()) {
+    const pool = view(0).draft?.[i + 1].choices ?? [];
+    expect(pool).toHaveLength(9 - i);
+    expect(await send(id, { kind: "pick", seat: i + 2, name: pool[0] })).toBe(
+      false,
+    );
+    expect(await pick(id)).toBe(true);
+    expect(await pick(1, old)).toBe(false);
+    if (i < 2) expect(view(0).draft?.[i + 2].choices).not.toContain(pool[0]);
+  }
+  const frames = view(1).frames;
+  expect(frames.map((f) => f.game.seat)).toEqual(
+    count === 2 ? [1, 2, 3] : count === 3 ? [1, 3] : [1],
+  );
+  const general = frames[0].game.fighters[2];
+  expect(general.hp).toBe(characters[general.character ?? ""].hp + 1);
+});
+test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
+  const { join, view, send, pick, leave } = room();
+  await send(0, { kind: "configure", mode: "身份模式", count });
+  for (let i = 1; i < count; i++) join(i);
+  await send(0, { kind: "start" });
+  const ids = Array.from(
+    { length: count },
+    (_, i) => (i + Math.floor(count / 2)) % count,
+  );
+  const [lord, ...others] = ids;
+  expect(view(0).owners).toEqual(ids);
+  const roles = ids.map((id, i) => view(id).draft?.[i].role);
+  const division = modeTemplates.get("身份模式")?.阵营.划分;
+  if (!division || !("身份表" in division)) throw Error();
+  for (const [role, n] of Object.entries(division.身份表[count]))
+    expect(roles.filter((r) => r === role)).toHaveLength(n);
+  expect(view(lord).draft?.[0].choices).toHaveLength(8);
+  expect(view(others[0]).draft?.flatMap((d) => d.choices)).toHaveLength(0);
+  await pick(lord);
+  const snapshots = others.map((id) => view(id));
+  for (const [i, s] of snapshots.entries()) {
+    expect(s.draft?.flatMap((d) => d.choices)).toHaveLength(5);
+    expect(s.draft?.filter((d) => d.role)).toHaveLength(2);
+    expect(await pick(others[i], s)).toBe(true);
+  }
+  for (const id of ids) {
+    const { game } = view(id).frames[0];
+    expect(game.turn).toBe(0);
+    expect(game.fighters.filter((f) => f.role)).toHaveLength(
+      id === lord ? 1 : 2,
+    );
+    expect(game.player.hand).toHaveLength(4);
+    for (const [i, f] of game.fighters.entries()) {
+      expect(f.handCount).toBe(4);
+      expect(f.hp).toBe(
+        characters[f.character ?? ""].hp + Number(i === 0 && count >= 5),
+      );
+      expect(f.fighter.hp).toBe(f.hp);
+      expect(f.fighter.ap).toBe(f.ap);
+      expect(f.fighter.sp).toBe(0);
+      expect(f.fighter).not.toHaveProperty("hand");
+    }
+  }
+  leave(1);
+  expect(view(0).paused).toBe(true);
+  expect(await send(0, { kind: "return" })).toBe(true);
+  join(9);
+  await send(0, { kind: "start" });
+  expect(await pick(others[0], snapshots[0])).toBe(false);
+});

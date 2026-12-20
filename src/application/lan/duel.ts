@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { modeTemplates } from "../../../data/modes";
+import type { 模式开局 } from "../../../data/types/modes";
 import { draftLocalMatch } from "../../content/mode-setup";
 import { actionSchema, type GameEvent } from "../../engine/types";
 import { createExecution } from "../execution";
@@ -40,18 +41,32 @@ export function draftDuel(seed: number) {
 }
 
 export async function duel(first: string, second: string, seed: number) {
-  const { engine } = createExecution(mode, {
-    座位: [
-      { character: first, local: true },
-      { character: second, local: false },
-    ],
-  });
+  return networkMatch(
+    mode,
+    {
+      座位: [
+        { character: first, local: true },
+        { character: second, local: false },
+      ],
+    },
+    seed,
+  );
+}
+export async function networkMatch(
+  mode: string,
+  setup: 模式开局,
+  seed: number,
+) {
+  const { engine } = createExecution(mode, setup);
   let { state, events } = await engine.start(seed);
   let revision = 0;
-  function frame(seat: 0 | 1) {
+  function frame(seat: number) {
     const { cost, editablePiles: _, ...game } = view(mode, engine, state, seat);
-    if (seat === 1 && game.result && game.result !== "draw")
-      game.result = game.result === "victory" ? "defeat" : "victory";
+    if (state.winningTeam)
+      game.result =
+        engine.teamsFor(state)[seat] === state.winningTeam
+          ? "victory"
+          : "defeat";
     const costs = Object.fromEntries(
       game.player.hand.map((card) => [card.id, cost(card)]),
     );
@@ -64,7 +79,7 @@ export async function duel(first: string, second: string, seed: number) {
         .map(({ cards: _, ...event }) => event),
     };
   }
-  async function submit(seat: 0 | 1, input: unknown) {
+  async function submit(seat: number, input: unknown) {
     const parsed = command.safeParse(input);
     if (
       !parsed.success ||
@@ -80,7 +95,12 @@ export async function duel(first: string, second: string, seed: number) {
     events = [...events, ...next.events].slice(-60);
     return true;
   }
-  return { frame, submit };
+  return {
+    frame,
+    submit,
+    acting: () => state.decision?.seat ?? state.turn,
+    finished: () => !!state.result,
+  };
 }
 export type Frame = ReturnType<Awaited<ReturnType<typeof duel>>["frame"]>;
 export function present({ game, costs, events }: Frame): {
