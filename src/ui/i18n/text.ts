@@ -31,3 +31,13 @@ export function cardFace(t: TFunction, card: Card, compact = false) {
     rank: entity(t, "ranks", String(card.rank)),
   });
 }
+
+export const botLabels = {
+  basicBot: "lobby.basicBot",
+  idleBot: "lobby.idleBot",
+} as const;
+
+export const referenceLabels = {
+  rules: "menu.rules",
+  archives: "menu.archives",
+} as const;

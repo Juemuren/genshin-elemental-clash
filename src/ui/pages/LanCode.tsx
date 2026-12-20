@@ -21,7 +21,7 @@ function Codes({ value, title }: { value: string; title: string }) {
     };
   }, [value]);
   if (code === undefined) return null;
-  if (!code) return <p role="alert">{copy(t, "lan.qrTooLarge")}</p>;
+  if (!code) return <p role="alert">{copy(t, "lanError.qrTooLarge")}</p>;
   return (
     <QRCodeSVG
       role="img"
@@ -106,7 +106,7 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
     };
   }, [onCode]);
   return failed ? (
-    <p role="alert">{copy(t, "lan.cameraError")}</p>
+    <p role="alert">{copy(t, "lanError.cameraError")}</p>
   ) : (
     <video ref={video} muted playsInline />
   );
@@ -134,12 +134,16 @@ export function LanCode({
   }, []);
   const title = copy(
     t,
-    value ? (host ? "lan.offer" : "lan.answer") : "lan.scan",
+    value
+      ? host
+        ? "lanExchange.offer"
+        : "lanExchange.answer"
+      : "lanExchange.scan",
   );
   return (
     <Modal data-show={!!value} ref={ref} aria-label={title} onCancel={close}>
       <header>
-        <CloseButton label={copy(t, "lan.close")} onClick={close} />
+        <CloseButton label={copy(t, "common.close")} onClick={close} />
       </header>
       {value ? (
         <Codes key={value} value={value} title={title} />

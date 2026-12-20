@@ -31,17 +31,17 @@ export function SaveProtection({
   const { t } = useTranslation();
   return (
     <div css={overlay}>
-      <div role="dialog" aria-label={copy(t, "records.backup")} css={dialog}>
-        <p>{copy(t, "records.backup")}</p>
+      <div role="dialog" aria-label={copy(t, "save.backup")} css={dialog}>
+        <p>{copy(t, "save.backup")}</p>
         <Button type="button" variant="primary" onClick={() => confirm(true)}>
-          {copy(t, "records.keep")}
+          {copy(t, "save.keep")}
         </Button>
         <Button type="button" onClick={() => confirm(false)}>
-          {copy(t, "records.replace")}
+          {copy(t, "save.replace")}
         </Button>
 
         <Button type="button" onClick={cancel}>
-          {copy(t, "records.cancel")}
+          {copy(t, "common.cancel")}
         </Button>
       </div>
     </div>

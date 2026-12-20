@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import archives from "../../../../docs/user/archives.md?raw";
 import rules from "../../../../docs/user/rules.md?raw";
-import { copy } from "../../i18n";
+import { copy, referenceLabels } from "../../i18n";
 import { panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { CloseButton } from "../Button";
@@ -187,9 +187,9 @@ export default function ReferenceDialog({
         onClose={onClose}
       >
         <header css={header}>
-          <h2 id={titleId}>{copy(t, `menu.${reference}`)}</h2>
+          <h2 id={titleId}>{copy(t, referenceLabels[reference])}</h2>
           <CloseButton
-            label={copy(t, "menu.closeReference")}
+            label={copy(t, "common.close")}
             onClick={() => dialog.current?.close()}
           />
         </header>

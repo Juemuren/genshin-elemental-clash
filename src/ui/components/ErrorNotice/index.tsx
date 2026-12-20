@@ -5,6 +5,18 @@ import { copy } from "../../i18n";
 import { downloadSnapshot } from "../../pages/Records";
 import { Button, CloseButton } from "../Button";
 
+const errorLabels = {
+  autoFailed: "storage.autoFailed",
+  deleteFailed: "storage.deleteFailed",
+  isolateFailed: "storage.isolateFailed",
+  isolatedAuto: "storage.isolatedAuto",
+  isolatedRecords: "storage.isolatedRecords",
+  manualFailed: "storage.manualFailed",
+  readFailed: "storage.readFailed",
+  replayFailed: "storage.replayFailed",
+  settingFailed: "storage.settingFailed",
+} as const;
+
 const notice = css({
   position: "absolute",
   bottom: 20,
@@ -33,18 +45,18 @@ export function ErrorNotice() {
   return (
     <div role="alert" css={notice}>
       <span>
-        {copy(t, `records.${error.kind}`)}
-        {error.full && <> · {copy(t, "records.full")}</>}
+        {copy(t, errorLabels[error.kind])}
+        {error.full && <> · {copy(t, "storage.full")}</>}
       </span>
       {error.backup && (
         <Button
           type="button"
           onClick={() => error.backup && downloadSnapshot(error.backup)}
         >
-          {copy(t, "records.backupFile")}
+          {copy(t, "storage.backupFile")}
         </Button>
       )}
-      <CloseButton label={copy(t, "records.close")} onClick={dismiss} />
+      <CloseButton label={copy(t, "common.close")} onClick={dismiss} />
     </div>
   );
 }

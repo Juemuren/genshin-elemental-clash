@@ -131,7 +131,7 @@ export function PausePanel({
     <div css={overlay}>
       <dialog open css={panel} aria-modal="true" aria-labelledby={title}>
         <h2 id={title}>
-          {copy(t, editing ? "records.manual" : "records.paused")}
+          {copy(t, editing ? "records.manual" : "match.paused")}
         </h2>
         <p>
           {mode} · {copy(t, "match.round", { round })}
@@ -145,10 +145,10 @@ export function PausePanel({
           >
             {entries.length > 0 && (
               <Choice
-                label={copy(t, "records.select")}
+                label={copy(t, "save.select")}
                 value={id}
                 options={[
-                  ["", copy(t, "records.newSave")],
+                  ["", copy(t, "save.newSave")],
                   ...entries.map(
                     (entry) =>
                       [
@@ -177,10 +177,10 @@ export function PausePanel({
             />
             <div>
               <Button type="button" onClick={() => setEditing(false)}>
-                {copy(t, "records.cancel")}
+                {copy(t, "common.cancel")}
               </Button>
               <Button type="submit" variant={id ? "danger" : "primary"}>
-                {copy(t, id ? "records.overwrite" : "records.newSave")}
+                {copy(t, id ? "save.overwrite" : "save.newSave")}
               </Button>
             </div>
           </form>
@@ -199,10 +199,10 @@ export function PausePanel({
               onClick={() => setEditing(true)}
               disabled={saved}
             >
-              {copy(t, saved ? "records.saved" : "records.manual")}
+              {copy(t, saved ? "save.saved" : "records.manual")}
             </Button>
             <Button type="button" onClick={() => save(true)}>
-              {copy(t, "records.exit")}
+              {copy(t, "save.exit")}
             </Button>
             <footer>
               <span id={warning}>{copy(t, "match.leaveWarning")}</span>

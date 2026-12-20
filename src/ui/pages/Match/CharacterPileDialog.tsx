@@ -52,7 +52,7 @@ export function CharacterPileDialog({
       >
         <S.PanelHeader>
           <h2>{title}</h2>
-          <CloseButton label={copy(t, "menu.closeReference")} onClick={close} />
+          <CloseButton label={copy(t, "common.close")} onClick={close} />
         </S.PanelHeader>
         <CardRow
           cards={cards}

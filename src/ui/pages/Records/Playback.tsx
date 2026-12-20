@@ -41,12 +41,12 @@ export function Playback() {
     >
       {playback.failedAt !== undefined && (
         <span role="alert">
-          {copy(t, "records.playbackError", { step: playback.failedAt })}
+          {copy(t, "playback.error", { step: playback.failedAt })}
         </span>
       )}
       <IconButton
         icon={RotateCcw}
-        label={copy(t, "records.restart")}
+        label={copy(t, "playback.restart")}
         type="button"
         onClick={() => {
           seek(0);
@@ -55,14 +55,14 @@ export function Playback() {
       />
       <IconButton
         icon={StepBack}
-        label={copy(t, "records.prev")}
+        label={copy(t, "playback.prev")}
         type="button"
         disabled={!index}
         onClick={() => step(index - 1)}
       />
       <IconButton
         icon={playing ? Pause : Play}
-        label={copy(t, playing ? "records.pause" : "records.play")}
+        label={copy(t, playing ? "match.pause" : "playback.play")}
         type="button"
         variant="primary"
         disabled={index === total}
@@ -70,7 +70,7 @@ export function Playback() {
       />
       <IconButton
         icon={StepForward}
-        label={copy(t, "records.next")}
+        label={copy(t, "playback.next")}
         type="button"
         disabled={index === total}
         onClick={() => step(index + 1)}
@@ -80,14 +80,14 @@ export function Playback() {
         min={0}
         max={total}
         value={index}
-        aria-label={copy(t, "records.timeline")}
+        aria-label={copy(t, "playback.timeline")}
         onChange={(e) => step(e.target.valueAsNumber)}
       />
       <span>
         {index} / {total}
       </span>
       <Choice
-        label={copy(t, "records.speed")}
+        label={copy(t, "playback.speed")}
         value={speed}
         options={[0.5, 1, 2, 4].map((n) => [n, `${n}×`] as const)}
         onChange={setSpeed}

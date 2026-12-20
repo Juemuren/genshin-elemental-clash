@@ -60,7 +60,7 @@ const stage = css({
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
-    document.title = copy(t, "menu.title");
+    document.title = copy(t, "menu.brand");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
 
@@ -161,7 +161,7 @@ export function App() {
                     if (
                       !game ||
                       game.result ||
-                      window.confirm(copy(t, "lan.confirm"))
+                      window.confirm(copy(t, "lan.confirmLeave"))
                     )
                       setLan(undefined);
                   }

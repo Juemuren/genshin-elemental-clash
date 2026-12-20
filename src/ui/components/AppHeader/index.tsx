@@ -12,7 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { SettingsState } from "../../hooks/useSettings";
-import { copy } from "../../i18n";
+import { copy, referenceLabels } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";
 import type { Scene } from "../../presentation/scene";
 import { spacing } from "../../styles/tokens";
@@ -99,7 +99,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
       return (
         <IconButton
           icon={Pause}
-          label={copy(t, "records.pause")}
+          label={copy(t, "match.pause")}
           type="button"
           data-pause
           onClick={onPause}
@@ -111,7 +111,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
       return (
         <IconButton
           icon={ArrowLeft}
-          label={copy(t, "menu.back")}
+          label={copy(t, "common.back")}
           type="button"
           data-return
           onClick={onBack}
@@ -169,14 +169,14 @@ export function AppHeader({
           <>
             <button type="button" onClick={onRestart}>
               <ButtonIcon icon={RotateCw} />
-              {copy(t, "records.again")}
+              {copy(t, "match.again")}
             </button>
             <button type="button" onClick={onWatch}>
               {copy(t, "records.watch")}
             </button>
             <button type="button" onClick={onHome}>
               <ButtonIcon icon={House} />
-              {copy(t, "records.home")}
+              {copy(t, "match.home")}
             </button>
           </>
         )}
@@ -198,7 +198,7 @@ export function AppHeader({
               }}
             >
               <ButtonIcon icon={item === "rules" ? BookOpen : LibraryBig} />
-              {copy(t, `menu.${item}`)}
+              {copy(t, referenceLabels[item])}
             </button>
           ))}
 

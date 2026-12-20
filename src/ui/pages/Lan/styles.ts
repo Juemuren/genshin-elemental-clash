@@ -189,7 +189,16 @@ export const Dialog = styled.dialog({
   header: {
     display: "flex",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
+    "button:last-of-type": { marginLeft: "auto" },
+    "button[aria-expanded]": {
+      background: "transparent",
+      border: 0,
+      color: "var(--text-muted)",
+    },
+    "button[aria-expanded=true],button[aria-expanded]:hover": {
+      color: "var(--accent)",
+    },
     marginBottom: 12,
     fontSize: 24,
     color: "var(--accent)",
@@ -212,6 +221,7 @@ export const Dialog = styled.dialog({
     overflowWrap: "anywhere",
   },
   p: { fontSize: 17, lineHeight: 1.55, marginBlock: 14 },
+  "p[id]": { padding: 12, background: "var(--inset)", borderRadius: 6 },
   "[role=alert]": { color: "var(--danger)" },
   footer: {
     display: "flex",

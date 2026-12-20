@@ -219,7 +219,7 @@ export function Distribution({
     return (
       <S.Hint
         type="button"
-        aria-label={copy(t, "distribution.helpLabel", { label })}
+        aria-label={copy(t, "common.helpLabel", { label })}
         aria-description={text}
         {...inspect(text, true)}
       >

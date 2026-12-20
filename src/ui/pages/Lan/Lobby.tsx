@@ -20,6 +20,12 @@ import { Selection } from "../Match/selection.styles";
 import type { useRoom } from "./hooks";
 import * as S from "./styles";
 
+const blockedLabels = {
+  missing: "lanRoom.missing",
+  offline: "lanRoom.offline",
+  pendingSwap: "lanRoom.pendingSwap",
+} as const;
+
 type Session = ReturnType<typeof useRoom>;
 export function RoomPanel({
   room,
@@ -37,25 +43,27 @@ export function RoomPanel({
     state;
   const host = id === 0;
   const name = (player: number) =>
-    copy(t, player === 0 ? "lan.host" : "lan.player", { id: player + 1 });
+    copy(t, player === 0 ? "lanRoom.host" : "lanRoom.player", {
+      id: player + 1,
+    });
   const number = (n: number) => copy(t, "fighter.seatNumber", { seat: n + 1 });
   if (frames.length) {
     const done = frames[0].game.result;
     return (
       <S.Tools>
-        {paused && <strong role="status">{copy(t, "lan.pause")}</strong>}
+        {paused && <strong role="status">{copy(t, "lanRoom.pause")}</strong>}
         {(paused || done) && host && (
           <Button
             type="button"
             variant="primary"
             onClick={() => send({ kind: "return" })}
           >
-            {copy(t, paused ? "lan.end" : "lan.back")}
+            {copy(t, paused ? "lanRoom.endMatch" : "lanRoom.returnToLobby")}
           </Button>
         )}
         {frames.length > 1 && (
           <details>
-            <summary>{copy(t, "lan.hands")}</summary>
+            <summary>{copy(t, "lanRoom.hands")}</summary>
             {frames.map(({ game }) => (
               <p key={game.seat}>
                 {number(game.seat)} · {game.player.character} ·{" "}
@@ -81,9 +89,9 @@ export function RoomPanel({
     const status = (seat: (typeof draft)[number]) =>
       seat.character ??
       (seat.confirmed
-        ? copy(t, "lan.confirmed")
+        ? copy(t, "lanRoom.confirmed")
         : seat.active
-          ? copy(t, "lan.choosing")
+          ? copy(t, "lanRoom.choosing")
           : "—");
     return (
       <Selection>
@@ -92,7 +100,12 @@ export function RoomPanel({
             {mode} · {draft.filter((d) => d.confirmed).length} / {draft.length}
           </p>
           <h1>
-            {copy(t, active < 0 ? "lan.wait" : "character.chooseCharacter")}
+            {copy(
+              t,
+              active < 0
+                ? "lanRoom.waitingSelection"
+                : "character.chooseCharacter",
+            )}
           </h1>
         </header>
         {choices ? (
@@ -151,7 +164,7 @@ export function RoomPanel({
         {host && count === 1 && (
           <Button type="button" onClick={back}>
             <ButtonIcon icon={ArrowLeft} />
-            {copy(t, "menu.back")}
+            {copy(t, "common.back")}
           </Button>
         )}
         {host &&
@@ -175,7 +188,7 @@ export function RoomPanel({
           ))}
         <S.Diagnose type="button" onClick={diagnose}>
           <ButtonIcon icon={Activity} />
-          {copy(t, "lan.diagnostics")}
+          {copy(t, "lanDiagnostics.title")}
         </S.Diagnose>
       </L.Modes>
       <ModeHeading mode={mode}>
@@ -212,14 +225,14 @@ export function RoomPanel({
           {seats.map(({ player, roles, offline }, i) => {
             const request = swaps.find((s) => s.from === i && s.to === own);
             const target =
-              player === null ? copy(t, "lan.empty") : name(player);
+              player === null ? copy(t, "lanRoom.empty") : name(player);
             const action = copy(
               t,
               player === null
-                ? "lan.move"
+                ? "lanRoom.move"
                 : pending?.to === i
-                  ? "lan.requested"
-                  : "lan.swap",
+                  ? "lanRoom.requested"
+                  : "lanRoom.swap",
             );
             return (
               <RoomSeat
@@ -236,7 +249,7 @@ export function RoomPanel({
                         role="img"
                         aria-label={copy(
                           t,
-                          offline ? "lan.offline" : "lan.online",
+                          offline ? "lanRoom.offline" : "lanRoom.online",
                         )}
                         data-offline={offline}
                       />
@@ -245,7 +258,7 @@ export function RoomPanel({
                 }
               >
                 {state.randomSeats && i !== own ? null : i === own ? (
-                  <S.Self aria-label={copy(t, "lan.me")} role="img">
+                  <S.Self aria-label={copy(t, "lanRoom.me")} role="img">
                     <UserRoundCheck size={22} />
                   </S.Self>
                 ) : request ? (
@@ -253,12 +266,14 @@ export function RoomPanel({
                     <Button
                       type="button"
                       variant="primary"
-                      aria-label={copy(t, "lan.acceptSwap", { name: target })}
+                      aria-label={copy(t, "lanRoom.acceptSwap", {
+                        name: target,
+                      })}
                       onClick={() =>
                         send({ kind: "reply", from: i, accept: true })
                       }
                     >
-                      {copy(t, "lan.accept")}
+                      {copy(t, "lanRoom.accept")}
                     </Button>
                     <Button
                       type="button"
@@ -266,7 +281,7 @@ export function RoomPanel({
                         send({ kind: "reply", from: i, accept: false })
                       }
                     >
-                      {copy(t, "lan.reject")}
+                      {copy(t, "lanRoom.reject")}
                     </Button>
                   </S.Reply>
                 ) : (
@@ -288,10 +303,13 @@ export function RoomPanel({
           })}
         </L.RoomSeats>
         <L.RoomActions>
+          {!host && !blocked && (
+            <span role="status">{copy(t, "lanRoom.waitingStart")}</span>
+          )}
           {host && available && (
             <Button type="button" onClick={invite}>
               <ButtonIcon icon={UserRoundPlus} />
-              {copy(t, "lan.invitePlayer")}
+              {copy(t, "lanRoom.invitePlayer")}
             </Button>
           )}
           {host && (
@@ -299,10 +317,10 @@ export function RoomPanel({
               type="button"
               variant="primary"
               disabled={!!blocked}
-              title={blocked ? copy(t, `lan.${blocked}`) : undefined}
+              title={blocked ? copy(t, blockedLabels[blocked]) : undefined}
               onClick={() => send({ kind: "start" })}
             >
-              {copy(t, "lan.start")}
+              {copy(t, "lanRoom.start")}
             </Button>
           )}
         </L.RoomActions>

@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeft,
   Check,
+  CircleQuestionMark,
   ClipboardPaste,
   Copy,
   FileText,
@@ -12,12 +13,17 @@ import {
   Settings2,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../assets/card-back.svg";
 import { validAddress } from "../../../application/lan/peer";
 import { useMatch } from "../../../application/match";
-import { Button, ButtonIcon, CloseButton } from "../../components/Button";
+import {
+  Button,
+  ButtonIcon,
+  CloseButton,
+  IconButton,
+} from "../../components/Button";
 import { copy } from "../../i18n";
 import { LanCode } from "../LanCode";
 import { MenuScene } from "../MainMenu";
@@ -25,7 +31,53 @@ import { useRoom } from "./hooks";
 import { RoomPanel } from "./Lobby";
 import * as S from "./styles";
 
+const failureLabels = {
+  timeout: "lanError.timeout",
+  unreachable: "lanError.unreachable",
+  disconnected: "lanError.disconnected",
+  resolutionError: "lanError.resolutionError",
+  signalError: "lanError.signalError",
+  gatherError: "lanError.gatherError",
+} as const;
+
 type Session = ReturnType<typeof useRoom>;
+
+function DialogHeader({
+  title,
+  hint,
+  close,
+}: {
+  title: string;
+  hint?: string;
+  close: () => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      <header>
+        <strong>{title}</strong>
+        {hint && (
+          <IconButton
+            type="button"
+            icon={CircleQuestionMark}
+            label={copy(t, "common.helpLabel", { label: title })}
+            aria-expanded={expanded}
+            aria-controls={id}
+            onClick={() => setExpanded((value) => !value)}
+          />
+        )}
+        <CloseButton label={copy(t, "common.close")} onClick={close} />
+      </header>
+      {hint && (
+        <p hidden={!expanded} id={id}>
+          {hint}
+        </p>
+      )}
+    </>
+  );
+}
 
 function Diagnostics({
   room,
@@ -81,21 +133,29 @@ function Diagnostics({
     <S.Dialog
       ref={dialog}
       onCancel={close}
-      aria-label={copy(t, "lan.diagnostics")}
+      aria-label={copy(t, "lanDiagnostics.title")}
     >
-      <header>
-        <strong>{copy(t, "lan.diagnostics")}</strong>
-        <CloseButton label={copy(t, "lan.close")} onClick={close} />
-      </header>
-      <p>{copy(t, "lan.privacy")}</p>
+      <DialogHeader
+        title={copy(t, "lanDiagnostics.title")}
+        hint={allowConnect ? copy(t, "lanHelp.connectHint") : undefined}
+        close={close}
+      />
+      <p>{copy(t, "lanDiagnostics.privacy")}</p>
       <textarea
-        aria-label={copy(t, "lan.diagnostics")}
+        aria-label={copy(t, "lanDiagnostics.title")}
         readOnly
         ref={field}
         value={log}
         spellCheck={false}
       />
-      {feedback && <p role="status">{copy(t, `lan.${feedback}`)}</p>}
+      {feedback && (
+        <p role="status">
+          {copy(
+            t,
+            feedback === "copied" ? "lan.copied" : "lanDiagnostics.selectLog",
+          )}
+        </p>
+      )}
       <footer>
         {allowConnect && (
           <Button
@@ -105,11 +165,11 @@ function Diagnostics({
               room.connect();
             }}
           >
-            {copy(t, "lan.connectGuest")}
+            {copy(t, "lanDiagnostics.connectGuest")}
           </Button>
         )}
         <Button type="button" onClick={copyLog}>
-          {copy(t, "lan.copyLog")}
+          {copy(t, "lanDiagnostics.copyLog")}
         </Button>
       </footer>
     </S.Dialog>
@@ -126,18 +186,29 @@ function Details({ room, host }: { room: Session; host: boolean }) {
     t,
     manual
       ? host
-        ? "lan.receiveAnswer"
-        : "lan.receiveOffer"
+        ? "lanExchange.receiveAnswer"
+        : "lanExchange.receiveOffer"
       : host
-        ? "lan.offer"
-        : "lan.answer",
+        ? "lanExchange.offer"
+        : "lanExchange.answer",
   );
   const transfer = room.modal === "transfer";
   const title = transfer
-    ? copy(t, "lan.transfer")
+    ? copy(t, "lanExchange.transfer")
     : settings
-      ? copy(t, "lan.settings")
+      ? copy(t, "lanSettings.title")
       : label;
+  const hints = {
+    manual: copy(t, "lanHelp.manualPaste"),
+    text: copy(t, "lanHelp.manualCopy"),
+    settings: room.canOverride ? copy(t, "lanHelp.addressHint") : undefined,
+  };
+  const hint =
+    room.modal === "manual" ||
+    room.modal === "text" ||
+    room.modal === "settings"
+      ? hints[room.modal]
+      : undefined;
   const close = () => room.setModal(undefined);
   useEffect(() => {
     const node = dialog.current;
@@ -148,24 +219,21 @@ function Details({ room, host }: { room: Session; host: boolean }) {
   }, []);
   return (
     <S.Dialog ref={dialog} aria-label={title} onCancel={close}>
-      <header>
-        <strong>{title}</strong>
-        <CloseButton label={copy(t, "lan.close")} onClick={close} />
-      </header>
+      <DialogHeader title={title} close={close} hint={hint} />
       {transfer ? (
         <>
-          <p>{copy(t, "lan.hint")}</p>
+          <p>{copy(t, "lanExchange.privacy")}</p>
           <S.Actions>
             {room.output && (
               <Button type="button" onClick={() => room.setModal("text")}>
                 <Copy />
-                {copy(t, "lan.viewCode")}
+                {copy(t, "lanExchange.manualCopy")}
               </Button>
             )}
             {room.status === "ready" && (
               <Button type="button" onClick={room.openManual}>
                 <ClipboardPaste />
-                {copy(t, "lan.enterCode")}
+                {copy(t, "lanExchange.manualPaste")}
               </Button>
             )}
           </S.Actions>
@@ -187,7 +255,7 @@ function Details({ room, host }: { room: Session; host: boolean }) {
             }}
           />
           {manual && room.invalid && (
-            <p role="alert">{copy(t, "lan.invalid")}</p>
+            <p role="alert">{copy(t, "lanExchange.invalid")}</p>
           )}
         </>
       )}
@@ -213,7 +281,7 @@ function Settings({
       {room.canOverride && (
         <>
           <label>
-            {copy(t, "lan.address")}
+            {copy(t, "lanSettings.address")}
             <input
               value={ip}
               maxLength={15}
@@ -223,9 +291,9 @@ function Settings({
             />
           </label>
           {!valid ? (
-            <p role="alert">{copy(t, "lan.badAddress")}</p>
+            <p role="alert">{copy(t, "lanSettings.badAddress")}</p>
           ) : (
-            ip.trim() && <p>{copy(t, "lan.shareAddress")}</p>
+            ip.trim() && <p>{copy(t, "lanSettings.shareAddress")}</p>
           )}
         </>
       )}
@@ -239,7 +307,7 @@ function Settings({
             close();
           }}
         >
-          {copy(t, "lan.done")}
+          {copy(t, "common.done")}
         </Button>
       </footer>
     </>
@@ -263,7 +331,7 @@ function Exchange({
     return (
       <>
         <h1>{copy(t, "lan.failure")}</h1>
-        <p role="alert">{copy(t, `lan.${reason}`)}</p>
+        <p role="alert">{copy(t, failureLabels[reason])}</p>
         <S.Actions>
           <Button type="button" variant="primary" onClick={retry}>
             {copy(t, "lan.retry")}
@@ -287,7 +355,11 @@ function Exchange({
       <h1>
         {copy(
           t,
-          host ? "lan.invite" : waiting ? "lan.returnCode" : "lan.joinTitle",
+          host
+            ? "lanExchange.invite"
+            : waiting
+              ? "lanExchange.returnCode"
+              : "lanExchange.joinTitle",
         )}
       </h1>
       {output && (
@@ -296,16 +368,20 @@ function Exchange({
             {copied ? <Check /> : <Copy />}
             {copy(
               t,
-              copied ? "lan.copied" : host ? "lan.copyOffer" : "lan.copyAnswer",
+              copied
+                ? "lan.copied"
+                : host
+                  ? "lanExchange.copyOffer"
+                  : "lanExchange.copyAnswer",
             )}
           </Button>
           <Button type="button" onClick={() => setModal("show")}>
             <QrCode />
-            {copy(t, "lan.qr")}
+            {copy(t, "lanExchange.qr")}
           </Button>
         </S.Actions>
       )}
-      {host && <h2>{copy(t, "lan.gotReply")}</h2>}
+      {host && <h2>{copy(t, "lanExchange.receiveAnswer")}</h2>}
       {ready && (
         <S.Actions>
           <Button
@@ -314,11 +390,14 @@ function Exchange({
             onClick={room.pasteCode}
           >
             <ClipboardPaste />
-            {copy(t, host ? "lan.pasteReply" : "lan.pasteInvite")}
+            {copy(
+              t,
+              host ? "lanExchange.pasteReply" : "lanExchange.pasteInvite",
+            )}
           </Button>
           <Button type="button" onClick={() => setModal("scan")}>
             <ScanLine />
-            {copy(t, "lan.scan")}
+            {copy(t, "lanExchange.scan")}
           </Button>
         </S.Actions>
       )}
@@ -403,7 +482,7 @@ function Room({
                 <nav>
                   <Button type="button" onClick={inviting ? room.cancel : back}>
                     <ButtonIcon icon={ArrowLeft} />
-                    {copy(t, inviting ? "lan.cancelInvite" : "menu.back")}
+                    {copy(t, inviting ? "lanRoom.cancelInvite" : "common.back")}
                   </Button>
                 </nav>
                 <Exchange
@@ -420,7 +499,7 @@ function Room({
                         onClick={() => setModal("transfer")}
                       >
                         <ButtonIcon icon={FileText} />
-                        {copy(t, "lan.transfer")}
+                        {copy(t, "lanExchange.transfer")}
                       </Button>
                       {room.canOverride && (
                         <Button
@@ -428,14 +507,14 @@ function Room({
                           onClick={() => setModal("settings")}
                         >
                           <ButtonIcon icon={Settings2} />
-                          {copy(t, "lan.settings")}
+                          {copy(t, "lanSettings.title")}
                         </Button>
                       )}
                     </>
                   )}
                   <Button type="button" onClick={() => setDiagnose(true)}>
                     <ButtonIcon icon={Activity} />
-                    {copy(t, "lan.diagnostics")}
+                    {copy(t, "lanDiagnostics.title")}
                   </Button>
                 </footer>
               </S.Content>

@@ -203,7 +203,7 @@ export function MatchScreen({
       {game.result || distributing ? null : game.waitingFor !== undefined ? (
         <S.Controls data-guide="controls">
           <h2 aria-live="polite">
-            {copy(t, "lobby.waitingForSeat", { seat: game.waitingFor + 1 })}
+            {copy(t, "match.waitingForSeat", { seat: game.waitingFor + 1 })}
           </h2>
           {lastEvent && (
             <p>

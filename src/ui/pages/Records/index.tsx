@@ -8,6 +8,14 @@ import { Button, ButtonIcon, IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
 
+const categoryLabels = {
+  all: "records.all",
+  auto: "records.auto",
+  manual: "records.manual",
+  replay: "records.replay",
+  unreadable: "records.unreadable",
+} as const;
+
 const page = css({
   minHeight: 0,
   padding: "32px 7%",
@@ -161,7 +169,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
           )}
         </Button>
         <Button type="button" onClick={() => setDeleting(undefined)}>
-          {copy(t, "records.cancel")}
+          {copy(t, "common.cancel")}
         </Button>
       </>
     ) : key === clearAll ? (
@@ -208,7 +216,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
                 setDeleting(undefined);
               }}
             >
-              {copy(t, `records.${key}`)}
+              {copy(t, categoryLabels[key])}
               {key === "unreadable" && ` (${unreadable.length})`}
             </Button>
           ) : null,
@@ -282,7 +290,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
           const kind = category(entry);
           return (
             <article key={id}>
-              <b>{copy(t, `records.${kind}`)}</b>
+              <b>{copy(t, categoryLabels[kind])}</b>
               <div>
                 {entry.name && <strong title={entry.name}>{entry.name}</strong>}
                 <Summary snapshot={snapshot} />
@@ -314,7 +322,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
                     {copy(t, "records.confirmName")}
                   </Button>
                   <Button type="button" onClick={() => setEditing(undefined)}>
-                    {copy(t, "records.cancel")}
+                    {copy(t, "common.cancel")}
                   </Button>
                 </form>
               ) : (

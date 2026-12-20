@@ -19,6 +19,12 @@ import { SuitText } from "./SuitText";
 import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
+const tabLabels = {
+  objective: "info.objective",
+  matchLog: "info.matchLog",
+  chat: "info.chat",
+} as const;
+
 export function EventMessage({
   event,
   inspect,
@@ -211,7 +217,7 @@ export function MatchInfo({
             aria-pressed={tab === item}
             onClick={() => setTab(item)}
           >
-            {copy(t, `info.${item}`)}
+            {copy(t, tabLabels[item])}
           </button>
         ))}
       </S.Tabs>

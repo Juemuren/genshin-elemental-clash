@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { BotType } from "../../../application/room";
-import { copy } from "../../i18n";
+import { botLabels, copy } from "../../i18n";
 import * as S from "./styles";
 
 export function RoomSeat({
@@ -40,7 +40,7 @@ export function RoomSeat({
             occupant === "player"
               ? "fighter.localSeat"
               : occupant === "bot"
-                ? `lobby.${bot}`
+                ? botLabels[bot]
                 : "lobby.emptyRoomSeat",
           )}
       </strong>

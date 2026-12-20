@@ -9,6 +9,11 @@ import { ButtonIcon, CloseButton, IconButton } from "../Button";
 import { Choice } from "../Choice";
 import { useFullscreen } from "./hooks";
 
+const tabLabels = {
+  interfaceSettings: "settings.interfaceSettings",
+  controlSettings: "settings.controlSettings",
+} as const;
+
 const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
   (key) => [key, key] as const,
 );
@@ -155,7 +160,7 @@ export function Settings({
         <header>
           <strong>{title}</strong>
           <CloseButton
-            label={copy(t, "records.close")}
+            label={copy(t, "common.close")}
             onClick={() => dialog.current?.close()}
           />
         </header>
@@ -183,7 +188,7 @@ export function Settings({
                 button?.click();
               }}
             >
-              {copy(t, `menu.${tab}`)}
+              {copy(t, tabLabels[tab])}
             </button>
           ))}
         </div>
@@ -194,16 +199,16 @@ export function Settings({
           hidden={active !== "interfaceSettings"}
         >
           <div>
-            {copy(t, "menu.aspectRatio")}
+            {copy(t, "settings.aspectRatio")}
             <Choice
-              label={copy(t, "menu.aspectRatio")}
+              label={copy(t, "settings.aspectRatio")}
               value={ratio}
               options={ratioOptions}
               onChange={setRatio}
             />
           </div>
           <label>
-            {copy(t, "menu.fullscreen")}
+            {copy(t, "settings.fullscreen")}
             <input
               type="checkbox"
               disabled={!fullscreen.available || fullscreen.pending}
@@ -212,13 +217,13 @@ export function Settings({
             />
           </label>
           {!fullscreen.available && (
-            <small>{copy(t, "menu.fullscreenUnavailable")}</small>
+            <small>{copy(t, "settings.fullscreenUnavailable")}</small>
           )}
           {fullscreen.failed && (
-            <small role="alert">{copy(t, "menu.fullscreenFailed")}</small>
+            <small role="alert">{copy(t, "settings.fullscreenFailed")}</small>
           )}
           <label>
-            {copy(t, "menu.forceLandscape")}
+            {copy(t, "settings.forceLandscape")}
             <input
               type="checkbox"
               checked={landscape}
@@ -233,11 +238,13 @@ export function Settings({
           hidden={active !== "controlSettings"}
         >
           <div>
-            <label htmlFor={targetId}>{copy(t, "menu.autoSelectTarget")}</label>
+            <label htmlFor={targetId}>
+              {copy(t, "settings.autoSelectTarget")}
+            </label>
             <IconButton
               type="button"
               icon={CircleQuestionMark}
-              label={copy(t, "menu.autoSelectTargetHelp")}
+              label={copy(t, "settings.autoSelectTargetHelp")}
               aria-expanded={showHint}
               aria-controls={hintId}
               onClick={() => setShowHint(!showHint)}
@@ -269,7 +276,7 @@ export function Settings({
             id={hintId}
             hidden={!showHint}
           >
-            {copy(t, "menu.autoSelectTargetHint")}
+            {copy(t, "settings.autoSelectTargetHint")}
           </small>
         </div>
       </dialog>

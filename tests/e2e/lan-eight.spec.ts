@@ -127,11 +127,19 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await Promise.all(
     remaining.map((p) => expect(p.getByRole("log")).toBeVisible()),
   );
-  const revealers = await Promise.all(
-    remaining.map((p) => button(p, "亮出双将").isVisible()),
-  );
-  expect(revealers.filter(Boolean)).toHaveLength(1);
-  const first = remaining[revealers.indexOf(true)];
+  // 发起始手牌时，任意玩家都可能先收到「烟花」等可选技能的询问。
+  const revealers = async () => {
+    const visible = await Promise.all(
+      remaining.map(async (p) => {
+        const skip = button(p, "跳过");
+        if (await skip.isVisible()) await skip.click();
+        return button(p, "亮出双将").isVisible();
+      }),
+    );
+    return remaining.filter((_, index) => visible[index]);
+  };
+  await expect.poll(revealers, { timeout: 15000 }).toHaveLength(1);
+  const [first] = await revealers();
   await button(first, "亮出双将").click();
   await expect(first.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
   await Promise.all(

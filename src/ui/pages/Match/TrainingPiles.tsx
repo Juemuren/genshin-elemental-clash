@@ -91,7 +91,7 @@ export function TrainingPiles({
             <h2>{title}</h2>
             <D.Hint
               type="button"
-              aria-label={copy(t, "distribution.helpLabel", { label: title })}
+              aria-label={copy(t, "common.helpLabel", { label: title })}
               aria-description={hint}
               {...details.bind(hint, true)}
             >
@@ -139,7 +139,7 @@ export function TrainingPiles({
               />
             </S.PileFilters>
           </D.Heading>
-          <CloseButton label={copy(t, "menu.closeReference")} onClick={close} />
+          <CloseButton label={copy(t, "common.close")} onClick={close} />
         </S.PanelHeader>
         {matches.length ? (
           <S.PileGrid

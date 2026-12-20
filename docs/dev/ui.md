@@ -87,7 +87,7 @@ ui/
 
 文件按用途拆分为：
 
-- `ui.json`：界面文本和无障碍名称
+- `ui.json`：界面文本和无障碍名称。按功能分组，组内按键名升序排列。使用完整键名，动态选择时通过常量映射取值，方便查找引用和检查未使用的键。通用按钮放在 `common`，联机相关文案按房间、信令交换、设置、诊断、帮助和错误分别放在 `lanRoom`、`lanExchange`、`lanSettings`、`lanDiagnostics`、`lanHelp` 和 `lanError`。
 - `messages.json`：对局消息模板
 - `rules.json`：规则术语
 - `training.json`：训练设置界面专属文案

@@ -1,5 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
+async function toggleHint(page: Page, text: RegExp) {
+  const dialog = page.getByRole("dialog");
+  const help = dialog.getByRole("button", { name: /操作提示$/ });
+  const hint = dialog.getByText(text);
+  await expect(hint).toBeHidden();
+  await help.click();
+  await expect(help).toHaveAttribute("aria-expanded", "true");
+  await expect(hint).toBeVisible();
+  await help.click();
+  await expect(hint).toBeHidden();
+}
 // 无头 Chromium 环境无法解析另一连接的 mDNS 地址。
 test.use({
   launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] },
@@ -42,6 +53,9 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     await page.getByText("局域网联机", { exact: true }).click();
   }
   await host.getByRole("button", { name: "创建房间" }).click();
+  const start = host.getByRole("button", { name: "开始游戏" });
+  await expect(start).toBeDisabled();
+  await expect(start).toHaveAttribute("title", "等待玩家加入");
   await host.getByText("邀请玩家").click();
   await guest.getByText("加入房间").click();
   await expect(host.getByRole("dialog")).toHaveCount(0);
@@ -72,15 +86,19 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await guest.keyboard.press("Escape");
   await guest.getByRole("button", { name: "联机诊断" }).click();
   await expect(guest.getByRole("textbox")).toHaveValue(/ICE=new/);
+  await toggleHint(guest, /从本机发起连接/);
   await guest.keyboard.press("Escape");
   await host.getByRole("button", { name: "手动交换" }).click();
   await host.getByRole("button", { name: "手动粘贴" }).click();
   await host.getByRole("textbox", { name: "接收回信码" }).fill(answer);
-  const start = host.getByRole("button", { name: "开始游戏" });
   await expect(start).toBeEnabled();
+  const waiting = guest.getByText("等待房主开始游戏");
+  await expect(waiting).toBeVisible();
+  await expect(host.getByText("等待房主开始游戏")).toHaveCount(0);
   await expect(guest.getByRole("button", { name: "开始游戏" })).toHaveCount(0);
   await guest.getByRole("button", { name: /1 号位.*房主/ }).click();
   await expect(start).toBeDisabled();
+  await expect(waiting).toBeHidden();
   await host.getByRole("button", { name: /同意与/ }).click();
   await expect(
     guest.getByRole("button", { name: /2 号位.*房主/ }),
@@ -213,16 +231,20 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
   const field = page.getByRole("textbox");
   const offer = await field.inputValue();
   expect(offer).toContain("candidate:");
+  await toggleHint(page, /复制下方代码/);
+  await expect(field).toHaveValue(offer);
   await button("关闭").click();
   await button("取消邀请").click();
   await button("返回").click();
   await button("加入房间").click();
   await button("粘贴邀请码").click();
   await expect(field).toBeFocused();
+  await toggleHint(page, /粘贴完整代码/);
   await field.fill("invalid");
   await expect(page.getByRole("alert")).toBeVisible();
   await button("关闭").click();
   await button("连接设置").click();
+  await toggleHint(page, /默认自动寻址/);
   await page.getByLabel(/本机局域网 IPv4/).fill("10.127.134.92");
   await button("完成").click();
   await button("粘贴邀请码").click();
