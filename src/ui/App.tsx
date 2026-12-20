@@ -1,6 +1,6 @@
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { lobbyModes } from "../../data/modes";
 import { useMatch } from "../application/match";
@@ -10,6 +10,7 @@ import { AppHeader } from "./components/AppHeader";
 import { ErrorNotice } from "./components/ErrorNotice";
 import type { Reference } from "./components/ReferenceDialog";
 import { SaveProtection } from "./components/SaveProtection";
+import { Controls, useDevices } from "./hooks/controls";
 import { useSettings } from "./hooks/useSettings";
 import { useViewport } from "./hooks/useViewport";
 import { copy } from "./i18n";
@@ -27,6 +28,58 @@ const Lan = lazy(() =>
   import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
 const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
+
+function LocalMenu({
+  resume,
+  leave,
+  selection,
+}: {
+  resume: () => void;
+  leave: () => void;
+  selection: boolean;
+}) {
+  const { t } = useTranslation();
+  const [confirm, ask] = useState(selection);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      onClose={resume}
+      css={{
+        background: "var(--panel)",
+        color: "var(--text)",
+        border: "1px solid var(--border)",
+        borderRadius: 14,
+        padding: 24,
+        button: { padding: 12 },
+      }}
+    >
+      {confirm && (
+        <p>
+          {copy(t, selection ? "lan.confirmLeaveDraft" : "lan.confirmLeave")}
+        </p>
+      )}
+      <button type="button" onClick={resume}>
+        {copy(t, confirm ? "common.cancel" : "match.continue")}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (confirm) leave();
+          else {
+            ask(true);
+            dialog.current?.querySelector("button")?.focus();
+          }
+        }}
+      >
+        {copy(t, "menu.mainMenu")}
+      </button>
+    </dialog>
+  );
+}
 
 const viewport = css({
   position: "fixed",
@@ -70,6 +123,16 @@ export function App() {
   const [draft, setDraft] = useState<RoomDraft>();
 
   const settings = useSettings();
+  useDevices(settings);
+  const [localMenu, showMenu] = useState(false);
+  function exitLan() {
+    showMenu(false);
+    setLan(undefined);
+  }
+  function menu() {
+    if (lan) showMenu(true);
+    else setPaused(true);
+  }
   const viewportProps = useViewport(settings);
   const game = useMatch((state) => state.game);
   const leave = useMatch((state) => state.leave);
@@ -141,102 +204,119 @@ export function App() {
     void useMatch.getState().watch(current);
   }
   return (
-    <MotionConfig reducedMotion="user">
-      <GlobalStyles />
-      <div css={viewport}>
-        <main css={stage} {...viewportProps}>
-          <AppHeader
-            scene={lan === "entry" ? "lanEntry" : lan ? "lan" : scene}
-            settings={settings}
-            paused={paused}
-            protecting={!!replace}
-            help={help}
-            onHelp={() => setHelp(!help)}
-            onReference={setReference}
-            onRestart={restart}
-            onWatch={watchResult}
-            onHome={
-              lan
-                ? () => {
-                    if (
-                      !game ||
-                      game.result ||
-                      window.confirm(copy(t, "lan.confirmLeave"))
-                    )
-                      setLan(undefined);
-                  }
-                : goHome
-            }
-            onBack={leaveScene}
-            onPause={() => {
-              setHelp(false);
-              setSaved(false);
-              setPaused(true);
-            }}
-          />
-          {lan && (
-            <Suspense fallback={null}>
-              <Lan screen={lan} change={setLan} />
-            </Suspense>
-          )}
-          {game && paused && (
-            <PausePanel
-              mode={game.mode}
-              round={game.round}
-              saved={saved}
-              resume={() => setPaused(false)}
-              save={saveProgress}
-              abandon={() => {
-                if (remove("auto")) leaveScene();
-              }}
-            />
-          )}
-
-          {!lan && scene === "home" && !replace && (
-            <MainMenu
-              onLan={() => setLan("entry")}
-              onStart={() => protect(() => setPage("lobby"))}
-              auto={auto?.snapshot}
-              resume={() => auto && openEntry(auto)}
-              records={() => setPage("records")}
-            />
-          )}
-          {scene === "records" && !replace && <Records open={openEntry} />}
-          {replace && (
-            <SaveProtection
-              cancel={() => setReplace(undefined)}
-              confirm={(keep) => {
-                if (keep && auto && !save(auto.snapshot)) return;
-                setReplace(undefined);
-                replace.proceed();
-              }}
-            />
-          )}
-          <ErrorNotice />
-          <LobbyLayout hidden={scene !== "lobby"}>
-            <Lobby selected={mode} select={selectMode} enter={setDraft} />
-          </LobbyLayout>
-          {game ? (
-            <MatchScreen
-              key={scene === "playback" ? "replay" : "live"}
+    <Controls.Provider
+      value={{ ...settings, menu, back: lan ? menu : leaveScene }}
+    >
+      <MotionConfig reducedMotion="user">
+        <style>
+          {
+            "[data-cursor=true]{outline:3px solid #ffcf55!important;outline-offset:-3px;z-index:4} [data-cursor=true] > button{opacity:1}"
+          }
+        </style>
+        <GlobalStyles />
+        <div css={viewport}>
+          <main css={stage} {...viewportProps}>
+            <AppHeader
+              scene={lan === "entry" ? "lanEntry" : lan ? "lan" : scene}
+              settings={settings}
+              paused={paused}
+              protecting={!!replace}
               help={help}
-              closeHelp={() => setHelp(false)}
-              autoSelectTarget={settings.autoSelectTarget}
+              onHelp={() => setHelp(!help)}
+              onReference={setReference}
+              onRestart={restart}
+              onWatch={watchResult}
+              onHome={
+                lan
+                  ? () => {
+                      if (
+                        !game ||
+                        game.result ||
+                        window.confirm(copy(t, "lan.confirmLeave"))
+                      )
+                        setLan(undefined);
+                    }
+                  : goHome
+              }
+              onBack={leaveScene}
+              onPause={() => {
+                setHelp(false);
+                setSaved(false);
+                setPaused(true);
+              }}
             />
-          ) : scene === "selection" && draft ? (
-            <CharacterSelection draft={draft} />
-          ) : null}
-          <Suspense fallback={null}>
-            {reference && (
-              <ReferenceDialog
-                key={reference}
-                reference={reference}
-                onClose={() => setReference(undefined)}
+            {lan && (
+              <Suspense fallback={null}>
+                <Lan screen={lan} change={setLan} />
+              </Suspense>
+            )}
+            {lan && localMenu && (
+              <LocalMenu
+                selection={!game}
+                resume={() => showMenu(false)}
+                leave={exitLan}
               />
             )}
-          </Suspense>
-        </main>
-      </div>
-    </MotionConfig>
+            {game && paused && (
+              <PausePanel
+                mode={game.mode}
+                round={game.round}
+                saved={saved}
+                resume={() => setPaused(false)}
+                save={saveProgress}
+                abandon={() => {
+                  if (remove("auto")) leaveScene();
+                }}
+              />
+            )}
+
+            {!lan && scene === "home" && !replace && (
+              <MainMenu
+                onLan={() => setLan("entry")}
+                onStart={() => protect(() => setPage("lobby"))}
+                auto={auto?.snapshot}
+                resume={() => auto && openEntry(auto)}
+                records={() => setPage("records")}
+              />
+            )}
+            {scene === "records" && !replace && <Records open={openEntry} />}
+            {replace && (
+              <SaveProtection
+                cancel={() => setReplace(undefined)}
+                confirm={(keep) => {
+                  if (keep && auto && !save(auto.snapshot)) return;
+                  setReplace(undefined);
+                  replace.proceed();
+                }}
+              />
+            )}
+            <ErrorNotice />
+            <LobbyLayout hidden={scene !== "lobby"}>
+              <Lobby selected={mode} select={selectMode} enter={setDraft} />
+            </LobbyLayout>
+            {game ? (
+              <MatchScreen
+                game={game}
+                key={(scene === "playback" ? "replay" : "live") + game.seat}
+                help={help}
+                closeHelp={() => setHelp(false)}
+                autoSelectTarget={settings.autoSelectTarget}
+              />
+            ) : scene === "selection" && draft ? (
+              <CharacterSelection draft={draft} />
+            ) : null}
+            <Suspense fallback={null}>
+              {reference && (
+                <ReferenceDialog
+                  key={reference}
+                  reference={reference}
+                  onClose={() => setReference(undefined)}
+                />
+              )}
+            </Suspense>
+          </main>
+        </div>
+      </MotionConfig>
+    </Controls.Provider>
   );
 }

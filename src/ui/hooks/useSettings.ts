@@ -44,7 +44,28 @@ export function useSettings() {
     () => readSetting("auto-select-target") !== "false",
   );
 
+  const [keyboard, setKeyboard] = useState(
+    () => readSetting("control-keyboard") === "true",
+  );
+  const [gamepad, setGamepad] = useState(
+    () => readSetting("control-gamepad") === "true",
+  );
+  const [hints, setHints] = useState<"keyboard" | "gamepad" | "none">(() => {
+    const value = readSetting("control-hints");
+    return value === "keyboard" || value === "gamepad" ? value : "none";
+  });
   return {
+    keyboard,
+    gamepad,
+    hints,
+    changeDevice(device: "keyboard" | "gamepad", enabled: boolean) {
+      (device === "keyboard" ? setKeyboard : setGamepad)(enabled);
+      writeSetting(`control-${device}`, String(enabled));
+    },
+    changeHints(value: typeof hints) {
+      setHints(value);
+      writeSetting("control-hints", value);
+    },
     ratio,
     landscape,
     autoSelectTarget,

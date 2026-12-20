@@ -75,6 +75,13 @@ export function useDetails() {
 
   return {
     bind,
+    show(content: string | DetailContent, anchor: HTMLElement) {
+      clear();
+      setDetail({
+        ...(typeof content === "string" ? { text: content } : content),
+        anchor,
+      });
+    },
     detail,
     clear,
     handlers: {

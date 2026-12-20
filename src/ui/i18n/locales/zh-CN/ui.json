@@ -12,6 +12,15 @@
     "repository": "源码仓库",
     "title": "关于"
   },
+  "control": {
+    "apPreview": "支付 {{count}} AP，剩余 {{remaining}} AP",
+    "select": "选取",
+    "details": "详情",
+    "end": "确认结束出牌阶段？",
+    "adjust": "请调整选择后确认",
+    "take": "拿起",
+    "drop": "放下"
+  },
   "common": {
     "back": "返回",
     "cancel": "取消",
@@ -35,6 +44,12 @@
     "autoSelectTargetHelp": "自动选择目标说明",
     "autoSelectTargetHint": "只有一个目标时会自动选择该目标",
     "controlSettings": "操作",
+    "keyboard": "键盘控制",
+    "gamepad": "手柄控制",
+    "hints": "键位提示",
+    "hint_none": "无",
+    "hint_keyboard": "键盘",
+    "hint_gamepad": "手柄",
     "forceLandscape": "强制横屏",
     "fullscreen": "全屏",
     "fullscreenFailed": "无法切换全屏，请重试",
@@ -71,6 +86,7 @@
     "summary": "{{limit}} 轮内{{tasks}}"
   },
   "lan": {
+    "confirmLeaveDraft": "房主退出会解散房间，来宾退出会取消本局。确定退出？",
     "confirmLeave": "退出会中断本局，房主退出将解散房间。确定退出？",
     "connecting": "正在连接…",
     "copied": "已复制",

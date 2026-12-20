@@ -2,6 +2,7 @@ import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, Card, Offer, Seat } from "../../../../engine/types";
 import { Button } from "../../../components/Button";
+import { useCommands, useControls } from "../../../hooks/controls";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
 import { CardRow, cardIndex, rowWidth } from "../CardRow";
@@ -90,6 +91,7 @@ export function Distribution({
     if (from === lane) {
       if (index < 0) return;
       const order = lane < 0 ? sourceOrder : groups[lane];
+      if (lane < 0 && !remaining[index]) return;
       const target = lane < 0 ? order.indexOf(remaining[index].id) : index;
       const next = order.filter((value) => value !== id);
       next.splice(target, 0, id);
@@ -106,6 +108,7 @@ export function Distribution({
     if (lane >= 0) {
       const target = next[lane];
       if (target.length === limits[lane]) {
+        if (index >= target.length) return;
         if (index < 0) return;
         const displaced = target[index];
         if (from >= 0)
@@ -156,11 +159,94 @@ export function Distribution({
     });
   }
 
+  const controls = useControls();
+  const [lane, setLane] = useState(-1);
+  const [offset, setOffset] = useState(0);
+  const [held, hold] = useState<number>();
+  const skip = lane === lanes.length;
+  const row = lane < 0 ? remaining.map((c) => c.id) : (groups[lane] ?? []);
+  const max = Math.max(
+    0,
+    row.length -
+      (held !== undefined &&
+      lane >= 0 &&
+      !row.includes(held) &&
+      row.length < limits[lane]
+        ? 0
+        : 1),
+  );
+  const position = Math.min(offset, max);
+  const preview =
+    held !== undefined && !skip ? previewDrop(held, lane, position) : undefined;
+  const shown = preview?.groups ?? groups;
+  const source = (preview?.source ?? sourceOrder)
+    .flatMap((id) => byId.get(id) ?? [])
+    .filter((c) => !shown.some((group) => group.includes(c.id)));
+  function confirm() {
+    if (match?.action.kind === "answer" && held === undefined)
+      submit({ ...match.action, cards: groups.flat() });
+  }
+  useCommands(
+    true,
+    (key) => {
+      if (inert || drag) return;
+      clear();
+      if (key === "back") {
+        if (held !== undefined) {
+          const origin = groups.findIndex((g) => g.includes(held));
+          setLane(origin);
+          setOffset(
+            origin < 0
+              ? remaining.findIndex((c) => c.id === held)
+              : groups[origin].indexOf(held),
+          );
+          hold(undefined);
+        } else controls.menu();
+        return;
+      }
+      if (key === "menu") return controls.menu();
+      if (key === "up" || key === "down" || key === "next" || key === "prev") {
+        const rows = [-1, ...limits.flatMap((n, i) => (n ? [i] : []))];
+        if (pass && held === undefined) rows.push(lanes.length);
+        const next =
+          rows[
+            (rows.indexOf(lane) +
+              (key === "up" || key === "prev" ? -1 : 1) +
+              rows.length) %
+              rows.length
+          ];
+        setLane(next);
+        setOffset(0);
+        return;
+      }
+      if (key === "left" || key === "right") {
+        setOffset((position + (key === "left" ? -1 : 1) + max + 1) % (max + 1));
+        return;
+      }
+      if (skip && pass && (key === "accept" || key === "pick"))
+        return submit(pass.action);
+      if (key === "accept") return confirm();
+      if (key !== "pick") return;
+      if (held === undefined) hold(row[position]);
+      else if (preview) {
+        place(held, lane, position);
+        hold(undefined);
+      }
+    },
+    4,
+  );
+  const selectedLane = lane;
   function renderCard(card: Card, lane: number, index: number) {
     const moving = drag?.id === card.id;
     return (
       <S.Cell
         key={card.id}
+        data-cursor={
+          controls.enabled &&
+          !inert &&
+          lane === selectedLane &&
+          position === index
+        }
         data-position={index}
         data-dragging={moving}
         data-target={hover?.lane === lane && hover.index === index}
@@ -170,6 +256,9 @@ export function Distribution({
             : undefined
         }
         onPointerDown={(event) => {
+          hold(undefined);
+          setLane(lane);
+          setOffset(index);
           if (!event.isPrimary || event.button !== 0) return;
           event.currentTarget
             .querySelector("button")
@@ -265,7 +354,7 @@ export function Distribution({
             </strong>
             <S.Row ref={sourceRow}>
               <CardRow
-                cards={remaining}
+                cards={source}
                 render={(card, index) => renderCard(card, -1, index)}
                 onDrag={clear}
                 onBrowse={(id) => place(id, current)}
@@ -292,12 +381,15 @@ export function Distribution({
                           : label,
                     });
               const fixed = minimum[i] === limits[i];
-              const group = groups[i];
+              const group = shown[i];
               const selected = current === i && remaining.length > 0;
               return (
                 <S.Lane
                   key={label}
                   aria-label={label}
+                  data-cursor={
+                    controls.enabled && !inert && lane === i && !group.length
+                  }
                   data-lane={i}
                   data-active={selected}
                   data-valid={drag && !!previewDrop(drag.id, i)}
@@ -342,8 +434,20 @@ export function Distribution({
         </S.Body>
 
         <Actions>
+          {!inert && controls.hint("pick") && (
+            <small>
+              {controls.hint("pick")}{" "}
+              {copy(t, held === undefined ? "control.take" : "control.drop")}{" "}
+              {held !== undefined &&
+                `${controls.hint("back")} ${copy(t, "common.cancel")}`}
+            </small>
+          )}
           {pass && (
-            <button type="button" onClick={() => submit(pass.action)}>
+            <button
+              data-cursor={controls.enabled && !inert && skip}
+              type="button"
+              onClick={() => submit(pass.action)}
+            >
               {copy(t, "action.skip")}
             </button>
           )}
@@ -354,6 +458,9 @@ export function Distribution({
               cards.every((card, i) => card.id === sourceOrder[i])
             }
             onClick={() => {
+              hold(undefined);
+              setLane(-1);
+              setOffset(0);
               setSourceOrder(cards.map((card) => card.id));
               setGroups(lanes.map(() => []));
               setActive(0);
@@ -363,14 +470,12 @@ export function Distribution({
           </button>
           <Button
             type="button"
-            disabled={!match}
+            disabled={!match || held !== undefined}
             variant={match ? "primary" : undefined}
-            onClick={() => {
-              if (match?.action.kind === "answer")
-                submit({ ...match.action, cards: groups.flat() });
-            }}
+            onClick={confirm}
           >
-            {copy(t, "distribution.confirm")}
+            {copy(t, "distribution.confirm")}{" "}
+            {!inert && controls.hint("accept")}
           </Button>
         </Actions>
         {error && <p role="alert">{error}</p>}

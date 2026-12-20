@@ -94,7 +94,7 @@ function cardOptions(
           ),
         )
       : options;
-  const selected = options.find((option) => {
+  const matching = options.filter((option) => {
     const targets = targetsFor(option);
     return (
       targets.length === selectedTargets.length &&
@@ -102,6 +102,7 @@ function cardOptions(
     );
   });
 
+  const selected = matching.length === 1 ? matching[0] : undefined;
   function nextTargets(target: Seat) {
     if (selectedTargets.includes(target))
       return selectedTargets.filter((s) => s !== target);
@@ -112,6 +113,7 @@ function cardOptions(
   }
 
   return {
+    multiTarget: options.some((o) => targetsFor(o).length > 1),
     card: options[0]?.card,
     targets: [...new Set(selectableOptions.flatMap(targetsFor))],
     selectedTargets,
@@ -145,6 +147,7 @@ function targetOptions(
     ? sets.filter((set) => selected.every((seat) => set.includes(seat)))
     : sets;
   return {
+    multiTarget,
     seats: multiTarget ? [...new Set(extensions.flat())] : seats,
     selected,
 

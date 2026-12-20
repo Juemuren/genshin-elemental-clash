@@ -65,6 +65,7 @@ export function FighterPanel({
   team,
   generals,
   target,
+  cursor,
   dimmed,
   openPile,
   inspect,
@@ -87,7 +88,8 @@ export function FighterPanel({
   dimmed?: boolean;
   openPile: (name: string) => void;
   inspect: DetailBinding;
-  target?: { selected: boolean; select: () => void };
+  cursor?: boolean;
+  target?: { order?: number; selected: boolean; select: () => void };
   focused?: boolean;
   children?: ReactNode;
 }) {
@@ -147,6 +149,7 @@ export function FighterPanel({
   return (
     <S.FighterPosition data-focused={focused}>
       <S.Fighter
+        data-cursor={cursor}
         data-fighter={seat}
         {...(focused && !pair && character
           ? inspect(characterDetails(t, character))
@@ -158,6 +161,7 @@ export function FighterPanel({
         data-selected={target?.selected}
         style={elementAppearance(hidden ? undefined : fighter.element).style}
       >
+        {target?.order && <S.PickIndex>{target.order}</S.PickIndex>}
         {!focused && (
           <S.SeatHeader>
             {seatLabel}

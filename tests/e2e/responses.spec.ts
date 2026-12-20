@@ -20,6 +20,7 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
       const game = useMatch.getState().game;
       if (!game) throw Error("未进入对局");
       useMatch.setState({
+        decisionId: count,
         game: {
           ...game,
           decision: undefined,
@@ -81,6 +82,9 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
 });
 
 test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("control-keyboard", "true"),
+  );
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
@@ -145,6 +149,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                 }));
           document.body.dataset.submitted = "";
           useMatch.setState({
+            decisionId: (useMatch.getState().decisionId ?? 0) + 1,
             ...(kind === "selectCards"
               ? {
                   events: [
@@ -235,6 +240,26 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
       if (kind === "auraResponse")
         await expect(controls).toContainText("火元素");
       if (!available) continue;
+      if (kind === "dodgePrompt") {
+        await page.keyboard.press("Space");
+        await expect(confirm).toBeEnabled();
+        await page.keyboard.press("Escape");
+        await expect(confirm).toBeDisabled();
+        await expect(page.locator("body")).toHaveAttribute(
+          "data-submitted",
+          "",
+        );
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await expect(page.locator("body")).toHaveAttribute(
+          "data-submitted",
+          /"option":"pass"/,
+        );
+        await page.evaluate(() => {
+          document.body.dataset.submitted = "";
+        });
+        await page.keyboard.press("ArrowUp");
+      }
       await cards.first().click();
       await expect(confirm).toBeEnabled();
       if (kind === "useTrickResponse")
@@ -312,4 +337,79 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
     JSON.parse((await page.locator("body").getAttribute("data-action")) ?? "")
       .cards,
   ).toHaveLength(3);
+});
+
+test("单目标随光标确认，重复视图保留草稿，失效目标不会重定向提交", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("control-keyboard", "true"),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const hand = page.locator("[data-zone=hand] button").first();
+  await expect(hand).toBeVisible();
+  const update = async (targets: number[], decisionId = 88) =>
+    page.evaluate(
+      async ({ targets, decisionId }) => {
+        const { useMatch }: typeof import("../../src/application/match") =
+          await import(
+            performance
+              .getEntriesByType("resource")
+              .find(
+                (e) => new URL(e.name).pathname === "/src/application/match.ts",
+              )?.name ?? "/src/application/match.ts"
+          );
+        const game = useMatch.getState().game;
+        if (!game) throw Error("未进入对局");
+        const face = game.player.hand[0];
+        useMatch.setState({
+          decisionId,
+          game: {
+            ...game,
+            activationSkill: undefined,
+            decision: undefined,
+            phase: "play",
+            offers: [
+              {
+                key: "end",
+                label: { kind: "endPlay" },
+                action: { kind: "end" },
+              },
+              ...targets.map((target) => ({
+                key: `test-${target}`,
+                label: { kind: "playCard" as const, face },
+                action: { kind: "play" as const, target, card: face.id },
+              })),
+            ],
+          },
+          async submit(action) {
+            if (action.kind === "play")
+              document.body.dataset.played = String(action.target);
+          },
+        });
+      },
+      { targets, decisionId },
+    );
+  await update([1, 0]);
+  await hand.click();
+  const first = page.locator("[data-fighter='0']");
+  const second = page.locator("[data-fighter='1']");
+  await expect(first).toHaveAttribute("data-cursor", "true");
+  await first.locator('button[aria-label^="选择"]').click();
+  await page.keyboard.press("ArrowRight");
+  await expect(second).toHaveAttribute("data-cursor", "true");
+  await update([0, 1]);
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-played", "1");
+  await update([0]);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-played", "1");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-played", "0");
+  await update([0], 89);
+  await expect(hand).toHaveAttribute("aria-pressed", "false");
 });

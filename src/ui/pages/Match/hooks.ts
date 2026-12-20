@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useMemo, useState } from "react";
 import {
   type DecisionInput,
   decisionIntent,
@@ -6,9 +6,9 @@ import {
 import type { Action, Offer, Seat } from "../../../engine/types";
 import {
   type Event,
-  type Interaction,
   initial,
   interactionView,
+  offerTargets,
   transition,
 } from "./interaction";
 
@@ -18,28 +18,73 @@ export function useInteraction(
   input: DecisionInput = empty,
   auto: boolean,
   submit: (action: Action) => void,
+  revision?: number,
 ) {
   const intent = decisionIntent(input);
-  // A new decision invalidates all local selections, even for the same skill.
-  const [snapshot, dispatch] = useReducer(
-    (previous: { input: DecisionInput; state: Interaction }, event: Event) => ({
-      input,
-      state: transition(previous.state, event),
-    }),
-    input,
-    () => ({ input, state: initial(intent) }),
+  const identity = revision ?? input;
+  const [draft, setDraft] = useState<{
+    identity: typeof identity;
+    events: Event[];
+  }>({ identity, events: [] });
+  const events = draft.identity === identity ? draft.events : [];
+  if (draft.identity !== identity) setDraft({ identity, events: [] });
+  const { state, history } = useMemo(
+    () => restoreDraft(input, events, auto),
+    [input, events, auto],
   );
+  if (
+    draft.identity === identity &&
+    (history.length !== events.length ||
+      history.some((e, i) => {
+        const prior = events[i];
+        return (
+          e.type === "targets" &&
+          prior.type === "targets" &&
+          e.targets.length !== prior.targets.length
+        );
+      }))
+  )
+    setDraft({ identity, events: history });
+  function dispatch(event: Event) {
+    const replace = event.type === "play" || event.type === "skill";
+    setDraft({
+      identity,
+      events:
+        event.type === "reset" ? [] : replace ? [event] : [...history, event],
+    });
+  }
   const reset = () => dispatch({ type: "reset", intent });
-  if (snapshot.input !== input) reset();
-  const state = snapshot.input === input ? snapshot.state : initial(intent);
   const view = interactionView(input, state, auto);
   const { cardPlay, targetOffers, confirmation } = view;
   function submitAction(action: Action) {
-    reset();
     submit(action);
   }
   return {
     ...view,
+    undo() {
+      if (!history.length) return false;
+      setDraft({ identity, events: history.slice(0, -1) });
+      return true;
+    },
+    confirmTarget(target: Seat) {
+      const event: Event = { type: "targets", targets: [target] };
+      const next = interactionView(input, transition(state, event), auto);
+      if (next.cardPlay.selected) return submitAction(next.cardPlay.selected);
+      if (next.confirmation.kind === "ready")
+        return submitAction(next.confirmation.action);
+      const options = next.actions.filter(
+        (o) =>
+          offerTargets(o)?.includes(target) && next.targetOffers.matches(o),
+      );
+      if (options.length === 1 && !options[0].selection)
+        return submitAction(options[0].action);
+      dispatch(event);
+      if (options.length === 1 && options[0].selection)
+        setDraft({
+          identity,
+          events: [...history, event, { type: "select", offer: options[0] }],
+        });
+    },
     state,
     reset,
     submitAction,
@@ -90,4 +135,63 @@ export function useInteraction(
       },
     },
   };
+}
+
+export function restoreDraft(
+  input: DecisionInput,
+  events: Event[],
+  auto: boolean,
+) {
+  let state = initial(decisionIntent(input));
+  const history: Event[] = [];
+  for (let event of events) {
+    const view = interactionView(input, state, auto);
+    switch (event.type) {
+      case "select": {
+        const key = event.offer.key;
+        const offer = view.actions.find((o) => o.key === key && o.selection);
+        if (!offer) return { state, history };
+        event = { type: "select", offer };
+        break;
+      }
+      case "skill":
+        if (!view.available.includes(event.skill)) return { state, history };
+        break;
+      case "play": {
+        const id = event.card;
+        if (
+          !view.actions.some(
+            (o) => o.action.kind === "play" && o.action.card === id,
+          )
+        )
+          return { state, history };
+        break;
+      }
+      case "ap":
+        if (!view.apOptions.includes(event.count)) return { state, history };
+        break;
+      case "choice": {
+        const key = event.key;
+        if (!view.choices.some((o) => o.key === key)) continue;
+        break;
+      }
+      case "toggle":
+        if (!view.selectable?.selection.cards.includes(event.id)) continue;
+        break;
+      case "targets": {
+        const seats =
+          state.kind === "playCard"
+            ? view.cardPlay.targets
+            : view.targetOffers.seats;
+        event = {
+          type: "targets",
+          targets: event.targets.filter((t) => seats.includes(t)),
+        };
+        break;
+      }
+    }
+    state = transition(state, event);
+    history.push(event);
+  }
+  return { state, history };
 }

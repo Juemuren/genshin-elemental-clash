@@ -11,6 +11,7 @@ import { modes, sizes } from "../../../application/lan/table";
 import { Button, ButtonIcon } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
+import { useCommands, useControls } from "../../hooks/controls";
 import { cardFace, copy, entity } from "../../i18n";
 import { ModeHeading } from "../Lobby/ModeHeading";
 import { RoomSeat } from "../Lobby/RoomSeat";
@@ -38,6 +39,10 @@ export function RoomPanel({
 }) {
   const { t } = useTranslation();
   const { state, send, invite } = room;
+  const controls = useControls();
+  useCommands(!!state?.draft, (key) => {
+    if (key === "back") controls.back();
+  });
   if (!state) return null;
   const { mode, id, seats, draft, frames, paused, available, blocked, swaps } =
     state;

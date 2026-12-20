@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { characters } from "../../../content/characters";
 import { deputiesFor } from "../../../content/mode-setup";
+import { useCommands, useControls } from "../../hooks/controls";
 import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { Button, ButtonIcon } from "../Button";
@@ -54,15 +55,74 @@ export function CharacterPicker({
     setInvalid(false);
   }
 
+  const root = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const [cursor, move] = useState<string>();
+  const current = cursor ?? selected ?? candidates[0];
+  const { back, hint } = useControls();
+  function finish() {
+    if (!busy && main && (!paired || deputy))
+      confirm({ character: main, deputy });
+  }
+  useCommands(
+    true,
+    (key) => {
+      if (busy) {
+        if (key === "back") back();
+        return;
+      }
+      if (key === "accept") return finish();
+      if (key === "back") {
+        setInvalid(false);
+        if (deputy) assign({ character: main });
+        else if (main) {
+          assign({});
+          select(undefined);
+        } else if (root.current?.closest("dialog"))
+          root.current.closest("dialog")?.close();
+        else back();
+        return;
+      }
+      if (key === "pick") {
+        if (paired) place(main ? "deputy" : "character", current);
+        else select(current);
+        return;
+      }
+      const columns = grid.current
+        ? getComputedStyle(grid.current).gridTemplateColumns.split(" ").length
+        : 1;
+      const delta =
+        key === "left"
+          ? -1
+          : key === "right"
+            ? 1
+            : key === "up"
+              ? -columns
+              : key === "down"
+                ? columns
+                : 0;
+      if (delta) {
+        const index =
+          (candidates.indexOf(current) + delta + candidates.length * columns) %
+          candidates.length;
+        move(candidates[index]);
+        grid.current?.children[index]?.scrollIntoView({ block: "nearest" });
+      }
+    },
+    3,
+    root,
+  );
+  const preview = cursor ?? selected;
   return (
-    <S.Picker>
+    <S.Picker ref={root}>
       <S.Choices>
-        <S.Cards aria-label={copy(t, "character.chooseCharacter")}>
+        <S.Cards ref={grid} aria-label={copy(t, "character.chooseCharacter")}>
           {candidates.map((name) => (
             <S.Card
               key={name}
               type="button"
               style={elementAppearance(characters[name].element).style}
+              data-cursor={cursor === name}
               aria-pressed={selected === name}
               data-assigned={
                 (main === name && paired) || deputy === name || undefined
@@ -75,6 +135,7 @@ export function CharacterPicker({
                 setInvalid(false);
               }}
               onClick={() => {
+                move(undefined);
                 select(name);
                 setInvalid(false);
               }}
@@ -149,13 +210,13 @@ export function CharacterPicker({
         )}
       </S.Choices>
       <S.Detail>
-        {selected && (
+        {preview && (
           <>
             <S.DetailTitle>
-              <CharacterFace name={selected} faction={paired} />
+              <CharacterFace name={preview} faction={paired} />
             </S.DetailTitle>
             <S.Skills>
-              <SkillList character={selected} />
+              <SkillList character={preview} />
             </S.Skills>
           </>
         )}
@@ -163,12 +224,9 @@ export function CharacterPicker({
           type="button"
           variant="primary"
           disabled={busy || !main || (paired && !deputy)}
-          onClick={() => {
-            if (main && (!paired || deputy))
-              confirm({ character: main, deputy });
-          }}
+          onClick={finish}
         >
-          {copy(t, "character.confirmCharacter")}
+          {copy(t, "character.confirmCharacter")} {hint("accept")}
         </Button>
       </S.Detail>
     </S.Picker>

@@ -43,11 +43,15 @@ export function CardRow({
   onBrowse,
   cards,
   reorder,
+  cursor,
+  onOrder,
   render,
   onDrag,
 }: {
   cards: readonly Card[];
   reorder?: boolean;
+  cursor?: number;
+  onOrder?: (ids: number[]) => void;
   onBrowse?: (id: number) => void;
   render: (card: Card, index: number) => ReactNode;
   onDrag?: () => void;
@@ -97,7 +101,11 @@ export function CardRow({
 
   function finish(event: PointerEvent, commit = false) {
     if (gesture.current?.pointer !== event.pointerId) return;
-    if (commit && pending.current) setOrder(place(pending.current));
+    if (commit && pending.current) {
+      const next = place(pending.current);
+      setOrder(next);
+      onOrder?.(next);
+    }
     gesture.current = null;
     pending.current = undefined;
     setDrop(undefined);
@@ -193,7 +201,8 @@ export function CardRow({
         const placeholder = drop?.id === id;
         return (
           <S.CardSlot
-            data-browsing={browsing === index || undefined}
+            data-cursor={cursor === id}
+            data-browsing={browsing === index || cursor === id || undefined}
             key={id}
             data-drop-slot={placeholder || undefined}
             style={{

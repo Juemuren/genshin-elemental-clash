@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
+import { useCommands, useControls } from "../../hooks/controls";
 import { copy } from "../../i18n";
 export function Playback() {
   const { t } = useTranslation();
@@ -21,6 +22,28 @@ export function Playback() {
     const timer = setTimeout(() => seek(index + 1), 1000 / speed);
     return () => clearTimeout(timer);
   }, [playing, playback, seek, speed]);
+  const { back } = useControls();
+  const speeds = [0.5, 1, 2, 4];
+  useCommands(
+    !!playback,
+    (key) => {
+      if (!playback) return;
+      if (key === "back") back();
+      if (key === "pick") setPlaying(!playing);
+      if (key === "left" || key === "right")
+        step(
+          Math.min(
+            playback.total,
+            Math.max(0, playback.index + (key === "left" ? -1 : 1)),
+          ),
+        );
+      if (key === "up" || key === "down")
+        setSpeed(
+          speeds[speeds.indexOf(speed) + (key === "up" ? 1 : -1)] ?? speed,
+        );
+    },
+    5,
+  );
   if (!playback) return null;
   const { index, total } = playback;
   function step(position: number) {
@@ -89,7 +112,7 @@ export function Playback() {
       <Choice
         label={copy(t, "playback.speed")}
         value={speed}
-        options={[0.5, 1, 2, 4].map((n) => [n, `${n}×`] as const)}
+        options={speeds.map((n) => [n, `${n}×`] as const)}
         onChange={setSpeed}
       />
     </div>

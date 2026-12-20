@@ -124,6 +124,11 @@ const settings = css({
 export function Settings({
   ratio,
   landscape,
+  keyboard,
+  gamepad,
+  hints,
+  changeDevice,
+  changeHints,
   autoSelectTarget,
   setRatio,
   setLandscape,
@@ -252,6 +257,45 @@ export function Settings({
               onChange={(event) => setAutoSelectTarget(event.target.checked)}
             />
           </div>
+          {(["keyboard", "gamepad"] as const).map((device) => (
+            <label key={device}>
+              {copy(
+                t,
+                device === "keyboard"
+                  ? "settings.keyboard"
+                  : "settings.gamepad",
+              )}
+              <input
+                type="checkbox"
+                checked={device === "keyboard" ? keyboard : gamepad}
+                onChange={(e) => changeDevice(device, e.target.checked)}
+              />
+            </label>
+          ))}
+          <label>
+            {copy(t, "settings.hints")}
+            <select
+              value={hints}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "none" || v === "keyboard" || v === "gamepad")
+                  changeHints(v);
+              }}
+            >
+              {(["none", "keyboard", "gamepad"] as const).map((v) => (
+                <option key={v} value={v}>
+                  {copy(
+                    t,
+                    v === "none"
+                      ? "settings.hint_none"
+                      : v === "keyboard"
+                        ? "settings.hint_keyboard"
+                        : "settings.hint_gamepad",
+                  )}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </dialog>
     </>

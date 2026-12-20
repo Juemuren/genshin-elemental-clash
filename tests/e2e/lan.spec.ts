@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { controller } from "./controls";
 
 async function toggleHint(page: Page, text: RegExp) {
   const dialog = page.getByRole("dialog");
@@ -20,6 +21,8 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   browser,
 }) => {
   const guest = await browser.newPage();
+  const hostKey = await controller(host, "keyboard");
+  const guestKey = await controller(guest, "gamepad");
   await host.goto("/");
   const seed = await host.evaluate(async () => {
     const { draftDuel, duel } = await import(
@@ -42,6 +45,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   for (const page of [host, guest]) {
     await page.addInitScript((seed) => {
       localStorage.setItem("auto-select-target", "false");
+
       const original = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (array) => {
         if (array instanceof Uint32Array && array.length === 1) array[0] = seed;
@@ -107,12 +111,27 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await host.getByRole("button", { name: /同意与/ }).click();
   await start.click();
   await host.getByRole("button", { name: /八重神子/ }).click();
-  await host.getByRole("button", { name: "确认选角" }).click();
+  await host.keyboard.press("Enter");
+  await expect(
+    host.getByRole("heading", { name: "等待其他玩家选角" }),
+  ).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(host.getByRole("dialog")).toContainText("来宾退出会取消本局");
+  await host.keyboard.press("Escape");
+  await expect(
+    host.getByRole("heading", { name: "等待其他玩家选角" }),
+  ).toBeVisible();
   await guest.getByRole("button", { name: /琴/ }).click();
-  await guest.getByRole("button", { name: "确认选角" }).click();
+  await guestKey("Enter", 3);
   for (const page of [host, guest, host, guest]) {
     await page.getByRole("button", { name: "跳过摸牌" }).click();
-    await page.getByRole("button", { name: "结束出牌" }).click();
+    await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
+    const key = page === host ? hostKey : guestKey;
+    await key("e", 7);
+    await key("Escape", 1);
+    await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
+    await key("e", 7);
+    await key("Enter", 3);
   }
   await host.getByRole("button", { name: "跳过摸牌" }).click();
   await host.getByRole("button", { name: "雷樱", exact: true }).click();

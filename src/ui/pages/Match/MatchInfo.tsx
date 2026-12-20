@@ -114,12 +114,14 @@ type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 
 export function MatchInfo({
+  browsing,
   counters,
   game,
   events,
   inert,
   inspect,
 }: {
+  browsing?: boolean;
   counters: React.ReactNode;
   game: Game;
   events: readonly GameEvent[];
@@ -128,6 +130,9 @@ export function MatchInfo({
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"objective" | "matchLog" | "chat">("matchLog");
+  useEffect(() => {
+    if (browsing) setTab("matchLog");
+  }, [browsing]);
   const [messages, setMessages] = useState<
     { id: number; seat: Seat; text: string }[]
   >([]);
@@ -207,7 +212,7 @@ export function MatchInfo({
       chat.current.scrollTop = chat.current.scrollHeight;
   }, [tab, messages]);
   return (
-    <S.Sidebar data-guide="log" inert={inert}>
+    <S.Sidebar data-cursor={browsing} data-guide="log" inert={inert}>
       {counters}
       <S.Tabs>
         {(["objective", "matchLog", "chat"] as const).map((item) => (
