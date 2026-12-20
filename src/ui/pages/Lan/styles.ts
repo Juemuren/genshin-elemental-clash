@@ -120,12 +120,6 @@ export const Count = styled.small({
   fontWeight: 400,
 });
 export const Diagnose = styled.button({ marginLeft: "auto" });
-export const Note = styled.span({ color: "var(--text-muted)" });
-export const Status = styled.div({
-  alignSelf: "center",
-  color: "var(--text-muted)",
-  marginRight: "auto",
-});
 export const Reply = styled.div({ display: "flex", gap: 8 });
 export const Dot = styled.i({
   display: "inline-block",

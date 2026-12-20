@@ -123,7 +123,9 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await expect(host.getByRole("heading", { name: /失败|战败/ })).toBeVisible();
   await expect(guest.getByRole("heading", { name: /胜利/ })).toBeVisible();
   await host.getByText("返回房间大厅").click();
-  await expect(guest.getByText("等待房主开始游戏")).toBeVisible();
+  await expect(
+    guest.getByRole("heading", { name: /单挑模式.*2 \/ 2/ }),
+  ).toBeVisible();
   await host.getByRole("button", { name: "弑神模式" }).click();
   await expect(guest.getByRole("heading", { name: /弑神模式/ })).toBeVisible();
   await start.click();

@@ -199,7 +199,6 @@ export function RoomPanel({
               />
             </div>
           )}
-          {mode === "单挑模式" && <S.Note>{copy(t, "lan.random")}</S.Note>}
         </L.RoomControls>
         <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
           {seats.map(({ player, roles, offline }, i) => {
@@ -281,11 +280,6 @@ export function RoomPanel({
           })}
         </L.RoomSeats>
         <L.RoomActions>
-          <S.Status role="status">
-            {blocked
-              ? copy(t, `lan.${blocked}`)
-              : !host && copy(t, "lan.waitingStart")}
-          </S.Status>
           {host && available && (
             <Button type="button" onClick={invite}>
               <ButtonIcon icon={UserRoundPlus} />
@@ -297,6 +291,7 @@ export function RoomPanel({
               type="button"
               variant="primary"
               disabled={!!blocked}
+              title={blocked ? copy(t, `lan.${blocked}`) : undefined}
               onClick={() => send({ kind: "start" })}
             >
               {copy(t, "lan.start")}

@@ -96,7 +96,6 @@ function Diagnostics({
         spellCheck={false}
       />
       {feedback && <p role="status">{copy(t, `lan.${feedback}`)}</p>}
-      {allowConnect && <p>{copy(t, "lan.connectHint")}</p>}
       <footer>
         {allowConnect && (
           <Button
@@ -175,7 +174,6 @@ function Details({ room, host }: { room: Session; host: boolean }) {
         <Settings room={room} ip={ip} change={setIp} close={close} />
       ) : (
         <>
-          <p>{copy(t, manual ? "lan.manualPaste" : "lan.manual")}</p>
           <textarea
             ref={field}
             spellCheck={false}
@@ -227,7 +225,7 @@ function Settings({
           {!valid ? (
             <p role="alert">{copy(t, "lan.badAddress")}</p>
           ) : (
-            <p>{copy(t, ip.trim() ? "lan.shareAddress" : "lan.addressHint")}</p>
+            ip.trim() && <p>{copy(t, "lan.shareAddress")}</p>
           )}
         </>
       )}

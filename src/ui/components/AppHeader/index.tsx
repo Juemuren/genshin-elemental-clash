@@ -154,7 +154,7 @@ export function AppHeader({
         scene !== "home" && (
           <>
             <strong>✦ {copy(t, "menu.brand")}</strong>
-            {scene === "lan" || scene === "lanEntry" ? (
+            {scene === "lan" ? (
               <span>{copy(t, "lan.title")}</span>
             ) : scene === "lobby" ? (
               <span>{copy(t, "menu.newMatch")}</span>
