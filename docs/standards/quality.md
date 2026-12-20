@@ -92,4 +92,4 @@ pnpm test:e2e
 - [主菜单](../../tests/e2e/main-menu.spec.ts)检查返回大厅后是否保留所选模式。
 - [训练对局](../../tests/e2e/training.spec.ts)覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
 - [存档与回放](../../tests/e2e/records.spec.ts)覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
-- [联机单挑](../../tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](multiplayer.md#验证)实测。
+- [联机单挑](../../tests/e2e/lan.spec.ts)通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按[联机验证](../architecture/multiplayer.md#验证)实测。

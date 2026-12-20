@@ -91,4 +91,4 @@ tests/            测试
 - 玩家控制器 [controller.md](controller.md)
 - 游戏内容 [content.md](content.md)
 - 用户界面 [ui.md](ui.md)
-- 测试 [quality.md](quality.md)
+- 测试 [quality.md](../standards/quality.md)

@@ -1,6 +1,6 @@
 # 出版物制作
 
-出版系统从[游戏内容模板](content.md#内容来源)提取数据，绘制牌面，生成[游戏图鉴](../user/archives.md)和实体卡套装，并为[游戏规则](../user/rules.md)生成插图和 PDF。
+出版系统从[游戏内容模板](../architecture/content.md#内容来源)提取数据，绘制牌面，生成[游戏图鉴](../user/archives.md)和实体卡套装，并为[游戏规则](../user/rules.md)生成插图和 PDF。
 
 ## 目录结构
 

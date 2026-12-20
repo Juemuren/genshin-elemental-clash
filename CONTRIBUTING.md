@@ -1,10 +1,10 @@
 # 贡献指南
 
-开发前请阅读[编程规范](docs/dev/guides.md)，修改代码后按[代码质量](docs/dev/quality.md)要求运行检查。
+开发前请阅读[编程规范](docs/standards/coding.md)，修改代码后按[代码质量](docs/standards/quality.md)要求运行检查。
 
 ## 文档规范
 
-编写、精简或审阅文档时，请遵循[文档规范](docs/dev/documentation.md)。
+编写、精简或审阅文档时，请遵循[文档规范](docs/standards/documentation.md)。
 
 ## 提交规范
 
