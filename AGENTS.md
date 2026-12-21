@@ -4,8 +4,7 @@
 
 ## 玩法设计
 
-- [游戏规则](docs/user/rules.md)
-- [游戏图鉴](docs/user/archives.md)
+未经同意，不得自行修改 [游戏规则](docs/user/rules.md) 或 [游戏图鉴](docs/user/archives.md)。
 
 ## 开发要求
 
