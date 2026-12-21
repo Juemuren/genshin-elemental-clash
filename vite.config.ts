@@ -24,7 +24,16 @@ export default defineConfig({
           type: "image/png",
         })),
         related_applications: [
-          { platform: "webapp", url: "./manifest.webmanifest" },
+          {
+            platform: "webapp",
+            url: "./manifest.webmanifest",
+            // Desktop browsers require the absolute ID derived from start_url on Pages.
+            id: "https://juemuren.github.io/genshin-elemental-clash/",
+          } satisfies {
+            platform: "webapp";
+            url: string;
+            id: `https://${string}`;
+          },
         ],
       },
       workbox: {
