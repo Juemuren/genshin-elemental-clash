@@ -9,6 +9,11 @@ import { useInstall, useUpdate } from "./hooks";
 import { buildLabel } from "./update";
 
 const repository = "https://github.com/Juemuren/genshin-elemental-clash";
+const downloads = [
+  ["about.archives", "archives.pdf"],
+  ["about.rules", "rules.pdf"],
+  ["about.deck", "deck.pdf"],
+] as const;
 const links = [
   ["about.repository", repository],
   ["about.feedback", `${repository}/issues`],
@@ -31,6 +36,8 @@ const panel = css({
     justifyContent: "space-between",
   },
   img: { margin: "auto", borderRadius: radius.lg },
+  "a[download]": { minHeight: 44 },
+  "a small": { display: "flex", alignItems: "center", gap: spacing.sm },
   b: { fontSize: typography.size.heading, color: "var(--accent)" },
   p: {
     whiteSpace: "pre-line",
@@ -58,6 +65,7 @@ export function About() {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
+  const resources = useRef<HTMLDialogElement>(null);
   const notice = useRef<HTMLDialogElement>(null);
   const { status, install } = useInstall();
   const update = useUpdate();
@@ -169,12 +177,48 @@ export function About() {
               : "about.check",
           )}
         </Button>
+        <Button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => resources.current?.showModal()}
+        >
+          <ButtonIcon icon={Download} />
+          {copy(t, "about.downloads")}
+        </Button>
         {links.map(([key, url]) => (
           <a key={key} href={url} target="_blank" rel="noopener noreferrer">
             {copy(t, key)}
             <ButtonIcon icon={ExternalLink} />
           </a>
         ))}
+      </dialog>
+      <dialog
+        ref={resources}
+        css={panel}
+        aria-label={copy(t, "about.downloads")}
+      >
+        <header>
+          <strong>{copy(t, "about.downloads")}</strong>
+          <CloseButton
+            label={copy(t, "common.close")}
+            onClick={() => resources.current?.close()}
+          />
+        </header>
+        {downloads.map(([key, file]) => {
+          const label = copy(t, key);
+          const name = `${copy(t, "menu.brand")}-${label}.pdf`;
+          const href = import.meta.env.DEV
+            ? `./artifacts/print/${name}`
+            : `./downloads/${file}`;
+          return (
+            <a key={key} href={href} download={name}>
+              {label}
+              <small>
+                PDF <ButtonIcon icon={Download} />
+              </small>
+            </a>
+          );
+        })}
       </dialog>
       <dialog ref={guide} css={panel} aria-label={copy(t, "about.guide")}>
         <header>

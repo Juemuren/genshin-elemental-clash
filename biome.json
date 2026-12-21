@@ -9,6 +9,7 @@
     "includes": [
       "packages/**",
       "apps/**",
+      "scripts/**",
       "tests/**",
       "index.html",
       "package.json",
