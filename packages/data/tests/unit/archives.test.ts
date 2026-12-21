@@ -19,7 +19,8 @@ for (const [section, templates] of [
   ["积分", pointTemplates],
 ] as const) {
   test(`图鉴中的${section}与 DSL 一一对应`, () => {
-    const chapter = archive.split(`\n# ${section}\n`)[1].split(/^# /m)[0];
+    const chapter = archive.split(`\n# ${section}\n`)[1]?.split(/^# /m)[0];
+    if (!chapter) throw new Error(`图鉴缺少章节：${section}`);
     const entries = chapter
       .split(/^## /m)
       .slice(1)
@@ -37,7 +38,10 @@ const entries = archive
   .split(/^#### /m)
   .slice(1)
   .map((section) => {
-    const [name, ...lines] = section.split(/\n(?=#)/)[0].split("\n");
+    const [entry] = section.split(/\n(?=#)/);
+    if (!entry) throw new Error("图鉴条目为空");
+    const [name, ...lines] = entry.split("\n");
+    if (!name) throw new Error("图鉴条目缺少名称");
     return {
       name,
       body: lines.join("\n"),
@@ -75,9 +79,10 @@ test.each(entries)("$name 与图鉴一致", ({ name, body, headings }) => {
     expect(card.类型).toBe(type);
     expect(card.子类型).toBe(subtype);
     const variants = body.match(/^(\d+) 张（(.+)）$/m);
-    expect(card.变体).toHaveLength(Number(variants?.[1]));
+    if (!variants?.[2]) throw new Error(`图鉴缺少卡牌变体：${name}`);
+    expect(card.变体).toHaveLength(Number(variants[1]));
     expect(card.变体.map((v) => `${v.花色} ${v.点数}`).sort()).toEqual(
-      variants?.[2].split("，").sort(),
+      variants[2].split("，").sort(),
     );
     if ("攻击范围" in card) expect(body).toContain(`Range：${card.攻击范围}`);
     if ("费用" in card) {

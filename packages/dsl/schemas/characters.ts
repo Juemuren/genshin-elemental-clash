@@ -9,6 +9,6 @@ export const characterSchema = z.strictObject({
   子势力: z.string().min(1),
   生命点数上限: z.int().nonnegative(),
   行动点数上限: z.int().nonnegative(),
-  神之眼属性: z.union([element, z.array(element).min(1)]),
+  神之眼属性: z.union([element, z.tuple([element], element)]),
 });
 export type CharacterTemplate = z.infer<typeof characterSchema>;

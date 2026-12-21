@@ -27,5 +27,5 @@ export function reactionAt(
 ) {
   if (!Object.hasOwn(rules, previous)) return;
   const row = rules[previous];
-  return Object.hasOwn(row, incoming) ? row[incoming] : undefined;
+  return row && Object.hasOwn(row, incoming) ? row[incoming] : undefined;
 }
