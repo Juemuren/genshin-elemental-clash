@@ -91,7 +91,7 @@ for (const [dir, pkg] of workspaces) {
         const shared = relative(".", target).split(sep)[0];
         if (
           (["web", "publication"].includes(name) &&
-            ["assets", "docs"].includes(shared)) ||
+            (shared === "assets" || shared === "docs")) ||
           (["web", "publication"].includes(name) &&
             target === resolve("package.json"))
         )
@@ -117,7 +117,7 @@ for (const [dir, pkg] of workspaces) {
       }
     }
     const { program, errors } = parseSync(path, readFileSync(path, "utf8"));
-    if (errors.length) throw new Error(`${path} ${errors[0].message}`);
+    if (errors[0]) throw new Error(`${path} ${errors[0].message}`);
     new Visitor({
       CallExpression(node) {
         const callee = node.callee;
