@@ -44,7 +44,7 @@ pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
 
-仅修改 Markdown 时运行 `pnpm check:markdown`。rumdl 一次读取仓库和工作区文档，使用 MD057 检查相对文件、目录和图片链接，使用 MD051 检查本页和跨页标题锚点。检查时包含生成的图鉴，格式化时跳过它。[markdown-it 脚本](../../tests/check-markdown.ts) 另行查找正文中未解析的 `**`。
+仅修改 Markdown 时运行 `pnpm check:markdown`。rumdl 一次读取仓库和工作区文档，使用 MD057 检查相对文件、目录和图片链接，使用 MD051 检查本页和跨页标题锚点。检查和格式化都包含生成的图鉴。如果格式化改变了图鉴，请修正源数据或生成逻辑，再运行 `pnpm generate:docs` 重新生成。[markdown-it 脚本](../../scripts/check-markdown.ts) 另行查找正文中未解析的 `**`。
 
 加粗链接后紧跟汉字时，把加粗标记放进链接文字中，例如 `[**界面**](ui.md)用 React 组织组件`。要展示字面星号，请转义或使用行内代码。
 

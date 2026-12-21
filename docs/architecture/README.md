@@ -6,7 +6,7 @@
 
 在仓库根目录运行 pnpm 命令。两个应用和五个内部包直接使用 TypeScript 源码，跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
 
-`pnpm check` 检查 [依赖方向和导入路径](../../tests/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查 [测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
+`pnpm check` 检查 [依赖方向和导入路径](../../scripts/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查 [测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
 
 ## 模块与入口
 

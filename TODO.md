@@ -15,7 +15,7 @@
 ## chore
 
 - [x] Web 站点的关于页提供游戏图鉴、游戏规则和实体卡套装的下载
-- [ ] `pnpm check:markdown` 里有奇怪的 `--exclude LICENSE.md`，以及 `tests/check-markdown.ts` / `tests/check-workspaces.ts` 可能更适合移入 `scripts` 目录
+- [x] 统一图鉴的检查和格式化范围，将仓库检查脚本移入 `scripts/`
 
 ## 提案
 

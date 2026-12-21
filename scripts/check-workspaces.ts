@@ -3,7 +3,7 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite";
 
 const allowed: Record<string, string[]> = {
-  tests: ["data", "dsl", "content", "controllers", "engine"],
+  root: ["data", "dsl", "content", "controllers", "engine"],
   dsl: [],
   data: ["dsl"],
   engine: ["dsl"],
@@ -35,10 +35,10 @@ function report(path: string, reason: string) {
   process.exitCode = 1;
 }
 
-workspaces.set("tests", manifest("package.json"));
+workspaces.set(".", manifest("package.json"));
 for (const [dir, pkg] of workspaces) {
-  const rootTests = dir === "tests";
-  const name = rootTests ? "tests" : pkg.name.slice(5);
+  const root = dir === ".";
+  const name = root ? "root" : pkg.name.slice(5);
   const targets = allowed[name];
   if (!targets) throw new Error(`未定义工作区边界 ${pkg.name}`);
   for (const [dep, version] of Object.entries({
@@ -59,17 +59,20 @@ for (const [dir, pkg] of workspaces) {
     )
       report(dir, `禁止依赖 ${dep}`);
   }
-  for (const file of globSync("**/*.{ts,tsx,mjs,js,jsx,mts}", {
-    cwd: dir,
-    exclude: ["**/node_modules/**", "**/dist/**"],
-  })) {
+  for (const file of globSync(
+    root
+      ? "{tests,scripts}/**/*.{ts,tsx,mjs,js,jsx,mts}"
+      : "**/*.{ts,tsx,mjs,js,jsx,mts}",
+    {
+      cwd: dir,
+      exclude: ["**/node_modules/**", "**/dist/**"],
+    },
+  )) {
     const path = resolve(dir, file);
     const browserTest =
       name === "web" && file.startsWith(`tests${sep}e2e${sep}`);
     const test =
-      rootTests ||
-      file.startsWith(`tests${sep}`) ||
-      file === "playwright.config.ts";
+      root || file.startsWith(`tests${sep}`) || file === "playwright.config.ts";
     function check(source: string) {
       if (source.startsWith(".") || source.startsWith("/")) {
         const target = source.startsWith("/")
@@ -78,7 +81,13 @@ for (const [dir, pkg] of workspaces) {
         const local = relative(dir, target);
         if (!test && local.startsWith(`tests${sep}`))
           report(path, "生产代码不能导入测试文件");
-        if (local !== ".." && !local.startsWith(`..${sep}`)) return;
+        if (root) {
+          if (
+            local.startsWith(`scripts${sep}`) ||
+            (file.startsWith(`tests${sep}`) && local.startsWith(`tests${sep}`))
+          )
+            return;
+        } else if (local !== ".." && !local.startsWith(`..${sep}`)) return;
         const shared = relative(".", target).split(sep)[0];
         if (
           (["web", "publication"].includes(name) &&

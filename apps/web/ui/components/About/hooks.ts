@@ -3,6 +3,7 @@ import { create } from "zustand";
 import {
   type Build,
   buildLabel,
+  currentBuild,
   differentBuild,
   requestLatestBuild,
 } from "./update";
@@ -91,7 +92,7 @@ export function useUpdate() {
     let next: UpdateState;
     try {
       const latest = await requestLatestBuild();
-      next = differentBuild(latest, __BUILD__)
+      next = differentBuild(latest, currentBuild)
         ? { status: "available", build: latest }
         : { status: "latest" };
     } catch {
@@ -100,5 +101,5 @@ export function useUpdate() {
     if (attempts.current === attempt) setState(next);
   };
   const refresh = () => location.reload();
-  return { state, current: buildLabel(__BUILD__), check, refresh };
+  return { state, current: buildLabel(currentBuild), check, refresh };
 }

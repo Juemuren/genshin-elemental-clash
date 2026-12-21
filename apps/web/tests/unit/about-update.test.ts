@@ -1,9 +1,14 @@
 import { expect, test } from "vitest";
 import {
   buildLabel,
+  currentBuild,
   differentBuild,
   parseBuild,
 } from "../../ui/components/About/update";
+
+test("页面注入的构建信息符合版本文件格式", () => {
+  expect(parseBuild(currentBuild)).toEqual(currentBuild);
+});
 
 test("版本标签在缺少提交号时只显示版本号", () => {
   expect(buildLabel({ version: "0.1.0", commit: "dbab917" })).toBe(

@@ -7,9 +7,8 @@ const buildSchema = z.object({
 
 export type Build = z.infer<typeof buildSchema>;
 
-declare global {
-  const __BUILD__: Build;
-}
+declare const __BUILD__: Build;
+export const currentBuild = __BUILD__;
 
 export function parseBuild(data: unknown): Build {
   return buildSchema.parse(data);

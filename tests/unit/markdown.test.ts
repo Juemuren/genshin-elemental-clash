@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { unparsedStrongLines } from "../check-markdown";
+import { unparsedStrongLines } from "../../scripts/check-markdown";
 
 test("定位段落和表格中未解析的加粗标记，每行只报告一次", () => {
   const source = [
