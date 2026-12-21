@@ -19,5 +19,9 @@ export const characters = Object.fromEntries(
     },
   ]),
 );
-export const characterInfo = (id: string) => characters[id];
+export const characterInfo = (id: string) => {
+  const info = Object.hasOwn(characters, id) ? characters[id] : undefined;
+  if (!info) throw new Error(`未知角色：${id}`);
+  return info;
+};
 export const characterSkills = (id: string) => characterInfo(id).skills;

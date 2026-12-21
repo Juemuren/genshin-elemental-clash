@@ -1,8 +1,9 @@
 import type { 关卡定义 } from "@gec/dsl/types/stories";
 import type { State } from "@gec/engine/types";
+import { requireAt } from "@gec/engine/types";
 export function storyObjective(level: 关卡定义, state: State) {
   const enemies = state.fighters.filter(
-    (_, i) => level.座位[i].控制 !== "玩家",
+    (_, i) => requireAt(level.座位, i, "关卡座位").控制 !== "玩家",
   );
   return {
     id: level.编号,

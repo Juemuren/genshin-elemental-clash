@@ -38,5 +38,6 @@ export const statuses = Object.fromEntries(
 const rescue = Object.values(statusTemplates).filter(
   (template) => template.进入救援时触发,
 );
-if (rescue.length !== 1) throw new Error("必须定义一个进入救援时触发的状态");
+if (rescue.length !== 1 || !rescue[0])
+  throw new Error("必须定义一个进入救援时触发的状态");
 export const rescueStatus = rescue[0].名称;

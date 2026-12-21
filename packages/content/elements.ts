@@ -87,9 +87,10 @@ export function loadReactions(templates: Iterable<ReactionTemplate>) {
       for (const [previous, incoming] of [
         [a, b],
         [b, a],
-      ]) {
-        rules[elementCodes[previous]] ??= {};
-        const row = rules[elementCodes[previous]];
+      ] as const) {
+        const key = elementCodes[previous];
+        rules[key] ??= {};
+        const row = rules[key];
         row[elementCodes[incoming]] = {
           name: template.名称,
           bonus,

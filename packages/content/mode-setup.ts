@@ -1,15 +1,16 @@
 import type { 已分配座位, 模式定义, 模式开局 } from "@gec/dsl/types/modes";
 import { shuffle } from "@gec/engine/core";
-import { characters } from "./characters";
+import { requireAt } from "@gec/engine/types";
+import { characterInfo, characters } from "./characters";
 
 const visionRoster = Object.keys(characters).filter(
-  (name) => characters[name].template.势力 === "原神",
+  (name) => characterInfo(name).template.势力 === "原神",
 );
 const godRoster = Object.keys(characters).filter((name) =>
-  ["神明", "愚人"].includes(characters[name].template.子势力),
+  ["神明", "愚人"].includes(characterInfo(name).template.子势力),
 );
 const devices = Object.keys(characters).filter(
-  (name) => characters[name].template.子势力 === "机关",
+  (name) => characterInfo(name).template.子势力 === "机关",
 );
 
 export function characterPool(
@@ -33,7 +34,7 @@ export function deputiesFor(character: string, pool: readonly string[]) {
   return pool.filter(
     (name) =>
       name !== character &&
-      characters[name].template.子势力 ===
+      characterInfo(name).template.子势力 ===
         characters[character]?.template.子势力,
   );
 }
@@ -44,7 +45,7 @@ export const availableFactions = [
   ...new Set(
     visionRoster
       .filter((name) => deputiesFor(name, visionRoster).length > 0)
-      .map((name) => characters[name].template.子势力),
+      .map((name) => characterInfo(name).template.子势力),
   ),
 ];
 
@@ -68,12 +69,15 @@ export function draftLocalMatch(
   const rng = { seed };
   const division = mode.阵营.划分;
   const groups = mode.阵营.控制分配?.[count];
-  const roles =
-    "身份表" in division
-      ? Object.entries(division.身份表[count]).flatMap(([role, amount]) =>
-          role === mode.开始.一号位 ? [] : Array<string>(amount).fill(role),
-        )
-      : [];
+  const distribution =
+    "身份表" in division ? division.身份表[count] : undefined;
+  if ("身份表" in division && !distribution)
+    throw new Error("缺少对应人数的身份表");
+  const roles = distribution
+    ? Object.entries(distribution).flatMap(([role, amount]) =>
+        role === mode.开始.一号位 ? [] : Array<string>(amount).fill(role),
+      )
+    : [];
   shuffle(rng, roles);
   // 先把身份绑定到大厅玩家，再排座。主公只决定编号起点。
   const players = Array.from({ length: count }, (_, i) => i);
@@ -93,7 +97,7 @@ export function draftLocalMatch(
     const position = groups
       ? groups.findIndex((seats) => seats.includes(index + 1))
       : index;
-    const player = players[position];
+    const player = requireAt(players, position, "大厅玩家");
     const role = roles[player];
     const side = "座次" in division ? division.座次[index] : role;
     const selection =
@@ -107,7 +111,8 @@ export function draftLocalMatch(
       );
     if (!selection || "固定角色" in selection) throw new Error("缺少选角规则");
     const pool = characterPool(selection.牌池).filter(
-      (name) => !limit || factions.includes(characters[name].template.子势力),
+      (name) =>
+        !limit || factions.includes(characterInfo(name).template.子势力),
     );
     shuffle(rng, pool);
     return {
@@ -122,7 +127,7 @@ export function draftLocalMatch(
   });
 
   function options(index: number, used: ReadonlySet<string>) {
-    const { pool, limit, paired } = seats[index];
+    const { pool, limit, paired } = requireAt(seats, index, "选角座位");
     const unused = pool.filter((name) => !used.has(name));
     const available = (
       paired
@@ -140,7 +145,7 @@ export function draftLocalMatch(
         (name) => deputiesFor(name, available).length,
       );
       if (main) {
-        const deputy = deputiesFor(main, available)[0];
+        const deputy = requireAt(deputiesFor(main, available), 0, "副将候选");
         const rest = candidates.filter(
           (name) => name !== main && name !== deputy,
         );
@@ -160,7 +165,8 @@ export function draftLocalMatch(
     return {
       玩家人数: count,
       座位: seats.map(({ local, role, paired }, index) => {
-        if (local) return { ...picks[nextLocal++], local, role };
+        if (local)
+          return { ...requireAt(picks, nextLocal++, "本地选角"), local, role };
         const candidates = options(index, used);
         const character = paired
           ? candidates.find((name) => deputiesFor(name, candidates).length)

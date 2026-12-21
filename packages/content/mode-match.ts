@@ -4,6 +4,7 @@ import type { 模式开局 } from "@gec/dsl/types/modes";
 import { teamsFor } from "@gec/engine/mode";
 import type { CharacterRule, TeamRules } from "@gec/engine/rules";
 import type { State } from "@gec/engine/types";
+import { fighterAt, requireAt } from "@gec/engine/types";
 import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
 import { pairedSeats } from "./mode-generals";
@@ -29,8 +30,8 @@ export function createModeMatch(
       setup.座位.length !== level.座位.length ||
       level.座位.some(
         (s, i) =>
-          setup.座位[i].character !== s.角色 ||
-          setup.座位[i].local !== (s.控制 === "玩家"),
+          setup.座位[i]?.character !== s.角色 ||
+          setup.座位[i]?.local !== (s.控制 === "玩家"),
       ))
   )
     throw new Error("关卡配置无效");
@@ -91,7 +92,7 @@ export function createModeMatch(
     };
     assigned = seats.map((seat, index) => ({
       ...seat,
-      character: paired.pairs[index].id,
+      character: requireAt(paired.pairs, index, "武将组合").id,
     }));
   } else if ("身份表" in division) {
     const distribution = division.身份表[seats.length];
@@ -134,6 +135,12 @@ export function createModeMatch(
     story: level,
     initial: level ?? setup.初始局面,
   };
+  function seatRule(seat: number) {
+    const id = requireAt(assigned, seat, "分配座位").character;
+    const rule = Object.hasOwn(roster, id) ? roster[id] : undefined;
+    if (!rule) throw new Error(`未知角色：${id}`);
+    return rule;
+  }
   const match = createTeamMatch(definition, assigned, team, roster);
   return {
     ...match,
@@ -146,20 +153,21 @@ export function createModeMatch(
     objectiveAt: (state: State, seat: number) =>
       level
         ? storyObjective(level, state)
-        : (definition.目标.按阵营?.[teamsFor(team, state)[seat]] ??
-          definition.目标.默认),
+        : (definition.目标.按阵营?.[
+            requireAt(teamsFor(team, state), seat, "阵营")
+          ] ?? definition.目标.默认),
     rolePublic: (state: State, seat: number) =>
       !("身份表" in division) ||
-      (开始.初始公开身份?.includes(roles[seat]) ?? false) ||
-      (Boolean(进行?.阵亡公开身份) && state.fighters[seat].dead),
+      (开始.初始公开身份?.includes(requireAt(roles, seat, "身份")) ?? false) ||
+      (Boolean(进行?.阵亡公开身份) && fighterAt(state.fighters, seat).dead),
     teamsFor: (state: State) => teamsFor(team, state),
     seats: seats.map(({ character, deputy, local }, seat) => ({
       character,
       deputy,
       local,
-      role: roles[seat],
-      team: teams[seat],
-      rule: roster[assigned[seat].character],
+      role: requireAt(roles, seat, "身份"),
+      team: requireAt(teams, seat, "阵营"),
+      rule: seatRule(seat),
     })),
   };
 }

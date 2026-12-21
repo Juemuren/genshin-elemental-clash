@@ -2,6 +2,7 @@ import { cards } from "@gec/content/cards";
 import {
   type Action,
   type AnswerOption,
+  fighterAt,
   isKnownCard,
   type Selection,
 } from "@gec/engine/types";
@@ -13,7 +14,7 @@ type Candidate = { action: Action; score: number };
 function hostility(state: PlayerState, seat: number) {
   const { player, fighters } = state;
   if (seat === state.seat) return -1;
-  const target = fighters[seat];
+  const target = fighterAt(fighters, seat);
   switch (state.mode) {
     case "弑神模式":
       return state.seat === 0 || seat === 0 ? 1 : -1;
@@ -89,7 +90,7 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
     return Math.min(3, player.ap - self.ap);
   if (kind === "引蝶" && self.hp <= 1) return -10;
   const total = targets.reduce((sum, seat) => {
-    const target = state.fighters[seat];
+    const target = fighterAt(state.fighters, seat);
     const { hp, sp, aura, statuses } = target.fighter;
     const enemy = hostility(state, seat);
     const damage = (amount: number) => {

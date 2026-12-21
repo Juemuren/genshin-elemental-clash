@@ -2,6 +2,7 @@ import { skillTemplates } from "@gec/data/templates";
 import type { 已分配座位, 模式定义 } from "@gec/dsl/types/modes";
 import { createEngine } from "@gec/engine";
 import type { CharacterRule, Mode, Rulebook } from "@gec/engine/rules";
+import { requireAt } from "@gec/engine/types";
 import { cards, createDeck } from "./cards";
 import { characters } from "./characters";
 import { reactions } from "./elements";
@@ -45,7 +46,9 @@ export function createTeamMatch(
   const { teams, initial } = team;
   if (seats.length !== teams.length || !seats.some(({ local }) => local))
     throw new Error("Invalid team seats");
-  const localTeams = new Set(teams.filter((_, seat) => seats[seat].local));
+  const localTeams = new Set(
+    teams.filter((_, seat) => requireAt(seats, seat, "模式座位").local),
+  );
   if (localTeams.size !== 1) throw new Error("Local seats must share a team");
   const defaults = definition.开始.初始手牌;
   if (initial && initial.座位.length !== seats.length)
@@ -53,14 +56,16 @@ export function createTeamMatch(
   const initialHand =
     defaults === "关卡"
       ? seats.map((_, i) => {
-          const hand = initial?.座位[i].手牌;
+          const hand = initial?.座位[i]?.手牌;
           if (!hand) throw new Error("关卡缺少初始手牌");
           return hand.length;
         })
       : seats.map(
           (_, i) =>
-            initial?.座位[i].手牌?.length ??
-            (typeof defaults === "number" ? defaults : defaults[i]),
+            initial?.座位[i]?.手牌?.length ??
+            (typeof defaults === "number"
+              ? defaults
+              : requireAt(defaults, i, "初始手牌数量")),
         );
   const engine = createModeEngine(
     {

@@ -11,7 +11,7 @@ export function pairedSeats(
 ) {
   const rule = definition.特殊玩法?.双将;
   const selection = definition.开始.选角[0];
-  if (!rule || !("同势力" in selection) || !selection.同势力)
+  if (!rule || !selection || !("同势力" in selection) || !selection.同势力)
     throw new Error("双将模式需要同势力选角");
   if (
     revealOrder &&
