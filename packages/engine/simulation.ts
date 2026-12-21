@@ -1,4 +1,5 @@
 import type { Action, ActionPrompt, GameEvent, Offer, State } from "./types";
+import { requireAt } from "./types";
 
 export interface SimulationRequest {
   readonly state: State;
@@ -67,10 +68,10 @@ export const defaultPolicy: SimulationPolicy = ({ prompt, offers }) => {
       (offer) =>
         offer.action.kind === "answer" && offer.action.option === "pass",
     );
-    const selected = pass ?? legal[0];
+    const selected = pass ?? requireAt(legal, 0, "合法操作");
     return fill(selected.action, selected);
   }
-  return legal[0].action;
+  return requireAt(legal, 0, "合法操作").action;
 };
 
 export async function simulate(

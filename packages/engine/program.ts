@@ -49,9 +49,16 @@ import {
   step,
   waitForOrder,
 } from "./interpreter";
-import { isAttack } from "./rules";
+import { isAttack, requireCardRule } from "./rules";
 import { selectTargets } from "./targets";
-import { type Card, type Distribution, hiddenCard, type Seat } from "./types";
+import {
+  type Card,
+  type Distribution,
+  fighterAt,
+  hiddenCard,
+  requireAt,
+  type Seat,
+} from "./types";
 
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
@@ -579,22 +586,22 @@ export function advanceProgram(game: Resolution, state: Execution) {
   const result = step(state, {
     phaseAP:
       phase?.kind === "character"
-        ? game.state.fighters[seatOf(game, phase.value)].ap
+        ? fighterAt(game.state.fighters, seatOf(game, phase.value)).ap
         : undefined,
     get activated() {
       return (game.state.activations ?? [])
         .filter((a) => a.seat === seat)
         .map((a) => a.skill);
     },
-    attached: !!game.state.fighters[seat].aura,
-    lostHp: game.limit(seat, "HP") - game.state.fighters[seat].hp,
+    attached: !!fighterAt(game.state.fighters, seat).aura,
+    lostHp: game.limit(seat, "HP") - fighterAt(game.state.fighters, seat).hp,
     zoneCount: zoneCount(
       readContext(game, seat),
       phase?.kind === "character" ? phase.value : undefined,
     ),
     living: game.livingCount,
-    hp: game.state.fighters[seat].hp,
-    ap: game.state.fighters[seat].ap,
+    hp: fighterAt(game.state.fighters, seat).hp,
+    ap: fighterAt(game.state.fighters, seat).ap,
     available: game.availableCards,
     playDamage: game.state.playDamage?.[seat] ?? 0,
   });
@@ -629,11 +636,12 @@ export function advanceProgram(game: Resolution, state: Execution) {
       value = cards.map(cardId);
     } else {
       const suits = command.cards.map((id) => instanceFace(game, id).suit);
-      value = command.cards.filter((_, i) =>
-        command.match === "current"
-          ? suits[i] === state.card?.suit
-          : suits.indexOf(suits[i]) !== suits.lastIndexOf(suits[i]),
-      );
+      value = command.cards.filter((_, i) => {
+        const suit = requireAt(suits, i, "花色");
+        return command.match === "current"
+          ? suit === state.card?.suit
+          : suits.indexOf(suit) !== suits.lastIndexOf(suit);
+      });
     }
     enqueue(game, next);
     enqueue(game, {
@@ -650,10 +658,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (command.kind === "duel") {
     const a = seatOf(game, command.initiator),
       b = seatOf(game, command.opponent);
-    const from = game.state.fighters[a].hand.find(
+    const from = fighterAt(game.state.fighters, a).hand.find(
       (c) => cardId(c) === command.first,
     );
-    const to = game.state.fighters[b].hand.find(
+    const to = fighterAt(game.state.fighters, b).hand.find(
       (c) => cardId(c) === command.second,
     );
     if (!from || !to || from === to) throw new Error("拼点需要双方各一张手牌");
@@ -680,8 +688,9 @@ export function advanceProgram(game: Resolution, state: Execution) {
   }
   if (command.kind === "swapEquipment") {
     const [a, b] = command.actors;
+    if (a === undefined || b === undefined) throw new Error("交换装备缺少角色");
     const equipment = (owner: string) =>
-      game.state.fighters[seatOf(game, owner)].piles.装备区 ?? [];
+      fighterAt(game.state.fighters, seatOf(game, owner)).piles.装备区 ?? [];
     const value = Math.abs(equipment(a).length - equipment(b).length);
     const transfer = (from: string, to: string) => ({
       来源: { 持有者: from, 区域列表: ["装备区"] as const },
@@ -737,7 +746,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       previous: command.initial,
       remaining,
     };
-    if (remaining.length === 1) {
+    if (remaining.length === 1 && remaining[0] !== undefined) {
       const [target] = remaining;
       game.waitFor({
         seat,
@@ -789,7 +798,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     return;
   }
   if (command.kind === "consume") {
-    const fighter = game.state.fighters[seat];
+    const fighter = fighterAt(game.state.fighters, seat);
     const r = command.resource;
     let owner = state.self;
     if (typeof r === "object" && r.owner) {
@@ -860,7 +869,6 @@ export function advanceProgram(game: Resolution, state: Execution) {
       targetCandidates(game, seat, op.pool, next),
       maximum,
     ).filter((set) => set.length);
-    if (!options.length) return enqueue(game, next);
     const [first, ...rest] = options.map((targets, i) => ({
       id: String(i + (op.required ? 0 : 1)),
       targets,
@@ -869,6 +877,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
         characters: targets.map((t) => game.characterId(t)),
       },
     }));
+    if (!first) return enqueue(game, next);
     game.waitFor({
       seat,
       title: { kind: "chooseSkillTarget", skill: state.program },
@@ -881,7 +890,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     const who = seatOf(game, command.chooser);
     const options = command.options.filter(
       (branch) =>
-        branch.discard <= game.state.fighters[who].hand.length &&
+        branch.discard <= fighterAt(game.state.fighters, who).hand.length &&
         (branch.body.kind !== "pickTarget" ||
           !branch.body.required ||
           targetCandidates(game, seat, branch.body.pool, next).length > 0),
@@ -1009,7 +1018,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "healTo":
       game.heal(
         seat,
-        Math.max(0, command.value - game.state.fighters[seat].hp),
+        Math.max(0, command.value - fighterAt(game.state.fighters, seat).hp),
       );
       enqueue(game, next);
       break;
@@ -1030,20 +1039,20 @@ export function advanceProgram(game: Resolution, state: Execution) {
       break;
     }
     case "reduceHPLimit": {
-      const f = game.state.fighters[seat];
+      const f = fighterAt(game.state.fighters, seat);
       f.hpLimit = Math.max(0, game.limit(seat, "HP") - command.count);
       f.hp = Math.min(f.hp, f.hpLimit);
       if (f.hp <= 0) game.push({ kind: "dying", seat });
       break;
     }
     case "reduceAPLimit": {
-      const f = game.state.fighters[seat];
+      const f = fighterAt(game.state.fighters, seat);
       f.apLimit = Math.max(0, game.limit(seat, "AP") - command.count);
       f.ap = Math.min(f.ap, f.apLimit);
       break;
     }
     case "loseHp": {
-      const f = game.state.fighters[seat];
+      const f = fighterAt(game.state.fighters, seat);
       f.hp -= command.count;
       if (f.hp <= 0) game.push({ kind: "dying", seat });
       break;
@@ -1065,7 +1074,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
           continuation: { ...next, remaining: [command.notDying] },
         });
       }
-      if (!game.state.fighters[target].dead && command.count > 0) {
+      if (!fighterAt(game.state.fighters, target).dead && command.count > 0) {
         const hit = {
           ...(receipt === undefined ? {} : { receipt }),
           ...(state.card ? { card: state.card } : {}),
@@ -1077,7 +1086,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
               ? visionElement(game, seatOf(game, command.source))
               : command.element && elementCodes[command.element],
         };
-        if (state.card && isAttack(game.rules.cards[state.card.kind]))
+        if (
+          state.card &&
+          isAttack(requireCardRule(game.rules, state.card.kind))
+        )
           game.attack(hit);
         else game.damage(hit);
       }
@@ -1142,7 +1154,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       const replacement =
         command.card === undefined
           ? game.take(1)[0]
-          : game.state.fighters[seat].hand.find(
+          : fighterAt(game.state.fighters, seat).hand.find(
               (card) => cardId(card) === command.card,
             );
       if (!replacement) break;
@@ -1256,7 +1268,7 @@ export function resumeChoice(
   const result = chooseBranch(
     waiting,
     { kind: "choose", index: Number(option) },
-    game.state.fighters[seat].hand.map((c) => c.id),
+    fighterAt(game.state.fighters, seat).hand.map((c) => c.id),
   );
   if (!result) throw new Error("未校验的分支选择");
   if (result.kind === "resolving") {
@@ -1285,7 +1297,9 @@ export function resumeCost(
   const next = acceptCost(waiting, { kind: "discard", cards });
   if (!next) throw new Error("未校验的弃牌");
   const ids = cards.map((id) => {
-    const face = game.state.fighters[seat].hand.find((c) => c.id === id);
+    const face = fighterAt(game.state.fighters, seat).hand.find(
+      (c) => c.id === id,
+    );
     if (!face) throw new Error("选择的手牌已移区");
     return cardId(face);
   });
@@ -1339,15 +1353,16 @@ function promptSelection(
     return;
   }
   const seat = seatOf(game, request.chooser);
-  const hand = game.state.fighters[seat].hand;
+  const hand = fighterAt(game.state.fighters, seat).hand;
   const preview =
     request.instances || cards.some((card) => !hand.includes(card))
       ? cards.map((card) => {
           const hidden =
             (!hand.includes(card) &&
-              game.state.fighters[seatOf(game, request.owner)].hand.includes(
-                card,
-              )) ||
+              fighterAt(
+                game.state.fighters,
+                seatOf(game, request.owner),
+              ).hand.includes(card)) ||
             (card.faceDown && card.placedBy !== seat);
           return hidden ? hiddenCard(card) : card;
         })
@@ -1408,7 +1423,7 @@ function responses(game: Resolution, wait: ResponseWait) {
   const target = seatOf(game, first);
   const event = { 种类: "请求打出手牌", 角色: first, 来源: next.self } as const;
   const context = readContext(game, seatOf(game, next.self), event);
-  const candidates = game.state.fighters[target].hand.filter(
+  const candidates = fighterAt(game.state.fighters, target).hand.filter(
     (card) =>
       accepts(op.requirement, context.获取卡牌信息(cardId(card))) &&
       cardAction(game, target, card, "打出", event),
@@ -1418,8 +1433,10 @@ function responses(game: Resolution, wait: ResponseWait) {
       ({ cards, count, as }) => {
         const virtual = convertedCard(game, cards.slice(0, count), as);
         if (!cardAction(game, target, virtual, "打出", event)) return [];
-        const info = context.获取卡牌信息(cardId(cards[0]));
-        const 子类型 = game.rules.cards[as].template?.子类型;
+        const info = context.获取卡牌信息(
+          cardId(requireAt(cards, 0, "转化材料")),
+        );
+        const 子类型 = requireCardRule(game.rules, as).template?.子类型;
         return accepts(op.requirement, { ...info, 名称: as, 子类型 })
           ? [{ cards, count, virtual }]
           : [];
@@ -1548,7 +1565,7 @@ function targetCandidates(
     const target = next.locals.find((l) => l.name === pool.name);
     if (target?.kind !== "character") throw new Error("缺少候选角色");
     return [...new Set([seat, seatOf(game, target.value)])].filter(
-      (i) => !game.state.fighters[i].dead,
+      (i) => !fighterAt(game.state.fighters, i).dead,
     );
   }
   if (pool === "附着水元素的角色" || pool === "距离为一的角色") {
@@ -1602,6 +1619,8 @@ export function resumeTarget(
         ],
       });
 }
+type SplitLane = Distribution["lanes"][number];
+type SplitLanes = [SplitLane, SplitLane];
 function splitOptions(game: Resolution, wait: SplitWait) {
   const { preview, next, op } = wait;
   const seat = seatOf(game, next.self);
@@ -1647,7 +1666,7 @@ function splitOptions(game: Resolution, wait: SplitWait) {
               faceDown: false,
               count: n - i,
             },
-          ],
+          ] satisfies SplitLanes,
         },
       },
     }));
@@ -1679,7 +1698,7 @@ function splitOptions(game: Resolution, wait: SplitWait) {
             owner: "other" as const,
             count: n - cards.length,
           },
-        ],
+        ] satisfies SplitLanes,
       },
     },
   }));
@@ -1742,7 +1761,7 @@ export function resumeSplit(
   if (ids.some((id, i) => i < split !== plan.cards.indexOf(id) < split))
     throw new Error("不能混合颜色");
   const instances = ids.map((id) =>
-    cardId(game.state.deck[preview.indexOf(id)]),
+    cardId(requireAt(game.state.deck, preview.indexOf(id), "分配牌堆")),
   );
   enqueue(game, next);
   enqueue(game, {

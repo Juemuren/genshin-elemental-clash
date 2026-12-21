@@ -1,5 +1,6 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import type { Action, State } from "@gec/engine/types";
+import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 
 function serialized<T>(value: T): T {
@@ -63,7 +64,7 @@ for (const character of ["迪卢克", "八重神子"]) {
           const {
             seat,
             offer: { action, selection },
-          } = moves[choose(moves.length)];
+          } = requireAt(moves, choose(moves.length), "可执行指令");
           const input =
             selection && "cards" in action
               ? { ...action, cards: selection.cards.slice(0, selection.count) }

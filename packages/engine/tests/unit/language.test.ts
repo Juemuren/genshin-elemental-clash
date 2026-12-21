@@ -80,7 +80,7 @@ test("同一时机允许独立组合移动、分支、分配和后续动作，�
           跳过摸牌阶段(),
         ),
     }),
-  ];
+  ] as const;
   for (const rule of rules)
     expect(programSchema.parse(JSON.parse(JSON.stringify(rule)))).toStrictEqual(
       rule,

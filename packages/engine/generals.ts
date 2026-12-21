@@ -1,7 +1,8 @@
 import { pass, type Resolution, withPass } from "./core";
 import { outcome } from "./mode";
-import { type GeneralPair, isLocked } from "./rules";
+import { type GeneralPair, isLocked, requireSkillRule } from "./rules";
 import type { Offer, Seat, State } from "./types";
+import { fighterAt, requireAt } from "./types";
 
 function reveal(game: Resolution, seat: number, mask: number) {
   const pairs = game.rules.mode.team?.generals?.pairs;
@@ -10,9 +11,9 @@ function reveal(game: Resolution, seat: number, mask: number) {
   if (!generals || (generals.shown & mask) === mask) return;
   const previouslyShown = generals.shown;
   const wasHidden = previouslyShown === 0;
-  const pair = pairs[seat];
+  const pair = requireAt(pairs, seat, "武将组合");
   generals.shown |= mask;
-  game.state.fighters[seat].element =
+  fighterAt(game.state.fighters, seat).element =
     generals.shown & 1 ? pair.main.element : pair.second.element;
   if (wasHidden) {
     game.state.revealedSeats ??= [];
@@ -26,7 +27,7 @@ function reveal(game: Resolution, seat: number, mask: number) {
     ]);
   const before = skills(previouslyShown);
   for (const skill of skills(generals.shown)) {
-    const point = game.rules.skills[skill].pointCost;
+    const point = requireSkillRule(game.rules, skill).pointCost;
     if (point && !before.has(skill)) game.changePoints(seat, point, 1);
   }
   if (generals.shown === 3)
@@ -48,33 +49,33 @@ function reveal(game: Resolution, seat: number, mask: number) {
   }
 }
 
-const labels: Record<string, string> = {
+const labels = {
   main: "亮出主将",
   deputy: "亮出副将",
   both: "亮出双将",
 };
-const option = (id: string) => ({
+const option = (id: keyof typeof labels) => ({
   id,
   label: { kind: "modeOption" as const, option: labels[id] },
 });
 function revealOptions(state: State, seat: number) {
-  const shown = state.generals?.[seat].shown ?? 0;
+  const shown = state.generals?.[seat]?.shown ?? 0;
   return [
-    ...((shown & 1) === 0 ? ["main"] : []),
-    ...((shown & 2) === 0 ? ["deputy"] : []),
-    ...(shown === 0 ? ["both"] : []),
+    ...((shown & 1) === 0 ? ["main" as const] : []),
+    ...((shown & 2) === 0 ? ["deputy" as const] : []),
+    ...(shown === 0 ? ["both" as const] : []),
   ];
 }
 function isRevealed(
-  pairs: readonly GeneralPair[],
+  pair: GeneralPair,
   state: State,
   seat: number,
   skill: string,
 ) {
-  const shown = state.generals?.[seat].shown ?? 0;
+  const shown = state.generals?.[seat]?.shown ?? 0;
   return Boolean(
-    (shown & 1 && pairs[seat].main.skills.includes(skill)) ||
-      (shown & 2 && pairs[seat].second.skills.includes(skill)),
+    (shown & 1 && pair.main.skills.includes(skill)) ||
+      (shown & 2 && pair.second.skills.includes(skill)),
   );
 }
 
@@ -84,7 +85,7 @@ export function initializeGenerals(game: Resolution) {
   const { pairs, revealOrder } = rule;
   game.state.generals = pairs.map((pair, seat) => {
     const shown = revealOrder?.includes(seat) ? 3 : 0;
-    const { points } = game.state.fighters[seat];
+    const { points } = fighterAt(game.state.fighters, seat);
     if (shown) Object.assign(points, pair.bonus);
     else
       for (const [name, rule] of Object.entries(game.rules.points))
@@ -96,13 +97,13 @@ export function initializeGenerals(game: Resolution) {
 export function displayName(game: Resolution, seat: Seat) {
   const team = game.rules.mode.team;
   if (!team) return;
-  const { seats } = team;
-  if (!team.generals) return seats[seat].character;
-  const shown = game.state.generals?.[seat].shown ?? 0;
+  const player = requireAt(team.seats, seat, "模式座位");
+  if (!team.generals) return player.character;
+  const shown = game.state.generals?.[seat]?.shown ?? 0;
   return (
     [
-      shown & 1 ? seats[seat].character : undefined,
-      shown & 2 ? seats[seat].deputy : undefined,
+      shown & 1 ? player.character : undefined,
+      shown & 2 ? player.deputy : undefined,
     ]
       .filter(Boolean)
       .join(" / ") || `暗将 · ${seat + 1}号位`
@@ -129,10 +130,11 @@ export function generalOffers(game: Resolution, seat: Seat) {
   const pairs = game.rules.mode.team?.generals?.pairs;
   if (!pairs) return [] as Offer[];
   if (game.state.phase !== "play") return [];
+  const pair = requireAt(pairs, seat, "武将组合");
   const eligible = (skills: readonly string[]) =>
-    skills.some((skill) => isLocked(game.rules.skills[skill]));
-  const mainLock = eligible(pairs[seat].main.skills);
-  const deputyLock = eligible(pairs[seat].second.skills);
+    skills.some((skill) => isLocked(requireSkillRule(game.rules, skill)));
+  const mainLock = eligible(pair.main.skills);
+  const deputyLock = eligible(pair.second.skills);
   const choices = revealOptions(game.state, seat).filter((id) => {
     if (id === "main") {
       return mainLock;
@@ -161,26 +163,28 @@ export function grantsPointOnReveal(
 ) {
   const pairs = game.rules.mode.team?.generals?.pairs;
   if (!pairs) return false;
+  const pair = requireAt(pairs, seat, "武将组合");
   return (
-    (pairs[seat].main.skills.includes(skill) ||
-      pairs[seat].second.skills.includes(skill)) &&
-    !isRevealed(pairs, game.state, seat, skill)
+    (pair.main.skills.includes(skill) || pair.second.skills.includes(skill)) &&
+    !isRevealed(pair, game.state, seat, skill)
   );
 }
 export function revealSkill(game: Resolution, seat: Seat, skill: string) {
   const pairs = game.rules.mode.team?.generals?.pairs;
   if (!pairs) return;
-  const isMain = pairs[seat].main.skills.includes(skill);
-  const isDeputy = pairs[seat].second.skills.includes(skill);
-  if ((isMain || isDeputy) && !isRevealed(pairs, game.state, seat, skill))
+  const pair = requireAt(pairs, seat, "武将组合");
+  const isMain = pair.main.skills.includes(skill);
+  const isDeputy = pair.second.skills.includes(skill);
+  if ((isMain || isDeputy) && !isRevealed(pair, game.state, seat, skill))
     reveal(game, seat, isMain ? 1 : 2);
 }
 export function mandatorySkill(game: Resolution, seat: Seat, skill: string) {
   const pairs = game.rules.mode.team?.generals?.pairs;
   if (!pairs) return !game.rules.mode.optionalLocked;
+  const pair = requireAt(pairs, seat, "武将组合");
   return (
-    (!pairs[seat].main.skills.includes(skill) &&
-      !pairs[seat].second.skills.includes(skill)) ||
-    isRevealed(pairs, game.state, seat, skill)
+    (!pair.main.skills.includes(skill) &&
+      !pair.second.skills.includes(skill)) ||
+    isRevealed(pair, game.state, seat, skill)
   );
 }

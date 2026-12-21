@@ -90,3 +90,28 @@ export interface Rulebook {
   deck: readonly Card[];
   mode: Mode;
 }
+
+export function requireCardRule(
+  rules: Rulebook,
+  name: string,
+  context = "查询卡牌规则",
+) {
+  const rule = Object.hasOwn(rules.cards, name) ? rules.cards[name] : undefined;
+  if (!rule) throw new Error(`${context}：卡牌未注册「${name}」`);
+  return rule;
+}
+
+export function requireCharacterRule(rules: Rulebook, name: string) {
+  const rule = Object.hasOwn(rules.characters, name)
+    ? rules.characters[name]
+    : undefined;
+  if (!rule) throw new Error(`Unknown character: ${name}`);
+  return rule;
+}
+export function requireSkillRule(rules: Rulebook, name: string) {
+  const rule = Object.hasOwn(rules.skills, name)
+    ? rules.skills[name]
+    : undefined;
+  if (!rule) throw new Error(`技能未注册：${name}`);
+  return rule;
+}

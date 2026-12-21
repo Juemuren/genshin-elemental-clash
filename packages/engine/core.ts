@@ -3,7 +3,14 @@ import { cardId, characterId as instanceId, phases } from "./dsl";
 import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
 import { displayName, mandatorySkill } from "./generals";
 import { objectiveMet, onDeath, outcome } from "./mode";
-import { isAttack, isLocked, type Rulebook } from "./rules";
+import {
+  isAttack,
+  isLocked,
+  type Rulebook,
+  requireCardRule,
+  requireCharacterRule,
+  requireSkillRule,
+} from "./rules";
 import type { TraceEntry, TraceSink } from "./trace";
 import type {
   Action,
@@ -23,6 +30,7 @@ import type {
   Selection,
   State,
 } from "./types";
+import { fighterAt, requireAt } from "./types";
 
 export const pass = { id: "pass", label: { kind: "pass" } } as const;
 export function withPass(
@@ -79,18 +87,15 @@ export function shuffle<T>(state: Pick<State, "seed">, items: T[]) {
   for (let i = items.length - 1; i > 0; i--) {
     state.seed = (Math.imul(state.seed, 1664525) + 1013904223) >>> 0;
     const j = Math.floor((state.seed / 4294967296) * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
+    [items[i], items[j]] = [
+      requireAt(items, j, "洗牌"),
+      requireAt(items, i, "洗牌"),
+    ];
   }
 }
 
 type NumericEvent = Extract<Event, { 种类: `计算${string}` }>;
 type PermissionEvent = Exclude<规则事件, NumericEvent>;
-
-function requireCardRule(rules: Rulebook, name: string, context: string) {
-  const rule = Object.hasOwn(rules.cards, name) ? rules.cards[name] : undefined;
-  if (!rule) throw new Error(`${context}：卡牌未注册「${name}」`);
-  return rule;
-}
 
 function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
   const definition = requireCardRule(rules, card, "构造规则事件");
@@ -130,7 +135,7 @@ function ownedSkills(rules: Rulebook, fighter: Fighter) {
   );
   return [
     ...new Set([
-      ...rules.characters[fighter.character].skills,
+      ...requireCharacterRule(rules, fighter.character).skills,
       ...equipmentSkills,
     ]),
   ];
@@ -196,20 +201,25 @@ export class Resolution {
   }
 
   character(seat: Seat) {
-    return this.rules.characters[this.state.fighters[seat].character];
+    return requireCharacterRule(
+      this.rules,
+      fighterAt(this.state.fighters, seat).character,
+    );
   }
 
   characterId(seat: Seat) {
-    return displayName(this, seat) ?? this.state.fighters[seat].character;
+    return (
+      displayName(this, seat) ?? fighterAt(this.state.fighters, seat).character
+    );
   }
 
   skillIds(seat: Seat) {
-    return ownedSkills(this.rules, this.state.fighters[seat]);
+    return ownedSkills(this.rules, fighterAt(this.state.fighters, seat));
   }
 
   activeSkillIds(seat: Seat) {
     return this.skillIds(seat).filter((id) =>
-      isLocked(this.rules.skills[id])
+      isLocked(requireSkillRule(this.rules, id))
         ? mandatorySkill(this, seat, id)
         : this.canUseSkills(seat) && !this.skillRestricted(seat, id),
     );
@@ -217,7 +227,7 @@ export class Resolution {
 
   permits(seat: Seat, event: PermissionEvent) {
     for (const owner of this.seatsFrom(seat)) {
-      if (this.state.fighters[owner].dead) continue;
+      if (fighterAt(this.state.fighters, owner).dead) continue;
       for (const skill of this.activeSkillIds(owner)) {
         const result = ruleEffect(this, owner, skill, event, owner !== seat);
         if (result && "禁止" in result) return false;
@@ -240,7 +250,7 @@ export class Resolution {
       "查询装备",
     ).template;
     if (template?.类型 !== "装备牌" || !this.canEquip(seat, card)) return;
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     fighter.piles[equipmentZone] ??= [];
     const equipment = fighter.piles[equipmentZone];
     const matching = equipment.filter(
@@ -276,7 +286,7 @@ export class Resolution {
     this.state.discard.push(...faces);
     const character = this.characterId(seat);
     const seats = actor === seat ? [seat] : [seat, actor];
-    if (faces.length === 1)
+    if (faces.length === 1 && faces[0])
       this.log({ kind: "discardedCard", character, face: faces[0] }, seats);
     else
       this.log(
@@ -310,7 +320,7 @@ export class Resolution {
   }
 
   statuses(seat: Seat) {
-    return this.state.fighters[seat].statuses.map((id) => ({
+    return fighterAt(this.state.fighters, seat).statuses.map((id) => ({
       id,
       rule: this.rules.statuses[id],
     }));
@@ -327,14 +337,17 @@ export class Resolution {
 
   canUseCards(seat: Seat) {
     return (
-      !this.state.fighters[seat].dead &&
+      !fighterAt(this.state.fighters, seat).dead &&
       this.permits(seat, { 种类: "检查用牌" }) &&
       !this.blocked(seat, "cards")
     );
   }
 
   canUseSkills(seat: Seat) {
-    return !this.state.fighters[seat].dead && !this.blocked(seat, "skills");
+    return (
+      !fighterAt(this.state.fighters, seat).dead &&
+      !this.blocked(seat, "skills")
+    );
   }
 
   skillRestricted(seat: Seat, id: string) {
@@ -395,7 +408,7 @@ export class Resolution {
     let override: number | undefined;
     const sources: { owner: Seat; skill: string }[] = [];
     for (const owner of this.seatsFrom(seat)) {
-      if (this.state.fighters[owner].dead) continue;
+      if (fighterAt(this.state.fighters, owner).dead) continue;
       for (const skill of this.activeSkillIds(owner)) {
         const result = ruleEffect(
           this,
@@ -442,7 +455,7 @@ export class Resolution {
   distance(seat: Seat, target: Seat, card?: Card) {
     if (seat === target) return 1;
     const living = this.seatsFrom(seat).filter(
-      (position) => !this.state.fighters[position].dead,
+      (position) => !fighterAt(this.state.fighters, position).dead,
     );
     const offset = living.indexOf(target);
     const base = offset < 0 ? 1 : Math.min(offset, living.length - offset);
@@ -514,15 +527,15 @@ export class Resolution {
   fighter(seat: Seat): Readonly<Pick<Fighter, "hp" | "ap">> & {
     readonly hand: readonly Card[];
   } {
-    return this.state.fighters[seat];
+    return fighterAt(this.state.fighters, seat);
   }
 
   pile(seat: Seat, name: string): readonly Card[] {
-    return this.state.fighters[seat].piles[name] ?? [];
+    return fighterAt(this.state.fighters, seat).piles[name] ?? [];
   }
 
   placeInPile(seat: Seat, name: string, card: Card) {
-    const piles = this.state.fighters[seat].piles;
+    const piles = fighterAt(this.state.fighters, seat).piles;
     piles[name] ??= [];
     piles[name].push(card);
   }
@@ -551,7 +564,7 @@ export class Resolution {
   }
 
   spendAP(seat: Seat, amount: number) {
-    this.state.fighters[seat].ap -= amount;
+    fighterAt(this.state.fighters, seat).ap -= amount;
   }
 
   payForCard(seat: Seat, card: Card, cost?: number) {
@@ -560,7 +573,7 @@ export class Resolution {
   }
 
   giveCards(seat: Seat, cards: readonly Card[]) {
-    this.state.fighters[seat].hand.push(...cards);
+    fighterAt(this.state.fighters, seat).hand.push(...cards);
     if (cards.length)
       queueSkillTriggers(
         this,
@@ -630,7 +643,11 @@ export class Resolution {
       message,
       ...(seats?.length ? { seats: [...seats] } : {}),
       ...(generals && seats?.length
-        ? { shown: seats.map((seat) => generals[seat].shown) }
+        ? {
+            shown: seats.map(
+              (seat) => requireAt(generals, seat, "亮将状态").shown,
+            ),
+          }
         : {}),
       ...(cards?.length ? { cards } : {}),
     });
@@ -685,7 +702,7 @@ export class Resolution {
   }
 
   remove(seat: Seat, ids: number[]) {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     const removed = fighter.hand.filter((card) => ids.includes(card.id));
     fighter.hand = fighter.hand.filter((card) => !ids.includes(card.id));
     this.state.discard.push(...removed);
@@ -693,7 +710,7 @@ export class Resolution {
   }
 
   heal(seat: Seat, amount: number) {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     const healed = Math.min(amount, this.limit(seat, "HP") - fighter.hp);
     if (healed <= 0) return;
     fighter.hp += healed;
@@ -713,7 +730,7 @@ export class Resolution {
   }
 
   restoreAP(seat: Seat, amount: number) {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     const restored = Math.min(amount, this.limit(seat, "AP") - fighter.ap);
     fighter.ap += restored;
     this.log(
@@ -727,7 +744,7 @@ export class Resolution {
   }
 
   clearStatus(seat: Seat, status: string) {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     if (!fighter.statuses.includes(status)) return false;
     fighter.statuses = fighter.statuses.filter((value) => value !== status);
     this.log(
@@ -742,14 +759,14 @@ export class Resolution {
   }
 
   limit(seat: Seat, attribute: "HP" | "AP") {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     return attribute === "HP"
       ? (fighter.hpLimit ?? this.character(seat).hp)
       : (fighter.apLimit ?? this.character(seat).ap);
   }
 
   changePoints(seat: Seat, point: string, amount: number) {
-    const { points } = this.state.fighters[seat];
+    const { points } = fighterAt(this.state.fighters, seat);
     if (
       !Object.hasOwn(this.rules.points, point) ||
       !Number.isSafeInteger(amount)
@@ -782,7 +799,8 @@ export class Resolution {
   }
 
   spendPoints(seat: Seat, point: string, cost: number) {
-    if ((this.state.fighters[seat].points[point] ?? 0) < cost) return false;
+    if ((fighterAt(this.state.fighters, seat).points[point] ?? 0) < cost)
+      return false;
     this.changePoints(seat, point, -cost);
     return true;
   }
@@ -793,7 +811,7 @@ export class Resolution {
       status === this.rules.rescueStatus
     )
       throw new Error(`不能直接进入状态：${status}`);
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     if (fighter.statuses.includes(status)) return;
     fighter.statuses.push(status);
     this.log(
@@ -816,13 +834,16 @@ export class Resolution {
   }
 
   discardHandAndEquipment(seat: Seat) {
-    this.discardCards(seat, this.state.fighters[seat].hand.splice(0));
+    this.discardCards(
+      seat,
+      fighterAt(this.state.fighters, seat).hand.splice(0),
+    );
     this.discardEquipment(seat);
   }
 
   discardEquipment(seat: Seat) {
-    delete this.state.fighters[seat].wingSlots;
-    const equipment = this.state.fighters[seat].piles.装备区;
+    delete fighterAt(this.state.fighters, seat).wingSlots;
+    const equipment = fighterAt(this.state.fighters, seat).piles.装备区;
     if (equipment) {
       const removed = equipment.splice(0);
       this.discardCards(seat, removed);
@@ -831,7 +852,7 @@ export class Resolution {
   }
 
   die(seat: Seat, source?: Seat) {
-    const fighter = this.state.fighters[seat];
+    const fighter = fighterAt(this.state.fighters, seat);
     if (fighter.dead) return;
     fighter.dead = true;
     this.discardCards(seat, fighter.hand.splice(0));

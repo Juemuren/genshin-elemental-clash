@@ -7,8 +7,9 @@ import { cardId, characterId, readContext, seatOf } from "./dsl";
 import { visionElement } from "./dsl-skills";
 import { directCommand } from "./interpreter";
 import { advanceProgram } from "./program";
-import { isAttack } from "./rules";
+import { isAttack, requireCardRule } from "./rules";
 import type { Card, Hit, Seat } from "./types";
+import { fighterAt } from "./types";
 
 export function applyCard(
   game: Resolution,
@@ -24,7 +25,7 @@ export function applyCard(
   const { card, targets = [], event } = options;
   let cancelled = false;
   const self = characterId(game, seat);
-  const fighter = game.state.fighters[seat];
+  const fighter = fighterAt(game.state.fighters, seat);
   const operations = effect.flatMap((node) => {
     if (!("cases" in node)) return [node];
     let id: ReturnType<typeof cardId> | undefined;
@@ -120,7 +121,8 @@ export function applyCard(
                   ? visionElement(game, seat)
                   : command.element && elementCodes[command.element],
             };
-            if (isAttack(game.rules.cards[card.kind])) game.attack(hit);
+            if (isAttack(requireCardRule(game.rules, card.kind)))
+              game.attack(hit);
             else game.damage(hit);
             break;
           }

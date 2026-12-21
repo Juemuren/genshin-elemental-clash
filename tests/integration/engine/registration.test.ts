@@ -2,6 +2,7 @@ import * as lang from "@gec/dsl/language";
 import { createEngine } from "@gec/engine";
 import type { Rulebook } from "@gec/engine/rules";
 import type { State } from "@gec/engine/types";
+import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card } from "../../fixtures/templates";
 
@@ -99,7 +100,7 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
   const engine = createEngine(registeredRules());
   const { state } = await engine.start(["sender", "receiver"], 12);
   const restored: State = JSON.parse(JSON.stringify(state));
-  restored.fighters[1].aura = "signal";
+  fighterAt(restored.fighters, 1).aura = "signal";
   const charged = await engine.dispatch(restored, {
     kind: "answer",
     option: "0",
@@ -129,7 +130,7 @@ test.each([1, 2, 3])(
   async (size) => {
     const rules = registeredRules();
     const deck = Array.from({ length: size }, (_, i) => ({
-      ...rules.deck[0],
+      ...requireAt(rules.deck, 0, "注册牌堆"),
       id: i + 1,
     }));
     const engine = createEngine({
@@ -235,13 +236,21 @@ test("运行时规则表拒绝嵌套回调，牌堆和规则不共享可变引�
   const invalid = { ...rules, mode: { ...rules.mode, initialize: () => {} } };
   expect(() => createEngine(invalid)).toThrow();
   const engine = createEngine(rules);
-  rules.deck[0].id = 123;
+  requireAt(rules.deck, 0, "注册牌堆").id = 123;
   const first = await engine.start(["sender", "receiver"], 12);
-  expect(first.state.fighters[0].hand[0].id).toBe(1);
-  first.state.fighters[0].hand[0].id = 999;
   expect(
-    (await engine.start(["sender", "receiver"], 12)).state.fighters[0].hand[0]
-      .id,
+    requireAt(fighterAt(first.state.fighters, 0).hand, 0, "起手牌").id,
+  ).toBe(1);
+  requireAt(fighterAt(first.state.fighters, 0).hand, 0, "起手牌").id = 999;
+  expect(
+    requireAt(
+      fighterAt(
+        (await engine.start(["sender", "receiver"], 12)).state.fighters,
+        0,
+      ).hand,
+      0,
+      "起手牌",
+    ).id,
   ).toBe(1);
 });
 

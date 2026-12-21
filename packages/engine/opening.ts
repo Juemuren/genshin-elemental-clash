@@ -2,13 +2,15 @@ import { elementCodes } from "@gec/dsl/encoding";
 import type { 初始局面 } from "@gec/dsl/types/modes";
 import type { 关卡定义 } from "@gec/dsl/types/stories";
 import type { Resolution } from "./core";
+import { requireCardRule } from "./rules";
+import { fighterAt, requireAt } from "./types";
 
 function initializeSeat(
   game: Resolution,
   seat: number,
   config: 关卡定义["座位"][number],
 ) {
-  const fighter = game.state.fighters[seat];
+  const fighter = fighterAt(game.state.fighters, seat);
   const { HP, AP, SP, 元素附着, 装备区, 判定区 } = config;
   if (
     !Number.isInteger(HP) ||
@@ -29,7 +31,7 @@ function initializeSeat(
   const slots = new Map<string, number>();
   for (const name of 装备区) {
     const card = reserveOpeningCard(game, name);
-    const template = game.rules.cards[name].template;
+    const template = requireCardRule(game.rules, name).template;
     if (template?.类型 !== "装备牌" || !game.canEquip(seat, card))
       throw new Error(`初始装备无效：${name}`);
     const type = template.子类型;
@@ -54,7 +56,7 @@ function reserveOpeningCard(game: Resolution, kind: string) {
   const { deck } = game.state;
   const index = deck.findIndex((card) => card.kind === kind);
   if (index < 0) throw new Error(`初始局面缺少卡牌：${kind}`);
-  return deck.splice(index, 1)[0];
+  return requireAt(deck.splice(index, 1), 0, "初始牌");
 }
 
 // 从洗好的牌堆预留指定牌，再按正常发牌顺序放回，保留原有牌实例和摸牌事件。
@@ -69,15 +71,16 @@ function prepareOpening(
     if (体力 !== undefined) {
       if (!Number.isInteger(体力) || 体力 < 1 || 体力 > game.limit(seat, "HP"))
         throw new Error("初始体力无效");
-      fighters[seat].hp = 体力;
+      fighterAt(fighters, seat).hp = 体力;
     }
     return 手牌?.map(reserve);
   });
   const top = initial.牌堆顶?.map(reserve) ?? [];
   const cards = game.seatsFrom().flatMap((seat) => {
     if (hands[seat]) return hands[seat];
-    if (deck.length < counts[seat]) throw new Error("初始手牌不足");
-    return deck.splice(0, counts[seat]);
+    const count = requireAt(counts, seat, "起手牌数");
+    if (deck.length < count) throw new Error("初始手牌不足");
+    return deck.splice(0, count);
   });
   deck.unshift(...cards, ...top);
 }

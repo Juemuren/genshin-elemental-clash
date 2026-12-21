@@ -3,6 +3,7 @@ import { reactionAt } from "@gec/dsl/language/elements";
 import type { Resolution } from "./core";
 import type { StatusRule } from "./rules";
 import type { Hit, Seat } from "./types";
+import { fighterAt } from "./types";
 
 function elementalDamage(
   game: Resolution,
@@ -35,7 +36,7 @@ export function statusDamage(
 export function transferDamage(game: Resolution, status: string, hit: Hit) {
   if (!game.clearStatus(hit.target, status)) return;
   const next = game.seatsFrom(hit.target).find((position) => {
-    const fighter = game.state.fighters[position];
+    const fighter = fighterAt(game.state.fighters, position);
     return !fighter.dead && fighter.statuses.includes(status);
   });
   if (next !== undefined)
@@ -49,7 +50,7 @@ export function resolveReaction(
   incoming: string,
 ) {
   const rule = reactionAt(game.rules.reactions, previous, incoming);
-  const fighter = game.state.fighters[target];
+  const fighter = fighterAt(game.state.fighters, target);
   for (const op of rule?.steps ?? []) {
     switch (op.kind) {
       case "damage":
@@ -63,7 +64,7 @@ export function resolveReaction(
                 .filter(
                   (t) =>
                     t !== target &&
-                    !game.state.fighters[t].dead &&
+                    !fighterAt(game.state.fighters, t).dead &&
                     game.distance(target, t) === 1,
                 )
                 .reverse();

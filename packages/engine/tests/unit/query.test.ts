@@ -57,7 +57,7 @@ test("选牌条件经 JSON 往返后先过滤再按指定字段分组，保留�
   const suits = ["梅花", "红桃", "黑桃"] as const;
   expect(
     cardGroups(
-      [0, 1, 2],
+      [0, 1, 2] as const,
       (i) => ({
         名称: "普通攻击",
         花色: suits[i],

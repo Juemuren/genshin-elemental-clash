@@ -2,11 +2,14 @@ import type { AnswerHandler } from "@gec/dsl/runtime/game";
 import type { DiscardRelay } from "@gec/dsl/runtime/program";
 import { type Resolution, selectCards, withPass } from "./core";
 import { cardId, characterId, discardInstances, scoped, seatOf } from "./dsl";
+import { fighterAt, requireAt } from "./types";
 
 function offer(game: Resolution, relay: DiscardRelay) {
   const { previous, next } = relay;
   const seat =
-    relay.mode === "others" ? relay.remaining[0] : seatOf(game, next.self);
+    relay.mode === "others"
+      ? requireAt(relay.remaining, 0, "弃牌接力座位")
+      : seatOf(game, next.self);
   const cards = scoped(game, {
     持有者: characterId(game, seat),
     区域列表: ["手牌区", "装备区"],
@@ -32,7 +35,9 @@ export function advanceRelay(game: Resolution, relay: DiscardRelay) {
     seat,
     handler,
     title: { kind: "selectCards", skill: relay.next.program },
-    preview: cards.some((c) => !game.state.fighters[seat].hand.includes(c))
+    preview: cards.some(
+      (c) => !fighterAt(game.state.fighters, seat).hand.includes(c),
+    )
       ? cards
       : undefined,
     options: withPass(

@@ -13,8 +13,10 @@ import {
 import { elementName, suitCodes } from "@gec/dsl/encoding";
 import type { Resolution } from "./core";
 import { queueSkillTriggers, visionElement } from "./dsl-skills";
+import { requireCardRule } from "./rules";
 import { canAct } from "./targets";
 import type { Card, Hit, Phase, Seat } from "./types";
+import { fighterAt } from "./types";
 
 export const phases: Record<Phase, PhaseName> = {
   prepare: "准备阶段",
@@ -28,7 +30,7 @@ export const phases: Record<Phase, PhaseName> = {
 const actionEvent: Event = { 种类: "选择行动" };
 export const cardId = (card: Card) => card.instanceId ?? String(card.id);
 export const characterId = (game: Resolution, seat: Seat) =>
-  game.state.fighters[seat].instanceId ?? String(seat);
+  fighterAt(game.state.fighters, seat).instanceId ?? String(seat);
 
 export function seatOf(game: Resolution, id: string) {
   const seat = game.seatsFrom().find((seat) => characterId(game, seat) === id);
@@ -44,7 +46,7 @@ function zone(game: Resolution, name: Zone, seat?: Seat, pile = "角色牌上方
       return game.state.discard;
   }
   if (seat === undefined) throw new Error(`牌区缺少角色：${name}`);
-  const fighter = game.state.fighters[seat];
+  const fighter = fighterAt(game.state.fighters, seat);
   if (name === "手牌区") return fighter.hand;
   const key = name === "角色牌上方" ? pile : name;
   fighter.piles[key] ??= [];
@@ -55,14 +57,16 @@ export function locations(game: Resolution) {
   return [
     { name: "牌堆", cards: game.state.deck },
     { name: "弃牌堆", cards: game.state.discard },
-    ...game
-      .seatsFrom()
-      .flatMap((seat) => [
-        { seat, name: "手牌区", cards: game.state.fighters[seat].hand },
-        ...Object.entries(game.state.fighters[seat].piles).map(
-          ([name, cards]) => ({ seat, name, cards }),
-        ),
-      ]),
+    ...game.seatsFrom().flatMap((seat) => [
+      {
+        seat,
+        name: "手牌区",
+        cards: fighterAt(game.state.fighters, seat).hand,
+      },
+      ...Object.entries(fighterAt(game.state.fighters, seat).piles).map(
+        ([name, cards]) => ({ seat, name, cards }),
+      ),
+    ]),
   ];
 }
 
@@ -164,7 +168,7 @@ export function readContext(
     检查打出权限: (id) => game.canUseCards(seatOf(game, id)),
     存活角色: game
       .seatsFrom()
-      .filter((target) => !state.fighters[target].dead)
+      .filter((target) => !fighterAt(state.fighters, target).dead)
       .map((target) => characterId(game, target)),
     查询距离: (from, to) =>
       game.distance(
@@ -231,7 +235,7 @@ export function readContext(
     },
     获取角色信息: (id) => {
       const target = seatOf(game, id);
-      const fighter = state.fighters[target];
+      const fighter = fighterAt(state.fighters, target);
       return {
         名称: game.character(target).template?.名称 ?? fighter.character,
         生命点数: fighter.hp,
@@ -263,7 +267,7 @@ export function targetsFor(game: Resolution, condition: Target) {
     .seatsFrom()
     .filter(
       (seat) =>
-        !game.state.fighters[seat].dead &&
+        !fighterAt(game.state.fighters, seat).dead &&
         condition.候选.includes(characterId(game, seat)),
     );
 }
@@ -292,7 +296,7 @@ export function cardAction<T extends "使用" | "打出">(
   type: T,
   event: Event = actionEvent,
 ): PlayableCard[T] {
-  const template = game.rules.cards[card.kind].template;
+  const template = requireCardRule(game.rules, card.kind).template;
   if (!template || !("费用" in template)) return undefined;
   const action = template[type];
   if (
@@ -307,6 +311,14 @@ export function cardAction<T extends "使用" | "打出">(
   return action && canAct(action.触发, readContext(game, seat, event, card))
     ? action
     : undefined;
+}
+
+function removeInstance(cards: Card[], id: string) {
+  const index = cards.findIndex((card) => cardId(card) === id);
+  const card = cards[index];
+  if (!card) throw new Error(`待移除的牌不存在：${id}`);
+  cards.splice(index, 1);
+  return card;
 }
 
 export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
@@ -329,23 +341,21 @@ export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
         !location || !("seat" in location) || location.seat !== seat,
     ) ||
     [...ap].some(([payer, amount]) => {
-      const fighter = game.state.fighters[payer];
+      const fighter = fighterAt(game.state.fighters, payer);
       return fighter.dead || fighter.ap < amount;
     })
   )
     throw new Error("无法支付效果代价");
   for (const [index, id] of cards.entries()) {
     const entry = locationsByCard[index];
-    if (!entry) continue;
-    const [face] = entry.cards.splice(
-      entry.cards.findIndex((card) => cardId(card) === id),
-      1,
-    );
+    if (!entry) throw new Error(`找不到支付牌：${id}`);
+    const face = removeInstance(entry.cards, id);
     game.discardCards(seat, [face]);
     if ("seat" in entry && entry.name === "装备区")
       game.equipmentChanged(entry.seat, face, "失去装备");
   }
-  for (const [payer, amount] of ap) game.state.fighters[payer].ap -= amount;
+  for (const [payer, amount] of ap)
+    fighterAt(game.state.fighters, payer).ap -= amount;
 }
 
 export function discardInstances(
@@ -357,10 +367,7 @@ export function discardInstances(
   for (const id of new Set(ids)) {
     const location = locate(game, id);
     if (!location || !("seat" in location)) continue;
-    const [card] = location.cards.splice(
-      location.cards.findIndex((card) => cardId(card) === id),
-      1,
-    );
+    const card = removeInstance(location.cards, id);
     game.discardCards(location.seat, [card], seat);
     if (location.name === "装备区")
       game.equipmentChanged(location.seat, card, "失去装备");
@@ -437,7 +444,7 @@ export function moveCards(
       seen.add(id);
       if (
         去向.区域 === "装备区" &&
-        game.rules.cards[face.kind].template?.类型 !== "装备牌"
+        requireCardRule(game.rules, face.kind).template?.类型 !== "装备牌"
       )
         throw new Error("装备区只能移入装备牌");
       return { source: entry.cards, entry, face };

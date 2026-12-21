@@ -137,7 +137,8 @@ type Result =
   | { kind: "emit"; command: Command; next: Execution };
 
 function single(values: readonly string[]) {
-  if (values.length !== 1) throw new Error("发动参数必须是单个实例");
+  if (values.length !== 1 || values[0] === undefined)
+    throw new Error("发动参数必须是单个实例");
   return values[0];
 }
 
@@ -338,6 +339,7 @@ export function step(state: Execution, facts: Facts): Result {
   let remaining = state.remaining;
   while (remaining.length) {
     const [op, ...rest] = remaining;
+    if (!op) throw new Error("缺少结算指令");
     const emit = (command: Command): Result => ({
       kind: "emit",
       command,

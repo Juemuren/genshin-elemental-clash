@@ -8,6 +8,7 @@ import type {
   Result,
   State,
 } from "./types";
+import { fighterAt } from "./types";
 
 type TurnPrompt = Exclude<ActionPrompt, { kind: "answer" }>;
 
@@ -61,7 +62,7 @@ export function snapshotOf(
 
 export function excessHand(game: Resolution) {
   const { state } = game;
-  const { hand, hp, ap } = state.fighters[state.turn];
+  const { hand, hp, ap } = fighterAt(state.fighters, state.turn);
   const { adjustment, override } = game.modifiers(state.turn, {
     种类: "计算持牌上限",
     角色: characterId(game, state.turn),
@@ -84,7 +85,10 @@ function turnPrompt(game: Resolution): TurnPrompt | undefined {
       if (count)
         return {
           kind: "discard",
-          selection: selectCards(state.fighters[state.turn].hand, count),
+          selection: selectCards(
+            fighterAt(state.fighters, state.turn).hand,
+            count,
+          ),
         };
     }
   }
@@ -97,11 +101,16 @@ export function controlOf(
   const { state } = game;
   if (state.result) return { kind: "finished", result: state.result };
   // 决策会暂停尚未执行的栈帧，回答前不能取走栈顶。
-  if (state.decision) return { kind: "waiting", decision: state.decision };
+  if (state.decision) {
+    const { options, seat } = state.decision;
+    if (!Array.isArray(options) || !options[0])
+      throw new Error(`座位 ${seat} 的决策缺少选项`);
+    return { kind: "waiting", decision: state.decision };
+  }
   // 已交出的局面可以带有下一步待处理的帧。只有执行中的结算器消费它们。
   const frame = source === "settling" ? state.stack.at(-1) : undefined;
   if (frame) return { kind: "resolving", frame };
-  if (state.fighters[state.turn].dead)
+  if (fighterAt(state.fighters, state.turn).dead)
     return { kind: "resolving", frame: { kind: "nextTurn" } };
   const prompt = turnPrompt(game);
   return prompt

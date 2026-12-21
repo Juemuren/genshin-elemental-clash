@@ -3,6 +3,7 @@ import type { Resolution } from "./core";
 import { skipPhases } from "./dsl";
 import type { directCommand } from "./interpreter";
 import type { Seat } from "./types";
+import { fighterAt } from "./types";
 
 type Change = Exclude<
   ReturnType<typeof directCommand>,
@@ -13,7 +14,7 @@ export function applyAttribute(
   target: Seat,
   command: Change,
 ) {
-  const fighter = game.state.fighters[target];
+  const fighter = fighterAt(game.state.fighters, target);
   switch (command.kind) {
     case "status":
       game.status(target, command.status);

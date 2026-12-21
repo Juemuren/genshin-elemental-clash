@@ -65,6 +65,11 @@ import {
 import { initializeOpening } from "./opening";
 import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
+import {
+  requireCardRule,
+  requireCharacterRule,
+  requireSkillRule,
+} from "./rules";
 import { registerSkills } from "./skills";
 import { selectTargets } from "./targets";
 import {
@@ -75,9 +80,11 @@ import {
   type Card,
   type Fighter,
   type Frame,
+  fighterAt,
   type Offer,
   type PreviewCard,
   type PreviewZone,
+  requireAt,
   type Seat,
   type State,
 } from "./types";
@@ -86,9 +93,9 @@ export type { Action, Offer, State } from "./types";
 
 function playOffers(game: Resolution, seat: Seat): Offer[] {
   if (!game.canUseCards(seat)) return [];
-  const player = game.state.fighters[seat];
-  return game.state.fighters[seat].hand.flatMap((card) => {
-    const template = game.rules.cards[card.kind].template;
+  const player = fighterAt(game.state.fighters, seat);
+  return fighterAt(game.state.fighters, seat).hand.flatMap((card) => {
+    const template = requireCardRule(game.rules, card.kind).template;
     if (template?.类型 === "装备牌") {
       return game.canEquip(seat, card)
         ? [
@@ -204,18 +211,19 @@ function withRequiredOffer(
 
 function offersFor(game: Resolution, seat: Seat): ActionSet {
   const { state, rules } = game;
+  const player = state.fighters[seat];
   const control = controlOf(game, "snapshot");
   if (
     control.kind === "finished" ||
     control.kind === "resolving" ||
-    !state.fighters[seat] ||
-    (state.fighters[seat].dead &&
+    !player ||
+    (player.dead &&
       (control.kind !== "waiting" || control.decision.seat !== seat))
   )
     return { offers: [] };
   const extra: Offer[] = [];
   if (
-    !state.fighters[seat].dead &&
+    !player.dead &&
     state.round >= rules.mode.surrenderRound &&
     canSurrender(game, seat)
   ) {
@@ -289,7 +297,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   extra.push(...modeOffers(game, seat));
   if (state.phase === "play")
     for (const [point, { 出牌阶段: use }] of Object.entries(rules.points)) {
-      if (use && (state.fighters[seat].points[point] ?? 0) >= use.消耗)
+      if (use && (player.points[point] ?? 0) >= use.消耗)
         extra.push({
           key: point,
           label: { kind: "usePoint", point },
@@ -304,7 +312,7 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
         label: { kind: "skipDraw" },
         action: prompt.skip,
       });
-      for (let count = 1; count <= state.fighters[seat].ap; count++) {
+      for (let count = 1; count <= player.ap; count++) {
         offers.push({
           key: `draw-${count}`,
           label: { kind: "draw", count },
@@ -348,7 +356,7 @@ function changeTurn(game: Resolution) {
   const turn =
     game
       .seatsFrom((state.turn + 1) % state.fighters.length)
-      .find((seat) => !state.fighters[seat].dead) ?? state.turn;
+      .find((seat) => !fighterAt(state.fighters, seat).dead) ?? state.turn;
   const next = nextTurn(game) ?? {
     turn,
     round: state.round + Number(turn <= state.turn),
@@ -371,7 +379,7 @@ function changeTurn(game: Resolution) {
 function advance(game: Resolution) {
   const { state, rules } = game;
   const seat = state.turn;
-  const player = state.fighters[seat];
+  const player = fighterAt(state.fighters, seat);
   if (player.dead) {
     changeTurn(game);
     return;
@@ -444,7 +452,7 @@ function advance(game: Resolution) {
         );
         for (const effect of state.endPhaseEffects ?? []) {
           const target = seatOf(game, effect.角色);
-          const fighter = state.fighters[target];
+          const fighter = fighterAt(state.fighters, target);
           if (fighter.dead) continue;
           if ("摸取牌" in effect) game.draw(target, effect.摸取牌);
           if ("增加生命点数" in effect) game.heal(target, effect.增加生命点数);
@@ -458,7 +466,7 @@ function advance(game: Resolution) {
           if (!endPhase || !game.spendPoints(seat, point, endPhase.消耗))
             continue;
           const amount = endPhase.流失生命点数;
-          game.state.fighters[seat].hp -= amount;
+          fighterAt(game.state.fighters, seat).hp -= amount;
           game.log(
             {
               kind: "pointHpLost",
@@ -492,7 +500,7 @@ function beginPlay(game: Resolution, seat: Seat) {
     game.push({ kind: "advance" });
     return;
   }
-  if (game.state.fighters[seat].dead) finishPlay(game);
+  if (fighterAt(game.state.fighters, seat).dead) finishPlay(game);
   queueSkillTriggers(
     game,
     {
@@ -554,7 +562,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       changeTurn(game);
       break;
     case "afterTurnStatus": {
-      const fighter = state.fighters[frame.seat];
+      const fighter = fighterAt(state.fighters, frame.seat);
       const effect = rules.statuses[frame.status]?.afterTurn;
       if (effect && !fighter.dead && fighter.statuses.includes(frame.status))
         statusDamage(game, frame.seat, frame.status, effect, true);
@@ -634,7 +642,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       collectSkillChoices(game, frame);
       break;
     case "delayed": {
-      const cards = state.fighters[frame.seat].piles.判定区;
+      const cards = fighterAt(state.fighters, frame.seat).piles.判定区;
       const index = cards?.findIndex((card) => card.id === frame.card.id) ?? -1;
       if (index >= 0)
         game.judge(1, {
@@ -657,12 +665,12 @@ function resolveFrame(game: Resolution, frame: Frame) {
         resumeJudgment(game, judgment.continuation, frame.card);
       } else {
         const card = judgment.delayed;
-        const pile = state.fighters[judgment.seat].piles.判定区;
+        const pile = fighterAt(state.fighters, judgment.seat).piles.判定区;
         const index = pile?.findIndex((entry) => entry.id === card.id) ?? -1;
-        if (index < 0) break;
+        if (!pile || index < 0) break;
         pile.splice(index, 1);
         state.discard.push(card);
-        const template = rules.cards[card.kind].template;
+        const template = requireCardRule(rules, card.kind).template;
         if (template?.子类型 === "延时锦囊牌" && template.使用) {
           runCardEffect(
             game,
@@ -709,7 +717,9 @@ function play(
   const { target, targets = [target], cost } = action;
   const card =
     conversion?.card ??
-    game.state.fighters[seat].hand.find((card) => card.id === action.card);
+    fighterAt(game.state.fighters, seat).hand.find(
+      (card) => card.id === action.card,
+    );
   if (!card) return;
   const use = cardAction(game, seat, card, "使用");
   if (conversion)
@@ -724,7 +734,7 @@ function play(
       }),
     });
   else game.removeForUse(seat, action.card);
-  const template = game.rules.cards[card.kind].template;
+  const template = requireCardRule(game.rules, card.kind).template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
   game.log(game.played(seat, targets, card), [seat, ...targets]);
   if (template?.类型 === "装备牌") {
@@ -733,14 +743,16 @@ function play(
       .pile(seat, "装备区")
       .filter(
         (face) =>
-          game.rules.cards[face.kind].template?.子类型 === template.子类型,
+          requireCardRule(game.rules, face.kind).template?.子类型 ===
+          template.子类型,
       );
     const wings = template.子类型 === "翅膀牌";
     if (matching.length >= (wings ? 2 : 1)) {
       const preview = wings
-        ? wingSlotCards(matching, game.state.fighters[seat].wingSlots).filter(
-            (face): face is Card => !!face,
-          )
+        ? wingSlotCards(
+            matching,
+            fighterAt(game.state.fighters, seat).wingSlots,
+          ).filter((face): face is Card => !!face)
         : matching;
       game.push({ kind: "afterPlay", seat, card });
       game.waitFor({
@@ -780,7 +792,9 @@ function resolveTrickTargets(
 ) {
   const { state } = game;
   const { seat, card, targets } = frame;
-  const remaining = targets.filter((target) => !state.fighters[target].dead);
+  const remaining = targets.filter(
+    (target) => !fighterAt(state.fighters, target).dead,
+  );
   const event = {
     种类: "成为锦囊牌目标后",
     来源: instanceId(game, seat),
@@ -790,43 +804,48 @@ function resolveTrickTargets(
   if (remaining.length) {
     const seats = game.seatsFrom(seat);
     for (let index = frame.cursor; index < seats.length; index++) {
-      const responder = seats[index];
+      const responder = requireAt(seats, index, "响应顺序");
       if (!game.canUseCards(responder)) continue;
-      const choices = state.fighters[responder].hand.flatMap((face) => {
-        const template = game.rules.cards[card.kind].template;
-        if (
-          !game.permits(seat, {
-            种类: "检查手牌响应",
-            响应牌: face.kind,
-            卡牌: {
-              名称: card.kind,
-              子类型: template?.子类型,
-              是攻击牌: false,
-            },
-          })
-        )
-          return [];
-        const use = cardAction(game, responder, face, "使用", event);
-        if (!use || game.cost(responder, face) > state.fighters[responder].ap)
-          return [];
-        const context = readContext(game, responder, event, face);
-        const target = selectTargets(use.目标, context);
-        const { 最少, 最多 } = targetBounds(target);
-        if (最少 > 1 || 最多 < 1) return [];
-        return targetsFor(game, target)
-          .filter((recipient) => game.canBeTargeted(recipient, face.kind))
-          .map((recipient) => ({
-            id: `${face.id}-${recipient}`,
-            card: face.id,
-            responseCard: face.id,
-            target: recipient,
-            label: {
-              kind: "playCardAtTarget",
-              face,
-              character: game.characterId(recipient),
-            } as const,
-          }));
-      });
+      const choices = fighterAt(state.fighters, responder).hand.flatMap(
+        (face) => {
+          const template = requireCardRule(game.rules, card.kind).template;
+          if (
+            !game.permits(seat, {
+              种类: "检查手牌响应",
+              响应牌: face.kind,
+              卡牌: {
+                名称: card.kind,
+                子类型: template?.子类型,
+                是攻击牌: false,
+              },
+            })
+          )
+            return [];
+          const use = cardAction(game, responder, face, "使用", event);
+          if (
+            !use ||
+            game.cost(responder, face) > fighterAt(state.fighters, responder).ap
+          )
+            return [];
+          const context = readContext(game, responder, event, face);
+          const target = selectTargets(use.目标, context);
+          const { 最少, 最多 } = targetBounds(target);
+          if (最少 > 1 || 最多 < 1) return [];
+          return targetsFor(game, target)
+            .filter((recipient) => game.canBeTargeted(recipient, face.kind))
+            .map((recipient) => ({
+              id: `${face.id}-${recipient}`,
+              card: face.id,
+              responseCard: face.id,
+              target: recipient,
+              label: {
+                kind: "playCardAtTarget",
+                face,
+                character: game.characterId(recipient),
+              } as const,
+            }));
+        },
+      );
       if (!choices.length && !game.rules.mode.concealResponses) continue;
       game.push({ ...frame, cursor: index + 1, targets: remaining });
       game.waitFor({
@@ -841,8 +860,10 @@ function resolveTrickTargets(
     }
   }
   game.push({ kind: "afterPlay", seat, card });
-  if (!remaining.length) return;
-  if (game.rules.cards[card.kind].template?.子类型 === "延时锦囊牌") {
+  if (remaining[0] === undefined) return;
+  if (
+    requireCardRule(game.rules, card.kind).template?.子类型 === "延时锦囊牌"
+  ) {
     const index = state.discard.findIndex((face) => face.id === card.id);
     if (index >= 0) state.discard.splice(index, 1);
     game.placeInPile(remaining[0], "判定区", { ...card, placedBy: seat });
@@ -871,9 +892,10 @@ export function prepareGame(
   trace?: import("./trace").TraceSink,
 ) {
   function fighter(character: string, index: number): Fighter {
-    if (!Object.hasOwn(rules.characters, character))
-      throw new Error(`Unknown character: ${character}`);
-    const { hp, ap, skills, template, element } = rules.characters[character];
+    const { hp, ap, skills, template, element } = requireCharacterRule(
+      rules,
+      character,
+    );
     return {
       character,
       instanceId: `${template?.名称 ?? character}-${index}`,
@@ -887,7 +909,8 @@ export function prepareGame(
       points: Object.fromEntries(
         Object.keys(rules.points).map((point) => [
           point,
-          skills.filter((id) => rules.skills[id].pointCost === point).length,
+          skills.filter((id) => requireSkillRule(rules, id).pointCost === point)
+            .length,
         ]),
       ),
       dead: false,
@@ -928,7 +951,8 @@ export function dealOpening(game: Resolution) {
   const { rules, state } = game;
   game.log({ kind: "started" }, game.seatsFrom());
   for (const seat of game.seatsFrom()) {
-    if (!state.result) game.draw(seat, rules.mode.initialHand[seat]);
+    if (!state.result)
+      game.draw(seat, requireAt(rules.mode.initialHand, seat, "起手牌数"));
   }
   return game;
 }
@@ -998,14 +1022,16 @@ export function createEngine(
         );
         break;
       case "point": {
-        const use = rules.points[action.point].出牌阶段;
+        const point = rules.points[action.point];
+        if (!point) throw new Error(`积分未注册：${action.point}`);
+        const use = point.出牌阶段;
         if (use && game.spendPoints(seat, action.point, use.消耗)) {
           switch (use.增加) {
             case "HP":
               game.heal(seat, use.点数);
               break;
             case "AP":
-              game.state.fighters[seat].ap += use.点数;
+              fighterAt(game.state.fighters, seat).ap += use.点数;
               break;
             default:
               use.增加 satisfies never;
@@ -1020,7 +1046,7 @@ export function createEngine(
         reply(game, action);
         break;
       case "draw":
-        next.fighters[seat].ap -= action.count;
+        fighterAt(next.fighters, seat).ap -= action.count;
         game.draw(seat, action.count);
         if (!next.result) beginPlay(game, seat);
         break;

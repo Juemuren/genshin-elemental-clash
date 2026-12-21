@@ -19,14 +19,16 @@ import {
 import { grantsPointOnReveal, mandatorySkill, revealSkill } from "./generals";
 import { activationFor, advanceProgram, launch, listens } from "./program";
 import { query } from "./query";
-import { isLocked } from "./rules";
+import { isLocked, requireCardRule, requireSkillRule } from "./rules";
 import { canAct, selectTargets } from "./targets";
 import {
   type Card,
   type Decision,
   type Frame,
+  fighterAt,
   hiddenCard,
   type Offer,
+  requireAt,
   type Seat,
 } from "./types";
 
@@ -37,7 +39,7 @@ function readModifier(
   event: Event,
   remote = false,
 ) {
-  const { template: passive, program } = game.rules.skills[skill];
+  const { template: passive, program } = requireSkillRule(game.rules, skill);
   const template = program ?? passive;
   if (
     !template ||
@@ -45,7 +47,7 @@ function readModifier(
     !template.修正?.some((r) => r.时机 === event.种类)
   )
     return;
-  const fighter = game.state.fighters[seat];
+  const fighter = fighterAt(game.state.fighters, seat);
   const target =
     event.种类 === "计算增加伤害" || event.种类 === "计算每点伤害消耗护盾"
       ? seatOf(game, event.角色)
@@ -76,7 +78,7 @@ function readModifier(
         ? undefined
         : {
             distance: game.distance(source, seat),
-            piles: game.state.fighters[source].piles,
+            piles: fighterAt(game.state.fighters, source).piles,
           },
     self: characterId(game, seat),
     piles: fighter.piles,
@@ -88,9 +90,9 @@ function readModifier(
       target === undefined
         ? undefined
         : {
-            hp: game.state.fighters[target].hp,
+            hp: fighterAt(game.state.fighters, target).hp,
             limit: game.limit(target, "HP"),
-            shield: game.state.fighters[target].sp,
+            shield: fighterAt(game.state.fighters, target).sp,
           },
   });
 }
@@ -99,13 +101,15 @@ export function visionElement(game: Resolution, seat: Seat) {
   const event = {
     种类: "确定神之眼属性",
     角色: characterId(game, seat),
-    生命点数: game.state.fighters[seat].hp,
+    生命点数: fighterAt(game.state.fighters, seat).hp,
   } as const;
   for (const skill of game.activeSkillIds(seat)) {
     const modifier = readModifier(game, seat, skill, event);
     if (modifier && "元素" in modifier) return elementCodes[modifier.元素];
   }
-  return game.state.fighters[seat].element ?? game.character(seat).element;
+  return (
+    fighterAt(game.state.fighters, seat).element ?? game.character(seat).element
+  );
 }
 
 export function modifiedDamageElement(
@@ -127,12 +131,11 @@ export function modifiedDamageElement(
 }
 
 function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
-  const program = game.rules.skills[id].program;
+  const { program, pointCost: cost } = requireSkillRule(game.rules, id);
   if (!program) return;
-  const cost = game.rules.skills[id].pointCost;
   if (
     cost &&
-    !(game.state.fighters[seat].points[cost] > 0) &&
+    (fighterAt(game.state.fighters, seat).points[cost] ?? 0) <= 0 &&
     !grantsPointOnReveal(game, seat, id)
   )
     return;
@@ -155,7 +158,7 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
     return;
   const request = activationFor(program, context);
   if (!request) return;
-  const ap = game.state.fighters[seat].ap;
+  const ap = fighterAt(game.state.fighters, seat).ap;
   const variants = (request.备选 ?? [request]).flatMap(
     ({ 牌, 行动点数 = 0, 目标 }) => {
       const amounts = 数值范围(行动点数, ap);
@@ -203,7 +206,8 @@ function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
       });
     },
   );
-  if (variants.length) return { variants };
+  const [first, ...rest] = variants;
+  if (first) return { variants: [first, ...rest] as const };
 }
 
 function 数值范围(数量: number | { 最少: number; 最多: number }, 上限: number) {
@@ -271,7 +275,7 @@ export function cardConversions(
   skill: string,
   方式: "使用" | "打出",
 ) {
-  const template = game.rules.skills[skill].template;
+  const template = requireSkillRule(game.rules, skill).template;
   if (
     !template ||
     !("当作手牌" in template) ||
@@ -306,7 +310,7 @@ export function convertedCard(
   as: string,
 ): Card {
   return {
-    ...materials[0],
+    ...requireAt(materials, 0, "转化材料"),
     kind: as,
     instanceId: `当作:${game.state.nextEvent}:${materials.map(cardId).join("+")}`,
   };
@@ -326,7 +330,7 @@ function conversionOffers(
         !template ||
         !("使用" in template) ||
         !template.使用 ||
-        game.cost(seat, card) > game.state.fighters[seat].ap
+        game.cost(seat, card) > fighterAt(game.state.fighters, seat).ap
       )
         return [];
       const context = readContext(game, seat, undefined, card);
@@ -369,7 +373,7 @@ function prepareSkill(game: Resolution, seat: Seat, id: string) {
 }
 
 function responseAt(game: Resolution, seat: Seat, id: string, event: Event) {
-  const rule = game.rules.skills[id];
+  const rule = requireSkillRule(game.rules, id);
   const template = rule.program ?? rule.template;
   if (!template || !("响应" in template)) return;
   const self = characterId(game, seat);
@@ -560,7 +564,7 @@ function startSkillRun(
       ...(run.event?.种类 === "伤害结算前" ? { source: run.event.来源 } : {}),
       remaining: [response.效果],
     });
-  const program = game.rules.skills[run.skill].program;
+  const program = requireSkillRule(game.rules, run.skill).program;
   if (program) {
     if (!run.activation) throw new Error("程序缺少发动结果");
     return launch(
@@ -582,7 +586,7 @@ export function runCardEffect(
   event?: Event,
   打出?: boolean,
 ) {
-  const template = game.rules.cards[card.kind].template;
+  const template = requireCardRule(game.rules, card.kind).template;
   if (template && "费用" in template) {
     const effect = (打出 ? template.打出 : template.使用)?.效果;
     if (effect) applyCard(game, seat, effect, { card, targets, event });
@@ -598,8 +602,7 @@ export function activateSkill(
   chosen?: Seat[],
   count?: number,
 ) {
-  const template = game.rules.skills[id].template;
-  const program = game.rules.skills[id].program;
+  const { template, program, pointCost } = requireSkillRule(game.rules, id);
   if (
     (template && "响应" in template && template.响应) ||
     program?.类型 === "锁定技"
@@ -634,7 +637,6 @@ export function activateSkill(
   }
   const available = activation(game, seat, id, event);
   if (!available) return;
-  const pointCost = game.rules.skills[id].pointCost;
   const matching = available.variants.find(
     (variant) =>
       (count === undefined ? !variant.chooseAP : variant.ap === count) &&
@@ -684,7 +686,7 @@ export function queueSkillTriggers(
   const batch = game.state.stack.length;
   const matching = seats.flatMap((seat) =>
     game.skillIds(seat).flatMap((skill) => {
-      const program = game.rules.skills[skill].program;
+      const program = requireSkillRule(game.rules, skill).program;
       if (program)
         return listens(program.时机, event) ||
           responseAt(game, seat, skill, event)
@@ -696,10 +698,10 @@ export function queueSkillTriggers(
     }),
   );
   const mandatory = matching.filter((frame) =>
-    isLocked(game.rules.skills[frame.skill]),
+    isLocked(requireSkillRule(game.rules, frame.skill)),
   );
   const optional = matching.filter(
-    (frame) => !isLocked(game.rules.skills[frame.skill]),
+    (frame) => !isLocked(requireSkillRule(game.rules, frame.skill)),
   );
   game.push(...optional.reverse(), ...mandatory.reverse());
 }
@@ -713,10 +715,10 @@ export function collectSkillChoices(
   const initial = state.decision;
   if (initial?.handler.kind !== "dslSkill" || !initial.activationSkill) return;
   const eligible = (skill: string) => {
-    if (game.rules.skills[skill].program)
+    const rule = requireSkillRule(game.rules, skill);
+    if (rule.program)
       return (
-        !isLocked(game.rules.skills[skill]) &&
-        !responseAt(game, first.seat, skill, first.event)
+        !isLocked(rule) && !responseAt(game, first.seat, skill, first.event)
       );
   };
   if (!eligible(first.skill)) return;
@@ -771,11 +773,12 @@ export function triggerSkill(
   id: string,
   event: Event,
 ) {
-  const template = game.rules.skills[id].template;
+  const rule = requireSkillRule(game.rules, id);
+  const { template, program } = rule;
   if (
-    (!template && !game.rules.skills[id].program) ||
-    game.state.fighters[seat].dead ||
-    (!isLocked(game.rules.skills[id]) &&
+    (!template && !program) ||
+    fighterAt(game.state.fighters, seat).dead ||
+    (!isLocked(rule) &&
       (!game.canUseSkills(seat) || game.skillRestricted(seat, id))) ||
     (event.种类 !== "失去装备" && !game.skillIds(seat).includes(id))
   )
@@ -798,10 +801,7 @@ export function triggerSkill(
     )
   )
     return;
-  if (
-    game.rules.skills[id].program &&
-    automaticResponse(game, seat, id, event)
-  ) {
+  if (program && automaticResponse(game, seat, id, event)) {
     startSkillRun(game, {
       seat,
       skill: id,
@@ -810,10 +810,9 @@ export function triggerSkill(
     });
     return;
   }
-  const program = game.rules.skills[id].program;
   if (template || program?.类型 === "锁定技") {
     const trigger = () => {
-      if (isLocked(game.rules.skills[id]) && mandatorySkill(game, seat, id)) {
+      if (isLocked(rule) && mandatorySkill(game, seat, id)) {
         activateSkill(game, seat, id, [], event);
       } else {
         const label = { kind: "skill", skill: id } as const;
@@ -870,7 +869,7 @@ export function triggerSkill(
     : Object.fromEntries(
         options.map((option, index) => [
           option.id,
-          available.variants[index].targets,
+          requireAt(available.variants, index, "技能备选").targets,
         ]),
       );
   const selecting = replacement
@@ -884,7 +883,9 @@ export function triggerSkill(
       ];
   const preview = selecting.some(
     (card) =>
-      !game.state.fighters[seat].hand.some((face) => face.id === card.id),
+      !fighterAt(game.state.fighters, seat).hand.some(
+        (face) => face.id === card.id,
+      ),
   )
     ? selecting.map((card) =>
         card.faceDown && card.placedBy !== seat ? hiddenCard(card) : card,

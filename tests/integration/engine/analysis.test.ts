@@ -11,6 +11,7 @@ import {
   registerSkills,
   simulate,
 } from "@gec/engine/testing";
+import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card, program } from "../../fixtures/templates";
 
@@ -221,7 +222,7 @@ test("AI 模拟按策略推进对局并受步数上限约束", async () => {
           (offer) =>
             offer.action.kind === "answer" && offer.action.option === "pass",
         );
-        const picked = pass ?? legal[0];
+        const picked = pass ?? requireAt(legal, 0, "合法操作");
         return picked.selection
           ? {
               ...picked.action,
@@ -229,7 +230,7 @@ test("AI 模拟按策略推进对局并受步数上限约束", async () => {
             }
           : picked.action;
       }
-      return legal[0].action;
+      return requireAt(legal, 0, "合法操作").action;
     },
   });
   expect(finished.complete).toBe(true);

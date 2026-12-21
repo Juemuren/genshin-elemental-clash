@@ -48,6 +48,7 @@ type RequireValid<T extends Transition> = T;
 
 type RequireFalse<T extends false> = T;
 export type ControlContract = [
+  RequireFalse<[] extends Decision["options"] ? true : false>,
   RequireFalse<
     { result: Result; decision: Decision; stack: [] } extends ExecutionState
       ? true

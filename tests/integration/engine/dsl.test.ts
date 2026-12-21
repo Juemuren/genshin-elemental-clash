@@ -15,11 +15,13 @@ import {
   attack,
   characterId,
   convertedCard,
+  duelFighters,
   modifiedDamageElement,
   pay,
   queueSkillTriggers,
   registerSkills,
 } from "@gec/engine/testing";
+import { type Card, fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card, equipment, program, skill } from "../../fixtures/templates";
 
@@ -117,6 +119,23 @@ const rules = {
   },
 } satisfies Rulebook;
 
+const sampleCard = requireAt(rules.deck, 0, "测试牌堆");
+function takeCard(game: Resolution) {
+  return requireAt(game.take(1), 0, "测试摸牌");
+}
+function twoCards(cards: readonly Card[]) {
+  return [
+    requireAt(cards, 0, "测试卡牌"),
+    requireAt(cards, 1, "测试卡牌"),
+  ] as const;
+}
+test("对外查询不存在的座位没有操作，内部访问无效座位报告编号", async () => {
+  const engine = createEngine(rules);
+  const { state } = await engine.start(["a", "a"], 12);
+  expect(engine.legalActions(state, 2)).toEqual([]);
+  const game = prepareGame(rules, ["a", "a"], 12);
+  expect(() => game.character(2)).toThrow("座位不存在：2");
+});
 test.each(["不存在的牌", "constructor"])(
   "计算费用拒绝未注册的牌 %s，即使本次免费",
   (kind) => {
@@ -135,7 +154,7 @@ test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续�
     ...rules,
     cards: { [steal.名称]: { template: JSON.parse(JSON.stringify(steal)) } },
     deck: Array.from({ length: 8 }, (_, i) => ({
-      ...rules.deck[0],
+      ...sampleCard,
       kind: steal.名称,
       id: i + 1,
       instanceId: String(i + 1),
@@ -143,20 +162,27 @@ test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续�
     mode: {
       ...rules.mode,
       initialize(game) {
-        game.state.fighters[1].hand.push(...game.take(2));
+        fighterAt(game.state.fighters, 1).hand.push(...game.take(2));
       },
     },
   });
   const { state } = await engine.start(["a", "a"], 12);
   const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
-  const card = ready.state.fighters[0].hand[0].id;
+  const card = requireAt(
+    fighterAt(ready.state.fighters, 0).hand,
+    0,
+    "测试手牌",
+  ).id;
   const waiting = await engine.dispatch(ready.state, {
     kind: "play",
     card,
     target: 1,
   });
   const snapshot = JSON.stringify(waiting.state);
-  const [first, second] = waiting.state.fighters[1].hand;
+  const broken = JSON.parse(snapshot);
+  broken.decision.options = [];
+  expect(() => engine.legalActions(broken, 0)).toThrow("决策缺少选项");
+  const [first, second] = twoCards(fighterAt(waiting.state.fighters, 1).hand);
   expect(waiting.state.decision?.preview).toEqual(
     [first, second].map(({ id }) => ({
       id,
@@ -233,12 +259,12 @@ test("开局结算完成后才交出稳定状态", async () => {
     mode: {
       ...rules.mode,
       initialize(game) {
-        game.state.fighters[0].hp = 3;
+        fighterAt(game.state.fighters, 0).hp = 3;
       },
     },
   });
   const { state } = await engine.start(["a", "a"], 12);
-  expect(state.fighters[0].hp).toBe(3);
+  expect(fighterAt(state.fighters, 0).hp).toBe(3);
 });
 
 test("同一事件先结算锁定技，同优先级从事件发起者按座次结算", async () => {
@@ -310,7 +336,7 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", async () =>
   expect(game.distance(0, 1)).toBe(2);
   expect(game.distance(0, 2)).toBe(3);
   expect(game.distance(0, 3)).toBe(2);
-  state.fighters[1].dead = true;
+  fighterAt(state.fighters, 1).dead = true;
   expect(game.distance(0, 2)).toBe(2);
 });
 
@@ -322,14 +348,18 @@ test("延时锦囊经 JSON 恢复后在目标的判定阶段按最终牌面结�
     "a-2",
   ]);
   const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
-  const [{ id }] = ready.state.fighters[0].hand;
+  const { id } = requireAt(
+    fighterAt(ready.state.fighters, 0).hand,
+    0,
+    "初始手牌",
+  );
   const used = await engine.dispatch(ready.state, {
     kind: "play",
     card: id,
     target: 1,
   });
   expect(used.ok).toBe(true);
-  expect(used.state.fighters[1].piles.判定区).toHaveLength(1);
+  expect(fighterAt(used.state.fighters, 1).piles.判定区).toHaveLength(1);
   expect(used.state.discard).toHaveLength(0);
   const resumed = await engine.dispatch(
     JSON.parse(JSON.stringify(used.state)),
@@ -338,8 +368,8 @@ test("延时锦囊经 JSON 恢复后在目标的判定阶段按最终牌面结�
   expect(resumed.ok).toBe(true);
   expect(resumed.state.turn).toBe(1);
   expect(resumed.state.phase).toBe("play");
-  expect(resumed.state.fighters[1].ap).toBe(1);
-  expect(resumed.state.fighters[1].piles.判定区).toHaveLength(0);
+  expect(fighterAt(resumed.state.fighters, 1).ap).toBe(1);
+  expect(fighterAt(resumed.state.fighters, 1).piles.判定区).toHaveLength(0);
   expect(resumed.state.discard).toHaveLength(2);
 });
 
@@ -347,7 +377,11 @@ test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", a
   const { state } = await createEngine(rules).start(["a", "a"], 12);
   const game = new Resolution(state, rules);
   const 自己 = characterId(game, 0);
-  const [{ instanceId }] = state.fighters[0].hand;
+  const { instanceId } = requireAt(
+    fighterAt(state.fighters, 0).hand,
+    0,
+    "初始手牌",
+  );
   if (!instanceId) throw new Error("测试手牌缺少实例标识");
   expect(() =>
     pay(
@@ -358,8 +392,8 @@ test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", a
       { 种类: "减少行动点数", 角色: 自己, 点数: 2 },
     ),
   ).toThrow("无法支付效果代价");
-  expect(state.fighters[0].ap).toBe(3);
-  expect(state.fighters[0].hand).toHaveLength(1);
+  expect(fighterAt(state.fighters, 0).ap).toBe(3);
+  expect(fighterAt(state.fighters, 0).hand).toHaveLength(1);
   expect(state.discard).toHaveLength(0);
   pay(
     game,
@@ -367,8 +401,8 @@ test("组合代价先校验总 AP 与全部卡牌，失败时保留原状态", a
     { 种类: "弃置牌", 牌: [instanceId] },
     { 种类: "减少行动点数", 角色: 自己, 点数: 3 },
   );
-  expect(state.fighters[0].ap).toBe(0);
-  expect(state.fighters[0].hand).toHaveLength(0);
+  expect(fighterAt(state.fighters, 0).ap).toBe(0);
+  expect(fighterAt(state.fighters, 0).hand).toHaveLength(0);
   expect(state.discard).toHaveLength(1);
 });
 
@@ -424,7 +458,7 @@ test("等待期间修改构建环境不会重做前缀或改变已绑定的分�
   const done = await engine.dispatch(state, answer);
   expect(done.ok).toBe(true);
   expect(done.state.decision).toBeUndefined();
-  expect(done.state.fighters[0].ap).toBe(2);
+  expect(fighterAt(done.state.fighters, 0).ap).toBe(2);
 });
 
 test.each([oracle, rejudge])("判定响应 $名称", async (response) => {
@@ -451,17 +485,18 @@ test.each([oracle, rejudge])("判定响应 $名称", async (response) => {
     [skill, response],
   );
   const { state } = await engine.start(["a", "b"], 12);
-  state.fighters[0].hp = 2;
-  if (response === oracle) state.fighters[1].hand[0].suit = "heart";
-  else state.deck[1].suit = "heart";
-  state.deck[0].suit = "club";
+  fighterAt(state.fighters, 0).hp = 2;
+  if (response === oracle)
+    requireAt(fighterAt(state.fighters, 1).hand, 0, "测试手牌").suit = "heart";
+  else requireAt(state.deck, 1, "测试牌堆").suit = "heart";
+  requireAt(state.deck, 0, "测试牌堆").suit = "club";
   const ready = await engine.dispatch(state, { kind: "draw", count: 0 });
   const activation = await engine.dispatch(ready.state, {
     kind: "skill",
     skill: skill.名称,
     cards: [],
   });
-  expect(activation.state.fighters[0].ap).toBe(2);
+  expect(fighterAt(activation.state.fighters, 0).ap).toBe(2);
   expect(activation.state.decision?.activationSkill).toBe(response.名称);
   const restored = JSON.parse(JSON.stringify(activation.state));
   const offer = engine
@@ -479,7 +514,7 @@ test.each([oracle, rejudge])("判定响应 $名称", async (response) => {
   expect(settled.ok).toBe(true);
   expect(settled.state.decision).toBeUndefined();
   expect(settled.state.fighters[0]).toMatchObject({ ap: 2, hp: 3 });
-  expect(settled.state.fighters[1].hand).toHaveLength(0);
+  expect(fighterAt(settled.state.fighters, 1).hand).toHaveLength(0);
   expect(settled.state.discard).toHaveLength(2);
   expect(
     settled.state.activations?.filter((entry) => entry.skill === skill.名称),
@@ -527,7 +562,7 @@ test("按颜色分配时单色牌全部获得，无需选择收牌角色", async
     cards: result.state.decision?.preview?.map((c) => c.id),
   });
   expect(done.ok).toBe(true);
-  expect(done.state.fighters[0].hand).toHaveLength(2);
+  expect(fighterAt(done.state.fighters, 0).hand).toHaveLength(2);
   expect(done.state.phase).toBe("play");
 });
 
@@ -572,7 +607,7 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
       { zone: "牌堆", order: "bottom", count: 2 },
     ],
   });
-  expect(preview.state.fighters[0].ap).toBe(1);
+  expect(fighterAt(preview.state.fighters, 0).ap).toBe(1);
   expect(preview.state.deck.map(({ id }) => id)).toEqual([
     first,
     second,
@@ -590,11 +625,10 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
   );
   expect(settled.ok).toBe(true);
   expect(settled.state.phase).toBe("play");
-  expect(settled.state.fighters[0].ap).toBe(1);
-  expect(settled.state.fighters[0].hand.map(({ id }) => id)).toEqual([
-    third,
-    first,
-  ]);
+  expect(fighterAt(settled.state.fighters, 0).ap).toBe(1);
+  expect(fighterAt(settled.state.fighters, 0).hand.map(({ id }) => id)).toEqual(
+    [third, first],
+  );
   expect(settled.state.deck.map(({ id }) => id)).toEqual([
     ...rest,
     fourth,
@@ -632,7 +666,7 @@ test("同一角色可任选同时触发的技能，结算后重新检查其余�
     expect(next.state.decision?.activationSkill).toBe(
       option.activationSkill === "甲" ? "乙" : "甲",
     );
-    expect(next.state.fighters[0].ap).toBe(2);
+    expect(fighterAt(next.state.fighters, 0).ap).toBe(2);
   }
   const skipped = await engine.dispatch(state, {
     kind: "answer",
@@ -673,14 +707,16 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
     (await engine.dispatch(result.state, { ...answer, cards: [2, 1, 3] })).ok,
   ).toBe(false);
   const give = await engine.dispatch(result.state, answer);
-  expect(give.state.fighters[0].hand.map((c) => c.id)).toEqual([1]);
+  expect(fighterAt(give.state.fighters, 0).hand.map((c) => c.id)).toEqual([1]);
   expect(give.state.decision?.options[0].targets).toEqual([1]);
   const heal = await engine.dispatch(give.state, {
     kind: "answer",
     option: give.state.decision?.options[0].id,
     cards: [],
   });
-  expect(heal.state.fighters[1].hand.map((c) => c.id)).toEqual([2, 3]);
+  expect(fighterAt(heal.state.fighters, 1).hand.map((c) => c.id)).toEqual([
+    2, 3,
+  ]);
   expect(heal.state.decision?.options.map((o) => o.targets)).toEqual([
     [0],
     [1],
@@ -738,9 +774,11 @@ test("从弃牌堆分配至自己的手牌、其他角色手牌与牌堆顶", as
     option: "confirm",
     cards: [12, 13, 11],
   });
-  expect(done.state.fighters[0].hand.at(-1)?.id).toBe(12);
-  expect(done.state.fighters[1].hand[0].id).toBe(13);
-  expect(done.state.deck[0].id).toBe(11);
+  expect(fighterAt(done.state.fighters, 0).hand.at(-1)?.id).toBe(12);
+  expect(
+    requireAt(fighterAt(done.state.fighters, 1).hand, 0, "测试手牌").id,
+  ).toBe(13);
+  expect(requireAt(done.state.deck, 0, "测试牌堆").id).toBe(11);
   expect(done.state.discard).toEqual([]);
 });
 
@@ -820,7 +858,7 @@ test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不�
         },
       },
       deck: Array.from({ length: 6 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -856,15 +894,15 @@ test("程序连续两次分配，中途读档、拒绝重复牌和重洗均不�
     expect(current.ok).toBe(true);
     expect(await engine.dispatch(JSON.parse(json), action)).toEqual(current);
     expect(JSON.stringify(waiting)).toBe(json);
-    expect(current.state.fighters[0].ap).toBe(2);
+    expect(fighterAt(current.state.fighters, 0).ap).toBe(2);
     expect(current.events.some((e) => e.message.kind === "reshuffled")).toBe(
       false,
     );
   }
   expect(current.state.phase).toBe("play");
-  expect(current.state.fighters[0].hand.length).toBe(3);
+  expect(fighterAt(current.state.fighters, 0).hand.length).toBe(3);
   expect(
-    [...current.state.deck, ...current.state.fighters[0].hand]
+    [...current.state.deck, ...fighterAt(current.state.fighters, 0).hand]
       .map((c) => c.id)
       .sort(),
   ).toEqual([1, 2, 3, 4, 5, 6]);
@@ -888,7 +926,7 @@ test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继�
         b: { ...rules.characters.a, skills: [protect.名称] },
       },
       deck: Array.from({ length: 12 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -904,13 +942,13 @@ test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继�
     [protect, nested],
   );
   const { state } = await engine.start(["a", "b"], 12);
-  const cards = state.fighters[0].piles.樱.map((c) => c.id);
+  const cards = fighterAt(state.fighters, 0).piles.樱?.map((c) => c.id);
   const pass = await engine.dispatch(
     state,
     { kind: "answer", option: "pass", cards: [] },
     1,
   );
-  expect(pass.state.fighters[1].hp).toBe(1);
+  expect(fighterAt(pass.state.fighters, 1).hp).toBe(1);
   const option = state.decision?.options.find(
     (o) => o.selection?.count === 2,
   )?.id;
@@ -918,14 +956,16 @@ test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继�
   const moved = await engine.dispatch(state, pick, 1);
   expect(moved.ok).toBe(true);
   expect(moved.state.decision?.activationSkill).toBe(nested.名称);
-  expect(moved.state.fighters[1].hp).toBe(4);
+  expect(fighterAt(moved.state.fighters, 1).hp).toBe(4);
   expect(
     moved.state.stack.find((frame) => frame.kind === "defend"),
   ).toMatchObject({ hit: { amount: 1 } });
-  expect(moved.state.fighters[0].hand.map((c) => c.id)).toEqual(cards);
+  expect(fighterAt(moved.state.fighters, 0).hand.map((c) => c.id)).toEqual(
+    cards,
+  );
   const answer = { kind: "answer", option: "activate", cards: [] };
   const result = await engine.dispatch(moved.state, answer);
-  expect(result.state.fighters[1].hp).toBe(3);
+  expect(fighterAt(result.state.fighters, 1).hp).toBe(3);
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(moved.state)), answer),
   ).toEqual(result);
@@ -941,7 +981,7 @@ test("风花忽略首张牌，根据已经离开原区域的上一张牌面触�
         initialHand: [0, 0],
         initialize(game) {
           game.state.phase = "play";
-          const [first, second] = game.take(2);
+          const [first, second] = twoCards(game.take(2));
           const virtual = convertedCard(game, [second], delayed.名称);
           game.state.previous = virtual;
           game.state.penultimate = first;
@@ -989,7 +1029,7 @@ test("退还的牌能在原伤害造成濒死后用于救援，读档不重复�
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          game.placeInPile(0, "樱", game.take(1)[0]);
+          game.placeInPile(0, "樱", takeCard(game));
           game.damage({ source: 0, target: 1, amount: 5 });
         },
       },
@@ -997,17 +1037,17 @@ test("退还的牌能在原伤害造成濒死后用于救援，读档不重复�
     [protect],
   );
   const { state } = await engine.start(["a", "b"], 12);
-  const id = state.fighters[0].piles.樱[0].id;
+  const id = requireAt(fighterAt(state.fighters, 0).piles.樱 ?? [], 0, "樱").id;
   const pick = { kind: "answer", option: "activate", cards: [id] };
   const rescue = await engine.dispatch(state, pick, 1);
   expect(rescue.ok).toBe(true);
   expect(rescue.state.decision?.title.kind).toBe("rescuePrompt");
-  expect(rescue.state.fighters[1].hp).toBe(0);
+  expect(fighterAt(rescue.state.fighters, 1).hp).toBe(0);
   const action = { kind: "answer", option: String(id), cards: [] };
   const saved = await engine.dispatch(rescue.state, action, 0);
   expect(saved.ok).toBe(true);
-  expect(saved.state.fighters[1].hp).toBe(1);
-  expect(saved.state.fighters[0].hand).toHaveLength(0);
+  expect(fighterAt(saved.state.fighters, 1).hp).toBe(1);
+  expect(fighterAt(saved.state.fighters, 0).hand).toHaveLength(0);
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(rescue.state)), action, 0),
   ).toEqual(saved);
@@ -1036,7 +1076,7 @@ test("试炼的选择者独立于发动者，弃牌与伤害分支读档后只�
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [skill.名称] } },
       deck: Array.from({ length: 8 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -1056,23 +1096,23 @@ test("试炼的选择者独立于发动者，弃牌与伤害分支读档后只�
   expect((await engine.dispatch(wait.state, choice, 0)).ok).toBe(false);
   const cost = await engine.dispatch(wait.state, choice, 1);
   expect(cost.state.decision?.seat).toBe(1);
-  expect(cost.state.fighters[0].hand).toHaveLength(0);
+  expect(fighterAt(cost.state.fighters, 0).hand).toHaveLength(0);
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(wait.state)), choice, 1),
   ).toEqual(cost);
-  const cards = cost.state.fighters[1].hand.map((c) => c.id);
+  const cards = fighterAt(cost.state.fighters, 1).hand.map((c) => c.id);
   const action = { kind: "answer", option: "confirm", cards };
   const discarded = await engine.dispatch(cost.state, action, 1);
   expect(discarded.ok).toBe(true);
-  expect(discarded.state.fighters[1].hand).toHaveLength(0);
-  expect(discarded.state.fighters[0].hand).toHaveLength(1);
+  expect(fighterAt(discarded.state.fighters, 1).hand).toHaveLength(0);
+  expect(fighterAt(discarded.state.fighters, 0).hand).toHaveLength(1);
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(cost.state)), action, 1),
   ).toEqual(discarded);
   const hurt = await engine.dispatch(wait.state, { ...choice, option: "1" }, 1);
-  expect(hurt.state.fighters[1].hp).toBe(3);
-  expect(hurt.state.fighters[1].hand).toHaveLength(2);
-  expect(hurt.state.fighters[0].hand).toHaveLength(0);
+  expect(fighterAt(hurt.state.fighters, 1).hp).toBe(3);
+  expect(fighterAt(hurt.state.fighters, 1).hand).toHaveLength(2);
+  expect(fighterAt(hurt.state.fighters, 0).hand).toHaveLength(0);
   const again = await engine.dispatch(discarded.state, {
     kind: "skill",
     skill: skill.名称,
@@ -1089,7 +1129,7 @@ test("弃牌费用受生命上限约束，无效提交不支付，按实际支�
       ...rules,
       characters: { a: { ...rules.characters.a, skills: [exchange.名称] } },
       deck: Array.from({ length: 10 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -1097,7 +1137,7 @@ test("弃牌费用受生命上限约束，无效提交不支付，按实际支�
         ...rules.mode,
         initialHand: [3, 0],
         initialize(game) {
-          game.state.fighters[0].hp = 2;
+          fighterAt(game.state.fighters, 0).hp = 2;
         },
       },
     },
@@ -1108,17 +1148,18 @@ test("弃牌费用受生命上限约束，无效提交不支付，按实际支�
     kind: "draw",
     count: 0,
   });
-  const ids = state.fighters[0].hand.map((c) => c.id);
+  const ids = fighterAt(state.fighters, 0).hand.map((c) => c.id);
   const snapshot = structuredClone(state);
   const submit = (cards: number[]) =>
     engine.dispatch(state, { kind: "skill", skill: exchange.名称, cards });
-  for (const invalid of [[], ids, [ids[0], ids[0]]])
+  const firstId = requireAt(ids, 0, "手牌");
+  for (const invalid of [[], ids, [firstId, firstId]])
     expect((await submit(invalid)).ok).toBe(false);
   expect(state).toEqual(snapshot);
   const used = await submit(ids.slice(0, 2));
   expect(used.ok).toBe(true);
   expect(used.state.discard.map((c) => c.id)).toEqual(ids.slice(0, 2));
-  expect(used.state.fighters[0].hand).toHaveLength(3);
+  expect(fighterAt(used.state.fighters, 0).hand).toHaveLength(3);
   expect(
     engine
       .legalActions(used.state, 0)
@@ -1148,7 +1189,7 @@ test("石化按解除前的同状态角色数造成伤害，恢复回合时不�
     count: 0,
   });
   expect(drawn.ok).toBe(true);
-  expect(drawn.state.fighters[0].hp).toBe(2);
+  expect(fighterAt(drawn.state.fighters, 0).hp).toBe(2);
 });
 
 test("目标遍历次数独立于效果是否引用目标，支付与读档后仍按实际人数执行", async () => {
@@ -1171,7 +1212,7 @@ test("目标遍历次数独立于效果是否引用目标，支付与读档后�
       [template.名称]: { template: JSON.parse(JSON.stringify(template)) },
     },
     deck: Array.from({ length: 6 }, (_, i) => ({
-      ...rules.deck[0],
+      ...sampleCard,
       kind: template.名称,
       id: i + 1,
       instanceId: String(i + 1),
@@ -1191,8 +1232,8 @@ test("目标遍历次数独立于效果是否引用目标，支付与读档后�
     play.action,
   );
   expect(used.ok).toBe(true);
-  expect(used.state.fighters[0].hand).toHaveLength(2);
-  expect(used.state.fighters[1].hand).toHaveLength(0);
+  expect(fighterAt(used.state.fighters, 0).hand).toHaveLength(2);
+  expect(fighterAt(used.state.fighters, 1).hand).toHaveLength(0);
 });
 test("主动用牌不可越过响应窗口操作伤害、取消目标或读取事件角色", () => {
   for (const effect of [
@@ -1265,7 +1306,7 @@ test("开始阶段先执行锁定技，再给出普通技选择，暗将可放�
       option: "pass",
       cards: [],
     });
-    expect(pass.state.fighters[0].sp).toBe(0);
+    expect(fighterAt(pass.state.fighters, 0).sp).toBe(0);
     expect(pass.state.decision?.activationSkill).toBe(bonus.名称);
     const confirmed = await engine.dispatch(JSON.parse(JSON.stringify(state)), {
       kind: "answer",
@@ -1321,7 +1362,7 @@ test("拼点技能在任一方手牌耗尽时同时撤销候选与提交权限",
   if (!offer) throw new Error("双方有手牌时应能拼点");
   for (const seat of [0, 1]) {
     const changed = structuredClone(ready.state);
-    changed.discard.push(...changed.fighters[seat].hand.splice(0));
+    changed.discard.push(...fighterAt(changed.fighters, seat).hand.splice(0));
     expect(find(changed)).toBeUndefined();
     expect((await engine.dispatch(changed, offer.action)).ok).toBe(false);
   }
@@ -1336,7 +1377,7 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
         b: { ...rules.characters.a, skills: [skill.名称] },
       },
       deck: Array.from({ length: 14 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -1367,8 +1408,8 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
       option: pass ? "pass" : option.id,
       cards: pass
         ? []
-        : state.fighters[actor].hand
-            .slice(0, option.selection.count)
+        : fighterAt(state.fighters, actor)
+            .hand.slice(0, option.selection.count)
             .map((c) => c.id),
     };
     const result = await engine.dispatch(state, action, actor);
@@ -1381,7 +1422,7 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
     ).toHaveLength(pass && skill === mirror ? 0 : 1);
     const outcomes =
       skill === gift ? { pass: 3, fail: 2 } : { pass: 2, fail: 4 };
-    expect(result.state.fighters[1].hp).toBe(
+    expect(fighterAt(result.state.fighters, 1).hp).toBe(
       pass ? outcomes.pass : outcomes.fail,
     );
   }
@@ -1400,13 +1441,13 @@ test("攻击牌伤害来源按回合计次", async () => {
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          game.state.fighters[0].hp = 2;
+          fighterAt(game.state.fighters, 0).hp = 2;
           for (let i = 0; i < 2; i++)
             game.damage({
               source: 0,
               target: 1,
               amount: 1,
-              card: { ...rules.deck[0], kind: "attack" },
+              card: { ...sampleCard, kind: "attack" },
             });
         },
       },
@@ -1418,7 +1459,7 @@ test("攻击牌伤害来源按回合计次", async () => {
   const action = { kind: "answer", option: "activate", cards: [] };
   const result = await engine.dispatch(start.state, action, 0);
   expect(result.ok).toBe(true);
-  expect(result.state.fighters[0].hp).toBe(3);
+  expect(fighterAt(result.state.fighters, 0).hp).toBe(3);
   expect(result.state.decision).toBeUndefined();
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(start.state)), action, 0),
@@ -1443,7 +1484,7 @@ test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重�
         b: rules.characters.a,
       },
       deck: Array.from({ length: 8 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -1451,7 +1492,7 @@ test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重�
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          const card = { ...game.take(1)[0], kind: "普通攻击" };
+          const card = { ...takeCard(game), kind: "普通攻击" };
           game.state.discard.push(card);
           attack(game, { source: 0, target: 1, card, amount: 1 });
         },
@@ -1466,18 +1507,18 @@ test("攻击指定目标后先完成摸弃，再响应获得牌，读档不重�
     { kind: "answer", option: "activate", cards: [] },
     0,
   );
-  expect(state.fighters[0].hand).toHaveLength(1);
+  expect(fighterAt(state.fighters, 0).hand).toHaveLength(1);
   const action = {
     kind: "answer",
     option: "confirm",
-    cards: [state.fighters[0].hand[0].id],
+    cards: [requireAt(fighterAt(state.fighters, 0).hand, 0, "测试手牌").id],
   };
   const result = await engine.dispatch(state, action, 0);
   expect(result.ok).toBe(true);
   expect(
     await engine.dispatch(JSON.parse(JSON.stringify(state)), action, 0),
   ).toEqual(result);
-  expect(result.state.fighters[0].hand).toHaveLength(0);
+  expect(fighterAt(result.state.fighters, 0).hand).toHaveLength(0);
   expect(result.state.decision?.activationSkill).toBe(listener.名称);
 });
 
@@ -1493,7 +1534,7 @@ test.each([true, false])("仅绑定响应者放置的牌，空集不发动 %s", 
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          const [first, second] = game.take(2);
+          const [first, second] = twoCards(game.take(2));
           game.placeInPile(1, "鸟", { ...first, placedBy: own ? 0 : 1 });
           game.placeInPile(1, "鸟", { ...second, placedBy: 1 });
           game.damage({ source: 1, target: 0, amount: 1 });
@@ -1503,8 +1544,8 @@ test.each([true, false])("仅绑定响应者放置的牌，空集不发动 %s", 
     [bird],
   );
   const { state } = await engine.start(["a", "b"], 12);
-  expect(state.fighters[0].hp).toBe(own ? 4 : 3);
-  expect(state.fighters[1].piles.鸟.map((c) => c.placedBy)).toEqual(
+  expect(fighterAt(state.fighters, 0).hp).toBe(own ? 4 : 3);
+  expect(fighterAt(state.fighters, 1).piles.鸟?.map((c) => c.placedBy)).toEqual(
     own ? [1] : [1, 1],
   );
   expect(state.discard).toHaveLength(own ? 1 : 0);
@@ -1524,7 +1565,7 @@ test.each([true, false])(
           ...rules.mode,
           initialHand: [0, 0],
           initialize(game) {
-            game.placeInPile(0, "华", game.take(1)[0]);
+            game.placeInPile(0, "华", takeCard(game));
             game.damage({
               source: hasSource ? 0 : undefined,
               target: 1,
@@ -1541,14 +1582,16 @@ test.each([true, false])(
       {
         kind: "answer",
         option: "activate",
-        cards: [state.fighters[0].piles.华[0].id],
+        cards: [
+          requireAt(fighterAt(state.fighters, 0).piles.华 ?? [], 0, "华").id,
+        ],
       },
       0,
     );
     expect(activated.ok).toBe(true);
     if (!hasSource) {
       expect(activated.state.decision).toBeUndefined();
-      expect(activated.state.fighters[1].hp).toBe(1);
+      expect(fighterAt(activated.state.fighters, 1).hp).toBe(1);
       return;
     }
     expect(activated.state.decision?.options).toHaveLength(2);
@@ -1563,8 +1606,12 @@ test.each([true, false])(
           0,
         ),
       ).toEqual(result);
-      expect(result.state.fighters[1].hp).toBe(option === "0" ? 3 : 1);
-      expect(result.state.fighters[Number(option)].hand).toHaveLength(1);
+      expect(fighterAt(result.state.fighters, 1).hp).toBe(
+        option === "0" ? 3 : 1,
+      );
+      expect(
+        fighterAt(result.state.fighters, Number(option)).hand,
+      ).toHaveLength(1);
     }
   },
 );
@@ -1578,7 +1625,7 @@ test("连续判定", async () => {
         c: rules.characters.a,
       },
       deck: Array.from({ length: 24 }, (_, i) => ({
-        ...rules.deck[0],
+        ...sampleCard,
         id: i + 1,
         instanceId: String(i + 1),
       })),
@@ -1589,7 +1636,7 @@ test("连续判定", async () => {
   const start = await engine.start(["a", "b", "c"], 12);
   const play = await engine.dispatch(start.state, { kind: "draw", count: 0 });
   let state: import("@gec/engine").State = play.state;
-  state.fighters[0].ap = 2;
+  fighterAt(state.fighters, 0).ap = 2;
   state.deck.forEach((card, i) => {
     card.suit = i % 2 === 0 ? "club" : "heart";
   });
@@ -1604,7 +1651,9 @@ test("连续判定", async () => {
   await submit({
     kind: "skill",
     skill: cloud.名称,
-    cards: state.fighters[0].hand.slice(0, 2).map((c) => c.id),
+    cards: fighterAt(state.fighters, 0)
+      .hand.slice(0, 2)
+      .map((c) => c.id),
     targets: [1, 2],
   });
   for (const seat of [1, 2]) {
@@ -1613,13 +1662,15 @@ test("连续判定", async () => {
       {
         kind: "answer",
         option: "confirm",
-        cards: [state.fighters[seat].hand[0].id],
+        cards: [
+          requireAt(fighterAt(state.fighters, seat).hand, 0, "测试手牌").id,
+        ],
       },
       seat,
     );
   }
   expect(state.decision).toBeUndefined();
-  expect(state.fighters[0].ap).toBe(0);
+  expect(fighterAt(state.fighters, 0).ap).toBe(0);
   expect(state.fighters.slice(1).map((f) => [f.hp, f.hand.length])).toEqual([
     [3, 1],
     [3, 1],
@@ -1638,7 +1689,7 @@ test("技能登记附着后先完成回复和摸牌，再结算附着", async ()
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          game.state.fighters[0].hp = 2;
+          fighterAt(game.state.fighters, 0).hp = 2;
           queueSkillTriggers(
             game,
             { 种类: "进入阶段", 阶段: "结束阶段", 角色: characterId(game, 0) },
@@ -1687,8 +1738,8 @@ test.each([1, 2])(
       kind: "draw",
       count: 0,
     });
-    state.fighters[0].ap = 0;
-    state.fighters[1].hp = hp;
+    fighterAt(state.fighters, 0).ap = 0;
+    fighterAt(state.fighters, 1).hp = hp;
     const hit = await engine.dispatch(
       state,
       { kind: "skill", skill: burst.名称, cards: [] },
@@ -1702,12 +1753,14 @@ test.each([1, 2])(
     expect(hit.state.decision?.title.kind).toBe("rescuePrompt");
     const action = {
       kind: "answer",
-      option: String(state.fighters[1].hand[0].id),
+      option: String(
+        requireAt(fighterAt(state.fighters, 1).hand, 0, "测试手牌").id,
+      ),
       cards: [],
     };
     const saved = await engine.dispatch(hit.state, action, 1);
     expect(saved.ok).toBe(true);
-    expect(saved.state.fighters[1].hp).toBe(1);
+    expect(fighterAt(saved.state.fighters, 1).hp).toBe(1);
     expect(saved.state.endPhaseEffects).toBeUndefined();
     expect(
       await engine.dispatch(JSON.parse(JSON.stringify(hit.state)), action, 1),
@@ -1737,7 +1790,7 @@ test.each([shield, spear, swapGear])(
             c: rules.characters.a,
           },
           deck: Array.from({ length: 20 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             kind: card.名称,
             id: i + 1,
             instanceId: String(i + 1),
@@ -1754,12 +1807,12 @@ test.each([shield, spear, swapGear])(
       );
       if (!play.ok) throw new Error("无法进入出牌阶段");
       const state = play.state;
-      state.fighters[0].hp = 3;
+      fighterAt(state.fighters, 0).hp = 3;
       if (n === "公英")
-        state.fighters[0].piles.装备区 = state.fighters[0].hand.splice(
+        fighterAt(state.fighters, 0).piles.装备区 = fighterAt(
+          state.fighters,
           0,
-          low ? 0 : 1,
-        );
+        ).hand.splice(0, low ? 0 : 1);
       const offers = engine
         .legalActions(state, 0)
         .filter((o) => o.action.kind === "skill" && o.action.skill === n);
@@ -1774,7 +1827,7 @@ test.each([shield, spear, swapGear])(
       expect(
         await engine.dispatch(JSON.parse(JSON.stringify(state)), action, 0),
       ).toEqual(result);
-      const self = result.state.fighters[0];
+      const self = fighterAt(result.state.fighters, 0);
       if (n === "公英") {
         expect(self.hp).toBe(low ? 4 : 3);
         expect(self.piles.装备区 ?? []).toHaveLength(0);
@@ -1814,7 +1867,7 @@ test.each([hunting, whip, thunderbird])(
             b: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             id: i + 1,
             instanceId: String(i + 1),
           })),
@@ -1822,19 +1875,19 @@ test.each([hunting, whip, thunderbird])(
             ...rules.mode,
             initialHand: [3, 3],
             initialize(game) {
-              game.state.fighters[0].hp = 2;
+              fighterAt(game.state.fighters, 0).hp = 2;
               const self = characterId(game, 0),
                 other = characterId(game, 1);
               game.placeInPile(1, "装备区", {
-                ...game.take(1)[0],
+                ...takeCard(game),
                 kind: wing.名称,
               });
               game.placeInPile(1, "装备区", {
-                ...game.take(1)[0],
+                ...takeCard(game),
                 kind: sword.名称,
               });
               game.placeInPile(1, "鸟", {
-                ...game.take(1)[0],
+                ...takeCard(game),
                 placedBy: ok ? 0 : 1,
               });
               queueSkillTriggers(
@@ -1884,8 +1937,8 @@ test.each([hunting, whip, thunderbird])(
         state = result.state;
       }
       expect(state.decision).toBeUndefined();
-      if (n === "雷鸟") expect(state.fighters[1].hp).toBe(3);
-      else expect(state.fighters[1].piles.装备区).toHaveLength(1);
+      if (n === "雷鸟") expect(fighterAt(state.fighters, 1).hp).toBe(3);
+      else expect(fighterAt(state.fighters, 1).piles.装备区).toHaveLength(1);
     }
   },
 );
@@ -1908,7 +1961,7 @@ test.each([jadeCost, jadeGuard])(
             d: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             id: i + 1,
             instanceId: String(i + 1),
           })),
@@ -1917,7 +1970,7 @@ test.each([jadeCost, jadeGuard])(
             initialHand: [1, 1, 1, 1],
             initialize(game) {
               const source = ok ? 2 : 1;
-              game.state.fighters[source].ap = ok ? 1 : 2;
+              fighterAt(game.state.fighters, source).ap = ok ? 1 : 2;
               for (const c of game.take(2)) game.placeInPile(source, "玉", c);
               if (n === "天权")
                 queueSkillTriggers(
@@ -1937,7 +1990,7 @@ test.each([jadeCost, jadeGuard])(
       );
       const start = await engine.start(["a", "b", "c", "d"], 12);
       if (n === "天玑") {
-        expect(start.state.fighters[0].hp).toBe(ok ? 3 : 2);
+        expect(fighterAt(start.state.fighters, 0).hp).toBe(ok ? 3 : 2);
         continue;
       }
       const offer = start.state.decision?.options[0];
@@ -1946,8 +1999,10 @@ test.each([jadeCost, jadeGuard])(
       const action = { kind: "answer", option: offer.id, cards: [] };
       const result = await engine.dispatch(start.state, action, 0);
       expect(result.ok).toBe(true);
-      expect(result.state.fighters[2].hp).toBe(2);
-      expect(result.state.fighters[2].piles.玉 ?? []).toHaveLength(0);
+      expect(fighterAt(result.state.fighters, 2).hp).toBe(2);
+      expect(fighterAt(result.state.fighters, 2).piles.玉 ?? []).toHaveLength(
+        0,
+      );
       expect(
         await engine.dispatch(
           JSON.parse(JSON.stringify(start.state)),
@@ -1976,7 +2031,7 @@ test.each([boom, bull, firework])(
             b: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             id: i + 1,
             instanceId: String(i + 1),
           })),
@@ -1994,6 +2049,7 @@ test.each([boom, bull, firework])(
                 const suit = (
                   ["diamond", "heart", ok ? "heart" : "club"] as const
                 )[i];
+                if (!suit) throw new Error("缺少测试花色");
                 return {
                   ...card,
                   placedBy: ok ? 0 : 1,
@@ -2001,7 +2057,10 @@ test.each([boom, bull, firework])(
                 };
               });
               if (n === "烟花")
-                game.state.fighters[0].hand.push(...牌, ...game.take(1));
+                fighterAt(game.state.fighters, 0).hand.push(
+                  ...牌,
+                  ...game.take(1),
+                );
               else for (const c of 牌) game.placeInPile(seat, pile, c);
               queueSkillTriggers(
                 game,
@@ -2046,11 +2105,12 @@ test.each([boom, bull, firework])(
             0,
           ),
         ).toEqual(result);
-        expect(result.state.fighters[0].piles.烟[0].id).toBe(
-          opt.selection?.cards[1],
-        );
+        expect(
+          requireAt(fighterAt(result.state.fighters, 0).piles.烟 ?? [], 0, "烟")
+            .id,
+        ).toBe(opt.selection?.cards[1]);
       } else {
-        const f = start.state.fighters[n === "轰轰" ? 1 : 0];
+        const f = fighterAt(start.state.fighters, n === "轰轰" ? 1 : 0);
         const success =
           n === "轰轰" ? { hp: 1, cards: 0 } : { hp: 3, cards: 1 };
         expect(f.hp).toBe(ok ? success.hp : 4);
@@ -2083,7 +2143,7 @@ test.each([oni, grudge, bomb])(
           b: rules.characters.a,
         },
         deck: Array.from({ length: 18 }, (_, i) => ({
-          ...rules.deck[0],
+          ...sampleCard,
           kind: sword.名称,
           id: i + 1,
           instanceId: String(i + 1),
@@ -2108,7 +2168,7 @@ test.each([oni, grudge, bomb])(
               for (const c of game.take(2)) game.placeInPile(0, "牛", c);
             if (n === "蹦蹦")
               game.placeInPile(1, "蹦", {
-                ...game.take(1)[0],
+                ...takeCard(game),
                 placedBy: ok ? 0 : 1,
               });
           },
@@ -2164,7 +2224,8 @@ test.each([oni, grudge, bomb])(
         expect(state.extraRanges?.[0]).toBe(ok ? 2 : 0);
         expect(modifiedDamageElement(game, 0, 1)).toBe("geo");
       } else if (n === "蹦蹦") expect(game.range(1)).toBe(ok ? 3 : 2);
-      else expect(state.fighters[0].piles.仇).toHaveLength(ok ? 2 : 1);
+      else
+        expect(fighterAt(state.fighters, 0).piles.仇).toHaveLength(ok ? 2 : 1);
     }
   },
 );
@@ -2195,7 +2256,7 @@ test.each([windMask, evilEye, karma])(
             b: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             kind: basic.名称,
             id: i + 1,
             instanceId: String(i + 1),
@@ -2242,7 +2303,7 @@ test.each([windMask, evilEye, karma])(
         state = result.state;
       }
       if (n === "业障") {
-        expect(state.fighters[0].hpLimit ?? 4).toBe(ok ? 2 : 4);
+        expect(fighterAt(state.fighters, 0).hpLimit ?? 4).toBe(ok ? 2 : 4);
         continue;
       }
       if (n === "靖妖") await submit({ kind: "draw", count: 0 });
@@ -2259,10 +2320,12 @@ test.each([windMask, evilEye, karma])(
           .find((o) => o.action.kind === "play");
         if (!act) throw new Error("缺少攻击候选");
         await submit(act.action);
-        expect(state.fighters[0].points?.磨损积分).toBe(ok ? 1 : 0);
-        expect(state.fighters[1].aura).toBe(ok ? "ameno" : undefined);
+        expect(fighterAt(state.fighters, 0).points?.磨损积分).toBe(ok ? 1 : 0);
+        expect(fighterAt(state.fighters, 1).aura).toBe(
+          ok ? "ameno" : undefined,
+        );
       } else {
-        expect(state.fighters[0].points?.磨损积分).toBe(ok ? 3 : 0);
+        expect(fighterAt(state.fighters, 0).points?.磨损积分).toBe(ok ? 3 : 0);
         expect((state.restrictions ?? []).map((r) => r.操作)).toEqual(
           ok ? ["使用手牌", "打出手牌"] : [],
         );
@@ -2289,7 +2352,7 @@ test.each([plum, detonate, maple, counter])(
             b: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             id: i + 1,
             instanceId: String(i + 1),
           })),
@@ -2321,7 +2384,7 @@ test.each([plum, detonate, maple, counter])(
                   [0],
                 );
               if (n === "枫刃") {
-                const card = game.take(1)[0];
+                const card = takeCard(game);
                 attack(game, { source: 1, target: 0, card, amount: 1 });
               }
               if (n === "反击" || (n === "引爆" && !ok))
@@ -2330,7 +2393,9 @@ test.each([plum, detonate, maple, counter])(
                   {
                     种类: "使用手牌后",
                     角色: n === "反击" ? self : other,
-                    卡牌: game.state.fighters[0].hand[0]?.instanceId ?? "1",
+                    卡牌:
+                      fighterAt(game.state.fighters, 0).hand[0]?.instanceId ??
+                      "1",
                     名称: "格挡",
                     响应来源: other,
                   },
@@ -2364,7 +2429,7 @@ test.each([plum, detonate, maple, counter])(
         state = result.state;
       }
       expect(state.decision).toBeUndefined();
-      const [self, other] = state.fighters;
+      const [self, other] = duelFighters(state);
       if (n === "血梅") {
         expect(other.hp).toBe(ok ? 4 : 2);
         expect(other.hand).toHaveLength(ok ? 1 : 5);
@@ -2398,7 +2463,7 @@ test.each([stargaze, strategy, undead])(
             b: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             suit: i % 3 === 0 ? "heart" : "club",
             id: i + 1,
             instanceId: String(i + 1),
@@ -2409,8 +2474,8 @@ test.each([stargaze, strategy, undead])(
             initialize(game) {
               game.state.deck.sort((a, b) => a.id - b.id);
               if (n === "僵尸") {
-                game.state.fighters[0].hp = 0;
-                if (!ok) game.placeInPile(0, "尸", game.take(1)[0]);
+                fighterAt(game.state.fighters, 0).hp = 0;
+                if (!ok) game.placeInPile(0, "尸", takeCard(game));
                 queueSkillTriggers(
                   game,
                   {
@@ -2464,8 +2529,9 @@ test.each([stargaze, strategy, undead])(
           ok ? [1, 2] : [2, 1],
         );
         expect(state.phase).toBe("play");
-      } else if (n === "观星") expect(state.deck[0].id).toBe(ok ? 3 : 1);
-      else expect(state.fighters[0].dead).toBe(!ok);
+      } else if (n === "观星")
+        expect(requireAt(state.deck, 0, "测试牌堆").id).toBe(ok ? 3 : 1);
+      else expect(fighterAt(state.fighters, 0).dead).toBe(!ok);
     }
   },
 );
@@ -2490,7 +2556,7 @@ test.each([whale, vortex, dice])(
             c: rules.characters.a,
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
-            ...rules.deck[0],
+            ...sampleCard,
             kind: n === "游鲸" && ok ? dodge.名称 : delayed.名称,
             id: i + 1,
             instanceId: String(i + 1),
@@ -2501,7 +2567,7 @@ test.each([whale, vortex, dice])(
             initialize(game) {
               if (n === "络命") {
                 for (const c of game.take(2)) game.placeInPile(0, "骰", c);
-                if (ok) game.state.fighters[1].aura = "hydro";
+                if (ok) fighterAt(game.state.fighters, 1).aura = "hydro";
               }
             },
           },
@@ -2551,6 +2617,7 @@ test.each([whale, vortex, dice])(
       }
       expect(state.decision).toBeUndefined();
       const [self, b, c] = state.fighters;
+      if (!self || !b || !c) throw new Error("需要三个座位");
       if (n === "旋流") {
         expect([self.hand.length, b.hp, c.hand.length, c.hp]).toEqual(
           ok ? [0, 2, 3, 4] : [3, 2, 5, 2],
