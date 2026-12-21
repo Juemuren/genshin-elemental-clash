@@ -190,7 +190,7 @@ export function rulesWithImages(source: string, files: Map<string, Example>) {
   for (const [title, lines] of sections) {
     const heading = `##### ${title}\n\n`;
     const parts = result.split(heading);
-    if (parts.length !== 2 || !parts[1].startsWith("!["))
+    if (parts.length !== 2 || !parts[1]?.startsWith("!["))
       throw new Error(`无法定位规则插图 ${title}`);
     result =
       parts[0] +

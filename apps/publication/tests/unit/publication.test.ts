@@ -81,9 +81,11 @@ test("所有效果完整排入牌面，无法容纳时拒绝截断", () => {
       expect(text).toContain(expected);
     }
   }
+  const sample = characters[0];
+  if (!sample) throw new Error("缺少样本角色");
   expect(() =>
     face(fullWidth, {
-      ...characters[0],
+      ...sample,
       effects: [{ text: "字".repeat(2000) }],
     }),
   ).toThrow("全文超出版面");
@@ -116,6 +118,7 @@ test.each([
       .slice(0, 2)
       .map((c, i) => ({ ...c, copies: 1, svg: String(i) }));
     const [front, back] = sheets(sample);
+    if (!front || !back) throw new Error("样张需要正反两面");
     const cells = (page: string) =>
       Array.from(
         page.matchAll(/<div class="cut">(.*?)<\/div>/g),
@@ -191,8 +194,10 @@ test("阅读版内嵌牌面和规则插图，目录指向正文并忽略编辑�
     expect(html).not.toContain("待定");
     const links = [...html.matchAll(/href="#([^"]+)"/g)];
     expect(links.length).toBeGreaterThan(0);
-    for (const [, id] of links)
+    for (const [, id] of links) {
+      if (!id) throw new Error("空锚点");
       expect(html.includes(`id="${decodeURIComponent(id)}"`)).toBe(true);
+    }
   }
   expect(catalog.match(/<img /g)).toHaveLength(
     hands.length + characters.length,

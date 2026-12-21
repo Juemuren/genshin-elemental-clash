@@ -1,3 +1,4 @@
+import type { CardTemplate, ElementName, 花色 } from "@gec/dsl";
 export const sizes = {
   角色: [105, 148.5],
   手牌: [70, 99],
@@ -6,7 +7,7 @@ export const sizes = {
   标记: [21, 24.75],
 } as const;
 export type Kind = keyof typeof sizes;
-export const elements: Record<string, [string, string]> = {
+export const elements: Record<ElementName, [string, string]> = {
   火: ["pyro", "#a03b2d"],
   水: ["hydro", "#18588e"],
   风: ["ameno", "#176d66"],
@@ -15,12 +16,12 @@ export const elements: Record<string, [string, string]> = {
   冰: ["cryo", "#215d76"],
   岩: ["geo", "#926019"],
 };
-export const points: Record<string, string> = {
+export const points: Record<"HP" | "AP" | "SP", string> = {
   HP: "#992f44",
   AP: "#18604e",
   SP: "#334d83",
 };
-export const suits: Record<string, string> = {
+export const suits: Record<(typeof 花色)[number] | "草花", string> = {
   黑桃: "♠",
   梅花: "♣",
   草花: "♣",
@@ -65,10 +66,11 @@ export const panels = {
 
 export const colors = {
   roles: { 神明: "#61401d", 愚人: "#452137" } as Record<string, string>,
-  hands: { 装备牌: "#503765", 锦囊牌: "#803433", 基本牌: "#173f51" } as Record<
-    string,
-    string
-  >,
+  hands: {
+    装备牌: "#503765",
+    锦囊牌: "#803433",
+    基本牌: "#173f51",
+  } satisfies Record<CardTemplate["类型"], string>,
   gold: "#f3d79c",
   specialGold: "#ffcb66",
   tint: 12,

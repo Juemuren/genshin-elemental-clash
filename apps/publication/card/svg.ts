@@ -64,6 +64,11 @@ function icon(path: string, x: number, y: number, size: number) {
       `<svg x="${x}" y="${y}" width="${size}" height="${size}" `,
     );
 }
+function asset<T>(table: Readonly<Record<string, T>>, key: string) {
+  const value = Object.hasOwn(table, key) ? table[key] : undefined;
+  if (value === undefined) throw new Error(`缺少牌面资源：${key}`);
+  return value;
+}
 function strip(group: string, value: number) {
   if (!Number.isInteger(value) || value < 1 || value > 5)
     throw new RangeError("点数牌面值须为 1 至 5");
@@ -78,11 +83,14 @@ function strip(group: string, value: number) {
       size,
     ),
   ).join("");
-  return template("point", "点数", { icons: symbols, color: points[group] });
+  return template("point", "点数", {
+    icons: symbols,
+    color: asset(points, group),
+  });
 }
 function token(group: string, name: string) {
   if (group === "元素牌") {
-    const [file, color] = elements[name];
+    const [file, color] = asset(elements, name);
     return template("element", "标记", {
       name,
       color,
@@ -176,7 +184,8 @@ function roleFace(advance: Advance, entry: Entry, art = "") {
   if (typeof entry.stats === "string")
     throw new Error(`缺少角色属性 ${entry.name}`);
   const { hp, ap, visions } = entry.stats;
-  const [file, base] = elements[visions[0]];
+  if (!visions[0]) throw new Error(`缺少角色属性 ${entry.name}`);
+  const [file, base] = asset(elements, visions[0]);
   const special = colors.roles[entry.group];
   const color = special ?? base;
   const gold = special ? colors.specialGold : colors.gold;
@@ -209,13 +218,13 @@ export function handFace(
 ) {
   if (typeof entry.stats !== "string")
     throw new Error(`缺少手牌属性 ${entry.name}`);
-  const color = colors.hands[frameType];
+  const color = asset(colors.hands, frameType);
   return template("hand", "手牌", {
     color,
     art: artwork(art),
     suitColor: /方片|红桃/.test(suit) ? colors.red : colors.black,
     rank: xml(rank),
-    suit: suits[suit],
+    suit: asset(suits, suit),
     nameSize: Math.min(
       typography.nameSize,
       typography.nameWidth / entry.name.length,

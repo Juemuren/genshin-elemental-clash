@@ -41,6 +41,7 @@ export function wrap(text: string, limit: number, advance: Advance) {
       lastBreak = start;
     while (end < chars.length) {
       const ch = chars[end];
+      if (ch === undefined) break;
       const next = chars[end + 1] ?? "";
       width += advance(ch);
       if (width > limit) break;

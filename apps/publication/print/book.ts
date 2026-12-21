@@ -17,6 +17,7 @@ function book(
   const md = new MarkdownIt();
   md.renderer.rules.image = (tokens, i) => {
     const token = tokens[i];
+    if (!token) throw new Error("缺少插图标记");
     const src = decodeURIComponent(String(token.attrGet("src") ?? ""));
     const svg = examples?.get(src);
     if (!svg) throw new Error(`规则缺少插图 ${src}`);
@@ -33,7 +34,8 @@ function book(
   let entry = false;
   md.renderer.rules.heading_open = (tokens, i, options, _env, renderer) => {
     const heading = tokens[i];
-    const name = tokens[i + 1].content;
+    const name = tokens[i + 1]?.content;
+    if (!heading || !name) throw new Error("缺少标题内容");
     const id = slugger.slug(name);
     heading.attrSet("id", id);
     if (heading.tag === "h1" || heading.tag === "h2")
