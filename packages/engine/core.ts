@@ -86,8 +86,14 @@ export function shuffle<T>(state: Pick<State, "seed">, items: T[]) {
 type NumericEvent = Extract<Event, { 种类: `计算${string}` }>;
 type PermissionEvent = Exclude<规则事件, NumericEvent>;
 
+function requireCardRule(rules: Rulebook, name: string, context: string) {
+  const rule = Object.hasOwn(rules.cards, name) ? rules.cards[name] : undefined;
+  if (!rule) throw new Error(`${context}：卡牌未注册「${name}」`);
+  return rule;
+}
+
 function eventCard(rules: Rulebook, card: string): 规则事件["卡牌"] {
-  const definition = rules.cards[card];
+  const definition = requireCardRule(rules, card, "构造规则事件");
   return {
     名称: card,
     子类型: definition.template?.子类型,
@@ -114,7 +120,11 @@ export function wingSlotCards(
 function ownedSkills(rules: Rulebook, fighter: Fighter) {
   const equipmentSkills = (fighter.piles[equipmentZone] ?? []).flatMap(
     (card) => {
-      const template = rules.cards[card.kind].template;
+      const template = requireCardRule(
+        rules,
+        card.kind,
+        "查询装备技能",
+      ).template;
       return template?.类型 === "装备牌" ? template.技能 : [];
     },
   );
@@ -224,14 +234,19 @@ export class Resolution {
   }
 
   equip(seat: Seat, card: Card, replaceId?: number) {
-    const template = this.rules.cards[card.kind].template;
+    const template = requireCardRule(
+      this.rules,
+      card.kind,
+      "查询装备",
+    ).template;
     if (template?.类型 !== "装备牌" || !this.canEquip(seat, card)) return;
     const fighter = this.state.fighters[seat];
     fighter.piles[equipmentZone] ??= [];
     const equipment = fighter.piles[equipmentZone];
     const matching = equipment.filter(
       (entry) =>
-        this.rules.cards[entry.kind].template?.子类型 === template.子类型,
+        requireCardRule(this.rules, entry.kind, "查询装备").template?.子类型 ===
+        template.子类型,
     );
     const isWing = template.子类型 === "翅膀牌";
     const replaced =
@@ -272,7 +287,11 @@ export class Resolution {
   }
 
   equipmentChanged(seat: Seat, card: Card, 种类: "装备后" | "失去装备") {
-    const template = this.rules.cards[card.kind].template;
+    const template = requireCardRule(
+      this.rules,
+      card.kind,
+      "查询装备",
+    ).template;
     if (template?.类型 !== "装备牌") return;
     for (const skill of [...template.技能].reverse()) {
       this.push({
@@ -328,8 +347,8 @@ export class Resolution {
   }
 
   cost(seat: Seat, card: Card) {
+    const definition = requireCardRule(this.rules, card.kind, "计算费用");
     if (this.state.freeCards?.[seat]) return 0;
-    const definition = this.rules.cards[card.kind];
     const template = definition.template;
     let base: number;
     if (template) {
@@ -349,7 +368,8 @@ export class Resolution {
   }
 
   canBeTargeted(seat: Seat, card: string) {
-    const cardType = this.rules.cards[card].template?.子类型;
+    const cardType = requireCardRule(this.rules, card, "检查目标").template
+      ?.子类型;
     if (
       this.state.restrictions?.some(
         (entry) =>
@@ -442,9 +462,12 @@ export class Resolution {
 
   range(seat: Seat, card?: Card) {
     const weapon = this.pile(seat, equipmentZone).find(
-      (card) => this.rules.cards[card.kind].template?.子类型 === "武器牌",
+      (card) =>
+        requireCardRule(this.rules, card.kind, "查询装备").template?.子类型 ===
+        "武器牌",
     );
-    const template = weapon && this.rules.cards[weapon.kind].template;
+    const template =
+      weapon && requireCardRule(this.rules, weapon.kind, "查询装备").template;
     const range = template?.子类型 === "武器牌" ? template.攻击范围 : 1;
     const { adjustment, override } = this.modifiers(seat, {
       种类: "计算攻击范围",

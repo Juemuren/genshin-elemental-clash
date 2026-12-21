@@ -117,6 +117,19 @@ const rules = {
   },
 } satisfies Rulebook;
 
+test.each(["不存在的牌", "constructor"])(
+  "计算费用拒绝未注册的牌 %s，即使本次免费",
+  (kind) => {
+    const game = prepareGame(rules, ["a", "a"], 1);
+    const face = { id: 1, kind, suit: "heart", rank: 1 };
+    const message = `计算费用：卡牌未注册「${kind}」`;
+    expect(() => game.cost(0, face)).toThrow(message);
+    game.state.freeCards = { 0: 1 };
+    expect(() => game.cost(0, face)).toThrow(message);
+    expect(game.cost(0, { ...face, kind: delayed.名称 })).toBe(0);
+  },
+);
+
 test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续移牌", async () => {
   const engine = createEngine({
     ...rules,
