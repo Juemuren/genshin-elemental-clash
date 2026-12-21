@@ -1,3 +1,4 @@
+import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, test } from "vitest";
 import { playing, send } from "../../fixtures/training";
 import {
@@ -13,7 +14,7 @@ const playableCards = new Set(["普通攻击", "元素攻击", "北地烟熏鸡"
 
 const trainingPolicy = {
   draw(state) {
-    const player = state.fighters[0];
+    const player = fighterAt(state.fighters, 0);
     const attacks = player.hand.filter(
       (card) => card.kind === "普通攻击" || card.kind === "元素攻击",
     ).length;
@@ -23,7 +24,7 @@ const trainingPolicy = {
     };
   },
   play(state) {
-    const hand = state.fighters[0].hand;
+    const hand = fighterAt(state.fighters, 0).hand;
     const playableIds = new Set(
       hand
         .filter((card) => playableCards.has(card.kind))
@@ -39,8 +40,8 @@ const trainingPolicy = {
       ({ action }) => action.kind === "discard",
     )?.selection;
     if (!selection) throw new Error("缺少弃牌决策");
-    const priority = state.fighters[0].hand
-      .slice()
+    const priority = fighterAt(state.fighters, 0)
+      .hand.slice()
       .sort(
         (left, right) =>
           Number(playableCards.has(left.kind)) -
@@ -67,15 +68,15 @@ describe("训练模式", () => {
     "%s 从开局打到木桩阵亡",
     async (hero) => {
       let { state } = await startTraining(hero, 417);
-      expect(state.fighters[0].hand).toHaveLength(4);
-      expect(state.fighters[1].hand).toHaveLength(0);
+      expect(fighterAt(state.fighters, 0).hand).toHaveLength(4);
+      expect(fighterAt(state.fighters, 1).hand).toHaveLength(0);
       for (let step = 0; step < 2500 && !state.result; step++) {
         const result = await dispatch(state, trainingAction(state));
         assert(result.ok);
         state = result.state;
       }
       expect(state.result).toBe("victory");
-      expect(state.fighters[1].dead).toBe(true);
+      expect(fighterAt(state.fighters, 1).dead).toBe(true);
       expect(legalActions(state)).toEqual([]);
     },
   );

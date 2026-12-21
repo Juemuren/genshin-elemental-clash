@@ -121,7 +121,9 @@ export function nextSeed(layer: Layer.Layer<Random> = liveRandom) {
     Effect.provide(
       Effect.gen(function* () {
         const random = yield* Random;
-        return random.uint32s(1)[0];
+        const [seed] = random.uint32s(1);
+        if (seed === undefined) throw new Error("缺少随机种子");
+        return seed;
       }),
       layer,
     ),

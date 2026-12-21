@@ -16,7 +16,9 @@ export async function controller(page: Page, device: "keyboard" | "gamepad") {
     });
     window.addEventListener("padButton", (e) => {
       const { index, pressed } = (e as CustomEvent).detail;
-      buttons[index].pressed = pressed;
+      const button = buttons[index];
+      if (!button) throw new Error(`无效手柄按键 ${index}`);
+      button.pressed = pressed;
     });
   }, device);
 

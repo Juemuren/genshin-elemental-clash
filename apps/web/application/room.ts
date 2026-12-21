@@ -1,5 +1,6 @@
 import type { LocalMatchDraft } from "@gec/content/mode-setup";
 import type { BotController } from "@gec/controllers";
+import { requireAt } from "@gec/engine/types";
 import { basic, idle } from "./thinking-time";
 
 export const botTypes = ["idleBot", "basicBot"] as const;
@@ -26,7 +27,16 @@ export function assignBots(
       draft.seats.flatMap(({ player }, i) =>
         player === local
           ? []
-          : [[i, bots[player < local ? player : player - 1]]],
+          : [
+              [
+                i,
+                requireAt(
+                  bots,
+                  player < local ? player : player - 1,
+                  "人机配置",
+                ),
+              ],
+            ],
       ),
     ),
   };

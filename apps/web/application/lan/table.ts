@@ -4,6 +4,7 @@ import {
   type Seating,
 } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
+import { requireAt } from "@gec/engine/types";
 import { z } from "zod";
 import { command, type Frame, networkMatch } from "./duel";
 
@@ -72,7 +73,9 @@ function draft(mode: Mode, players: number[], seed: number, seating: Seating) {
     undefined,
     seating,
   );
-  const owners = setup.seats.map(({ player }) => players[player]);
+  const owners = setup.seats.map(({ player }) =>
+    requireAt(players, player, "联机玩家"),
+  );
   const picks = new Map<number, string>();
   const deputies = new Map<number, string>();
   let phase = 0;
@@ -97,7 +100,7 @@ function draft(mode: Mode, players: number[], seed: number, seating: Seating) {
         role:
           mode === "身份模式" && !mine && seat !== 0
             ? undefined
-            : setup.seats[seat].label,
+            : requireAt(setup.seats, seat, "选角座位").label,
         confirmed: picks.has(seat),
         character:
           mine || shared || (mode === "身份模式" && seat === 0)
@@ -111,7 +114,7 @@ function draft(mode: Mode, players: number[], seed: number, seating: Seating) {
   function pick(id: number, seat: number, name: string, deputy?: string) {
     if (owners[seat] !== id || !active(seat) || !choices(seat).includes(name))
       return false;
-    if (setup.seats[seat].paired) {
+    if (requireAt(setup.seats, seat, "选角座位").paired) {
       if (!deputy || !deputiesFor(name, choices(seat)).includes(deputy))
         return false;
       deputies.set(seat, deputy);
@@ -288,7 +291,9 @@ export function createTable(random: () => Promise<number>) {
         const swap = swaps.find((s) => s.from === op.from && s.to === from);
         if (!swap) return false;
         if (op.accept) {
-          seats[from] = seats[op.from];
+          const other = seats[op.from];
+          if (other == null) return false;
+          seats[from] = other;
           seats[op.from] = id;
           clear(from, op.from);
         } else swaps = swaps.filter((s) => s !== swap);
@@ -334,7 +339,9 @@ export function createTable(random: () => Promise<number>) {
       seats: seats.map((player, i) => ({
         player,
         offline: player !== null && offline.has(player),
-        roles: control[i].map((n) => labels?.[n - 1] ?? ""),
+        roles: requireAt(control, i, "控制分配").map(
+          (n) => labels?.[n - 1] ?? "",
+        ),
       })),
       draft: selection?.project(id),
       owners,

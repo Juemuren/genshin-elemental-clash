@@ -2,6 +2,11 @@ import type { Offer } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { decisionIntent } from "../../application/interaction";
 import {
+  accepts,
+  distributionPlans,
+  placeGroup,
+} from "../../ui/pages/Match/Distribution/model";
+import {
   initial,
   interactionView,
   transition,
@@ -15,6 +20,32 @@ function skill(count: number, as?: string): Offer {
     selection: { cards: [1, 2, 3, 4], count },
   };
 }
+test("整组分配拒绝失效的区域，原分组保持不变", () => {
+  const plans = distributionPlans([
+    {
+      ...skill(2),
+      selection: {
+        cards: [1, 2],
+        count: 2,
+        distribution: {
+          source: "top",
+          groupBy: "颜色",
+          lanes: [
+            { zone: "手牌区", count: 1 },
+            { zone: "手牌区", count: 1 },
+          ],
+        },
+      },
+    },
+  ]);
+  const [plan] = plans;
+  if (!plan) throw new Error("缺少分配方案");
+  const groups = [[1], [2]];
+  expect(accepts(plan, groups)).toBe(true);
+  expect(accepts(plan, [[1]])).toBe(false);
+  expect(accepts(plan, [...groups, []])).toBe(false);
+  expect(placeGroup(plans, groups, 1, 2)).toEqual([[1], [2]]);
+});
 const start = initial({ kind: "actions" });
 const active = transition(start, { type: "skill", skill: "测试" });
 const pick = (id: number) =>

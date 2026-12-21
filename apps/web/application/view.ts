@@ -1,6 +1,12 @@
 import type { createModeMatch } from "@gec/content/mode-match";
 import type { PlayerState } from "@gec/controllers/types";
-import { type Card, hiddenCard, type State } from "@gec/engine/types";
+import {
+  type Card,
+  fighterAt,
+  hiddenCard,
+  requireAt,
+  type State,
+} from "@gec/engine/types";
 
 type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
   isLocal: (state: State, seat: number) => boolean;
@@ -20,7 +26,7 @@ export function playerState(
       : match.seats.findIndex((_, index) => match.isLocal(state, index)));
   const teams = match.teamsFor(state);
   const fighters = state.fighters.map((fighter, index) => {
-    const info = match.seats[index];
+    const info = requireAt(match.seats, index, "对局座位");
     const local =
       viewer === undefined ? match.isLocal(state, index) : viewer === index;
     const { hand, ...publicFighter } = fighter;
@@ -29,10 +35,11 @@ export function playerState(
     const hidden = Boolean(generals && !local && shown === 0);
     const visibleTeam = () => {
       if (generals && shown) {
-        if (teams[index].startsWith("野心家-")) {
+        const team = requireAt(teams, index, "阵营");
+        if (team.startsWith("野心家-")) {
           return "野心家";
         }
-        return teams[index];
+        return team;
       }
       return undefined;
     };
@@ -68,7 +75,10 @@ export function playerState(
     objective: match.objectiveAt(state, seat),
     seat,
     fighters,
-    player: { ...fighters[seat], hand: state.fighters[seat].hand },
+    player: {
+      ...fighterAt(fighters, seat),
+      hand: fighterAt(state.fighters, seat).hand,
+    },
     turn: state.turn,
     round: state.round,
     phase: state.phase,
@@ -118,6 +128,7 @@ export function view(
     ...visible,
     offers:
       waitingFor === undefined ? match.legalActions(state, visible.seat) : [],
-    cost: (card: Card) => match.costAt(state, visible.seat, card),
+    cost: (card: Card): number | undefined =>
+      match.costAt(state, visible.seat, card),
   };
 }

@@ -1,6 +1,7 @@
 import { cards } from "@gec/content/cards";
 import {
   type Action,
+  fighterAt,
   type GameMessage,
   isKnownCard,
   type Seat,
@@ -186,7 +187,7 @@ export function MatchScreen({
     )
       return formatMessage(t, message);
     const shown = seats?.map(
-      (seat) => game.fighters[seat].generals?.shown ?? 3,
+      (seat) => fighterAt(game.fighters, seat).generals?.shown ?? 3,
     );
     return <EventMessage event={{ message, seats, shown }} />;
   };
@@ -634,7 +635,7 @@ export function MatchScreen({
           ({ position, seat }) => (
             <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
               <FighterPanel
-                {...game.fighters[seat]}
+                {...fighterAt(game.fighters, seat)}
                 cursor={nav.at("seat", seat) || nav.at("public", seat)}
                 openPile={(name) => setPile({ seat, name })}
                 seat={seat}

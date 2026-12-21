@@ -51,6 +51,7 @@ export function shareSignal(code: string, address: string) {
   if (!ip.success) return { text: "", canOverride };
   const ports = new Set<string>();
   for (const [, , , value, , port] of sdp.matchAll(localCandidate)) {
+    if (!value || !port) continue;
     if (value === ip.data || value.toLowerCase().includes(".local"))
       ports.add(port);
   }

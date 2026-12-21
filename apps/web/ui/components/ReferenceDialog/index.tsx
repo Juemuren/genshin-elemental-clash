@@ -36,7 +36,8 @@ function renderReference(reference: Reference) {
   const slugger = new GithubSlugger();
   const headings = body.flatMap((token, index) => {
     if (token.type !== "heading_open") return [];
-    const title = body[index + 1].content;
+    const title = body[index + 1]?.content;
+    if (!title) return [];
     const id = prefix + slugger.slug(title);
     token.attrSet("id", id);
     if (index === 0) token.attrSet("data-document-title", "");

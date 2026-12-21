@@ -112,7 +112,19 @@ export function present({ game, costs, events }: Frame): {
   events: GameEvent[];
 } {
   return {
-    game: { ...game, editablePiles: undefined, cost: (card) => costs[card.id] },
+    game: {
+      ...game,
+      editablePiles: undefined,
+      cost: (card) => {
+        const cost = costs[card.id];
+        if (
+          cost === undefined &&
+          game.player.hand.some(({ id }) => id === card.id)
+        )
+          throw new Error(`联机手牌缺少费用：${card.kind}`);
+        return cost;
+      },
+    },
     events,
   };
 }

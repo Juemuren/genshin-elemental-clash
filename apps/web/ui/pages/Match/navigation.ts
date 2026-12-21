@@ -24,7 +24,7 @@ type Area =
   | "public"
   | `row${number}`;
 type Item = string | number;
-type Group = { area: Area; items: Item[] };
+type Group = { area: Area; items: [Item, ...Item[]] };
 type Position = { id: Item; index: number };
 function locate(items: Item[], position?: Position) {
   const found = position ? items.indexOf(position.id) : -1;
@@ -94,8 +94,8 @@ export function useNavigation(
     ...ids.filter((id) => !order.includes(id)),
   ];
   const groups: Group[] = [];
-  function add(area: Area, items: Item[]) {
-    if (items.length) groups.push({ area, items });
+  function add(area: Area, [first, ...rest]: Item[]) {
+    if (first !== undefined) groups.push({ area, items: [first, ...rest] });
   }
   if (!waiting && !playing && selectedSkill && selectedAp === undefined)
     add("ap", apOptions);
@@ -164,13 +164,15 @@ export function useNavigation(
   const group =
     groups.find((g) => g.area === focus) ?? (primary ? groups[0] : undefined);
   const area = group?.area;
-  const items = group?.items ?? [];
+  // 预览行可能整个消失。保留自动聚焦的行，避免下一次按键直接触发“跳过”。
+  if (!focus && area?.startsWith("row") && previous === identity)
+    setFocus(area);
+  const items: Item[] = group?.items ?? [];
   const position = area ? memory[area] : undefined;
   const { id, index } = locate(items, position);
-  // Remember the first highlighted seat as well as manually moved cursors.
-  // A refreshed candidate list must never silently redirect a confirmation.
-  if (area === "seat" && !position && previous === identity)
-    remember({ ...memory, seat: { id, index } });
+  // 同一决策刷新候选时，首次高亮的项也可能消失。确认前先让玩家看到新的焦点。
+  if (area && id !== undefined && !position && previous === identity)
+    remember({ ...memory, [area]: { id, index } });
   const active =
     enabled &&
     !locked &&
@@ -179,7 +181,8 @@ export function useNavigation(
     state.kind !== "distribution";
   const at = (a: Area, value?: Item) =>
     active && area === a && (value === undefined || id === value);
-  function point(a: Area, value: Item) {
+  function point(a: Area, value: Item | undefined) {
+    if (value === undefined) return;
     const index = groups.find((g) => g.area === a)?.items.indexOf(value) ?? 0;
     remember((old) => ({
       ...old,
@@ -198,8 +201,8 @@ export function useNavigation(
       cardPlay.selectCard(value);
     }
   }
-  function skill(value: string) {
-    if (!available.includes(value)) return;
+  function skill(value: string | undefined) {
+    if (value === undefined || !available.includes(value)) return;
     details.clear();
     point("skill", value);
     remember((old) => ({
@@ -329,7 +332,7 @@ export function useNavigation(
               (key === "next" || key === "down" ? 1 : -1) +
               count) %
               count
-          ].area,
+          ]?.area,
         );
       return;
     }
@@ -344,6 +347,14 @@ export function useNavigation(
       return;
     }
     if (key !== "pick" && key !== "accept") return;
+    if (focus && focus !== area) {
+      setFocus(area);
+      return;
+    }
+    if (area && position && id !== undefined && !items.includes(position.id)) {
+      point(area, id);
+      return;
+    }
     if (area === "other") {
       if (id === view.surrender?.key) requestLeave(true);
       else if (truce && id === truce.key) choose(truce);
@@ -352,10 +363,6 @@ export function useNavigation(
     if (area === "pile") return openPile();
     if (area === "public" || area === "log" || waiting) return;
     if (area === "seat" && typeof id === "number") {
-      if (position && !items.includes(position.id)) {
-        point("seat", id);
-        return;
-      }
       if (!multi) return view.confirmTarget(id);
       if (key === "pick") return target(id);
     }

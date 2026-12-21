@@ -1,3 +1,4 @@
+import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, it } from "vitest";
 import { createMatch } from "../../../application/session";
 import { card } from "../../fixtures/training";
@@ -11,7 +12,7 @@ describe("mode declarations", () => {
     const match = createMatch("单挑模式", { 座位: [jean, player] });
     const { state } = await match.start(42);
     expect(state.turn).toBe(1);
-    expect(state.fighters[0].hand).toHaveLength(4);
+    expect(fighterAt(state.fighters, 0).hand).toHaveLength(4);
     expect(match.legalActions(state, 0)).toEqual([]);
     expect(match.legalActions(state, 1).length).toBeGreaterThan(0);
   });
@@ -62,8 +63,8 @@ describe("mode declarations", () => {
       cards: [],
     });
     expect(revealed.ok).toBe(true);
-    expect(revealed.state.generals?.[0].shown).toBe(3);
-    expect(revealed.state.fighters[0].hand).toHaveLength(7);
+    expect(revealed.state.generals?.[0]?.shown).toBe(3);
+    expect(fighterAt(revealed.state.fighters, 0).hand).toHaveLength(7);
     expect(match.teamsFor(revealed.state)[0]).toBe("蒙德");
     expect(revealed.state.phase).toBe("draw");
   });
@@ -73,7 +74,7 @@ describe("mode declarations", () => {
       座位: [{ ...player, character: "巴巴托斯" }, jean, qiqi, jean],
     });
     const { state } = await match.start(42);
-    state.fighters[0].hand = [card("普通攻击")];
+    fighterAt(state.fighters, 0).hand = [card("普通攻击")];
     state.distances = { "0:2": 3 };
     const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
     expect(drawn.ok).toBe(true);
@@ -92,8 +93,8 @@ describe("mode declarations", () => {
     const { state } = await match.start(42);
     const snatch = card("顺手牵羊");
     const taken = card("普通攻击", 1001);
-    state.fighters[0].hand = [snatch];
-    state.fighters[3].hand = [taken];
+    fighterAt(state.fighters, 0).hand = [snatch];
+    fighterAt(state.fighters, 3).hand = [taken];
     const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
     expect(drawn.ok).toBe(true);
     const targets = match
@@ -131,8 +132,8 @@ describe("mode declarations", () => {
       cards: [taken.id],
     });
     expect(resolved.ok).toBe(true);
-    expect(resolved.state.fighters[0].hand).toContainEqual(taken);
-    expect(resolved.state.fighters[3].hand).toEqual([]);
+    expect(fighterAt(resolved.state.fighters, 0).hand).toContainEqual(taken);
+    expect(fighterAt(resolved.state.fighters, 3).hand).toEqual([]);
     expect(resolved.state.discard).not.toContainEqual(taken);
     expect(resolved.events).toContainEqual(
       expect.objectContaining({

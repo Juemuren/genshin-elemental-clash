@@ -1,5 +1,6 @@
 import { decideIdle } from "@gec/controllers";
 import type { Answer } from "@gec/engine/types";
+import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
 import { useMatch } from "../../../application/match";
 import { replay, type Snapshot } from "../../../application/record";
@@ -41,15 +42,16 @@ test("固定种子与指定初始局面保留牌实例，牌堆操作和双方�
     hp: 2,
     hand: [{ kind: "普通攻击" }],
   });
-  expect(state.deck[0].kind).toBe("闪避");
-  const cards = [...state.deck, ...state.fighters[0].hand];
+  const top = requireAt(state.deck, 0, "训练牌堆");
+  expect(top.kind).toBe("闪避");
+  const cards = [...state.deck, ...fighterAt(state.fighters, 0).hand];
   expect(new Set(cards.map((card) => card.id)).size).toBe(cards.length);
   store().movePileCard("deck", -1, "hand");
-  store().movePileCard("deck", state.deck[0].id, {
+  store().movePileCard("deck", top.id, {
     kind: "swap",
     index: 1,
   });
-  store().movePileCard("deck", state.deck[0].id, "hand");
+  store().movePileCard("deck", top.id, "hand");
   await store().submit({ kind: "draw", count: 0 });
   await store().submit({ kind: "end" });
   const final = saved();
@@ -71,7 +73,7 @@ test("等待亮将时 JSON 快照恢复后可继续同一结算", async () => {
   });
   const before = saved();
   expect(before.state.decision?.seat).toBe(0);
-  const action = store().game?.offers[0].action;
+  const action = store().game?.offers[0]?.action;
   if (!action) throw new Error("无亮将选项");
   await store().submit(action);
   const after = saved();
@@ -87,7 +89,11 @@ test("等待亮将时 JSON 快照恢复后可继续同一结算", async () => {
 test("无牌堆管理权限的模式拒绝移动卡牌，非法初始局面不覆盖原局", async () => {
   await store().start({ ...config, mode: "单挑模式" });
   const before = saved();
-  store().movePileCard("deck", before.state.deck[0].id, "hand");
+  store().movePileCard(
+    "deck",
+    requireAt(before.state.deck, 0, "存档牌堆").id,
+    "hand",
+  );
   await store().start({
     ...config,
     setup: {
@@ -157,6 +163,7 @@ test("黎明分配时存档，恢复后与连续执行得到相同的局面和�
   const preview = snapshot.state.decision?.preview;
   if (preview?.length !== 4) throw new Error("黎明应预览四张牌");
   const [a, b, c, d] = preview;
+  if (!a || !b || !c || !d) throw new Error("预览缺牌");
   const answer: Answer = {
     kind: "answer",
     option: "confirm",
@@ -166,8 +173,13 @@ test("黎明分配时存档，恢复后与连续执行得到相同的局面和�
   const continuous = saved();
   expect(continuous.state.phase).toBe("play");
   expect(continuous.state.deck.slice(-2)).toEqual([d, b]);
-  expect(continuous.state.fighters[0].hand.slice(-2)).toEqual([c, a]);
-  expect(continuous.state.fighters[0].ap).toBe(snapshot.state.fighters[0].ap);
+  expect(fighterAt(continuous.state.fighters, 0).hand.slice(-2)).toEqual([
+    c,
+    a,
+  ]);
+  expect(fighterAt(continuous.state.fighters, 0).ap).toBe(
+    fighterAt(snapshot.state.fighters, 0).ap,
+  );
   store().leave();
   store().restore(await decodeSave(JSON.stringify(snapshot)));
   await store().submit({ ...answer, cards: [a.id, a.id, b.id, c.id] });

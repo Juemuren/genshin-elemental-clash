@@ -20,7 +20,8 @@ export function cardMetric(t: TFunction, kind: string, cost?: number) {
 
 function CardCategory({ kind }: { kind: string }) {
   const { t } = useTranslation();
-  const template = cards[kind].template;
+  const template = cards[kind]?.template;
+  if (!template) return null;
   return (
     <>
       {entity(t, "cardTypeLabels", template.类型)}/

@@ -1,4 +1,5 @@
 import type { Action, Offer, PreviewCard, Seat } from "@gec/engine/types";
+import { requireAt } from "@gec/engine/types";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
@@ -46,16 +47,23 @@ export function Distribution({
   const pass = offers.find(
     ({ action }) => action.kind === "answer" && action.option === "pass",
   );
-  const { spec } = plans[0];
-  const { lanes, groupBy } = spec;
+  const { spec } = requireAt(plans, 0, "分配方案");
+  const { groupBy } = spec;
   const labels = describeDistribution(t, seat, spec);
-  const sizes = lanes.map((_, i) =>
-    [...new Set(plans.map((plan) => plan.spec.lanes[i].count))].sort(
-      (a, b) => a - b,
-    ),
-  );
-  const limits = sizes.map((values) => values[values.length - 1]);
-  const minimum = sizes.map((values) => values[0]);
+  const lanes = spec.lanes.map((lane, i) => {
+    const sizes = [
+      ...new Set(
+        plans.map((plan) => requireAt(plan.spec.lanes, i, "分配区域").count),
+      ),
+    ].sort((a, b) => a - b);
+    return {
+      ...lane,
+      sizes,
+      limit: Math.max(...sizes),
+      minimum: Math.min(...sizes),
+      label: requireAt(labels.labels, i, "分配区域名称"),
+    };
+  });
   const [groups, setGroups] = useState<number[][]>(() => lanes.map(() => []));
   const [active, setActive] = useState(0);
   const [drag, setDrag] = useState<Drag>();
@@ -82,18 +90,27 @@ export function Distribution({
   const possible = plans.filter((plan) => accepts(plan, groups));
   const match = !remaining.length ? possible[0]?.offer : undefined;
   const available = lanes.map((_, i) =>
-    possible.some((p) => p.spec.lanes[i].count > groups[i].length),
+    possible.some(
+      (p) =>
+        requireAt(p.spec.lanes, i, "分配区域").count >
+        requireAt(groups, i, "分配牌组").length,
+    ),
   );
   const current = available[active] ? active : available.indexOf(true);
 
   function previewDrop(id: number, lane: number, index = -1) {
-    if (lane < -1) return;
+    if (lane < -1 || lane >= lanes.length || !byId.has(id)) return;
     const from = groups.findIndex((group) => group.includes(id));
     if (from === lane) {
       if (index < 0) return;
       const order = lane < 0 ? sourceOrder : groups[lane];
-      if (lane < 0 && !remaining[index]) return;
-      const target = lane < 0 ? order.indexOf(remaining[index].id) : index;
+      if (!order) return;
+      let target = index;
+      if (lane < 0) {
+        const card = remaining[index];
+        if (!card) return;
+        target = order.indexOf(card.id);
+      }
       const next = order.filter((value) => value !== id);
       next.splice(target, 0, id);
       return lane < 0
@@ -108,12 +125,18 @@ export function Distribution({
     const next = groups.map((group) => group.filter((value) => value !== id));
     if (lane >= 0) {
       const target = next[lane];
-      if (target.length === limits[lane]) {
+      if (!target) return;
+      if (target.length === lanes[lane]?.limit) {
         if (index >= target.length) return;
         if (index < 0) return;
         const displaced = target[index];
+        if (displaced === undefined) return;
         if (from >= 0)
-          next[from].splice(groups[from].indexOf(id), 0, displaced);
+          requireAt(next, from, "分配牌组").splice(
+            requireAt(groups, from, "原始牌组").indexOf(id),
+            0,
+            displaced,
+          );
         target[index] = id;
       } else target.splice(index < 0 ? target.length : index, 0, id);
     }
@@ -172,7 +195,7 @@ export function Distribution({
       (held !== undefined &&
       lane >= 0 &&
       !row.includes(held) &&
-      row.length < limits[lane]
+      row.length < (lanes[lane]?.limit ?? 0)
         ? 0
         : 1),
   );
@@ -199,7 +222,7 @@ export function Distribution({
           setOffset(
             origin < 0
               ? remaining.findIndex((c) => c.id === held)
-              : groups[origin].indexOf(held),
+              : requireAt(groups, origin, "原始牌组").indexOf(held),
           );
           hold(undefined);
         } else controls.menu();
@@ -207,7 +230,10 @@ export function Distribution({
       }
       if (key === "menu") return controls.menu();
       if (key === "up" || key === "down" || key === "next" || key === "prev") {
-        const rows = [-1, ...limits.flatMap((n, i) => (n ? [i] : []))];
+        const rows = [
+          -1,
+          ...lanes.flatMap(({ limit }, i) => (limit ? [i] : [])),
+        ];
         if (pass && held === undefined) rows.push(lanes.length);
         const next =
           rows[
@@ -216,6 +242,7 @@ export function Distribution({
               rows.length) %
               rows.length
           ];
+        if (next === undefined) return;
         setLane(next);
         setOffset(0);
         return;
@@ -298,7 +325,7 @@ export function Distribution({
           card={card}
           enabled
           selected={lane >= 0}
-          index={lane >= 0 && lanes[lane].order ? index : -1}
+          index={lane >= 0 && lanes[lane]?.order ? index : -1}
           showDetails={inspect}
           onClick={() => place(card.id, lane < 0 ? current : -1)}
         />
@@ -372,77 +399,79 @@ export function Distribution({
             </S.Row>
           </S.Lane>
           <S.Columns>
-            {lanes.map(({ order, owner, zone }, i) => {
-              if (!limits[i]) return null;
-              const label = labels.labels[i];
-              let help: string;
-              if (order) {
-                help = copy(
-                  t,
-                  order === "top"
-                    ? "pile.deckOrderHint"
-                    : "distribution.bottomOrder",
+            {lanes.map(
+              ({ order, owner, zone, label, limit, minimum, sizes }, i) => {
+                if (!limit) return null;
+
+                let help: string;
+                if (order) {
+                  help = copy(
+                    t,
+                    order === "top"
+                      ? "pile.deckOrderHint"
+                      : "distribution.bottomOrder",
+                  );
+                } else if (owner === "other") {
+                  help = copy(t, "distribution.recipient");
+                } else {
+                  help = copy(t, "distribution.zoneHelp", {
+                    zone:
+                      zone === "手牌区" && owner === seat
+                        ? copy(t, "zone.yourHand")
+                        : label,
+                  });
+                }
+                const fixed = minimum === limit;
+                const group = requireAt(shown, i, "预览牌组");
+                const selected = current === i && remaining.length > 0;
+                return (
+                  <S.Lane
+                    key={label}
+                    aria-label={label}
+                    data-cursor={
+                      controls.enabled && !inert && lane === i && !group.length
+                    }
+                    data-lane={i}
+                    data-active={selected}
+                    data-valid={drag && !!previewDrop(drag.id, i)}
+                    data-over={hover?.lane === i}
+                  >
+                    <S.Heading>
+                      <button
+                        type="button"
+                        disabled={!available[i]}
+                        aria-pressed={selected}
+                        onClick={() => setActive(i)}
+                      >
+                        {label} · {group.length}
+                        {fixed ? ` / ${limit}` : ""}
+                      </button>
+                      {!fixed && (
+                        <small>
+                          {sizes.length === limit - minimum + 1
+                            ? copy(t, "distribution.range", {
+                                min: minimum,
+                                max: limit,
+                              })
+                            : copy(t, "distribution.sizes", {
+                                sizes: sizes.join(" / "),
+                              })}
+                        </small>
+                      )}
+                      {hint(label, help)}
+                    </S.Heading>
+                    <SlotRow
+                      cards={group.flatMap((id) => byId.get(id) ?? [])}
+                      render={(card, index) => renderCard(card, i, index)}
+                      label={label}
+                      limit={fixed ? limit : undefined}
+                      available={available[i] === true}
+                      activate={() => setActive(i)}
+                    />
+                  </S.Lane>
                 );
-              } else if (owner === "other") {
-                help = copy(t, "distribution.recipient");
-              } else {
-                help = copy(t, "distribution.zoneHelp", {
-                  zone:
-                    zone === "手牌区" && owner === seat
-                      ? copy(t, "zone.yourHand")
-                      : label,
-                });
-              }
-              const fixed = minimum[i] === limits[i];
-              const group = shown[i];
-              const selected = current === i && remaining.length > 0;
-              return (
-                <S.Lane
-                  key={label}
-                  aria-label={label}
-                  data-cursor={
-                    controls.enabled && !inert && lane === i && !group.length
-                  }
-                  data-lane={i}
-                  data-active={selected}
-                  data-valid={drag && !!previewDrop(drag.id, i)}
-                  data-over={hover?.lane === i}
-                >
-                  <S.Heading>
-                    <button
-                      type="button"
-                      disabled={!available[i]}
-                      aria-pressed={selected}
-                      onClick={() => setActive(i)}
-                    >
-                      {label} · {group.length}
-                      {fixed ? ` / ${limits[i]}` : ""}
-                    </button>
-                    {!fixed && (
-                      <small>
-                        {sizes[i].length === limits[i] - minimum[i] + 1
-                          ? copy(t, "distribution.range", {
-                              min: minimum[i],
-                              max: limits[i],
-                            })
-                          : copy(t, "distribution.sizes", {
-                              sizes: sizes[i].join(" / "),
-                            })}
-                      </small>
-                    )}
-                    {hint(label, help)}
-                  </S.Heading>
-                  <SlotRow
-                    cards={group.flatMap((id) => byId.get(id) ?? [])}
-                    render={(card, index) => renderCard(card, i, index)}
-                    label={label}
-                    limit={fixed ? limits[i] : undefined}
-                    available={available[i]}
-                    activate={() => setActive(i)}
-                  />
-                </S.Lane>
-              );
-            })}
+              },
+            )}
           </S.Columns>
         </S.Body>
 

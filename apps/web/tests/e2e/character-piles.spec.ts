@@ -55,8 +55,10 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
   expect(
     await cards.evaluateAll(
       (nodes) =>
+        !!nodes[0] &&
+        !!nodes[1] &&
         nodes[1].getBoundingClientRect().left <
-        nodes[0].getBoundingClientRect().right,
+          nodes[0].getBoundingClientRect().right,
     ),
   ).toBe(true);
   await cards.last().hover();

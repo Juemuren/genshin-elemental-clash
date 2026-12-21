@@ -11,7 +11,11 @@ const sections = new Map(
     specialRules.matchAll(
       /^## ([^\r\n]+)\r?\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/gm,
     ),
-    ([, mode, content]) => [mode.trim(), content.trim().split(/\r?\n\s*\r?\n/)],
+    ([, mode, content]) => {
+      if (!mode || content === undefined)
+        throw new Error("特殊规则章节格式有误");
+      return [mode.trim(), content.trim().split(/\r?\n\s*\r?\n/)] as const;
+    },
   ),
 );
 

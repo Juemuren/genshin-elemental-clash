@@ -1,4 +1,4 @@
-import { characters } from "@gec/content/characters";
+import { characterInfo } from "@gec/content/characters";
 import { deputiesFor } from "@gec/content/mode-setup";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -76,7 +76,12 @@ export function CharacterPicker({
   const current = cursor ?? selected ?? candidates[0];
   const { back } = useControls();
   function finish() {
-    if (!busy && main && (!paired || deputy))
+    if (
+      !busy &&
+      main &&
+      candidates.includes(main) &&
+      (!paired || (deputy && candidates.includes(deputy)))
+    )
       confirm({ character: main, deputy });
   }
   useCommands(
@@ -96,6 +101,10 @@ export function CharacterPicker({
         } else if (root.current?.closest("dialog"))
           root.current.closest("dialog")?.close();
         else back();
+        return;
+      }
+      if (!current || !candidates.includes(current)) {
+        move(candidates[0]);
         return;
       }
       if (key === "pick") {
@@ -127,7 +136,7 @@ export function CharacterPicker({
             <S.Card
               key={name}
               type="button"
-              style={elementAppearance(characters[name].element).style}
+              style={elementAppearance(characterInfo(name).element).style}
               data-cursor={cursor === name}
               aria-pressed={selected === name}
               data-assigned={
@@ -241,7 +250,7 @@ export function CharacterPicker({
 
 function CharacterFace({ name, faction }: { name: string; faction: boolean }) {
   const { t } = useTranslation();
-  const character = characters[name];
+  const character = characterInfo(name);
   return (
     <>
       <ElementIcon element={character.element} />

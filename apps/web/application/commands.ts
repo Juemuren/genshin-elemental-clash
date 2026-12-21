@@ -25,18 +25,21 @@ export function moveCard(
     return;
   const pile = [...state[zone]];
   const index = pile.findIndex((card) => card.id === id);
-  if (index < 0) return;
   const card = pile[index];
+  if (!card) return;
   const fighters = [...state.fighters];
   if (target === "hand") {
     pile.splice(index, 1);
     const player = fighters[seat];
+    if (!player) return;
     fighters[seat] = { ...player, hand: [...player.hand, card] };
   } else {
     const to = target.index;
     if (!Number.isInteger(to) || to < 0 || to >= pile.length || to === index)
       return;
-    if (target.kind === "swap") [pile[index], pile[to]] = [pile[to], card];
+    const other = pile[to];
+    if (!other) return;
+    if (target.kind === "swap") [pile[index], pile[to]] = [other, card];
     else {
       pile.splice(index, 1);
       pile.splice(to, 0, card);

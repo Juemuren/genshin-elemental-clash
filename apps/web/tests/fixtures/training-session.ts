@@ -1,6 +1,7 @@
 import { characterPool } from "@gec/content/mode-setup";
 import training from "@gec/data/modes/训练模式";
 import type { State } from "@gec/engine/types";
+import { fighterAt } from "@gec/engine/types";
 import * as z from "zod";
 import { createMatch } from "../../application/session";
 import { visibleState } from "../../application/view";
@@ -28,9 +29,9 @@ function session(character: string) {
 
 type Training = ReturnType<typeof createMatch>;
 export const dispatch: Training["dispatch"] = (state, action, seat) =>
-  session(state.fighters[0].character).dispatch(state, action, seat);
+  session(fighterAt(state.fighters, 0).character).dispatch(state, action, seat);
 export const legalActions: Training["legalActions"] = (state, seat) =>
-  session(state.fighters[0].character).legalActions(state, seat);
+  session(fighterAt(state.fighters, 0).character).legalActions(state, seat);
 
 export function startTraining(character: unknown, seed: number) {
   return session(characterSchema.parse(character)).start(seed);
@@ -39,11 +40,11 @@ export function startTraining(character: unknown, seed: number) {
 export function playerView(state: State) {
   const visible = visibleState(
     training.名称,
-    session(state.fighters[0].character),
+    session(fighterAt(state.fighters, 0).character),
     state,
     0,
   );
-  const dummy = visible.fighters[1];
+  const dummy = fighterAt(visible.fighters, 1);
   return {
     ...visible,
     offers: legalActions(state, 0),

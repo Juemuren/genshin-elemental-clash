@@ -44,7 +44,8 @@ export function TrainingPiles({
   const matches = cards
     .map((card, index) => ({ card, index }))
     .filter(({ card }) => {
-      const template = cardRules[card.kind].template;
+      const template = cardRules[card.kind]?.template;
+      if (!template) throw new Error(`训练牌堆缺少模板：${card.kind}`);
       return (
         (!category ||
           template.类型 === category ||

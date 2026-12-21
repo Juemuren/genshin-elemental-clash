@@ -17,6 +17,9 @@ function endpoints(sdp?: string) {
     if (!line.startsWith("a=candidate:")) continue;
     const [, , protocol, , ip, port, , type] = line.split(/\s+/);
     if (
+      !protocol ||
+      !port ||
+      !type ||
       !/^(udp|tcp)$/i.test(protocol) ||
       !/^\d{1,5}$/.test(port) ||
       !/^(host|srflx|prflx|relay)$/.test(type)
@@ -44,13 +47,14 @@ export function tracePeer(
   let pairs = "pending";
   let interval: TimerHandle | undefined;
   let channel: RTCDataChannel | undefined;
-  const states = () => [
-    `signaling=${pc.signalingState}`,
-    `gathering=${pc.iceGatheringState}`,
-    `ICE=${pc.iceConnectionState}`,
-    `peer=${pc.connectionState}`,
-    `channel=${channel?.readyState ?? "-"}`,
-  ];
+  const states = () =>
+    [
+      `signaling=${pc.signalingState}`,
+      `gathering=${pc.iceGatheringState}`,
+      `ICE=${pc.iceConnectionState}`,
+      `peer=${pc.connectionState}`,
+      `channel=${channel?.readyState ?? "-"}`,
+    ] as const;
   function record(event: string) {
     if (frozen !== undefined) return;
     events.push(`+${((clock.now() - start) / 1000).toFixed(3)}s ${event}`);

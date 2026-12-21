@@ -2,6 +2,7 @@ const columns = [0, 1, 2, 1, 2, 3, 2, 3];
 
 export function opponentSeats(count: number, local: number) {
   const top = columns[count - 1];
+  if (top === undefined) throw new Error(`不支持的座位数：${count}`);
   const sides = (count - 1 - top) / 2;
   const sideHeights = sides === 1 ? ["38%"] : ["8%", "59%"];
   const left = Array.from({ length: sides }, (_, index) => ({

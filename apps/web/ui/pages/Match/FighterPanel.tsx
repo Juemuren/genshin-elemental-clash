@@ -132,6 +132,7 @@ export function FighterPanel({
     icon: `◆${entity(t, "statuses", status, "name").slice(0, 1)}`,
   }));
   const [hand, ...points] = counters;
+  if (!hand) throw new Error("缺少手牌计数");
   const badges = focused
     ? [...counters, ...statuses]
     : [...statuses, ...points];

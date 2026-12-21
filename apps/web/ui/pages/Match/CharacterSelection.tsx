@@ -1,3 +1,4 @@
+import { requireAt } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
@@ -17,8 +18,8 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const localSeats = draft.seats.flatMap(({ local }, index) =>
     local ? [index] : [],
   );
-  const index = localSeats[picks.length];
-  const seat = draft.seats[index];
+  const index = requireAt(localSeats, picks.length, "本地选角顺序");
+  const seat = requireAt(draft.seats, index, "选角座位");
   const used = new Set(
     picks.flatMap(({ character, deputy }) =>
       deputy ? [character, deputy] : [character],

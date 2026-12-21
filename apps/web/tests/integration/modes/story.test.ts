@@ -1,4 +1,5 @@
 import { stories } from "@gec/data/stories";
+import { fighterAt, requireAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
 import { useMatch } from "../../../application/match";
@@ -9,7 +10,7 @@ import { liveApp } from "../../../infrastructure/services";
 import { runTask } from "../../../infrastructure/tasks";
 
 async function open(index = 0) {
-  const { mode, setup, seed } = storyConfig(stories[index]);
+  const { mode, setup, seed } = storyConfig(requireAt(stories, index, "关卡"));
   const match = createMatch(mode, setup);
   const { state } = await match.start(seed);
   expect((await match.start(seed + 1)).state).toEqual(state);
@@ -21,7 +22,7 @@ it("counts the lethal reaction before checking the objective", async () => {
   const { match, state } = await open();
   const result = await match.dispatch(state, {
     kind: "play",
-    card: state.fighters[0].hand[0].id,
+    card: requireAt(fighterAt(state.fighters, 0).hand, 0, "关卡手牌").id,
     target: 1,
   });
   expect(result.state.reactions).toEqual({ 融化反应: 1 });
@@ -29,10 +30,10 @@ it("counts the lethal reaction before checking the objective", async () => {
 });
 it("rejects a kill without the required reaction", async () => {
   const { match, state } = await open();
-  state.fighters[1].hp = 1;
+  fighterAt(state.fighters, 1).hp = 1;
   const result = await match.dispatch(state, {
     kind: "play",
-    card: state.fighters[0].hand[1].id,
+    card: requireAt(fighterAt(state.fighters, 0).hand, 1, "关卡手牌").id,
     target: 1,
   });
   expect(result.state.result).toBe("defeat");
@@ -57,7 +58,7 @@ it("persists completed levels separately and replays a two-card victory", async 
     for (const level of stories.slice(0, 2)) {
       await store().start(storyConfig(level));
       await store().submit({ kind: "draw", count: 0 });
-      for (const card of store().snapshot()?.state.fighters[0].hand ?? []) {
+      for (const card of store().snapshot()?.state.fighters[0]?.hand ?? []) {
         await store().submit({ kind: "play", card: card.id, target: 1 });
         if (store().game?.result) break;
       }

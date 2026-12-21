@@ -65,7 +65,7 @@ function messageValues(
   }
 
   function characterName(value: string) {
-    const [main, deputy] = value.split(" / ");
+    const [main = value, deputy] = value.split(" / ");
     return deputy
       ? [character(main, "main"), character(deputy, "deputy")].join(" | ")
       : character(main);

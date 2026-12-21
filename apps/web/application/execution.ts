@@ -2,6 +2,7 @@ import { createModeMatch } from "@gec/content/mode-match";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
 import type { Action, State } from "@gec/engine/types";
+import { fighterAt } from "@gec/engine/types";
 import { moveCard, type PileCommand } from "./commands";
 
 // 单步执行只结算当前指令，不请求下一位控制器。
@@ -16,14 +17,17 @@ export function createExecution(
     if (rules.seats[seat]?.local) return true;
     if (
       !rules.seats[seat] ||
-      rules.seats.some(({ local }, i) => local && !state.fighters[i].dead)
+      rules.seats.some(
+        ({ local }, i) => local && !fighterAt(state.fighters, i).dead,
+      )
     )
       return false;
     // 最后一名本地角色阵亡后按座次接管存活的同阵营角色。
     const teams = rules.teamsFor(state);
     return (
       teams.findIndex(
-        (team, i) => team === teams[localSeat] && !state.fighters[i].dead,
+        (team, i) =>
+          team === teams[localSeat] && !fighterAt(state.fighters, i).dead,
       ) === seat
     );
   }

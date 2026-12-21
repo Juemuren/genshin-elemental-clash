@@ -52,7 +52,7 @@ export function RoomPanel({
       id: player + 1,
     });
   const number = (n: number) => copy(t, "fighter.seatNumber", { seat: n + 1 });
-  if (frames.length) {
+  if (frames[0]) {
     const done = frames[0].game.result;
     return (
       <S.Tools>

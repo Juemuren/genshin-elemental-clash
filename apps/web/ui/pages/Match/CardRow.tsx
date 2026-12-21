@@ -115,7 +115,7 @@ export function CardRow({
     pointer: number;
     x: number;
     y: number;
-    index?: number;
+    id?: number;
   }>(null);
   const [browsing, setBrowsing] = useState<number>();
   function endSwipe(event: PointerEvent<HTMLDivElement>, commit = false) {
@@ -123,16 +123,17 @@ export function CardRow({
     if (current?.pointer !== event.pointerId) return;
     swipe.current = null;
     setBrowsing(undefined);
-    if (current.index === undefined) return;
+    if (current.id === undefined) return;
     if (commit) {
       const { x, y } = localPointer(event, event.currentTarget);
       if (
         x >= 0 &&
         x <= event.currentTarget.offsetWidth &&
         y >= 0 &&
-        y <= event.currentTarget.offsetHeight
+        y <= event.currentTarget.offsetHeight &&
+        ids.includes(current.id)
       )
-        onBrowse?.(ids[current.index]);
+        onBrowse?.(current.id);
     }
   }
   const ghost = drop && byId.get(drop.id);
@@ -164,7 +165,7 @@ export function CardRow({
         if (!current || current.pointer !== event.pointerId) return;
         const row = event.currentTarget;
         const { x, y } = localPointer(event, row);
-        if (current.index === undefined) {
+        if (current.id === undefined) {
           if (Math.hypot(x - current.x, y - current.y) < 8) return;
           if (Math.abs(y - current.y) > Math.abs(x - current.x)) {
             swipe.current = null;
@@ -174,8 +175,8 @@ export function CardRow({
           onDrag?.();
           suppressClick.current = true;
         }
-        current.index = cardIndex(event, row);
-        setBrowsing(current.index);
+        current.id = ids[cardIndex(event, row)];
+        setBrowsing(current.id);
         event.stopPropagation();
       }}
       onPointerUpCapture={(event) => endSwipe(event, true)}
@@ -202,7 +203,7 @@ export function CardRow({
         return (
           <S.CardSlot
             data-cursor={cursor === id}
-            data-browsing={browsing === index || cursor === id || undefined}
+            data-browsing={browsing === id || cursor === id || undefined}
             key={id}
             data-drop-slot={placeholder || undefined}
             style={{

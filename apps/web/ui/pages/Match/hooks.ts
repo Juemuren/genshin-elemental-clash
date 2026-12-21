@@ -39,7 +39,7 @@ export function useInteraction(
         const prior = events[i];
         return (
           e.type === "targets" &&
-          prior.type === "targets" &&
+          prior?.type === "targets" &&
           e.targets.length !== prior.targets.length
         );
       }))
@@ -79,13 +79,13 @@ export function useInteraction(
         (o) =>
           offerTargets(o)?.includes(target) && next.targetOffers.matches(o),
       );
-      if (options.length === 1 && !options[0].selection)
-        return submitAction(options[0].action);
+      const only = options.length === 1 ? options[0] : undefined;
+      if (only && !only.selection) return submitAction(only.action);
       dispatch(event);
-      if (options.length === 1 && options[0].selection)
+      if (only?.selection)
         setDraft({
           identity,
-          events: [...history, event, { type: "select", offer: options[0] }],
+          events: [...history, event, { type: "select", offer: only }],
         });
     },
     state,

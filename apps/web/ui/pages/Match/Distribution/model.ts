@@ -63,10 +63,16 @@ export function distributionPlans(offers: Offer[]) {
 type Plan = ReturnType<typeof distributionPlans>[number];
 
 export function accepts(plan: Plan, groups: number[][]) {
-  return groups.every(
-    (group, i) =>
-      group.length <= plan.spec.lanes[i].count &&
-      (!plan.blocks || group.every((id) => plan.blocks?.[i].includes(id))),
+  return (
+    groups.length === plan.spec.lanes.length &&
+    groups.every((group, i) => {
+      const lane = plan.spec.lanes[i];
+      if (!lane || group.length > lane.count) return false;
+      const block = plan.blocks?.[i];
+      return (
+        !plan.blocks || (!!block && group.every((id) => block.includes(id)))
+      );
+    })
   );
 }
 
@@ -82,12 +88,12 @@ export function placeGroup(
   );
   if (lane < 0) return next;
   const possible = plans.filter(
-    (plan) => plan.blocks?.[lane].includes(id) && accepts(plan, next),
+    (plan) => plan.blocks?.[lane]?.includes(id) && accepts(plan, next),
   );
   const blocks = possible[0]?.blocks;
-  if (!blocks) return groups;
+  if (!blocks?.[lane]) return groups;
   if (possible.length === 1)
-    return blocks.map((block, i) => (next[i].length ? next[i] : block));
+    return blocks.map((block, i) => (next[i]?.length ? next[i] : block));
   next[lane] = blocks[lane];
   return next;
 }

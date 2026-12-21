@@ -34,8 +34,10 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
     if (!game) throw new Error("对局未开始");
     // 布局样本只取开局视图。取消人机任务，避免它覆盖下面注入的静态局面。
     leave();
+    const sample = game.player.hand[0];
+    if (!sample) throw new Error("布局样本需要手牌");
     const cards = Array.from({ length: 8 }, (_, id) => ({
-      ...game.player.hand[0],
+      ...sample,
       id: id + 1000,
       kind:
         ["狼的末路", "玉璋护盾", "降临之翼", "守候之翼", "命运圣书"][id] ??
@@ -104,11 +106,16 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
   );
   const distance = (seat: number) => (seat - 1 - local + 8) % 8;
   const order = boxes.sort((a, b) => distance(a.seat) - distance(b.seat));
-  expect(order[0].left).toBeGreaterThan(order[6].left);
-  expect(order[1].bottom).toBeLessThan(order[0].top);
-  expect(order[5].bottom).toBeLessThan(order[6].top);
-  expect(order[2].left).toBeGreaterThan(order[3].left);
-  expect(order[3].left).toBeGreaterThan(order[4].left);
+  function opponent(index: number) {
+    const box = order[index];
+    if (!box) throw new Error(`缺少对手布局：${index}`);
+    return box;
+  }
+  expect(opponent(0).left).toBeGreaterThan(opponent(6).left);
+  expect(opponent(1).bottom).toBeLessThan(opponent(0).top);
+  expect(opponent(5).bottom).toBeLessThan(opponent(6).top);
+  expect(opponent(2).left).toBeGreaterThan(opponent(3).left);
+  expect(opponent(3).left).toBeGreaterThan(opponent(4).left);
 });
 
 test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {

@@ -1,6 +1,7 @@
-import { characters } from "@gec/content/characters";
+import { characterInfo } from "@gec/content/characters";
 import { deputiesFor } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
+import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { createTable, type Operation } from "../../../application/lan/table";
 
@@ -34,7 +35,7 @@ test.each([0, 1])(
     await send(0, { kind: "move", to: 1 });
     expect(await send(0, { kind: "start" })).toBe(false);
     expect(await send(1, { kind: "reply", from: 0, accept: true })).toBe(true);
-    expect(view(0).seats[1].player).toBe(0);
+    expect(view(0).seats[1]?.player).toBe(0);
     expect(await send(0, { kind: "start" }, stale)).toBe(false);
     await send(0, { kind: "start" });
     const other = view(1 - first);
@@ -46,7 +47,7 @@ test.each([0, 1])(
     ).toBeUndefined();
     expect(await pick(1 - first, other)).toBe(true);
     expect(await pick(1 - first, other)).toBe(false);
-    expect(view(0).frames[0].revision).toBe(0);
+    expect(requireAt(view(0).frames, 0, "联机视图").revision).toBe(0);
   },
 );
 test.each([2, 3, 4])("弑神 %i 人顺序与控制权", async (count) => {
@@ -62,14 +63,15 @@ test.each([2, 3, 4])("弑神 %i 人顺序与控制权", async (count) => {
     count === 2 ? 1 : 2,
     count === 4 ? 3 : 1,
   ].entries()) {
-    const pool = view(0).draft?.[i + 1].choices ?? [];
+    const pool = view(0).draft?.[i + 1]?.choices ?? [];
     expect(pool).toHaveLength(9 - i);
+    if (!pool[0]) throw new Error("缺少选角候选");
     expect(await send(id, { kind: "pick", seat: i + 2, name: pool[0] })).toBe(
       false,
     );
     expect(await pick(id)).toBe(true);
     expect(await pick(1, old)).toBe(false);
-    if (i < 2) expect(view(0).draft?.[i + 2].choices).not.toContain(pool[0]);
+    if (i < 2) expect(view(0).draft?.[i + 2]?.choices).not.toContain(pool[0]);
   }
   const frames = view(1).frames;
   let expected: number[];
@@ -81,8 +83,8 @@ test.each([2, 3, 4])("弑神 %i 人顺序与控制权", async (count) => {
     expected = [1];
   }
   expect(frames.map((f) => f.game.seat)).toEqual(expected);
-  const general = frames[0].game.fighters[2];
-  expect(general.hp).toBe(characters[general.character ?? ""].hp + 1);
+  const general = fighterAt(requireAt(frames, 0, "联机视图").game.fighters, 2);
+  expect(general.hp).toBe(characterInfo(general.character ?? "").hp + 1);
 });
 test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
   const { join, view, send, pick, leave } = room();
@@ -94,23 +96,27 @@ test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
     (_, i) => (i + Math.floor(count / 2)) % count,
   );
   const [lord, ...others] = ids;
+  if (lord === undefined || others[0] === undefined)
+    throw new Error("身份模式至少需要两名玩家");
   expect(view(0).owners).toEqual(ids);
-  const roles = ids.map((id, i) => view(id).draft?.[i].role);
+  const roles = ids.map((id, i) => view(id).draft?.[i]?.role);
   const division = modeTemplates.get("身份模式")?.阵营.划分;
   if (!division || !("身份表" in division)) throw Error();
-  for (const [role, n] of Object.entries(division.身份表[count]))
+  const distribution = division.身份表[count];
+  if (!distribution) throw new Error("缺少身份表");
+  for (const [role, n] of Object.entries(distribution))
     expect(roles.filter((r) => r === role)).toHaveLength(n);
-  expect(view(lord).draft?.[0].choices).toHaveLength(8);
+  expect(view(lord).draft?.[0]?.choices).toHaveLength(8);
   expect(view(others[0]).draft?.flatMap((d) => d.choices)).toHaveLength(0);
   await pick(lord);
   const snapshots = others.map((id) => view(id));
   for (const [i, s] of snapshots.entries()) {
     expect(s.draft?.flatMap((d) => d.choices)).toHaveLength(5);
     expect(s.draft?.filter((d) => d.role)).toHaveLength(2);
-    expect(await pick(others[i], s)).toBe(true);
+    expect(await pick(requireAt(others, i, "选角玩家"), s)).toBe(true);
   }
   for (const id of ids) {
-    const { game } = view(id).frames[0];
+    const { game } = requireAt(view(id).frames, 0, "联机视图");
     expect(game.turn).toBe(0);
     expect(game.fighters.filter((f) => f.role)).toHaveLength(
       id === lord ? 1 : 2,
@@ -119,7 +125,7 @@ test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
     for (const [i, f] of game.fighters.entries()) {
       expect(f.handCount).toBe(4);
       expect(f.hp).toBe(
-        characters[f.character ?? ""].hp + Number(i === 0 && count >= 5),
+        characterInfo(f.character ?? "").hp + Number(i === 0 && count >= 5),
       );
       expect(f.fighter.hp).toBe(f.hp);
       expect(f.fighter.ap).toBe(f.ap);
@@ -132,7 +138,7 @@ test.each([3, 4, 5, 6, 7, 8])("身份 %i 人保密和开局", async (count) => {
   expect(await send(0, { kind: "return" })).toBe(true);
   join(9);
   await send(0, { kind: "start" });
-  expect(await pick(others[0], snapshots[0])).toBe(false);
+  expect(await pick(others[0], requireAt(snapshots, 0, "旧视图"))).toBe(false);
 });
 
 test("并发换座、空座和配置变动只保留有效申请", async () => {
@@ -158,7 +164,7 @@ test("并发换座、空座和配置变动只保留有效申请", async () => {
   expect(view(0).seats.map((s) => s.player)).toEqual([1, 0, 2]);
   expect(view(0).swaps).toHaveLength(0);
   leave(1);
-  expect(view(0).seats[0].player).toBeNull();
+  expect(view(0).seats[0]?.player).toBeNull();
   expect(await send(0, { kind: "start" })).toBe(false);
 });
 test("一人控制三个角色只可操作当前决策座位，暂停时禁止提交", async () => {
@@ -182,7 +188,7 @@ test("一人控制三个角色只可操作当前决策座位，暂停时禁止�
     }),
   ).toBe(true);
   for (let i = 0; view(0).acting === 0 && i < 5; i++) {
-    const { revision, game } = view(0).frames[0];
+    const { revision, game } = requireAt(view(0).frames, 0, "联机视图");
     const pass = game.offers.find(
       (o) => o.action.kind === "answer" && o.action.option === "pass",
     );
@@ -193,11 +199,11 @@ test("一人控制三个角色只可操作当前决策座位，暂停时禁止�
       input: { revision, action: pass.action },
     });
   }
-  const { revision, game } = view(1).frames[0];
+  const { revision, game } = requireAt(view(1).frames, 0, "联机视图");
   const next = {
     ...draw,
     seat: 1,
-    input: { action: game.offers[0].action, revision },
+    input: { action: requireAt(game.offers, 0, "联机操作").action, revision },
   };
   expect(await send(1, { ...next, seat: 2 })).toBe(false);
   expect(await send(1, next)).toBe(true);
@@ -258,7 +264,7 @@ test.each([false, true])(
       expect(await send(id, { ...op, deputy })).toBe(true);
     }
     for (const [seat, id] of owners.entries()) {
-      const { game } = view(id).frames[0];
+      const { game } = requireAt(view(id).frames, 0, "联机视图");
       expect(game.seat).toBe(seat);
       expect(game.turn).toBe(0);
       expect(game.player.deputy).toBeTruthy();

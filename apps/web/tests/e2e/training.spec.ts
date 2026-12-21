@@ -491,11 +491,13 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   const search = dialog.getByRole("searchbox");
   const category = dialog.getByRole("combobox");
   const names = await cards.locator("strong").allTextContents();
+  const keyword = names[2];
+  if (!keyword) throw new Error("牌堆缺少第三张牌");
   await cards.first().click();
-  await search.fill(` ${names[2]} `);
+  await search.fill(` ${keyword} `);
   await expect(dialog.getByRole("button", { name: "加入手牌" })).toBeDisabled();
   await expect(cards.locator("strong")).toHaveText(
-    names.filter((name) => name.includes(names[2])),
+    names.filter((name) => name.includes(keyword)),
   );
   await category.click();
   await page.getByRole("option", { name: "基本", exact: true }).click();
@@ -547,6 +549,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
       ],
     });
     window.addEventListener("pad", (e) => {
+      if (!buttons[0]) throw new Error("缺少手柄确认键");
       buttons[0].pressed = (e as CustomEvent<boolean>).detail;
     });
   });

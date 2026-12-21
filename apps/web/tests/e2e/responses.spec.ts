@@ -67,6 +67,7 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
         .evaluateAll((slots) =>
           slots.map((slot) => Number(getComputedStyle(slot).zIndex) || 0),
         );
+      if (layers[1] === undefined) throw new Error("缺少中间手牌");
       expect(layers[0]).toBeLessThanOrEqual(layers[1]);
       expect(layers[2]).toBeGreaterThan(layers[1]);
       await hand.nth(2).click();
@@ -358,6 +359,85 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
   ).toHaveLength(3);
 });
 
+test("预览行删掉当前牌后不会选中替代牌，清空后仍可切区和返回", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("control-keyboard", "true"),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await expect(page.locator("[data-zone=hand] button").first()).toBeVisible();
+  const update = (ids: number[]) =>
+    page.evaluate(async (ids) => {
+      const path =
+        performance
+          .getEntriesByType("resource")
+          .find(
+            (entry) =>
+              new URL(entry.name).pathname === "/apps/web/application/match.ts",
+          )?.name ?? "/apps/web/application/match.ts";
+      const { useMatch }: typeof import("../../application/match") =
+        await import(path);
+      const { game } = useMatch.getState();
+      if (!game) throw new Error("未进入对局");
+      useMatch.setState({
+        decisionId: 91,
+        game: {
+          ...game,
+          activationSkill: undefined,
+          decision: { kind: "selectCards", skill: "血梅" },
+          preview: ids.map((id) => ({ id, faceDown: true as const })),
+          offers: [
+            ...(ids.length
+              ? [
+                  {
+                    key: "confirm",
+                    label: { kind: "confirmCardSelection" as const },
+                    selection: { cards: ids, count: 1 },
+                    action: {
+                      kind: "answer" as const,
+                      option: "confirm",
+                      cards: [],
+                    },
+                  },
+                ]
+              : []),
+            {
+              key: "pass",
+              label: { kind: "pass" },
+              action: { kind: "answer", option: "pass", cards: [] },
+            },
+          ],
+        },
+        async submit() {
+          document.body.dataset.submitted = "true";
+        },
+      });
+    }, ids);
+  await update([1000, 1001]);
+  const row = page.locator("[data-card-row]:not([data-zone=hand])");
+  await expect(row.locator("[data-cursor=true]")).toHaveCount(1);
+  await update([1001]);
+  await page.keyboard.press("Space");
+  await expect(row.locator("button")).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Space");
+  await expect(row.locator("button")).toHaveAttribute("aria-pressed", "true");
+  await update([]);
+  await expect(row.locator("button")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("[data-fighter][data-cursor=true]")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-fighter][data-cursor=true]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-submitted",
+    "true",
+  );
+});
+
 test("单目标随光标确认，重复视图保留草稿，失效目标不会重定向提交", async ({
   page,
 }) => {
@@ -385,6 +465,7 @@ test("单目标随光标确认，重复视图保留草稿，失效目标不会�
         const game = useMatch.getState().game;
         if (!game) throw Error("未进入对局");
         const face = game.player.hand[0];
+        if (!face) throw new Error("缺少出牌样本");
         useMatch.setState({
           decisionId,
           game: {

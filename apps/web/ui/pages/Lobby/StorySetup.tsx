@@ -17,8 +17,11 @@ export function StorySetup() {
       <S.RoomSeats>
         {stories.map((level, i) => {
           const done = completed.includes(level.编号);
+          const previous = stories[i - 1];
           const locked =
-            !done && i > 0 && !completed.includes(stories[i - 1].编号);
+            !done &&
+            previous !== undefined &&
+            !completed.includes(previous.编号);
           const storyAction = () => {
             if (locked) {
               return "story.locked";

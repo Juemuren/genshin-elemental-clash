@@ -1,7 +1,8 @@
+import { fighterAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { duel } from "../../../application/lan/duel";
+import { duel, present } from "../../../application/lan/duel";
 import {
   Network,
   type PeerHandlers,
@@ -16,7 +17,9 @@ test("单挑按决策座位校验，过期操作不改变局面", async () => {
   const draw = { revision: 0, action: { kind: "draw", count: 0 } };
   const initial = frame(1);
   expect(initial.game.offers).toEqual([]);
-  expect(initial.game.fighters[0].fighter).not.toHaveProperty("hand");
+  expect(fighterAt(initial.game.fighters, 0).fighter).not.toHaveProperty(
+    "hand",
+  );
   expect(initial.game.player.hand).toHaveLength(4);
   expect(JSON.stringify(initial)).not.toMatch(
     /"(seed|deck|stack|discard|editablePiles|handler)":/,
@@ -56,6 +59,20 @@ test("单挑按决策座位校验，过期操作不改变局面", async () => {
   expect(await submit(1, response)).toBe(false);
   expect(frame(0).game.result).toBe("draw");
   expect(frame(1).game.result).toBe("draw");
+});
+
+test("联机费用只覆盖自己的手牌，预览其他明牌时允许缺项", async () => {
+  const { frame } = await duel("迪卢克", "琴", 42);
+  const own = frame(0);
+  const [hand] = own.game.player.hand;
+  const [other] = frame(1).game.player.hand;
+  if (!hand || !other) throw new Error("缺少起手牌");
+  const { game } = present(own);
+  expect(game.cost(hand)).toBeTypeOf("number");
+  expect(game.cost(other)).toBeUndefined();
+  expect(() => present({ ...own, costs: {} }).game.cost(hand)).toThrow(
+    "联机手牌缺少费用",
+  );
 });
 
 test("手机公布移动网络地址时回信保留原路径并补充热点地址", async () => {
@@ -125,12 +142,12 @@ test.each([0, 1] as const)(
     for (const viewer of [seat, other] as const) {
       const next = frame(viewer);
       expect(next.revision).toBe(revision + 1);
-      expect(next.game.fighters[seat].fighter.ap).toBe(
+      expect(fighterAt(next.game.fighters, seat).fighter.ap).toBe(
         game.player.fighter.ap - 1,
       );
-      expect(next.game.fighters[other].fighter.piles.樱).toMatchObject([
-        { id: card },
-      ]);
+      expect(
+        fighterAt(next.game.fighters, other).fighter.piles.樱,
+      ).toMatchObject([{ id: card }]);
       expect(next.events.map((e) => e.message)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ kind: "skillActivated", skill: "雷樱" }),

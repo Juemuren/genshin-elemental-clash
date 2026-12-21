@@ -1,5 +1,6 @@
 import { draftLocalMatch } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
+import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { assignBots } from "../../../application/room";
 
@@ -16,7 +17,7 @@ const identity = mode("身份模式");
 
 test("抽到主公后按围坐顺序旋转人机和玩家", () => {
   const draft = draftLocalMatch(identity, 3, 0, 0x80000000);
-  expect(draft.seats[2].local).toBe(true);
+  expect(draft.seats[2]?.local).toBe(true);
   expect(assignBots(draft, ["basicBot", "idleBot"]).bots).toEqual({
     0: "basicBot",
     1: "idleBot",
@@ -45,7 +46,9 @@ test.each([duel, god, war])(
         shuffleSeed,
       });
       const assigned = assignBots(draft, bots);
-      expect(draft.seats[0].player === 0).toBe(shuffleSeed === undefined);
+      expect(requireAt(draft.seats, 0, "选角座位").player === 0).toBe(
+        shuffleSeed === undefined,
+      );
       for (const [i, s] of draft.seats.entries()) {
         expect(s.local).toBe(s.player === 1);
         expect(assigned.bots[i]).toBe(
@@ -67,7 +70,7 @@ test("身份先发给玩家，随机围坐不改身份，固定围坐只旋转�
   expect(randomized.map((s) => s.player)).not.toEqual(
     fixed.map((s) => s.player),
   );
-  expect(randomized[0].role).toBe("主公");
+  expect(randomized[0]?.role).toBe("主公");
   for (const s of randomized)
     expect(s.role).toBe(fixed.find((f) => f.player === s.player)?.role);
 });

@@ -1,5 +1,5 @@
 import { createModeMatch } from "@gec/content/mode-match";
-import { isKnownCard } from "@gec/engine/types";
+import { fighterAt, isKnownCard } from "@gec/engine/types";
 import { describe, expect, test } from "vitest";
 import { createMatch } from "../../../application/session";
 import { view } from "../../../application/view";
@@ -32,8 +32,8 @@ describe("防御与救援", () => {
 
   test.each(defenses)("$name", async ({ responses, fighter, discarded }) => {
     const state = (await startTraining("迪卢克", 73)).state;
-    state.fighters[0].hand = [card("闪避"), card("格挡", 1001)];
-    state.fighters[0].sp = 1;
+    fighterAt(state.fighters, 0).hand = [card("闪避"), card("格挡", 1001)];
+    fighterAt(state.fighters, 0).sp = 1;
     queueFrames(state, {
       kind: "attack",
       hit: { source: 1, target: 0, amount: 3 },
@@ -52,9 +52,12 @@ describe("防御与救援", () => {
 
   test("可打出救援牌，结算中可拒绝非法响应", async () => {
     const state = await playing("莫娜");
-    state.fighters[0].hp = 1;
-    state.fighters[0].hand = [card("元素攻击"), card("北地烟熏鸡", 1001)];
-    state.fighters[1].aura = "electro";
+    fighterAt(state.fighters, 0).hp = 1;
+    fighterAt(state.fighters, 0).hand = [
+      card("元素攻击"),
+      card("北地烟熏鸡", 1001),
+    ];
+    fighterAt(state.fighters, 1).aura = "electro";
     const dying = await send(state, { kind: "play", card: 1000, target: 1 });
     expect(dying.decision?.handler.kind).toBe("rescue");
     expect(
@@ -65,7 +68,7 @@ describe("防御与救援", () => {
       option: "1001",
       cards: [],
     });
-    expect(rescued.fighters[0].hp).toBe(1);
+    expect(fighterAt(rescued.fighters, 0).hp).toBe(1);
   });
 
   test.each([
@@ -76,8 +79,8 @@ describe("防御与救援", () => {
     "闪避的打出与使用各按自己的条件结算（AP $ap，响应 $option）",
     async ({ ap, option, expectedHp }) => {
       const state = (await startTraining("迪卢克", 73)).state;
-      state.fighters[0].ap = ap;
-      state.fighters[0].hand = [card("闪避")];
+      fighterAt(state.fighters, 0).ap = ap;
+      fighterAt(state.fighters, 0).hand = [card("闪避")];
       queueFrames(state, {
         kind: "attack",
         hit: { source: 1, target: 0, amount: 3 },
@@ -103,7 +106,7 @@ describe("防御与救援", () => {
 describe("元素相关的技能触发", () => {
   test("取消风附着和风伤，保留已有附着", async () => {
     const { state } = await startTraining("巴巴托斯", 73);
-    const player = state.fighters[0];
+    const player = fighterAt(state.fighters, 0);
     player.aura = "pyro";
     player.hand = [];
     queueFrames(
@@ -125,7 +128,7 @@ describe("元素相关的技能触发", () => {
 
 test("回合结束时清除临时距离修正", async () => {
   const state = await playing("刻晴");
-  state.fighters[0].hand = [card("普通攻击")];
+  fighterAt(state.fighters, 0).hand = [card("普通攻击")];
   const result = await dispatch(state, {
     kind: "skill",
     skill: "瞬影",
@@ -139,14 +142,14 @@ test("回合结束时清除临时距离修正", async () => {
 
 test("濒死仍通过进入状态事件发动僵尸", async () => {
   const { state } = await startTraining("七七", 73);
-  const fighter = state.fighters[0];
+  const fighter = fighterAt(state.fighters, 0);
   fighter.hp = 1;
   fighter.hand = [];
   queueFrames(state, { kind: "hit", hit: { target: 0, amount: 2 } });
 
   const resolved = await send(state, { kind: "draw", count: 0 });
-  expect(resolved.fighters[0].hp).toBe(1);
-  expect(resolved.fighters[0].piles.尸).toHaveLength(1);
+  expect(fighterAt(resolved.fighters, 0).hp).toBe(1);
+  expect(fighterAt(resolved.fighters, 0).piles.尸).toHaveLength(1);
   expect(resolved.decision).toBeUndefined();
 });
 
@@ -158,9 +161,9 @@ test("识别旧存档中的暗牌和放置者可见的背面牌", () => {
 
 test("顺手牵羊预览隐藏牌面，选中后获得该牌", async () => {
   const state = await playing("迪卢克");
-  state.fighters[0].hand = [card("顺手牵羊")];
+  fighterAt(state.fighters, 0).hand = [card("顺手牵羊")];
   const stolen = card("元素攻击", 1002);
-  state.fighters[1].hand = [card("普通攻击", 1001), stolen];
+  fighterAt(state.fighters, 1).hand = [card("普通攻击", 1001), stolen];
   const match = createMatch("训练模式", {
     座位: state.fighters.map(({ character }, i) => ({
       character,
@@ -179,14 +182,17 @@ test("顺手牵羊预览隐藏牌面，选中后获得该牌", async () => {
     option: "confirm",
     cards: [stolen.id],
   });
-  expect(resolved.fighters[0].hand).toContainEqual(stolen);
-  expect(resolved.fighters[1].hand).not.toContainEqual(stolen);
+  expect(fighterAt(resolved.fighters, 0).hand).toContainEqual(stolen);
+  expect(fighterAt(resolved.fighters, 1).hand).not.toContainEqual(stolen);
 });
 
 test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", async () => {
   const state = await playing("迪卢克");
-  state.fighters[0].hand = [card("过河拆桥")];
-  state.fighters[1].hand = [card("普通攻击", 1001), card("元素攻击", 1002)];
+  fighterAt(state.fighters, 0).hand = [card("过河拆桥")];
+  fighterAt(state.fighters, 1).hand = [
+    card("普通攻击", 1001),
+    card("元素攻击", 1002),
+  ];
   const played = await dispatch(state, {
     kind: "play",
     card: 1000,
@@ -203,7 +209,9 @@ test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", as
     cards: [1002],
   });
   expect(resolved.ok).toBe(true);
-  expect(resolved.state.fighters[1].hand.map(({ id }) => id)).toEqual([1001]);
+  expect(
+    fighterAt(resolved.state.fighters, 1).hand.map(({ id }) => id),
+  ).toEqual([1001]);
   expect(resolved.state.discard.filter(({ id }) => id === 1002)).toHaveLength(
     1,
   );
@@ -211,7 +219,7 @@ test("过河拆桥等待玩家选牌，继续结算时只弃置所选的牌", as
 
 test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () => {
   const state = await playing("迪卢克");
-  state.fighters[0].hand = [card("铁索连环")];
+  fighterAt(state.fighters, 0).hand = [card("铁索连环")];
   expect(
     (
       await dispatch(state, {
@@ -231,7 +239,9 @@ test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () =>
     cost: 2,
   });
   expect(resolved.ok).toBe(true);
-  expect(resolved.state.fighters[0].ap).toBe(state.fighters[0].ap - 2);
+  expect(fighterAt(resolved.state.fighters, 0).ap).toBe(
+    fighterAt(state.fighters, 0).ap - 2,
+  );
   expect(
     resolved.events.find(({ message }) => message.kind === "played")?.message,
   ).toMatchObject({
@@ -246,8 +256,8 @@ test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () =>
 
 test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () => {
   const state = await playing();
-  state.fighters[0].hand = [card("过河拆桥")];
-  const target = state.fighters[1];
+  fighterAt(state.fighters, 0).hand = [card("过河拆桥")];
+  const target = fighterAt(state.fighters, 1);
   target.hand = Array.from({ length: 40 }, (_, i) =>
     card("普通攻击", 1100 + i),
   );
@@ -276,22 +286,27 @@ test("选牌按持有者和牌区分组，区分暗牌和公开牌", async () =>
 
 test("展示牌堆顶后按花色筛选，未取得的牌仍在堆顶", async () => {
   const state = await playing();
-  state.fighters[0].hand = [card("梦迹逸风")];
-  state.fighters[1].hand = [];
+  fighterAt(state.fighters, 0).hand = [card("梦迹逸风")];
+  fighterAt(state.fighters, 1).hand = [];
   const first = card("普通攻击", 1001, "heart"),
     middle = card("普通攻击", 1002, "club"),
     last = card("普通攻击", 1003, "heart");
   state.deck.unshift(first, middle, last);
   const result = await send(state, { kind: "play", card: 1000, target: 1 });
-  expect(result.fighters[0].hand.map((c) => c.id)).toEqual([1001, 1003]);
-  expect(result.deck[0].id).toBe(1002);
+  expect(fighterAt(result.fighters, 0).hand.map((c) => c.id)).toEqual([
+    1001, 1003,
+  ]);
+  expect(result.deck[0]?.id).toBe(1002);
   expect(result.deck.slice(1)).toEqual(state.deck.slice(3));
 });
 
 test("拼点双方分别读档选择，第二次确认后才弃置两张牌", async () => {
   const state = await playing();
-  state.fighters[0].hand = [card("蔓生飞叶"), card("普通攻击", 1001)];
-  state.fighters[1].hand = [card("普通攻击", 1002)];
+  fighterAt(state.fighters, 0).hand = [
+    card("蔓生飞叶"),
+    card("普通攻击", 1001),
+  ];
+  fighterAt(state.fighters, 1).hand = [card("普通攻击", 1002)];
   const first = await send(state, { kind: "play", card: 1000, target: 1 });
   expect(first.decision?.seat).toBe(0);
   const answer = (id: number) => ({
@@ -324,7 +339,9 @@ test("拼点双方分别读档选择，第二次确认后才弃置两张牌", as
   expect(
     result.discard.filter((c) => [1001, 1002].includes(c.id)).map((c) => c.id),
   ).toEqual([1001, 1002]);
-  expect(result.fighters[1].hp).toBe(state.fighters[1].hp);
+  expect(fighterAt(result.fighters, 1).hp).toBe(
+    fighterAt(state.fighters, 1).hp,
+  );
 });
 
 test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async () => {
@@ -338,8 +355,14 @@ test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async
     kind: "draw",
     count: 0,
   });
-  state.fighters[0].hand = [card("御前决斗"), card("普通攻击", 1001)];
-  state.fighters[1].hand = [card("普通攻击", 1002), card("普通攻击", 1003)];
+  fighterAt(state.fighters, 0).hand = [
+    card("御前决斗"),
+    card("普通攻击", 1001),
+  ];
+  fighterAt(state.fighters, 1).hand = [
+    card("普通攻击", 1002),
+    card("普通攻击", 1003),
+  ];
   let result = await match.dispatch(
     state,
     { kind: "play", card: 1000, target: 1 },
@@ -386,7 +409,9 @@ test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async
     { kind: "answer", option: "pass", cards: [] },
     1,
   );
-  expect(result.state.fighters[1].hp).toBe(state.fighters[1].hp - 2);
+  expect(fighterAt(result.state.fighters, 1).hp).toBe(
+    fighterAt(state.fighters, 1).hp - 2,
+  );
   expect(result.state.fighters.map((f) => f.hand.map((c) => c.id))).toEqual([
     [],
     [1003],

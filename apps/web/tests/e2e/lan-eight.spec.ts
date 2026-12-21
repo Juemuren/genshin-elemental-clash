@@ -16,6 +16,11 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
     host,
     ...(await Promise.all(Array.from({ length: 7 }, () => context.newPage()))),
   ];
+  function player(index: number) {
+    const page = pages[index];
+    if (!page) throw new Error(`找不到玩家页面：${index}`);
+    return page;
+  }
   await context.addInitScript(() => {
     let code = "";
     Object.defineProperty(navigator, "clipboard", {
@@ -83,7 +88,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
     await expect(pick(p)).toBeVisible();
     await button(p, "确认选角").click();
   };
-  await choose(pages[flags.indexOf(true)]);
+  await choose(player(flags.indexOf(true)));
   await Promise.all(pages.filter((_, i) => !flags[i]).map(choose));
   await Promise.all(pages.map((p) => expect(p.getByRole("log")).toBeVisible()));
   const bytes = await host.evaluate(
@@ -93,26 +98,28 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
     type: "LAN",
     description: JSON.stringify({ elapsed, bytes }),
   });
-  await pages[7].close();
+  await player(7).close();
   await expect(
     host.getByRole("status").filter({ hasText: "玩家离线" }),
   ).toBeVisible({ timeout: 30000 });
   await button(host, "结束本局并返回大厅").click();
-  await expect(pages[1].getByRole("heading", { name: /7 \/ 8/ })).toBeVisible();
+  await expect(
+    player(1).getByRole("heading", { name: /7 \/ 8/ }),
+  ).toBeVisible();
   await host.getByRole("combobox").click();
   await host.getByRole("option", { name: "7" }).click();
   await button(host, "开始游戏").click();
   await expect(
-    pages[1].getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
+    player(1).getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
   ).toBeVisible();
-  await pages[6].close();
+  await player(6).close();
   await expect(host.getByRole("heading", { name: /6 \/ 7/ })).toBeVisible({
     timeout: 30000,
   });
   await button(host, "国战模式").click();
   await host.getByRole("radio", { name: "随机座位" }).check();
-  await expect(pages[1].getByText("随机座位", { exact: true })).toBeVisible();
-  await expect(pages[1].getByRole("radio", { name: "随机座位" })).toHaveCount(
+  await expect(player(1).getByText("随机座位", { exact: true })).toBeVisible();
+  await expect(player(1).getByRole("radio", { name: "随机座位" })).toHaveCount(
     0,
   );
   await button(host, "开始游戏").click();
@@ -140,6 +147,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   };
   await expect.poll(revealers, { timeout: 15000 }).toHaveLength(1);
   const [first] = await revealers();
+  if (!first) throw new Error("没有可亮将玩家");
   await button(first, "亮出双将").click();
   await expect(first.getByRole("button", { name: /^手牌 7/ })).toBeVisible();
   await Promise.all(

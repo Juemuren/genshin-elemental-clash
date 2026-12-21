@@ -1,5 +1,6 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { decideIdle } from "@gec/controllers";
+import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { createMatch } from "../../../application/session";
 
@@ -42,7 +43,9 @@ test("按座位注入异步人机，决策快照隔离其他手牌和引擎状�
       }
       phases.push(request.state.phase);
       expect(request.state.seat).toBe(0);
-      expect(request.state.fighters[1].fighter).not.toHaveProperty("hand");
+      expect(fighterAt(request.state.fighters, 1).fighter).not.toHaveProperty(
+        "hand",
+      );
       request.state.player.fighter.hp = 0;
       if (request.prompt.kind === "draw") return { kind: "draw", count: 1 };
       return decideIdle(request);
@@ -51,7 +54,7 @@ test("按座位注入异步人机，决策快照隔离其他手牌和引擎状�
   const result = await match.start(42);
   expect(phases).toContain("play");
   expect(result.state.turn).toBe(1);
-  expect(result.state.fighters[0].hp).toBeGreaterThan(0);
+  expect(fighterAt(result.state.fighters, 0).hp).toBeGreaterThan(0);
   expect(
     result.events.some(
       (e) => e.message.kind === "drew" && e.message.count === 1,
@@ -80,9 +83,15 @@ test("国战人机收到亮将询问，看不到其他座位的暗将", async ()
             title: { kind: "modePrompt", prompt: "选择是否亮将" },
             preview: [],
           });
-          expect(request.state.fighters[1].character).toBeUndefined();
-          expect(request.state.fighters[1].fighter.instanceId).toBeUndefined();
-          expect(request.state.fighters[1].fighter.element).toBeUndefined();
+          expect(
+            fighterAt(request.state.fighters, 1).character,
+          ).toBeUndefined();
+          expect(
+            fighterAt(request.state.fighters, 1).fighter.instanceId,
+          ).toBeUndefined();
+          expect(
+            fighterAt(request.state.fighters, 1).fighter.element,
+          ).toBeUndefined();
           expect(request.state.player.character).toBe("琴");
         }
         return decideIdle(request);
@@ -143,12 +152,12 @@ test("回合外可投降不代表该座位需要决策", async () => {
 test("无为人机按弃牌请求取足候选牌，结算后交还控制权", async () => {
   const match = createMatch("单挑模式", { 座位: [player, bot] });
   const { state } = await match.start(42);
-  state.fighters[1].hand.push(...state.deck.splice(0, 12));
-  const original = state.fighters[1].hand;
+  fighterAt(state.fighters, 1).hand.push(...state.deck.splice(0, 12));
+  const original = fighterAt(state.fighters, 1).hand;
   const drawn = await match.dispatch(state, { kind: "draw", count: 0 });
   const ended = await match.dispatch(drawn.state, { kind: "end" });
   expect(ended.state.turn).toBe(0);
-  const remaining = ended.state.fighters[1].hand;
+  const remaining = fighterAt(ended.state.fighters, 1).hand;
   expect(remaining.length).toBeLessThan(original.length);
   expect(remaining).toEqual(original.slice(original.length - remaining.length));
   expect(
@@ -160,7 +169,7 @@ test("询问仅向回答座位提供标题、关联技能和展示牌", async ()
   const raw = createModeMatch("单挑模式", setup);
   const { state: initial } = await raw.start(42);
   const title = { kind: "confirmCardSelection" } as const;
-  const preview = initial.fighters[1].hand.slice(0, 1);
+  const preview = fighterAt(initial.fighters, 1).hand.slice(0, 1);
   if (initial.result) throw new Error("预期对局进行中");
   const state = {
     ...initial,

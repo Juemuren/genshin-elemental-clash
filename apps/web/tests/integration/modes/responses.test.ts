@@ -1,5 +1,6 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { decideBasic, decideIdle } from "@gec/controllers";
+import { fighterAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
 import { useMatch } from "../../../application/match";
 import { createMatch } from "../../../application/session";
@@ -111,9 +112,9 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
     座位: [{ ...player, character: "胡桃" }, bot],
   });
   const { state } = await engine.start(42);
-  state.fighters[0].hand = [];
-  state.fighters[1].hand = [card("普通攻击", 1001, "spade", rank)];
-  state.fighters[1].piles.梅 = [
+  fighterAt(state.fighters, 0).hand = [];
+  fighterAt(state.fighters, 1).hand = [card("普通攻击", 1001, "spade", rank)];
+  fighterAt(state.fighters, 1).piles.梅 = [
     { ...card("闪避", 1000, "club", 4), placedBy: 0 },
   ];
   const draw = await engine.dispatch(state, { kind: "draw", count: 0 });
@@ -134,7 +135,9 @@ test.each([4, 5])("血梅遇到点数为 %i 的手牌时均询问弃牌", async 
     rank === 4 ? ["confirm", "pass"] : ["pass"],
   );
   const skipped = await engine.dispatch(end.state, pass, 1);
-  expect(skipped.state.fighters[1].hand.some((c) => c.id === 1000)).toBe(true);
+  expect(
+    fighterAt(skipped.state.fighters, 1).hand.some((c) => c.id === 1000),
+  ).toBe(true);
 });
 
 test("先发布状态，自定义控制器无需等待", async () => {
@@ -169,7 +172,8 @@ test.each(bots)("%s人机逐步行动，退出后停止", async (_, controller) 
     phase: "draw",
     offers: [],
   });
-  expect(initial?.fighters[0].fighter).not.toHaveProperty("hand");
+  if (!initial?.fighters[0]) throw new Error("缺少初始座位");
+  expect(initial.fighters[0].fighter).not.toHaveProperty("hand");
   await vi.advanceTimersByTimeAsync(1);
   expect(store().game?.phase).toBe("play");
   expect(store().game?.player).toEqual(initial?.player);
@@ -184,8 +188,10 @@ async function play(kind: string, ...replies: string[]) {
   const { state } = await match.start(42);
   const attack = card(kind);
   for (const fighter of state.fighters) fighter.hand = [];
-  state.fighters[0].hand = [attack];
-  state.fighters[1].hand = replies.map((reply, i) => card(reply, 1001 + i));
+  fighterAt(state.fighters, 0).hand = [attack];
+  fighterAt(state.fighters, 1).hand = replies.map((reply, i) =>
+    card(reply, 1001 + i),
+  );
   const draw = await match.dispatch(state, { kind: "draw", count: 0 });
   const played = await match.dispatch(draw.state, {
     kind: "play",
@@ -213,7 +219,9 @@ test.each(["普通攻击", "闪避"])(
     const guard = await match.dispatch(state, pass, 1);
     expect(guard.state.decision?.title.kind).toBe("guardPrompt");
     const resolved = await match.dispatch(guard.state, pass, 1);
-    expect(resolved.state.fighters[1].hp).toBe(state.fighters[1].hp - 1);
+    expect(fighterAt(resolved.state.fighters, 1).hp).toBe(
+      fighterAt(state.fighters, 1).hp - 1,
+    );
   },
 );
 
@@ -281,8 +289,10 @@ test.each([
     const engine = createModeMatch("单挑模式", setup);
     const session = createMatch("单挑模式", setup);
     const { state } = await engine.start(42);
-    state.fighters[1].piles.装备区 = [card("雨帘剑", 1001, "diamond", 13)];
-    state.fighters[1].hand = [card("闪避", 1000, "heart")];
+    fighterAt(state.fighters, 1).piles.装备区 = [
+      card("雨帘剑", 1001, "diamond", 13),
+    ];
+    fighterAt(state.fighters, 1).hand = [card("闪避", 1000, "heart")];
     queueFrames(state, { kind: "hit", hit: { source: 0, target: 1, amount } });
     const guard = await engine.dispatch(state, { kind: "draw", count: 0 });
     const options = engine.actionsAt(guard.state, 1);
@@ -293,7 +303,7 @@ test.each([
     });
     expect(action).toMatchObject({ kind: "answer", option });
     const result = await engine.dispatch(guard.state, action, 1);
-    expect(result.state.fighters[1].hp).toBe(hp);
+    expect(fighterAt(result.state.fighters, 1).hp).toBe(hp);
     const activations = [...guard.events, ...result.events].filter(
       ({ message }) =>
         message.kind === "skillActivated" && message.skill === "雨帘",

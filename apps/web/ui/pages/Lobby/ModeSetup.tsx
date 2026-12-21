@@ -1,5 +1,6 @@
 import { availableFactions, draftLocalMatch } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
+import { requireAt } from "@gec/engine/types";
 import { UserRoundMinus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -128,7 +129,9 @@ export function ModeSetup({
           const seat = position + 1;
           const detail =
             !randomSeats && groups
-              ? ` · ${groups[position].map((n) => definition.阵营.座位身份?.[n - 1]).join("、")}`
+              ? ` · ${requireAt(groups, position, "控制分配")
+                  .map((n) => definition.阵营.座位身份?.[n - 1])
+                  .join("、")}`
               : undefined;
           if (position === group)
             return (

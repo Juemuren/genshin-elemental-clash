@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { ratios, type SettingsState } from "./useSettings";
 export function useViewport({ ratio, landscape }: SettingsState) {
-  const [size, setSize] = useState(() => [innerWidth, innerHeight]);
+  const [size, setSize] = useState<[number, number]>(() => [
+    innerWidth,
+    innerHeight,
+  ]);
   useEffect(() => {
     const resize = () => setSize([innerWidth, innerHeight]);
     window.addEventListener("resize", resize);

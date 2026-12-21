@@ -1,4 +1,5 @@
 import { stories } from "@gec/data/stories";
+import { requireAt } from "@gec/engine/types";
 import { expect, it, vi } from "vitest";
 import { useMatch } from "../../../application/match";
 import { decodeSave } from "../../../application/saves";
@@ -47,23 +48,23 @@ vi.mock("@gec/data/stories", async () => {
   };
 });
 it("保存所有座位的初始区域与控制类型，第二名玩家击败一名敌人后继续游戏", async () => {
-  const config = storyConfig(stories[0]);
+  const config = storyConfig(requireAt(stories, 0, "关卡"));
   expect(config.bots).toEqual({ 2: "idleBot", 3: "basicBot" });
   const store = useMatch.getState;
   try {
     await store().start(config);
     const initial = store().snapshot()?.state;
-    expect(initial?.fighters[0].hand).toEqual([]);
+    expect(initial?.fighters[0]?.hand).toEqual([]);
     expect(initial?.fighters[1]).toMatchObject({
       hp: 4,
       ap: 2,
       sp: 3,
       piles: { 装备区: [{ kind: "雨帘剑" }] },
     });
-    expect(initial?.fighters[3].piles.判定区).toMatchObject([
+    expect(initial?.fighters[3]?.piles.判定区).toMatchObject([
       { kind: "摸鱼真好" },
     ]);
-    expect(initial?.deck[0].kind).toBe("格挡");
+    expect(initial?.deck[0]?.kind).toBe("格挡");
     await store().submit({ kind: "draw", count: 0 });
     await store().submit({ kind: "end" });
     expect(store().game?.seat).toBe(1);
@@ -85,7 +86,7 @@ it("保存所有座位的初始区域与控制类型，第二名玩家击败一�
   }
 });
 it("多名玩家阵营角色存活时可投降", async () => {
-  const { mode, setup, seed } = storyConfig(stories[0]);
+  const { mode, setup, seed } = storyConfig(requireAt(stories, 0, "关卡"));
   const match = createMatch(mode, setup);
   const { state } = await match.start(seed);
   expect(
