@@ -119,6 +119,9 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await button(host, "国战模式").click();
   await host.getByRole("radio", { name: "随机座位" }).check();
   await expect(player(1).getByText("随机座位", { exact: true })).toBeVisible();
+  await expect(
+    player(1).getByRole("region", { name: "房间座位" }),
+  ).not.toContainText(/\d+ 号位/);
   await expect(player(1).getByRole("radio", { name: "随机座位" })).toHaveCount(
     0,
   );

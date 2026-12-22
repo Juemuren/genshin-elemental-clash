@@ -137,7 +137,7 @@ export function ModeSetup({
             return (
               <RoomSeat
                 key={seat}
-                number={seat}
+                number={randomSeats ? undefined : seat}
                 detail={detail}
                 occupant="player"
               />
@@ -151,7 +151,7 @@ export function ModeSetup({
           return (
             <RoomSeat
               key={seat}
-              number={seat}
+              number={randomSeats ? undefined : seat}
               detail={detail}
               bot={bot}
               occupant={bot ? "bot" : "empty"}

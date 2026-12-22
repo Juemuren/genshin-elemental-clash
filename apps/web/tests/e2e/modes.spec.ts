@@ -208,7 +208,10 @@ test("单机四模式可切换座位分配，固定单挑可以选后手", async
     await expect(fixed).toBeChecked();
     await page.getByRole("radio", { name: "随机座位" }).check();
     await expect(control).toHaveCount(0);
+    const seats = page.getByRole("region", { name: "房间座位" });
+    await expect(seats).not.toContainText(/\d+ 号位/);
     await fixed.check();
+    await expect(seats).toContainText("1 号位");
     await expect(control).toBeVisible();
   }
   await page.getByRole("combobox", { name: "操控座位" }).click();

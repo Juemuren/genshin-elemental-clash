@@ -13,7 +13,7 @@ export function RoomSeat({
   detail,
   current,
 }: {
-  number: number;
+  number: number | undefined;
   occupant: "player" | "bot" | "empty";
   bot?: BotType;
   children?: ReactNode;
@@ -38,11 +38,14 @@ export function RoomSeat({
       data-occupant={occupant}
       aria-current={current}
     >
-      <span id={title}>
-        {copy(t, "fighter.seatNumber", { seat: number })}
+      <span id={number === undefined ? undefined : title}>
+        {number !== undefined &&
+          copy(t, "fighter.seatNumber", { seat: number })}
         {detail}
       </span>
-      <strong>{name ?? copy(t, occupantLabel())}</strong>
+      <strong id={number === undefined ? title : undefined}>
+        {name ?? copy(t, occupantLabel())}
+      </strong>
       {children}
     </S.RoomSeat>
   );

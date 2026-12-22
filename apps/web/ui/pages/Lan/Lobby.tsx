@@ -297,7 +297,7 @@ export function RoomPanel({
             return (
               <RoomSeat
                 key={number(i)}
-                number={i + 1}
+                number={state.randomSeats ? undefined : i + 1}
                 occupant={player === null ? "empty" : "player"}
                 current={i === own}
                 name={target}
