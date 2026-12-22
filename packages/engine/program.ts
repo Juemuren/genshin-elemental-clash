@@ -639,7 +639,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
         game.log(
           {
             kind: "showCards",
-            character: game.characterId(seat),
+            character: game.characterRef(seat),
             materials: cards,
           },
           [seat],
@@ -978,7 +978,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
         game.log(
           {
             kind: "showCards",
-            character: game.characterId(seat),
+            character: game.characterRef(seat),
             materials: command.cards.map((id) => instanceFace(game, id)),
           },
           [seat],
@@ -1171,7 +1171,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.log(
         {
           kind: "judgmentReplaced",
-          character: game.characterId(seat),
+          character: game.characterRef(seat),
           skill,
           face: replacement,
         },
@@ -1191,7 +1191,11 @@ export function advanceProgram(game: Resolution, state: Execution) {
       game.spliceFrames(index, 1);
       if (kind === "defend")
         game.log(
-          { kind: "damagePrevented", character: game.characterId(seat), skill },
+          {
+            kind: "damagePrevented",
+            character: game.characterRef(seat),
+            skill,
+          },
           [seat],
         );
       break;
@@ -1534,7 +1538,7 @@ export function resumeResponse(
     game.log(
       {
         kind: "convertedResponse",
-        character: game.characterId(seat),
+        character: game.characterRef(seat),
         skill: conversion.skill,
         materials,
         face,
@@ -1546,7 +1550,7 @@ export function resumeResponse(
     if (!face || ids.length) throw new Error("打出的牌已离开手牌");
     game.removeForUse(seat, face.id);
     game.log(
-      { kind: "playedResponse", character: game.characterId(seat), face },
+      { kind: "playedResponse", character: game.characterRef(seat), face },
       [seat, seatOf(game, next.self)],
     );
   }
@@ -1837,13 +1841,12 @@ export function resumeDuel(
   game.log(
     {
       kind: "duel",
-      character: game.characterId(a),
-      opponent: game.characterId(b),
-      first: from.rank,
-      second: to.rank,
+      character: game.characterRef(a),
+      opponent: game.characterRef(b),
+      first: from,
+      second: to,
     },
     [a, b],
-    [from, to],
   );
   game.remove(a, [from.id]);
   game.remove(b, [to.id]);

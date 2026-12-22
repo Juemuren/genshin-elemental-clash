@@ -17,12 +17,14 @@ import type {
   AnswerOption,
   AnswerOptions,
   Card,
+  CharacterRef,
   Decision,
+  EventMessage,
   ExecutionState,
   Fighter,
+  FinishReason,
   Frame,
   GameEvent,
-  GameMessage,
   Hit,
   Judgment,
   Offer,
@@ -142,7 +144,11 @@ function ownedSkills(rules: Rulebook, fighter: Fighter) {
 }
 
 export class Resolution {
-  readonly events: GameEvent[] = [];
+  private readonly events: GameEvent[] = [];
+
+  takeEvents() {
+    return this.events.splice(0);
+  }
   readonly state: State;
   readonly rules: Rulebook;
   private traceSeq = 0;
@@ -205,6 +211,17 @@ export class Resolution {
       this.rules,
       fighterAt(this.state.fighters, seat).character,
     );
+  }
+
+  characterRef(seat: Seat): CharacterRef {
+    const { generals } = this.state;
+    return {
+      seat,
+      id: this.characterId(seat),
+      ...(generals
+        ? { shown: requireAt(generals, seat, "亮将状态").shown }
+        : {}),
+    };
   }
 
   characterId(seat: Seat) {
@@ -289,7 +306,7 @@ export class Resolution {
   discardCards(seat: Seat, cards: readonly Card[], actor = seat) {
     if (!cards.length) return;
     const faces = this.moveToDiscard(cards);
-    const character = this.characterId(seat);
+    const character = this.characterRef(seat);
     const seats = actor === seat ? [seat] : [seat, actor];
     if (faces.length === 1 && faces[0])
       this.log({ kind: "discardedCard", character, face: faces[0] }, seats);
@@ -624,7 +641,7 @@ export class Resolution {
     this.log(
       {
         kind: "phase",
-        character: this.characterId(this.state.turn),
+        character: this.characterRef(this.state.turn),
         phase: value,
       },
       [this.state.turn],
@@ -637,12 +654,12 @@ export class Resolution {
     [first, ...rest]: [Seat, ...Seat[]],
     face: Card,
     conversion?: { skill: string; materials: Card[] },
-  ): GameMessage {
-    const characters: [string, ...string[]] = [
-      this.characterId(first),
-      ...rest.map((seat) => this.characterId(seat)),
+  ): Extract<EventMessage, { kind: "played" | "convertedUse" }> {
+    const characters: [CharacterRef, ...CharacterRef[]] = [
+      this.characterRef(first),
+      ...rest.map((seat) => this.characterRef(seat)),
     ];
-    const common = { character: this.characterId(source), characters, face };
+    const common = { character: this.characterRef(source), characters, face };
     return conversion
       ? {
           kind: "convertedUse",
@@ -665,26 +682,18 @@ export class Resolution {
     ]);
   }
 
-  log(message: GameMessage, seats?: Seat[], cards?: Card[]) {
-    const { generals } = this.state;
+  log(message: EventMessage, seats?: Seat[], cards?: Card[]) {
     this.events.push({
       id: this.state.nextEvent++,
       message,
       ...(seats?.length ? { seats: [...seats] } : {}),
-      ...(generals && seats?.length
-        ? {
-            shown: seats.map(
-              (seat) => requireAt(generals, seat, "亮将状态").shown,
-            ),
-          }
-        : {}),
       ...(cards?.length ? { cards } : {}),
     });
   }
 
   finish(
     result: NonNullable<State["result"]>,
-    reason: GameMessage,
+    reason: FinishReason,
     seat?: Seat,
   ) {
     const pending = this.state.decision;
@@ -724,12 +733,12 @@ export class Resolution {
     const drawn = this.take(count);
     if (drawn.length) {
       this.giveCards(seat, drawn);
-      const character = this.characterId(seat);
+      const character = this.characterRef(seat);
       if (source)
         this.log(
           {
             kind: "skillDraw",
-            character: this.characterId(source.seat),
+            character: this.characterRef(source.seat),
             skill: source.skill,
             opponent: character,
             count: drawn.length,
@@ -756,7 +765,7 @@ export class Resolution {
     this.log(
       {
         kind: "healed",
-        character: this.characterId(seat),
+        character: this.characterRef(seat),
         amount: healed,
       },
       [seat],
@@ -775,7 +784,7 @@ export class Resolution {
     this.log(
       {
         kind: "restored",
-        character: this.characterId(seat),
+        character: this.characterRef(seat),
         amount: restored,
       },
       [seat],
@@ -789,7 +798,7 @@ export class Resolution {
     this.log(
       {
         kind: "statusCleared",
-        character: this.characterId(seat),
+        character: this.characterRef(seat),
         status,
       },
       [seat],
@@ -818,7 +827,7 @@ export class Resolution {
     this.log(
       {
         kind: change > 0 ? "pointsGained" : "pointsLost",
-        character: this.characterId(seat),
+        character: this.characterRef(seat),
         point,
         count: Math.abs(change),
       },
@@ -856,7 +865,7 @@ export class Resolution {
     this.log(
       {
         kind: "statusApplied",
-        character: this.characterId(seat),
+        character: this.characterRef(seat),
         status,
       },
       [seat],
@@ -898,7 +907,7 @@ export class Resolution {
     for (const cards of Object.values(fighter.piles))
       this.discardCards(seat, cards.splice(0));
     this.log(
-      { kind: "died", character: this.characterId(seat) },
+      { kind: "died", character: this.characterRef(seat) },
       source === undefined ? [seat] : [seat, source],
     );
     const mode = this.rules.mode;
@@ -906,7 +915,7 @@ export class Resolution {
     if (result) {
       this.finish(
         result,
-        { kind: "died", character: this.characterId(seat) },
+        { kind: "died", character: this.characterRef(seat) },
         seat,
       );
     } else {

@@ -26,7 +26,7 @@ describe("回合结算", () => {
       {
         seats: [0],
         message: {
-          character: fighterAt(discard.fighters, 0).character,
+          character: { seat: 0, id: fighterAt(discard.fighters, 0).character },
           count: 3,
         },
         cards: fighterAt(discard.fighters, 0).hand.slice(0, 3),

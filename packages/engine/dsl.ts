@@ -449,7 +449,7 @@ export function setTurnDistance(
         kind: "distanceSet",
         skill: skill,
         distance: 距离,
-        character: game.characterId(target),
+        character: game.characterRef(target),
       },
       [target, seat],
     );
@@ -519,8 +519,8 @@ export function moveCards(
         game.log(
           {
             kind: "gainedCardsFrom",
-            character: game.characterId(seat),
-            opponent: game.characterId(from),
+            character: game.characterRef(seat),
+            opponent: game.characterRef(from),
             count,
           },
           [seat, from],
@@ -528,8 +528,8 @@ export function moveCards(
     }
     if (skill && 去向.区域 === "角色牌上方" && faces.length) {
       const context = {
-        character: game.characterId(actor),
-        opponent: game.characterId(seat ?? actor),
+        character: game.characterRef(actor),
+        opponent: game.characterRef(seat ?? actor),
         skill,
         pile: 去向.名称 ?? "角色牌上方",
       };
@@ -546,8 +546,8 @@ export function moveCards(
         game.log(
           {
             kind: "skillCardsGained",
-            character: game.characterId(actor),
-            opponent: game.characterId(seat ?? actor),
+            character: game.characterRef(actor),
+            opponent: game.characterRef(seat ?? actor),
             skill,
             count,
           },

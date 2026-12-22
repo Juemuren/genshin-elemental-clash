@@ -37,16 +37,25 @@ export function DuelPanel({
   const { t } = useTranslation();
   const revealed = event && shown === event.id;
   const pair =
-    event?.seats?.map((seat, i) => ({
-      seat,
-      card: revealed ? event.cards?.[i] : back,
-    })) ?? slots;
+    event?.message.kind === "duel"
+      ? [
+          {
+            seat: event.message.character.seat,
+            card: revealed ? event.message.first : back,
+          },
+          {
+            seat: event.message.opponent.seat,
+            card: revealed ? event.message.second : back,
+          },
+        ]
+      : slots;
   if (!pair) return null;
   let title = copy(t, "duel.title");
   let winner: number | undefined;
   if (revealed && finished === id && event.message.kind === "duel") {
-    const { first, second } = event.message;
-    if (first !== second) winner = event.seats?.[first > second ? 0 : 1];
+    const { first, second, character, opponent } = event.message;
+    if (first.rank !== second.rank)
+      winner = first.rank > second.rank ? character.seat : opponent.seat;
     title =
       winner === undefined
         ? copy(t, "duel.draw")

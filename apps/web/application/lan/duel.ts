@@ -85,9 +85,7 @@ export async function networkMatch(
       costs,
       events: events
         .filter((e) => publicMessages.has(e.message.kind))
-        .map<GameEvent>(({ cards, ...event }) =>
-          event.message.kind === "duel" ? { ...event, cards } : event,
-        ),
+        .map<GameEvent>(({ cards: _cards, ...event }) => event),
     };
   }
   async function apply(seat: number, input: unknown) {

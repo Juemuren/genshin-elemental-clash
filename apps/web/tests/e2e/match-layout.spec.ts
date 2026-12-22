@@ -152,7 +152,7 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
     useMatch.setState({
       events: [
         ...events,
-        { id: (events.at(-1)?.id ?? 0) + 1, message: { kind: "endPlay" } },
+        { id: (events.at(-1)?.id ?? 0) + 1, message: { kind: "reshuffled" } },
       ],
     });
   });
@@ -208,20 +208,21 @@ test("拼点记录包含双方选择和胜负", async ({ page }) => {
           seats: [0, 1],
           message: {
             kind: "duel" as const,
-            character: "优菈",
-            opponent: "琴",
-            first: 5,
-            second,
-          },
-          cards: [
-            { id: 1002, kind: "普通攻击", suit: "club" as const, rank: 5 },
-            {
+            character: { seat: 0, id: "优菈" },
+            opponent: { seat: 1, id: "琴" },
+            first: {
+              id: 1002,
+              kind: "普通攻击",
+              suit: "club" as const,
+              rank: 5,
+            },
+            second: {
               id: 1003,
               kind: "普通攻击",
               suit: "heart" as const,
               rank: second,
             },
-          ],
+          },
         })),
       ],
     });
@@ -261,24 +262,32 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         {
           id: (events.at(-1)?.id ?? 0) + 1,
           seats: [0, 1, 2, 3],
-          shown: [1, 2, 3, 0],
+
           message: {
             kind: "played",
-            character: "珊瑚宫心海",
-            characters: ["琴", "莫娜 / 迪卢克", "可莉"],
+            character: { seat: 0, id: "珊瑚宫心海", shown: 1 },
+            characters: [
+              { seat: 1, id: "琴", shown: 2 },
+              { seat: 2, id: "莫娜 / 迪卢克", shown: 3 },
+              { seat: 3, id: "可莉", shown: 0 },
+            ],
             face: { id: 1000, kind: "净化重置", suit: "diamond", rank: 1 },
           },
         },
         {
           id: (events.at(-1)?.id ?? 0) + 2,
           seats: [2],
-          message: { kind: "reacted", character: "莫娜", reaction: "冻结反应" },
+          message: {
+            kind: "reacted",
+            character: { seat: 2, id: "莫娜" },
+            reaction: "冻结反应",
+          },
         },
         {
           id: (events.at(-1)?.id ?? 0) + 3,
           message: {
             kind: "statusApplied",
-            character: "珊瑚宫心海",
+            character: { seat: 0, id: "珊瑚宫心海" },
             status: "冻结状态",
           },
         },
@@ -286,7 +295,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
           id: (events.at(-1)?.id ?? 0) + 4,
           message: {
             kind: "pointsLost",
-            character: "珊瑚宫心海",
+            character: { seat: 0, id: "珊瑚宫心海" },
             point: "生命积分",
             count: 1,
           },
@@ -296,19 +305,23 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
           seats: [0, 1],
           message: {
             kind: "convertedUse",
-            character: "优菈",
+            character: { seat: 0, id: "优菈" },
             skill: "优雅",
             materials: [
               { id: 1001, kind: "普通攻击", suit: "diamond", rank: 5 },
             ],
-            characters: ["琴"],
+            characters: [{ seat: 1, id: "琴" }],
             face: { id: 1001, kind: "闪避", suit: "diamond", rank: 5 },
           },
         },
         {
           id: (events.at(-1)?.id ?? 0) + 6,
           seats: [1],
-          message: { kind: "discarded", character: "琴", count: 2 },
+          message: {
+            kind: "discarded",
+            character: { seat: 1, id: "琴" },
+            count: 2,
+          },
           cards: [
             { id: 1002, kind: "普通攻击", suit: "club", rank: 5 },
             { id: 1003, kind: "普通攻击", suit: "heart", rank: 12 },

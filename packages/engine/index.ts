@@ -402,7 +402,7 @@ function advance(game: Resolution) {
           return;
         }
         game.clearStatus(seat, id);
-        game.log({ kind: "skippedTurn", character: game.characterId(seat) }, [
+        game.log({ kind: "skippedTurn", character: game.characterRef(seat) }, [
           seat,
         ]);
         changeTurn(game);
@@ -476,7 +476,7 @@ function advance(game: Resolution) {
               kind: "pointHpLost",
               point,
               amount,
-              character: game.characterId(seat),
+              character: game.characterRef(seat),
             },
             [seat],
           );
@@ -537,7 +537,7 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   game.log(
     {
       kind: "judged",
-      character: game.characterId(judgment.seat),
+      character: game.characterRef(judgment.seat),
       skill: judgment.skill,
       delayed: judgment.kind === "delayed" ? judgment.delayed : undefined,
       face: card,
@@ -702,7 +702,10 @@ export function settle(game: Resolution) {
       case "finished":
       case "waiting":
       case "turn":
-        return { state: snapshotOf(game.state, control), events: game.events };
+        return {
+          state: snapshotOf(game.state, control),
+          events: game.takeEvents(),
+        };
       case "resolving":
         game.takeFrame();
         resolveFrame(game, control.frame);
@@ -847,7 +850,6 @@ function resolveTrickTargets(
         seat: responder,
         title: { kind: "useTrickResponse" },
         responseContext: game.played(seat, remaining, card),
-        responseSeats: [seat, ...remaining],
         handler: { kind: "trickResponse", event, options: choices },
         options: withPass(choices),
       });
@@ -1011,7 +1013,7 @@ export function createEngine(
           outcome(game, seat) ?? rules.mode.defeat?.[seat] ?? "defeat",
           {
             kind: "surrendered",
-            character: game.characterId(seat),
+            character: game.characterRef(seat),
           },
           seat,
         );
@@ -1081,7 +1083,7 @@ export function createEngine(
         game.log(
           {
             kind: "discarded",
-            character: game.characterId(seat),
+            character: game.characterRef(seat),
             count: action.cards.length,
           },
           [seat],

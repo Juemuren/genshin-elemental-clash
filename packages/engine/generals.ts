@@ -19,7 +19,7 @@ function reveal(game: Resolution, seat: number, mask: number) {
     game.state.revealedSeats ??= [];
     game.state.revealedSeats.push(seat);
   }
-  game.log({ kind: "revealed", character: game.characterId(seat) }, [seat]);
+  game.log({ kind: "revealed", character: game.characterRef(seat) }, [seat]);
   const skills = (shown: number) =>
     new Set([
       ...(shown & 1 ? pair.main.skills : []),
@@ -42,7 +42,7 @@ function reveal(game: Resolution, seat: number, mask: number) {
         result,
         {
           kind: "revealed",
-          character: game.characterId(seat),
+          character: game.characterRef(seat),
         },
         seat,
       );

@@ -280,6 +280,9 @@ test("联机拼点同时提交", async () => {
   expect(await Promise.all([answer(1), answer(0)])).toEqual([true, true]);
   for (const seat of [0, 1])
     expect(
-      frame(seat).events.find((e) => e.message.kind === "duel")?.cards,
-    ).toHaveLength(2);
+      frame(seat).events.find((e) => e.message.kind === "duel")?.message,
+    ).toMatchObject({
+      first: { rank: expect.any(Number) },
+      second: { rank: expect.any(Number) },
+    });
 });

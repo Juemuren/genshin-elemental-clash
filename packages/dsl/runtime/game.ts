@@ -6,7 +6,7 @@ import type {
   RuleRestriction,
   Zone,
 } from "../dsl";
-import type { GameMessage } from "./game-message";
+import type { EventMessage, GameMessage } from "./game-message";
 import type {
   Allocation,
   BranchChoice,
@@ -225,8 +225,7 @@ export type AnswerOptions = NonEmptyArray<AnswerOption>;
 
 export interface Decision {
   activationSkill?: string;
-  responseContext?: GameMessage;
-  responseSeats?: Seat[];
+  responseContext?: EventMessage;
   seat: Seat;
   title: GameMessage;
   options: AnswerOptions;
@@ -301,11 +300,9 @@ export type ActionPrompt =
 
 export interface GameEvent {
   id: number;
-  message: GameMessage;
-  /** 消息中的角色按出现顺序排列，其他关联座位排在最后。 */
+  message: EventMessage;
+  /** 用于筛选记录，包含未出现在文案中的关联座位。 */
   seats?: Seat[];
-  /** 与 seats 一一对应的亮将标记。 */
-  shown?: number[];
   cards?: Card[];
 }
 export type ExecutionState =

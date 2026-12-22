@@ -548,7 +548,7 @@ function startSkillRun(
   game.log(
     {
       kind: "skillActivated",
-      character: game.characterId(run.seat),
+      character: game.characterRef(run.seat),
       skill: run.skill,
     },
     [run.seat, ...run.targets],

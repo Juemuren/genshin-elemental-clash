@@ -40,7 +40,7 @@ test("切换可控座位后不重播已结束的事件", async ({ page }) => {
                   id: 1,
                   message: {
                     kind: "skillActivated",
-                    character: "迪卢克",
+                    character: { seat: 1, id: "迪卢克" },
                     skill: "黎明",
                   },
                   seats: [1],

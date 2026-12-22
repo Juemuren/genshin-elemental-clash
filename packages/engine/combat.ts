@@ -101,10 +101,6 @@ function respond(
       hit?.card && hit.source !== undefined
         ? game.played(hit.source, [hit.target], hit.card)
         : undefined,
-    responseSeats:
-      hit?.card && hit.source !== undefined
-        ? [hit.source, hit.target]
-        : undefined,
     seat,
     title,
     handler,
@@ -205,7 +201,7 @@ export function applyAttachment(
   game.log(
     {
       kind: "attached",
-      character: game.characterId(seat),
+      character: game.characterRef(seat),
       element: incoming,
     },
     [seat],
@@ -261,7 +257,7 @@ export function checkReaction(
   game.log(
     {
       kind: "reacted",
-      character: game.characterId(seat),
+      character: game.characterRef(seat),
       reaction: reaction.name,
     },
     source === undefined ? [seat] : [seat, source],
@@ -401,7 +397,7 @@ export function applyHit(game: Resolution, hit: Hit) {
       game.log(
         {
           kind: "skillActivated",
-          character: game.characterId(owner),
+          character: game.characterRef(owner),
           skill,
         },
         [owner],
@@ -444,7 +440,7 @@ export function applyHit(game: Resolution, hit: Hit) {
   game.log(
     {
       kind: "damaged",
-      character: game.characterId(seat),
+      character: game.characterRef(seat),
       amount: hit.amount,
       damageType: hit.element ?? "physical",
     },
@@ -479,7 +475,7 @@ export function dying(game: Resolution, seat: Seat, source?: Seat) {
     {
       kind: "dying",
       status: game.rules.rescueStatus,
-      character: game.characterId(seat),
+      character: game.characterRef(seat),
     },
     source === undefined ? [seat] : [seat, source],
   );
@@ -583,7 +579,7 @@ export function reply(
       game.log(
         {
           kind: "convertedResponse",
-          character: game.characterId(seat),
+          character: game.characterRef(seat),
           ...conversion,
           face: card,
         },
@@ -675,7 +671,7 @@ export function reply(
             game.log(
               {
                 kind: "playedResponse",
-                character: game.characterId(seat),
+                character: game.characterRef(seat),
                 face: card,
               },
               [seat],
@@ -714,7 +710,7 @@ export function reply(
           game.log(
             {
               kind: "dodged",
-              character: game.characterId(seat),
+              character: game.characterRef(seat),
               card: card.kind,
             },
             [seat],
@@ -765,7 +761,7 @@ export function reply(
           game.log(
             {
               kind: "rescued",
-              character: game.characterId(seat),
+              character: game.characterRef(seat),
               card: card.kind,
             },
             [seat],

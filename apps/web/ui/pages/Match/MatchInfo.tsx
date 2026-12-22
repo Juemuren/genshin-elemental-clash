@@ -1,4 +1,4 @@
-import type { GameEvent, Seat } from "@gec/engine/types";
+import type { GameEvent, GameMessage, Seat } from "@gec/engine/types";
 import {
   type PointerEvent,
   useCallback,
@@ -29,24 +29,23 @@ export function EventMessage({
   event,
   inspect,
 }: {
-  event: Omit<GameEvent, "id">;
+  event: Pick<GameEvent, "cards" | "seats"> & {
+    message: GameMessage;
+    shown?: number[];
+  };
   inspect?: DetailBinding;
 }) {
   const { t } = useTranslation();
   const hiddenGeneral = copy(t, "fighter.hiddenGeneral");
   const items: MessageEntity[] = [];
   const token = (item: MessageEntity) => `\uE000${items.push(item) - 1}\uE001`;
-  let text = formatMessage(t, event.message, token, event.cards);
-  if (
-    inspect &&
-    event.cards?.length &&
-    (event.message.kind === "discarded" || event.message.kind === "autoDiscard")
-  ) {
-    text += event.cards
-      .map((face) => token({ group: "cards", id: face.kind, face }))
-      .join("");
-  }
-  const occurrences = new Map<string, { slot: number; count: number }>();
+  const text = formatMessage(
+    t,
+    event.message,
+    token,
+    inspect ? event.cards : undefined,
+  );
+  const occurrences = new Map<string, number>();
   let position = 0;
   const parts = text.split(/\uE000(\d+)\uE001/).map((part, index) => {
     if (index % 2 === 0) return part;
@@ -60,16 +59,14 @@ export function EventMessage({
         : undefined);
     const name = entity(t, group, id, "name");
     const character = group === "characters";
-    let occurrence = occurrences.get(part);
-    if (!occurrence) {
-      occurrence = { slot: position, count: 0 };
-      occurrences.set(part, occurrence);
-      if (character && general !== "main") position++;
-    }
-    const { slot } = occurrence;
-    const key = `${part}-${occurrence.count++}`;
-    const seat = event.seats?.[slot];
-    const shown = event.shown?.[slot];
+    const count = occurrences.get(part) ?? 0;
+    occurrences.set(part, count + 1);
+    const key = `${part}-${count}`;
+    const seat = item.character?.seat ?? event.seats?.[position];
+    const shown = item.character
+      ? item.character.shown
+      : event.shown?.[position];
+    if (character && general !== "main") position++;
     const label = (
       <>
         {general !== "deputy" && "【"}

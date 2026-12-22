@@ -426,9 +426,7 @@ function PlayerView({ game, help, closeHelp, autoSelectTarget }: MatchProps) {
             })}
           </p>
         )}
-        {game.responseContext && (
-          <p>{renderPrompt(game.responseContext, game.responseSeats)}</p>
-        )}
+        {game.responseContext && <p>{renderPrompt(game.responseContext)}</p>}
         {selectedSkill && prompt && prompt.kind !== "skill" && (
           <p>{renderPrompt(prompt)}</p>
         )}

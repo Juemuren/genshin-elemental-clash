@@ -6,14 +6,17 @@ import type {
   Action,
   ActionPrompt,
   Decision,
+  EventMessage,
   ExecutionState,
   Frame,
+  GameEvent,
   GameMessage,
   HiddenCard,
   Result,
 } from "@gec/engine/types";
 import type { createExecution } from "../../application/execution";
 import type { createMatch } from "../../application/session";
+import type { formatEvent, LogLine } from "../../ui/i18n/event-formats";
 
 type Execution = ReturnType<typeof createExecution>;
 type Match = ReturnType<typeof createMatch>;
@@ -30,7 +33,25 @@ type LegacyKeys<T> = T extends unknown
   ? Extract<keyof T, "startAsync" | "dispatchAsync" | "execute">
   : never;
 
+type Duel = Extract<EventMessage, { kind: "duel" }>;
+
 export type SettlementContract = [
+  RequireFalse<ReturnType<typeof formatEvent> extends LogLine ? false : true>,
+  RequireAbsent<
+    Extract<GameEvent["message"], { kind: "endPlay" | "selectCards" | "card" }>
+  >,
+  RequireFalse<
+    Omit<Duel, "second"> extends GameEvent["message"] ? true : false
+  >,
+  RequireFalse<
+    {
+      kind: "reacted";
+      reaction: string;
+      character: string;
+    } extends GameEvent["message"]
+      ? true
+      : false
+  >,
   RequireFalse<
     HiddenCard extends Parameters<Match["costAt"]>[2] ? true : false
   >,

@@ -1,7 +1,12 @@
 import type { Decision, Seat, State } from "./game";
 
 export * from "./game";
-export type { GameMessage } from "./game-message";
+export type {
+  CharacterRef,
+  EventMessage,
+  FinishReason,
+  GameMessage,
+} from "./game-message";
 
 export function fighterAt<T>(fighters: readonly T[], seat: Seat): T {
   const fighter = fighters[seat];

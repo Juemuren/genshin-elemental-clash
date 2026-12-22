@@ -125,7 +125,9 @@ describe("防御与救援", () => {
           seats: [0, 1],
           message: {
             kind: converted ? "convertedUse" : "played",
-            characters: [fighterAt(state.fighters, 1).character],
+            characters: [
+              { seat: 1, id: fighterAt(state.fighters, 1).character },
+            ],
             face: { ...material, kind: "闪避" },
             ...(converted ? { skill: "优雅", materials: [material] } : {}),
           },
@@ -366,7 +368,10 @@ test("多目标出牌拒绝少付费用，并按目标数扣除 AP", async () =>
   expect(
     resolved.events.find(({ message }) => message.kind === "played")?.message,
   ).toMatchObject({
-    characters: state.fighters.map(({ character }) => character),
+    characters: state.fighters.map(({ character }, seat) => ({
+      seat,
+      id: character,
+    })),
   });
   expect(
     resolved.state.fighters.every(({ statuses }) =>
@@ -472,8 +477,7 @@ test("拼点允许对手先确认，只向本人展示选牌，双方确认后�
   ).toHaveLength(1);
   expect(result.events.find((e) => e.message.kind === "duel")).toMatchObject({
     seats: [0, 1],
-    cards: [{ id: 1001 }, { id: 1002 }],
-    message: { first: 4, second: 8 },
+    message: { first: { id: 1001, rank: 4 }, second: { id: 1002, rank: 8 } },
   });
 });
 

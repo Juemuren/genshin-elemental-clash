@@ -1,16 +1,16 @@
 # 消息
 
-## 生成
+[消息类型](../../dsl/runtime/game-message.ts) 通过 `kind` 区分用途。`GameMessage` 包括操作提示、选项和事件消息。只有 `EventMessage` 可以写入对局记录。
 
-- 引擎和游戏内容通过 `@gec/engine/types` 导出的 [`GameMessage`](../types/game-message.ts) 提供对局事件、操作提示和界面文本
-- `GameMessage` 以 `kind` 区分消息语义，用结构化字段传递格式化所需的上下文
+## 生成记录
 
-## 展示
+在结算事件时调用一次 `Resolution.log`，传入完整的事件消息。用 `characterRef` 保存当时的座位、角色和亮将状态。`GameEvent.seats` 用于筛选，可以包含未出现在文案中的关联座位。
 
-[Web 界面](../../../apps/web/docs/ui.md#消息展示) 负责选择翻译键、解析实体 ID 和插值。引擎只保存生成消息所需的结构化数据。
+一次操作可能产生多个独立事件。例如攻击可以造成伤害并触发元素反应。拼点时两张手牌移入弃牌堆属于同一次拼点结算，使用只移动牌的操作，避免额外发布弃牌记录。类型系统约束单条消息的内容，集成测试检查发布次数和顺序。
 
-## 新增消息类型
+## 新增消息
 
-1. 在 [`@gec/dsl/runtime/game-message`](../../dsl/README.md#实例与对局类型) 的 `GameMessage` 中新增 `kind` 和所需的上下文字段
-2. 在 `messageKeys` 中声明该 `kind` 对应的翻译键
-3. 在各语言的 `messages.json` 中添加模板，使用命名插值引用上下文
+1. 在 [消息类型](../../dsl/runtime/game-message.ts) 中声明消息及必要字段。对局记录加入 `EventMessage`，其他提示加入 `GameMessage`。
+2. 在 [消息资源](../../../apps/web/ui/i18n/locales/zh-CN/messages.json) 中添加同名模板。
+3. 在 [记录格式](../../../apps/web/ui/i18n/event-formats.ts) 中处理事件，或在 [消息键](../../../apps/web/ui/i18n/message-keys.ts) 中登记提示。详见 [消息展示](../../../apps/web/docs/ui.md#消息展示)。
+4. 联机需要公开的事件还要检查 [可见性过滤](../../../apps/web/application/lan/duel.ts)，确保消息只包含可公开的数据。

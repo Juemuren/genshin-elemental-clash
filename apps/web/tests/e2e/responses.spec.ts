@@ -171,7 +171,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                       id: 1,
                       message: {
                         kind: "skillActivated" as const,
-                        character: "胡桃",
+                        character: { seat: 0, id: "胡桃" },
                         skill: "血梅",
                       },
                     },
@@ -190,8 +190,8 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                 kind === "useTrickResponse"
                   ? {
                       kind: "played",
-                      character: "魈",
-                      characters: ["巴巴托斯"],
+                      character: { seat: 1, id: "魈" },
+                      characters: [{ seat: 0, id: "巴巴托斯" }],
                       face: {
                         id: 10,
                         kind: "顺手牵羊",
@@ -200,7 +200,6 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
                       },
                     }
                   : undefined,
-              responseSeats: kind === "useTrickResponse" ? [1, 0] : undefined,
               preview: preview
                 ? hand.map(({ id }) => ({ id, faceDown: true as const }))
                 : [],

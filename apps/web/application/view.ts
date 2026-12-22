@@ -148,7 +148,6 @@ export function visibleState(
     result: state.result,
     decision: decision?.title,
     responseContext: decision?.responseContext,
-    responseSeats: decision?.responseSeats,
     rescueTarget:
       decision?.handler.kind === "rescue" ? decision.handler.target : undefined,
     activationSkill: decision?.activationSkill,

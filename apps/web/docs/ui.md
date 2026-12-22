@@ -102,7 +102,7 @@ ui/
 
 ### 消息展示
 
-[`formatMessage`](../ui/i18n/format-message.ts) 根据 `GameMessage.kind` 从 [`messageKeys`](../ui/i18n/message-keys.ts) 查找翻译键，把实体 ID 解析为译文，再将上下文填入对应的 [`messages.json`](../ui/i18n/locales/zh-CN/messages.json) 模板。
+[格式化入口](../ui/i18n/format-message.ts) 负责解析角色、卡牌和其他实体。[对局记录格式](../ui/i18n/event-formats.ts) 按事件类型选择模板和插值，每个事件返回一个包含模板键和参数的 `LogLine`。操作提示通过 [消息键](../ui/i18n/message-keys.ts) 查找模板。两者的中文文案都在 [消息资源](../ui/i18n/locales/zh-CN/messages.json) 中维护。
 
 ## 展示声明
 
