@@ -151,7 +151,9 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
         .first(),
     ).toBeVisible();
     await expect(page.getByRole("log")).toContainText("发动【雷樱】");
-    await expect(page.getByRole("log")).toContainText("置于「樱」");
+    await expect(page.getByRole("log")).toContainText(
+      /置于【[^】]*琴】的「樱」/,
+    );
   }
   await host.getByRole("button", { name: /议和/ }).click();
   await guest.getByRole("button", { name: "拒绝议和" }).click();
