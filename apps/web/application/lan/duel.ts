@@ -17,6 +17,7 @@ const publicMessages = new Set([
   "revealed",
   "phase",
   "drew",
+  "skillDraw",
   "discarded",
   "played",
   "skillActivated",

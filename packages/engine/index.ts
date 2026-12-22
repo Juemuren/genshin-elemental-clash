@@ -537,6 +537,7 @@ function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   game.log(
     {
       kind: "judged",
+      character: game.characterId(judgment.seat),
       skill: judgment.skill,
       delayed: judgment.kind === "delayed" ? judgment.delayed : undefined,
       face: card,

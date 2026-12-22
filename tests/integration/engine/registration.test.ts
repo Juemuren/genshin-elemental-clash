@@ -120,6 +120,7 @@ test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对�
   expect(played.ok).toBe(true);
   expect(played.events.map((event) => event.message)).toContainEqual({
     kind: "reacted",
+    character: expect.any(String),
     reaction: "resonance",
   });
   expect(played.state.result).toBe("victory");

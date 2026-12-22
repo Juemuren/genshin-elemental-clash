@@ -719,14 +719,24 @@ export class Resolution {
     return state.deck.splice(0, count);
   }
 
-  draw(seat: Seat, count: number) {
+  draw(seat: Seat, count: number, source?: { skill: string; seat: Seat }) {
     if (!count) return;
     const drawn = this.take(count);
     if (drawn.length) {
       this.giveCards(seat, drawn);
-      this.log({ kind: "drew", character: this.characterId(seat), count }, [
-        seat,
-      ]);
+      const character = this.characterId(seat);
+      if (source)
+        this.log(
+          {
+            kind: "skillDraw",
+            character: this.characterId(source.seat),
+            skill: source.skill,
+            opponent: character,
+            count: drawn.length,
+          },
+          [source.seat, seat],
+        );
+      else this.log({ kind: "drew", character, count: drawn.length }, [seat]);
     }
   }
 

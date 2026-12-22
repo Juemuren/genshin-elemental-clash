@@ -74,7 +74,7 @@ test.each([
         .map((e) => e.message)
         .filter((m) => m.kind === "reacted" || m.kind === "damaged"),
     ).toEqual([
-      { kind: "reacted", reaction: name },
+      { kind: "reacted", character: "迪卢克", reaction: name },
       expect.objectContaining({
         kind: "damaged",
         damageType: element,
@@ -106,7 +106,7 @@ test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async
     [...pending.events, ...resumed.events]
       .filter((e) => e.message.kind === "reacted")
       .map((e) => e.message),
-  ).toEqual([{ kind: "reacted", reaction: "扩散反应" }]);
+  ).toEqual([{ kind: "reacted", character: "枫原万叶", reaction: "扩散反应" }]);
 });
 
 test("连环仅在元素伤害后解除，传递到下一名角色后不会回传", async () => {

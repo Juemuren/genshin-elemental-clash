@@ -465,6 +465,11 @@ test("拼点允许对手先确认，只向本人展示选牌，双方确认后�
   );
   expect((await match.dispatch(second.state, answer(1002), 1)).ok).toBe(false);
   const result = await match.dispatch(second.state, answer(1001), 0);
+  expect(
+    result.events.filter(
+      (e) => e.message.kind === "duel" || e.message.kind === "discardedCard",
+    ),
+  ).toHaveLength(1);
   expect(result.events.find((e) => e.message.kind === "duel")).toMatchObject({
     seats: [0, 1],
     cards: [{ id: 1001 }, { id: 1002 }],

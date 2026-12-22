@@ -136,8 +136,20 @@ export function formatMessage(
   t: TFunction,
   message: GameMessage,
   render?: RenderEntity,
+  cards?: readonly Card[],
 ): string {
   const values = messageValues(t, message, render);
+  if (message.kind === "duel") {
+    const { first, second } = message;
+    const faceLabel = (face: Card) =>
+      render
+        ? render({ group: "cards", id: face.kind, face })
+        : namedFace(t, face);
+    if (cards?.[0]) values.first = faceLabel(cards[0]);
+    if (cards?.[1]) values.second = faceLabel(cards[1]);
+    if (first > second) return t("messages.duelWon", values);
+    if (first < second) return t("messages.duelLost", values);
+  }
   if (message.kind === "selectCards" && (message.skill || message.card))
     return String(values.skill ?? values.card);
   return t(messageKeys[message.kind], values);

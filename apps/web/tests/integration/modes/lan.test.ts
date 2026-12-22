@@ -154,7 +154,7 @@ test.each([0, 1] as const)(
           expect.objectContaining({
             kind: "placedAbove",
             pile: "樱",
-            face: expect.objectContaining({ id: card }),
+            materials: [expect.objectContaining({ id: card })],
           }),
         ]),
       );

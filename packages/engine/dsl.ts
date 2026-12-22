@@ -387,15 +387,23 @@ export function discardInstances(
   ids: readonly string[],
 ) {
   let count = 0;
+  let owner = seat;
+  const discarded: Card[] = [];
   for (const id of new Set(ids)) {
     const location = locate(game, id);
     if (!location || !("seat" in location)) continue;
     const card = removeInstance(location.cards, id);
-    game.discardCards(location.seat, [card], seat);
+    if (owner !== location.seat) {
+      game.discardCards(owner, discarded, seat);
+      discarded.length = 0;
+      owner = location.seat;
+    }
+    discarded.push(card);
     if (location.name === "装备区")
       game.equipmentChanged(location.seat, card, "失去装备");
     count++;
   }
+  game.discardCards(owner, discarded, seat);
   return count;
 }
 export function guardEvent(game: Resolution, hit: Hit): Event | undefined {
@@ -518,15 +526,19 @@ export function moveCards(
           [seat, from],
         );
     }
-    if (skill && 去向.区域 === "角色牌上方") {
-      const pile = 去向.名称 ?? "角色牌上方";
-      for (const face of faces)
-        game.log(
-          face.faceDown
-            ? { kind: "placedAboveHidden", skill: skill, pile }
-            : { kind: "placedAbove", skill: skill, face, pile },
-          seat === undefined ? [actor] : [actor, seat],
-        );
+    if (skill && 去向.区域 === "角色牌上方" && faces.length) {
+      const context = {
+        character: game.characterId(actor),
+        opponent: game.characterId(seat ?? actor),
+        skill,
+        pile: 去向.名称 ?? "角色牌上方",
+      };
+      game.log(
+        去向.朝向 === "背面"
+          ? { kind: "placedAboveHidden", ...context, count: faces.length }
+          : { kind: "placedAbove", ...context, materials: faces },
+        [actor, seat ?? actor],
+      );
     }
     if (skill && 去向.区域 === "手牌区") {
       const count = cards.filter(({ source }) => source === state.deck).length;
@@ -534,10 +546,12 @@ export function moveCards(
         game.log(
           {
             kind: "skillCardsGained",
+            character: game.characterId(actor),
+            opponent: game.characterId(seat ?? actor),
             skill,
             count,
           },
-          seat === undefined ? [actor] : [actor, seat],
+          [actor, seat ?? actor],
         );
     }
     if (seat !== undefined && faces.length)

@@ -44,8 +44,20 @@ export type GameMessage =
     }
   | { kind: "skippedTurn"; character: string }
   | { kind: "autoDiscard"; character: string; count: number }
-  | { kind: "duel"; first: number; second: number }
-  | { kind: "judged"; skill: string; delayed?: Card; face: Card }
+  | {
+      kind: "duel";
+      character: string;
+      opponent: string;
+      first: number;
+      second: number;
+    }
+  | {
+      kind: "judged";
+      character: string;
+      skill: string;
+      delayed?: Card;
+      face: Card;
+    }
   | {
       kind: "played";
       character: string;
@@ -71,13 +83,14 @@ export type GameMessage =
   | { kind: "died"; character: string }
   | { kind: "dodgePrompt" }
   | { kind: "attached"; character: string; element: string }
-  | { kind: "reacted"; reaction: string }
+  | { kind: "reacted"; character: string; reaction: string }
   | { kind: "guardPrompt"; amount: number }
   | { kind: "damaged"; character: string; amount: number; damageType: string }
   | { kind: "dying"; character: string; status: string }
   | { kind: "rescuePrompt"; character: string }
   | { kind: "dodged"; character: string; card: string }
   | { kind: "rescued"; character: string; card: string }
+  | { kind: "showCards"; character: string; materials: Card[] }
   | { kind: "card"; face: Card }
   | { kind: "pointHpLost"; character: string; point: string; amount: number }
   | {
@@ -86,17 +99,43 @@ export type GameMessage =
       point: string;
       count: number;
     }
-  | { kind: "skillCardsGained"; skill: string; count: number }
+  | {
+      kind: "skillCardsGained";
+      character: string;
+      opponent: string;
+      skill: string;
+      count: number;
+    }
   | { kind: "skillApOption"; skill: string; count: number }
   | { kind: "skillCardCount"; skill: string; count: number }
   | { kind: "skillTargetOption"; skill: string; characters: string[] }
   | { kind: "confirmOrder" }
-  | { kind: "skillDraw"; skill: string; count: number }
+  | {
+      kind: "skillDraw";
+      character: string;
+      opponent: string;
+      skill: string;
+      count: number;
+    }
   | { kind: "skill"; skill: string }
   | { kind: "discardedCard"; character: string; face: Card }
   | { kind: "distanceSet"; skill: string; distance: number; character: string }
-  | { kind: "placedAbove"; skill: string; face: Card; pile: string }
-  | { kind: "placedAboveHidden"; skill: string; pile: string }
+  | {
+      kind: "placedAbove";
+      character: string;
+      opponent: string;
+      skill: string;
+      materials: Card[];
+      pile: string;
+    }
+  | {
+      kind: "placedAboveHidden";
+      count: number;
+      character: string;
+      opponent: string;
+      skill: string;
+      pile: string;
+    }
   | {
       kind: "skillActivated";
       skill: string;
@@ -107,6 +146,6 @@ export type GameMessage =
   | { kind: "chooseSkillTarget"; skill: string }
   | { kind: "targetOption"; characters: string[] }
   | { kind: "deckSplit"; top: number; bottom: number }
-  | { kind: "damagePrevented"; skill: string }
-  | { kind: "judgmentReplaced"; skill: string; face: Card }
+  | { kind: "damagePrevented"; character: string; skill: string }
+  | { kind: "judgmentReplaced"; character: string; skill: string; face: Card }
   | { kind: "replaceJudgmentPrompt"; skill: string };

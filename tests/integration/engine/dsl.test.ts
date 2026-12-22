@@ -1709,8 +1709,8 @@ test("技能登记附着后先完成回复和摸牌，再结算附着", async ()
   expect(
     result.events
       .map((e) => e.message.kind)
-      .filter((k) => ["healed", "drew", "attached"].includes(k)),
-  ).toEqual(["healed", "drew", "attached"]);
+      .filter((k) => ["healed", "drew", "skillDraw", "attached"].includes(k)),
+  ).toEqual(["healed", "skillDraw", "attached"]);
 });
 
 test.each([1, 2])(

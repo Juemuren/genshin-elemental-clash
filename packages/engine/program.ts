@@ -635,7 +635,15 @@ export function advanceProgram(game: Resolution, state: Execution) {
     if (command.kind === "revealTop") {
       const cards = game.take(command.count);
       game.returnToDeck(cards, "top");
-      for (const face of cards) game.log({ kind: "card", face }, [seat]);
+      if (cards.length)
+        game.log(
+          {
+            kind: "showCards",
+            character: game.characterId(seat),
+            materials: cards,
+          },
+          [seat],
+        );
       value = cards.map(cardId);
     } else {
       const suits = command.cards.map((id) => instanceFace(game, id).suit);
@@ -966,8 +974,15 @@ export function advanceProgram(game: Resolution, state: Execution) {
     enqueue(game, next);
   switch (command.kind) {
     case "reveal":
-      for (const id of command.cards)
-        game.log({ kind: "card", face: instanceFace(game, id) }, [seat]);
+      if (command.cards.length)
+        game.log(
+          {
+            kind: "showCards",
+            character: game.characterId(seat),
+            materials: command.cards.map((id) => instanceFace(game, id)),
+          },
+          [seat],
+        );
       break;
     case "toDiscard":
       moveCards(game, seat, skill, {
@@ -1106,12 +1121,7 @@ export function advanceProgram(game: Resolution, state: Execution) {
       break;
     case "draw": {
       const target = seatOf(game, command.target);
-      if (skill)
-        game.log({ kind: "skillDraw", skill, count: command.count }, [
-          seat,
-          target,
-        ]);
-      game.draw(target, command.count);
+      game.draw(target, command.count, skill ? { skill, seat } : undefined);
       enqueue(game, next);
       break;
     }
@@ -1158,7 +1168,15 @@ export function advanceProgram(game: Resolution, state: Execution) {
       }
       game.state.discard.push(judgment.card);
       judgment.card = replacement;
-      game.log({ kind: "judgmentReplaced", skill, face: replacement }, [seat]);
+      game.log(
+        {
+          kind: "judgmentReplaced",
+          character: game.characterId(seat),
+          skill,
+          face: replacement,
+        },
+        [seat],
+      );
       break;
     }
     case "cancel": {
@@ -1172,7 +1190,10 @@ export function advanceProgram(game: Resolution, state: Execution) {
         throw new Error("没有对应的待取消事件");
       game.spliceFrames(index, 1);
       if (kind === "defend")
-        game.log({ kind: "damagePrevented", skill }, [seat]);
+        game.log(
+          { kind: "damagePrevented", character: game.characterId(seat), skill },
+          [seat],
+        );
       break;
     }
     case "restrict":
@@ -1814,11 +1835,18 @@ export function resumeDuel(
     to = cardAt(b);
   if (!from || !to || from === to) throw new Error("拼点需要双方各一张手牌");
   game.log(
-    { kind: "duel", first: from.rank, second: to.rank },
+    {
+      kind: "duel",
+      character: game.characterId(a),
+      opponent: game.characterId(b),
+      first: from.rank,
+      second: to.rank,
+    },
     [a, b],
     [from, to],
   );
-  discardInstances(game, seatOf(game, next.self), [cardId(from), cardId(to)]);
+  game.remove(a, [from.id]);
+  game.remove(b, [to.id]);
   let branch = branches.平;
   if (from.rank > to.rank) branch = branches.赢;
   if (from.rank < to.rank) branch = branches.输;

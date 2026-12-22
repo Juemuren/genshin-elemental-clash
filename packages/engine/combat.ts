@@ -259,7 +259,11 @@ export function checkReaction(
   if (!reaction) return;
   delete fighter.aura;
   game.log(
-    { kind: "reacted", reaction: reaction.name },
+    {
+      kind: "reacted",
+      character: game.characterId(seat),
+      reaction: reaction.name,
+    },
     source === undefined ? [seat] : [seat, source],
   );
   recordReaction(game, source, seat, reaction.name);

@@ -36,7 +36,7 @@ export function EventMessage({
   const hiddenGeneral = copy(t, "fighter.hiddenGeneral");
   const items: MessageEntity[] = [];
   const token = (item: MessageEntity) => `\uE000${items.push(item) - 1}\uE001`;
-  let text = formatMessage(t, event.message, token);
+  let text = formatMessage(t, event.message, token, event.cards);
   if (
     inspect &&
     event.cards?.length &&
@@ -46,6 +46,7 @@ export function EventMessage({
       .map((face) => token({ group: "cards", id: face.kind, face }))
       .join("");
   }
+  const occurrences = new Map<string, { slot: number; count: number }>();
   let position = 0;
   const parts = text.split(/\uE000(\d+)\uE001/).map((part, index) => {
     if (index % 2 === 0) return part;
@@ -58,10 +59,17 @@ export function EventMessage({
         ? event.cards?.find((card) => card.kind === id)
         : undefined);
     const name = entity(t, group, id, "name");
-    const seat = event.seats?.[position];
-    const shown = event.shown?.[position];
     const character = group === "characters";
-    if (character && general !== "main") position++;
+    let occurrence = occurrences.get(part);
+    if (!occurrence) {
+      occurrence = { slot: position, count: 0 };
+      occurrences.set(part, occurrence);
+      if (character && general !== "main") position++;
+    }
+    const { slot } = occurrence;
+    const key = `${part}-${occurrence.count++}`;
+    const seat = event.seats?.[slot];
+    const shown = event.shown?.[slot];
     const label = (
       <>
         {general !== "deputy" && "【"}
@@ -83,7 +91,7 @@ export function EventMessage({
       </>
     );
     if (!inspect || (character && shown === 0))
-      return <span key={part}>{label}</span>;
+      return <span key={key}>{label}</span>;
     let detail: DetailContent | string;
     if (group === "cards") {
       detail = cardDetails(t, id, face);
@@ -93,23 +101,12 @@ export function EventMessage({
       detail = ruleDetails(t, id, group);
     }
     return (
-      <S.LogEntity key={part} {...inspect(detail)}>
+      <S.LogEntity key={key} {...inspect(detail)}>
         {label}
       </S.LogEntity>
     );
   });
-  return (
-    <>
-      {!position && event.message.kind !== "started" && event.seats?.length ? (
-        <small>
-          {event.seats
-            .map((seat) => `${seatDigits[seat] ?? seat + 1}号位`)
-            .join(" · ")}{" "}
-        </small>
-      ) : null}
-      {parts}
-    </>
-  );
+  return <>{parts}</>;
 }
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;

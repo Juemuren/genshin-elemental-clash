@@ -182,6 +182,61 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   );
 });
 
+test("拼点记录包含双方选择和胜负", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  const log = page.getByRole("log");
+  await expect(log).toBeVisible();
+  await page.evaluate(async () => {
+    const path =
+      performance
+        .getEntriesByType("resource")
+        .find(
+          (e) => new URL(e.name).pathname === "/apps/web/application/match.ts",
+        )?.name ?? "/apps/web/application/match.ts";
+    const { useMatch }: typeof import("../../application/match") = await import(
+      path
+    );
+    const { events } = useMatch.getState();
+    useMatch.setState({
+      events: [
+        ...events,
+        ...[5, 12, 3].map((second, index) => ({
+          id: (events.at(-1)?.id ?? 0) + index + 1,
+          seats: [0, 1],
+          message: {
+            kind: "duel" as const,
+            character: "优菈",
+            opponent: "琴",
+            first: 5,
+            second,
+          },
+          cards: [
+            { id: 1002, kind: "普通攻击", suit: "club" as const, rank: 5 },
+            {
+              id: 1003,
+              kind: "普通攻击",
+              suit: "heart" as const,
+              rank: second,
+            },
+          ],
+        })),
+      ],
+    });
+  });
+  await expect(log).toContainText(
+    "【一号位 · 优菈】选择【♣ 5 · 普通攻击】，【二号位 · 琴】选择【♥ Q · 普通攻击】，拼点结果为【二号位 · 琴】赢，【一号位 · 优菈】输",
+  );
+  await expect(log).toContainText(
+    "【二号位 · 琴】选择【♥ 5 · 普通攻击】，拼点平局",
+  );
+  await expect(log).toContainText(
+    "【二号位 · 琴】选择【♥ 3 · 普通攻击】，拼点结果为【一号位 · 优菈】赢，【二号位 · 琴】输",
+  );
+});
+
 test("日志中双将、元素反应和状态、积分可独立查看详情", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -216,7 +271,8 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         },
         {
           id: (events.at(-1)?.id ?? 0) + 2,
-          message: { kind: "reacted", reaction: "冻结反应" },
+          seats: [2],
+          message: { kind: "reacted", character: "莫娜", reaction: "冻结反应" },
         },
         {
           id: (events.at(-1)?.id ?? 0) + 3,
@@ -289,6 +345,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
     await expect(page.getByRole("tooltip")).toContainText("HP");
     await expect(page.getByRole("tooltip").locator("p").first()).toBeVisible();
   }
+  await expect(log).toContainText("【三号位 · 莫娜】发生【冻结反应】");
   await log.getByText("【冻结反应】", { exact: true }).hover();
   await expect(page.getByRole("tooltip")).toContainText("水元素和冰元素");
   await log.getByText("【冻结状态】", { exact: true }).hover();
