@@ -1,13 +1,14 @@
 import type * as z from "zod";
 import type {
+  Actor,
   AutomaticResponse,
-  actor,
   Input,
   Instruction,
   Predicate,
   Program,
 } from "./ast";
 import type { Numeric } from "./numeric";
+
 export function validateProgram(
   p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
   ctx: z.RefinementCtx,
@@ -193,7 +194,7 @@ export function validateProgram(
       symbols.set(name, input.kind === "alternative" ? "number" : input.kind);
     }
   }
-  function role(ref: z.infer<typeof actor>) {
+  function role(ref: Actor) {
     if (ref.kind === "source" && !hasSource)
       fail("当前时机没有已确定的伤害来源");
     if (ref.kind === "variable") requireSymbol(ref.name, "character");

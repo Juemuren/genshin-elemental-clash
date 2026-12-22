@@ -1,24 +1,20 @@
-import { validateProgram } from "./validation";
-
-export { validateProgram };
-
 import * as z from "zod";
 import { 元素, 花色 } from "../domain";
+import { condition, type Numeric, numberNode, variable } from "./numeric";
+import { queries } from "./query-schema";
+import { validateProgram } from "./validation";
+
+export { condition, type Numeric, numberNode, validateProgram };
 
 const equipmentSubtype = z.enum(["武器牌", "防具牌", "翅膀牌", "宝物牌"]);
 export type EquipmentSubtype = z.infer<typeof equipmentSubtype>;
 const name = z.string().trim().min(1);
 
-import { condition, type Numeric, numberNode, variable } from "./numeric";
-
-export { condition, type Numeric, numberNode };
-
-import { queries } from "./query-schema";
-
-export const actor = z.union([
+const actor = z.union([
   variable,
   z.strictObject({ kind: z.enum(["self", "source"]) }),
 ]);
+export type Actor = z.infer<typeof actor>;
 const noAura = z.strictObject({ kind: z.literal("noAura") });
 const predicate = z.discriminatedUnion("kind", [
   condition,
