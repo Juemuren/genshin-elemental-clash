@@ -72,7 +72,9 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
     .getByRole("button");
   await expect(candidates.filter({ hasText: "迪卢克" })).toBeVisible();
   await bot.getByRole("combobox", { name: "势力" }).click();
-  await bot.getByRole("option", { name: "愚人", exact: true }).click();
+  const gods = bot.getByRole("treeitem", { name: "魔神" });
+  await gods.press("ArrowRight");
+  await bot.getByRole("treeitem", { name: "愚人", exact: true }).click();
   await bot.getByRole("combobox", { name: "神之眼属性" }).click();
   await bot.getByRole("option", { name: "火", exact: true }).click();
   await expect(candidates).toHaveCount(1);
@@ -80,7 +82,9 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
   await bot.getByRole("searchbox").fill("木");
   await expect(bot.getByRole("status")).toBeVisible();
   await bot.getByRole("combobox", { name: "势力" }).click();
-  await bot.getByRole("option", { name: "魔神", exact: true }).click();
+  await gods.press("ArrowLeft");
+  await expect(bot.getByRole("treeitem", { name: "愚人" })).toBeHidden();
+  await gods.click();
   await bot.getByRole("combobox", { name: "神之眼属性" }).click();
   await bot
     .getByRole("option", { name: "全部神之眼属性", exact: true })

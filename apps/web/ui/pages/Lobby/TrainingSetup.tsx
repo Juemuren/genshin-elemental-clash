@@ -10,6 +10,7 @@ import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
+import { factionOrder, groupedOptions } from "../../presentation/filter-order";
 import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
 import * as Room from "./styles";
@@ -137,8 +138,10 @@ function TrainingPicker({
   const [faction, setFaction] = useState("");
   const [vision, setVision] = useState("");
   const templates = candidates.map((name) => characterInfo(name).template);
-  const factions = new Set(
-    templates.flatMap((item) => [item.势力, item.子势力]),
+  const factions = groupedOptions(
+    factionOrder,
+    templates.map((item) => [item.势力, item.子势力] as const),
+    (value) => value,
   );
   const visions = new Set(templates.flatMap((item) => item.神之眼属性));
   const search = query.trim().toLowerCase();
@@ -166,10 +169,7 @@ function TrainingPicker({
           label={t("faction", { ns: "training" })}
           value={faction}
           onChange={setFaction}
-          options={[
-            ["", t("allFactions", { ns: "training" })],
-            ...Array.from(factions, (value) => [value, value] as const),
-          ]}
+          options={[["", t("allFactions", { ns: "training" })], ...factions]}
         />
         <Choice<string>
           label={t("vision", { ns: "training" })}

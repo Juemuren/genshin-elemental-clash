@@ -1,6 +1,6 @@
 import { css } from "@emotion/react";
-import { Check } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
+import { type ComponentProps, useId, useRef, useState } from "react";
 
 import { choiceMenu } from "../../styles/mixins";
 
@@ -11,6 +11,23 @@ const list = css(choiceMenu, {
   width: "min(320px, calc(var(--dialog-width, 100vw) - 32px))",
   "&::backdrop": { background: "var(--shadow-strong)" },
 });
+const hierarchy = css({
+  '& > button[aria-level="2"]': { paddingLeft: 56 },
+  "& [data-toggle]": {
+    display: "grid",
+    placeItems: "center",
+    width: 44,
+    minHeight: 44,
+    flexShrink: 0,
+  },
+  "& [aria-expanded] > svg": { marginLeft: "auto" },
+  "& > button[aria-expanded]": {
+    padding: "0 12px 0 0",
+    gap: 0,
+    justifyContent: "flex-start",
+  },
+});
+
 const trigger = css({
   minWidth: 0,
   overflow: "hidden",
@@ -42,7 +59,7 @@ export function Choice<const T extends string | number>({
   disabled,
 }: {
   label: string;
-  options: readonly (readonly [T, string])[];
+  options: readonly (readonly [T, string, T?])[];
   value: NoInfer<T>;
   onChange: (value: NoInfer<T>) => void;
   disabled?: boolean;
@@ -52,10 +69,136 @@ export function Choice<const T extends string | number>({
   const popup = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const selected = options.findIndex(([key]) => key === value);
+  const tree = options.some(([, , parent]) => parent !== undefined);
+  const [expanded, setExpanded] = useState<ReadonlySet<T>>(new Set());
+  function toggle(key: T) {
+    const next = new Set(expanded);
+    if (!next.delete(key)) next.add(key);
+    setExpanded(next);
+  }
+  const selectedParent = options[selected]?.[2];
+  const focusIndex =
+    selectedParent !== undefined && !expanded.has(selectedParent)
+      ? options.findIndex(([key]) => key === selectedParent)
+      : Math.max(selected, 0);
   function close() {
     popup.current?.hidePopover();
     button.current?.focus();
   }
+  const menu: ComponentProps<"span"> = {
+    id,
+    ref: popup,
+
+    "aria-label": label,
+    popover: "auto",
+    onToggle: (e) => {
+      const visible = e.currentTarget.matches(":popover-open");
+      setOpen(visible);
+      if (visible)
+        e.currentTarget.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    },
+    onKeyDown: (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
+        close();
+        return;
+      }
+      if (e.key === "Tab") {
+        popup.current?.hidePopover();
+        return;
+      }
+      const items = Array.from(
+        e.currentTarget.querySelectorAll<HTMLElement>("button"),
+      );
+      const index =
+        e.target instanceof HTMLElement ? items.indexOf(e.target) : -1;
+      switch (e.key) {
+        case "ArrowRight":
+        case "ArrowLeft": {
+          if (!tree) return;
+          const item = items[index];
+          if (!item) return;
+          const right = e.key === "ArrowRight";
+          if (item.hasAttribute("aria-expanded")) {
+            if (item.ariaExpanded !== String(right))
+              item.querySelector<HTMLElement>("[data-toggle]")?.click();
+            else if (right) items[index + 1]?.focus();
+          } else if (!right && item.ariaLevel === "2") {
+            items
+              .slice(0, index)
+              .findLast((row) => row.ariaLevel === "1")
+              ?.focus();
+          }
+          break;
+        }
+        case "ArrowDown":
+          items.at((index + 1) % items.length)?.focus();
+          break;
+        case "ArrowUp":
+          items.at(index - 1)?.focus();
+          break;
+        case "Home":
+          items[0]?.focus();
+          break;
+        case "End":
+          items.at(-1)?.focus();
+          break;
+        case "Enter":
+        case " ":
+          items[index]?.click();
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    children: options.map(([key, text, parent], i) => {
+      if (parent !== undefined && !expanded.has(parent)) return null;
+      const branch = tree && options[i + 1]?.[2] === key;
+      const Chevron = expanded.has(key) ? ChevronDown : ChevronRight;
+      const item: ComponentProps<"button"> = {
+        type: "button",
+        "aria-selected": i === selected,
+        tabIndex: i === focusIndex ? 0 : -1,
+        onClick: (event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("[data-toggle]")
+          ) {
+            toggle(key);
+            return;
+          }
+          close();
+          onChange(key);
+        },
+      };
+      const content = <ChoiceContent text={text} selected={i === selected} />;
+      if (!tree)
+        return (
+          <button key={key} role="option" {...item}>
+            {content}
+          </button>
+        );
+      return (
+        <button
+          key={key}
+          role="treeitem"
+          aria-level={parent === undefined ? 1 : 2}
+          aria-expanded={branch ? expanded.has(key) : undefined}
+          {...item}
+        >
+          {branch && (
+            <span data-toggle="" aria-hidden="true">
+              <Chevron size={18} />
+            </span>
+          )}
+          {content}
+        </button>
+      );
+    }),
+  };
   return (
     <>
       <button
@@ -65,6 +208,7 @@ export function Choice<const T extends string | number>({
         role="combobox"
         aria-label={label}
         aria-controls={id}
+        aria-haspopup={tree ? "tree" : "listbox"}
         aria-expanded={open}
         disabled={disabled}
         popoverTarget={id}
@@ -77,77 +221,11 @@ export function Choice<const T extends string | number>({
       >
         {options[selected]?.[1]}
       </button>
-      <span
-        css={list}
-        id={id}
-        ref={popup}
-        role="listbox"
-        aria-label={label}
-        popover="auto"
-        onToggle={(e) => {
-          const visible = e.currentTarget.matches(":popover-open");
-          setOpen(visible);
-          if (visible)
-            e.currentTarget
-              .querySelector<HTMLElement>('[tabindex="0"]')
-              ?.focus();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            e.preventDefault();
-            close();
-            return;
-          }
-          if (e.key === "Tab") {
-            popup.current?.hidePopover();
-            return;
-          }
-          const items = Array.from(
-            e.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'),
-          );
-          const index =
-            e.target instanceof HTMLElement ? items.indexOf(e.target) : -1;
-          switch (e.key) {
-            case "ArrowDown":
-              items.at((index + 1) % items.length)?.focus();
-              break;
-            case "ArrowUp":
-              items.at(index - 1)?.focus();
-              break;
-            case "Home":
-              items[0]?.focus();
-              break;
-            case "End":
-              items.at(-1)?.focus();
-              break;
-            case "Enter":
-            case " ":
-              items[index]?.click();
-              break;
-            default:
-              return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-      >
-        {options.map(([key, text], i) => (
-          <button
-            type="button"
-            key={key}
-            role="option"
-            aria-selected={i === selected}
-            tabIndex={i === Math.max(selected, 0) ? 0 : -1}
-            onClick={() => {
-              close();
-              onChange(key);
-            }}
-          >
-            <ChoiceContent text={text} selected={i === selected} />
-          </button>
-        ))}
-      </span>
+      {tree ? (
+        <span css={[list, hierarchy]} role="tree" {...menu} />
+      ) : (
+        <span css={list} role="listbox" {...menu} />
+      )}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { useMatch } from "../../../application/match";
 import { Button, CloseButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
+import { cardTypeOrder, groupedOptions } from "../../presentation/filter-order";
 import { CardButton } from "./CardButton";
 import * as D from "./Distribution/styles";
 import { FloatingDetails } from "./Overlays";
@@ -15,10 +16,7 @@ import { usePileDrag } from "./usePileDrag";
 
 type Zone = "deck" | "discard";
 const templates = Object.values(cardRules).map((rule) => rule.template);
-const categories = [
-  ...new Set(templates.map((template) => template.类型)),
-  ...new Set(templates.map((template) => template.子类型)),
-];
+const categories = templates.map((item) => [item.类型, item.子类型] as const);
 
 export function TrainingPiles({
   piles,
@@ -35,9 +33,9 @@ export function TrainingPiles({
   const [zone, setZone] = useState<Zone>("deck");
   const [id, select] = useState<number>();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"" | (typeof categories)[number]>(
-    "",
-  );
+  const [category, setCategory] = useState<
+    "" | (typeof categories)[number][number]
+  >("");
   const details = useDetails();
   const cards = piles[zone];
   const keyword = query.trim().toLowerCase();
@@ -128,9 +126,8 @@ export function TrainingPiles({
                 value={category}
                 options={[
                   ["", copy(t, "pile.allCategories")],
-                  ...categories.map(
-                    (type) =>
-                      [type, entity(t, "cardTypeLabels", type)] as const,
+                  ...groupedOptions(cardTypeOrder, categories, (type) =>
+                    entity(t, "cardTypeLabels", type),
                   ),
                 ]}
                 onChange={(key) => {

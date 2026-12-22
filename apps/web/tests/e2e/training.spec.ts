@@ -499,8 +499,17 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   await expect(cards.locator("strong")).toHaveText(
     names.filter((name) => name.includes(keyword)),
   );
+  await search.clear();
   await category.click();
-  await page.getByRole("option", { name: "基本", exact: true }).click();
+  const basic = page.getByRole("treeitem", { name: "基本", exact: true });
+  await basic.click({ position: { x: 20, y: 20 } });
+  await page.getByRole("treeitem", { name: "攻击", exact: true }).click();
+  await expect(cards.first()).toBeVisible();
+  expect(
+    (await cards.allTextContents()).every((text) => text.includes("基本/攻击")),
+  ).toBe(true);
+  await category.click();
+  await basic.click();
   await search.fill("不存在的牌名");
   await expect(cards).toHaveCount(0);
   await search.clear();
@@ -509,7 +518,7 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
     (await cards.allTextContents()).every((text) => text.includes("基本/")),
   ).toBe(true);
   await category.click();
-  await page.getByRole("option", { name: "全部类别", exact: true }).click();
+  await page.getByRole("treeitem", { name: "全部类别", exact: true }).click();
   await expect(cards).toHaveCount(names.length);
   await search.hover();
   await cards.first().hover();
