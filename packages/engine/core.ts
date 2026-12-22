@@ -632,13 +632,37 @@ export class Resolution {
     return true;
   }
 
-  played(source: Seat, targets: Seat[], face: Card): GameMessage {
-    return {
-      kind: "played",
-      character: this.characterId(source),
-      characters: targets.map((seat) => this.characterId(seat)),
-      face,
-    };
+  played(
+    source: Seat,
+    [first, ...rest]: [Seat, ...Seat[]],
+    face: Card,
+    conversion?: { skill: string; materials: Card[] },
+  ): GameMessage {
+    const characters: [string, ...string[]] = [
+      this.characterId(first),
+      ...rest.map((seat) => this.characterId(seat)),
+    ];
+    const common = { character: this.characterId(source), characters, face };
+    return conversion
+      ? {
+          kind: "convertedUse",
+          ...common,
+          skill: conversion.skill,
+          materials: conversion.materials,
+        }
+      : { kind: "played", ...common };
+  }
+
+  logUse(
+    source: Seat,
+    targets: [Seat, ...Seat[]],
+    face: Card,
+    conversion?: { skill: string; materials: Card[] },
+  ) {
+    this.log(this.played(source, targets, face, conversion), [
+      source,
+      ...targets,
+    ]);
   }
 
   log(message: GameMessage, seats?: Seat[], cards?: Card[]) {

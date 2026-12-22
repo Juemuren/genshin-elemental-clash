@@ -237,12 +237,16 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         },
         {
           id: (events.at(-1)?.id ?? 0) + 5,
-          seats: [0],
-          cards: [{ id: 1001, kind: "净化重置", suit: "spade", rank: 5 }],
+          seats: [0, 1],
           message: {
-            kind: "guarded",
-            character: "珊瑚宫心海",
-            card: "净化重置",
+            kind: "convertedUse",
+            character: "优菈",
+            skill: "优雅",
+            materials: [
+              { id: 1001, kind: "普通攻击", suit: "diamond", rank: 5 },
+            ],
+            characters: ["琴"],
+            face: { id: 1001, kind: "闪避", suit: "diamond", rank: 5 },
           },
         },
         {
@@ -270,8 +274,10 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
     "color",
     "rgb(191, 22, 50)",
   );
-  await expect(log).toContainText("【♠ 5 · 净化重置】");
-  await expect(log.getByText("♠", { exact: true }).last()).toHaveCSS(
+  await expect(log).toContainText(
+    "【一号位 · 优菈】发动【优雅】，将【♦ 5 · 普通攻击】当作【♦ 5 · 闪避】对【二号位 · 琴】使用",
+  );
+  await expect(log.getByText("♣", { exact: true }).last()).toHaveCSS(
     "color",
     "rgb(0, 0, 0)",
   );

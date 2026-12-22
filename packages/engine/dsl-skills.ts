@@ -8,6 +8,7 @@ import {
   cardGroups,
   cardId,
   characterId,
+  hasTargets,
   pay,
   readContext,
   scoped,
@@ -341,6 +342,7 @@ function conversionOffers(
         game.canBeTargeted(target, as),
       );
       return targetSets(candidates, 最多)
+        .filter(hasTargets)
         .filter((targets) => targets.length >= 最少)
         .map(
           (targets): Offer => ({

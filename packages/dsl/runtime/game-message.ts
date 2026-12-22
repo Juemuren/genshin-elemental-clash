@@ -14,7 +14,7 @@ export type GameMessage =
   | { kind: "playResponse" }
   | { kind: "auraResponse"; element: string }
   | {
-      kind: "convertedResponse" | "convertedGuard";
+      kind: "convertedResponse";
       character: string;
       skill: string;
       materials: Card[];
@@ -23,7 +23,7 @@ export type GameMessage =
   | {
       kind: "convertedUse";
       character: string;
-      characters: string[];
+      characters: [string, ...string[]];
       skill: string;
       materials: Card[];
       face: Card;
@@ -46,7 +46,12 @@ export type GameMessage =
   | { kind: "autoDiscard"; character: string; count: number }
   | { kind: "duel"; first: number; second: number }
   | { kind: "judged"; skill: string; delayed?: Card; face: Card }
-  | { kind: "played"; character: string; characters: string[]; face: Card }
+  | {
+      kind: "played";
+      character: string;
+      characters: [string, ...string[]];
+      face: Card;
+    }
   | { kind: "started" }
   | { kind: "illegalAction" }
   | { kind: "surrendered"; character: string }
@@ -72,7 +77,6 @@ export type GameMessage =
   | { kind: "dying"; character: string; status: string }
   | { kind: "rescuePrompt"; character: string }
   | { kind: "dodged"; character: string; card: string }
-  | { kind: "guarded"; character: string; card: string }
   | { kind: "rescued"; character: string; card: string }
   | { kind: "card"; face: Card }
   | { kind: "pointHpLost"; character: string; point: string; amount: number }

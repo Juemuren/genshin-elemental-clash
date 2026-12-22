@@ -79,6 +79,59 @@ describe("防御与救援", () => {
       },
     ]);
   });
+  test.each([false, true])(
+    "使用闪避时记录伤害来源为目标（优雅转换 %s）",
+    async (converted) => {
+      const state = (await startTraining("优菈", 73)).state;
+      const material = card(
+        converted ? "普通攻击" : "闪避",
+        1000,
+        "diamond",
+        4,
+      );
+      fighterAt(state.fighters, 0).hand = [material];
+      queueFrames(state, {
+        kind: "attack",
+        hit: { source: 1, target: 0, amount: 3 },
+      });
+      const dodge = await send(state, { kind: "draw", count: 0 });
+      const guard = await send(dodge, {
+        kind: "answer",
+        option: "pass",
+        cards: [],
+      });
+      expect(guard.decision?.handler.kind).toBe("guard");
+      const option = guard.decision?.options.find(
+        (o) =>
+          o.responseCard === 1000 &&
+          o.activationSkill === (converted ? "优雅" : undefined),
+      );
+      if (!option) throw new Error("缺少闪避响应");
+      const result = await dispatch(guard, {
+        kind: "answer",
+        option: option.id,
+        cards: [],
+      });
+      expect(result.ok).toBe(true);
+      expect(
+        result.events.filter((e) =>
+          ["convertedUse", "played", "convertedResponse"].includes(
+            e.message.kind,
+          ),
+        ),
+      ).toMatchObject([
+        {
+          seats: [0, 1],
+          message: {
+            kind: converted ? "convertedUse" : "played",
+            characters: [fighterAt(state.fighters, 1).character],
+            face: { ...material, kind: "闪避" },
+            ...(converted ? { skill: "优雅", materials: [material] } : {}),
+          },
+        },
+      ]);
+    },
+  );
   const defenses = [
     {
       name: "闪避可免费打出",

@@ -276,6 +276,10 @@ export function targetBounds({ 数量 }: Target) {
   return typeof 数量 === "number" ? { 最少: 数量, 最多: 数量 } : 数量;
 }
 
+export function hasTargets(seats: Seat[]): seats is [Seat, ...Seat[]] {
+  return seats[0] !== undefined;
+}
+
 export function targetSets(candidates: readonly Seat[], maximum: number) {
   const sets: Seat[][] = [[]];
   for (const target of candidates) {

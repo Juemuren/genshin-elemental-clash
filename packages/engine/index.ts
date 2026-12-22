@@ -34,6 +34,7 @@ import { advanceRelay } from "./discard-relay";
 import {
   cardAction,
   cardId,
+  hasTargets,
   characterId as instanceId,
   locations,
   payMaterials,
@@ -132,16 +133,18 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
     const max = delayed
       ? Math.min(bounds.最多, 1)
       : bounds.最多 + (template ? game.extraTargetCount(seat, card) : 0);
-    const sets = targetSets(candidates, max + 1).filter(
-      (targets) =>
-        targets.length >= min &&
-        (targets.length <= max ||
-          (targets.length === max + 1 &&
-            extraDistance >= 0 &&
-            targets.some(
-              (target) => game.distance(seat, target) === extraDistance,
-            ))),
-    );
+    const sets = targetSets(candidates, max + 1)
+      .filter(hasTargets)
+      .filter(
+        (targets) =>
+          targets.length >= min &&
+          (targets.length <= max ||
+            (targets.length === max + 1 &&
+              extraDistance >= 0 &&
+              targets.some(
+                (target) => game.distance(seat, target) === extraDistance,
+              ))),
+      );
     return sets.flatMap((targets) => {
       let costs: (number | undefined)[];
       if (template && "费用" in template && template.费用 === "x") {
@@ -154,7 +157,7 @@ function playOffers(game: Resolution, seat: Seat): Offer[] {
         costs = [undefined];
       }
       return costs.map((cost): Offer => {
-        const target = targets[0] ?? seat;
+        const target = targets[0];
         return {
           key: `card-${card.id}-${targets.join("-")}${cost === undefined ? "" : `-${cost}`}`,
           label: { kind: "playCard", face: card },
@@ -726,19 +729,7 @@ function play(
   else game.removeForUse(seat, action.card);
   const template = requireCardRule(game.rules, card.kind).template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.log(
-    conversion
-      ? {
-          kind: "convertedUse",
-          character: game.characterId(seat),
-          characters: targets.map((t) => game.characterId(t)),
-          skill: conversion.skill,
-          materials: conversion.materials,
-          face: card,
-        }
-      : game.played(seat, targets, card),
-    [seat, ...targets],
-  );
+  game.logUse(seat, targets, card, conversion);
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     const matching = game
@@ -803,7 +794,7 @@ function resolveTrickTargets(
     卡牌: cardId(card),
     目标: remaining.map((target) => instanceId(game, target)),
   } as const;
-  if (remaining.length) {
+  if (hasTargets(remaining)) {
     const seats = game.seatsFrom(seat);
     for (let index = frame.cursor; index < seats.length; index++) {
       const responder = requireAt(seats, index, "响应顺序");
@@ -1056,7 +1047,7 @@ export function createEngine(
         play(game, seat, action);
         break;
       case "skill":
-        if (action.当作) {
+        if (action.当作 !== undefined) {
           const available = locations(game).flatMap(({ cards }) => cards);
           const materials = action.cards
             .map((id) => available.find((card) => card.id === id))
@@ -1068,7 +1059,7 @@ export function createEngine(
             {
               kind: "play",
               card: card.id,
-              target: action.targets?.[0] ?? seat,
+              target: action.targets[0],
               targets: action.targets,
             },
             { card, materials, skill: action.skill },

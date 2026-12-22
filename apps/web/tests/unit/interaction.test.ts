@@ -60,7 +60,9 @@ function skill(count: number, as?: string): Offer {
   return {
     key: as ?? String(count),
     label: { kind: "skillCardCount", skill: "测试", count },
-    action: { kind: "skill", skill: "测试", cards: [], 当作: as },
+    action: as
+      ? { kind: "skill", skill: "测试", cards: [], 当作: as, targets: [1] }
+      : { kind: "skill", skill: "测试", cards: [] },
     selection: { cards: [1, 2, 3, 4], count },
   };
 }
@@ -116,7 +118,7 @@ test("按合法张数确认，不能把不连续的张数当作范围", () => {
 test("转化结果有歧义时必须选择，改选材料清除旧决定", () => {
   const input = { offers: [skill(1, "甲"), skill(1, "乙")] };
   const resolve = (state: typeof active) =>
-    interactionView(input, state, false).confirmation;
+    interactionView(input, state, true).confirmation;
   const selected = transition(active, pick(1));
   expect(resolve(selected).kind).toBe("ambiguous");
   const chosen = transition(selected, { type: "choice", key: "乙" });

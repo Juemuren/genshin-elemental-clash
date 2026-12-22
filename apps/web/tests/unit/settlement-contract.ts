@@ -8,6 +8,7 @@ import type {
   Decision,
   ExecutionState,
   Frame,
+  GameMessage,
   HiddenCard,
   Result,
 } from "@gec/engine/types";
@@ -47,6 +48,25 @@ type Input<P extends ActionPrompt["kind"], A extends Action["kind"]> = {
 type RequireValid<T extends Transition> = T;
 
 type RequireFalse<T extends false> = T;
+type Conversion = {
+  kind: "skill";
+  skill: string;
+  cards: number[];
+  当作: string;
+};
+type UseMessage = Extract<GameMessage, { kind: "played" | "convertedUse" }>;
+type Guard = Extract<Decision["handler"], { kind: "guard" }>;
+export type CardUseContract = [
+  RequireFalse<Conversion extends Action ? true : false>,
+  RequireFalse<Conversion & { targets: [] } extends Action ? true : false>,
+  RequireFalse<
+    [] extends Extract<Action, { kind: "play" }>["targets"] ? true : false
+  >,
+  RequireFalse<[] extends UseMessage["characters"] ? true : false>,
+  RequireFalse<undefined extends UseMessage["characters"] ? true : false>,
+  RequireFalse<undefined extends Guard["hit"]["source"] ? true : false>,
+];
+
 export type ControlContract = [
   RequireFalse<[] extends Decision["options"] ? true : false>,
   RequireFalse<

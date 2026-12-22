@@ -172,7 +172,7 @@ export type AnswerHandler =
       targets: Seat[];
       targetOptions?: Record<string, Seat[]>;
     }
-  | { kind: "guard"; hit: Hit }
+  | { kind: "guard"; hit: Hit & { source: Seat } }
   | { kind: "dodge"; hit: Hit }
   | { kind: "rescue"; target: Seat; responder: Seat; source?: Seat }
   | { kind: "modeChoice" }
@@ -223,23 +223,27 @@ export interface Decision {
 }
 const count = z.number().int().nonnegative();
 const cardIds = z.array(count);
-export const actionSchema = z.discriminatedUnion("kind", [
+const useTargets = z.tuple([seatSchema], seatSchema);
+const skillAction = z.object({
+  kind: z.literal("skill"),
+  skill: z.string(),
+  cards: cardIds,
+  count: count.optional(),
+});
+export const actionSchema = z.union([
   z.object({ kind: z.literal("draw"), count }),
   z.object({
     kind: z.literal("play"),
     card: count,
     target: seatSchema,
-    targets: z.array(seatSchema).optional(),
+    targets: useTargets.optional(),
     cost: count.optional(),
   }),
-  z.object({
-    kind: z.literal("skill"),
-    skill: z.string(),
-    cards: cardIds,
-    count: count.optional(),
+  skillAction.extend({
     targets: z.array(seatSchema).optional(),
-    当作: z.string().optional(),
+    当作: z.undefined().optional(),
   }),
+  skillAction.extend({ targets: useTargets, 当作: z.string().min(1) }),
   z.object({ kind: z.literal("answer"), option: z.string(), cards: cardIds }),
   z.object({ kind: z.literal("discard"), cards: cardIds }),
   z.object({ kind: z.literal("end") }),

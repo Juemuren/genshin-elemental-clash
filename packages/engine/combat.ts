@@ -371,10 +371,10 @@ export function defend(game: Resolution, hit: Hit) {
           return false;
         })
       : undefined;
-  if (hit.amount > 0 && cards) {
+  if (hit.amount > 0 && cards && hit.source !== undefined) {
     respond(game, seat, { kind: "guardPrompt", amount: hit.amount }, cards, {
       kind: "guard",
-      hit,
+      hit: { ...hit, source: hit.source },
     });
   } else game.push({ kind: "applyHit", hit });
 }
@@ -560,21 +560,27 @@ export function reply(game: Resolution, action: Answer) {
       const materials = [material];
       payMaterials(game, seat, materials);
       const face = convertedCard(game, materials, as);
-      if (skill)
-        game.log(
-          {
-            kind:
-              handler.kind === "guard" ? "convertedGuard" : "convertedResponse",
-            character: game.characterId(seat),
-            skill,
-            materials,
-            face,
-          },
-          [seat],
-        );
-      return face;
+      const conversion = skill ? { skill, materials } : undefined;
+      return { card: face, conversion };
     }
-    return game.removeForUse(seat, Number(action.option));
+    return {
+      card: game.removeForUse(seat, Number(action.option)),
+      conversion: undefined,
+    };
+  }
+  function takePlayedResponse() {
+    const { card, conversion } = takeResponseCard();
+    if (conversion)
+      game.log(
+        {
+          kind: "convertedResponse",
+          character: game.characterId(seat),
+          ...conversion,
+          face: card,
+        },
+        [seat],
+      );
+    return card;
   }
   switch (handler.kind) {
     case "replaceEquipment":
@@ -649,7 +655,7 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "dslCard":
       if (!skipped) {
-        const card = takeResponseCard();
+        const card = takePlayedResponse();
         if (card) {
           if (!skill)
             game.log(
@@ -671,7 +677,7 @@ export function reply(game: Resolution, action: Answer) {
       const card = game.removeForUse(seat, option.card);
       if (!card) break;
       game.payForCard(seat, card);
-      game.log(game.played(seat, [option.target], card), [seat, option.target]);
+      game.logUse(seat, [option.target], card);
       game.push({
         kind: "trickTargets",
         seat,
@@ -685,7 +691,7 @@ export function reply(game: Resolution, action: Answer) {
     case "dodge":
       if (skipped) game.push({ kind: "hit", hit: handler.hit });
       else {
-        const card = takeResponseCard();
+        const card = takePlayedResponse();
         const event = dodgeEvent(game, handler.hit);
         const response = cardAction(game, seat, card, "打出", event);
         if (response && !applyCard(game, seat, response.效果, { event, card }))
@@ -705,11 +711,12 @@ export function reply(game: Resolution, action: Answer) {
     case "guard":
       game.push({ kind: "applyHit", hit: handler.hit });
       if (!skipped) {
-        const card = takeResponseCard();
         const event = guardEvent(game, handler.hit);
-        const response = event && cardAction(game, seat, card, "使用", event);
+        if (!event) throw new Error("防御响应缺少伤害来源");
+        const { card, conversion } = takeResponseCard();
+        const response = cardAction(game, seat, card, "使用", event);
         game.payForCard(seat, card);
-        if (response && handler.hit.source !== undefined)
+        if (response)
           applyCard(game, seat, response.效果, {
             event,
             card,
@@ -717,16 +724,7 @@ export function reply(game: Resolution, action: Answer) {
             targets: [handler.hit.source],
           });
 
-        if (!skill)
-          game.log(
-            {
-              kind: "guarded",
-              character: game.characterId(seat),
-              card: card.kind,
-            },
-            [seat],
-            [card],
-          );
+        game.logUse(seat, [handler.hit.source], card, conversion);
         queueSkillTriggers(
           game,
           {
@@ -734,10 +732,7 @@ export function reply(game: Resolution, action: Answer) {
             角色: characterId(game, seat),
             卡牌: cardId(card),
             名称: card.kind,
-            响应来源:
-              handler.hit.source === undefined
-                ? undefined
-                : characterId(game, handler.hit.source),
+            响应来源: characterId(game, handler.hit.source),
           },
           game.seatsFrom(seat),
         );
@@ -751,7 +746,7 @@ export function reply(game: Resolution, action: Answer) {
       if (skipped)
         nextRescuer(game, handler.target, handler.responder, handler.source);
       else {
-        const card = takeResponseCard();
+        const card = takePlayedResponse();
         if (!skill)
           game.log(
             {

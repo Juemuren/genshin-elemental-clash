@@ -13,7 +13,6 @@ const broadcastKinds = new Set([
   "judgmentReplaced",
   "duel",
   "played",
-  "convertedGuard",
   "convertedResponse",
   "convertedUse",
   "playedResponse",
@@ -23,7 +22,6 @@ const broadcastKinds = new Set([
   "gainedCardsFrom",
   "skillActivated",
   "dodged",
-  "guarded",
   "rescued",
 ]);
 
