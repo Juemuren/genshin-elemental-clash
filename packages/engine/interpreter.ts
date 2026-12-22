@@ -17,7 +17,7 @@ import type {
   SelectionRequest,
 } from "@gec/dsl/runtime/program";
 
-type Command =
+export type Command =
   | { kind: "nearby"; center: string; name: string; body: Instruction }
   | Extract<Instruction, { kind: "extraDiscard" }>
   | {
