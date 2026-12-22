@@ -36,17 +36,44 @@ import { TrainingPiles } from "./TrainingPiles";
 import { type Detail, useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
 
-export function MatchScreen({
-  game,
-  help,
-  closeHelp,
-  autoSelectTarget,
-}: {
+interface MatchProps {
   game: NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
   help: boolean;
   closeHelp: () => void;
   autoSelectTarget: boolean;
-}) {
+}
+
+export function MatchScreen(props: MatchProps) {
+  const { game } = props;
+  const { t } = useTranslation();
+  const events = useMatch((state) => state.events);
+  const lastEvent = events.at(-1);
+  const restoredEventCount = useMatch((state) => state.restoredEventCount);
+  const liveEvents = useMemo(
+    () => (restoredEventCount ? events.slice(restoredEventCount) : events),
+    [events, restoredEventCount],
+  );
+  return (
+    <S.Board>
+      <Effects game={game} events={liveEvents} />
+      <S.Center data-guide="center">
+        {game.result ? (
+          <S.Result role="status">
+            <h2>{entity(t, "results", game.result)}</h2>
+            {lastEvent?.message.kind === "finished" && (
+              <p>{formatMessage(t, lastEvent.message.reason)}</p>
+            )}
+          </S.Result>
+        ) : (
+          <Broadcast events={liveEvents} />
+        )}
+      </S.Center>
+      <PlayerView key={game.seat} {...props} />
+    </S.Board>
+  );
+}
+
+function PlayerView({ game, help, closeHelp, autoSelectTarget }: MatchProps) {
   const { t } = useTranslation();
 
   const perspectives = useMatch((s) => s.perspectives);
@@ -59,11 +86,6 @@ export function MatchScreen({
       (state.busy && state.game?.waitingFor === undefined),
   );
   const events = useMatch((state) => state.events);
-  const restoredEventCount = useMatch((state) => state.restoredEventCount);
-  const liveEvents = useMemo(
-    () => (restoredEventCount ? events.slice(restoredEventCount) : events),
-    [events, restoredEventCount],
-  );
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
   const [pile, setPile] = useState<{ seat: Seat; name: string }>();
@@ -72,13 +94,6 @@ export function MatchScreen({
   const leaving = !!game && pendingSurrender === game;
   const details = useDetails();
   const [previewDetail, setPreviewDetail] = useState<Detail>();
-  const [previousSeat, setPreviousSeat] = useState(game.seat);
-  if (previousSeat !== game.seat) {
-    setPreviousSeat(game.seat);
-    setPile(undefined);
-    setPreviewDetail(undefined);
-    details.clear();
-  }
   const detail = details.detail ?? previewDetail;
   const optionProps = { inspect: details.bind, onPreview: setPreviewDetail };
   function apPreview(action: string, cost: number) {
@@ -649,11 +664,11 @@ export function MatchScreen({
     );
   };
   const board = (
-    <S.Board
+    <div
+      style={{ display: "contents" }}
       inert={locked || pilesOpen || !!pileCards?.length}
       {...details.handlers}
     >
-      <Effects game={game} events={liveEvents} />
       <S.Arena inert={help || distributing || nav.ending}>
         {opponentSeats(game.fighters.length, game.seat).map(
           ({ position, seat }) => (
@@ -674,18 +689,6 @@ export function MatchScreen({
             </S.SeatSlot>
           ),
         )}
-        <S.Center data-guide="center">
-          {game.result ? (
-            <S.Result role="status">
-              <h2>{entity(t, "results", game.result)}</h2>
-              {lastEvent?.message.kind === "finished" && (
-                <p>{formatMessage(t, lastEvent.message.reason)}</p>
-              )}
-            </S.Result>
-          ) : (
-            <Broadcast events={liveEvents} />
-          )}
-        </S.Center>
       </S.Arena>
       {renderControls()}
       {distributing && continuingSkill && (
@@ -735,7 +738,7 @@ export function MatchScreen({
         events={events}
         inert={help}
       />
-      <S.Footer key={game.seat} inert={help || distributing || nav.ending}>
+      <S.Footer inert={help || distributing || nav.ending}>
         <S.Equipment
           aria-label={copy(t, "zone.equipment")}
           data-guide="equipment"
@@ -882,14 +885,13 @@ export function MatchScreen({
       </S.Footer>
       {!help && !locked && detail && <FloatingDetails detail={detail} />}
       {help && <Help close={closeHelp} />}
-    </S.Board>
+    </div>
   );
   return (
     <>
       {board}
       {pile && pileCards?.length ? (
         <CharacterPileDialog
-          key={game.seat}
           name={pile.name}
           cards={pileCards}
           close={() => setPile(undefined)}

@@ -764,6 +764,7 @@ export const Log = styled.div(panelScrollbar, {
 });
 const arrive = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 export const Center = styled.div({
+  gridArea: "1 / 1 / 2 / 2",
   position: "absolute",
   inset: "210px 20% 100px",
   zIndex: matchLayers.status,

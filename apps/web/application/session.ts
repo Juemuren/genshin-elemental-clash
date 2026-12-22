@@ -39,7 +39,7 @@ export function createMatch(
     return structuredClone({
       prompt,
       offers,
-      state: playerState(mode, engine, state, seat),
+      state: playerState(mode, engine, state, { kind: "private", seat: seat }),
     });
   }
 

@@ -23,7 +23,10 @@ test.each([1, 17, 42])(
       if (!options.prompt) throw new Error("未交还决策权");
       const action = decideBasic({
         ...options,
-        state: playerState("单挑模式", match, state, 1),
+        state: playerState("单挑模式", match, state, {
+          kind: "private",
+          seat: 1,
+        }),
       });
       const result = await match.dispatch(state, action, 1);
       if (!result.ok) throw new Error("非法操作");

@@ -63,7 +63,11 @@ export async function networkMatch(
   let { state, events } = await engine.start(seed);
   let revision = 0;
   function frame(seat: number) {
-    const { cost, editablePiles: _, ...game } = view(mode, engine, state, seat);
+    const {
+      cost,
+      editablePiles: _,
+      ...game
+    } = view(mode, engine, state, { kind: "private", seat: seat });
     if (state.winningTeam)
       game.result =
         engine.teamsFor(state)[seat] === state.winningTeam

@@ -12,25 +12,56 @@ type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
   isLocal: (state: State, seat: number) => boolean;
 };
 
+type Viewer =
+  | { kind: "private"; seat: number }
+  | { kind: "local"; seat: number };
+
+export type Perspective =
+  | { kind: "acting"; viewingSeat: number }
+  | {
+      kind: "watching";
+      viewingSeat: number;
+      controlledSeats: readonly number[];
+    };
+
+export function selectPerspective(
+  controlledSeats: readonly number[],
+  actingSeat: number | undefined,
+  preferred?: number,
+): Perspective {
+  if (actingSeat !== undefined && controlledSeats.includes(actingSeat))
+    return { kind: "acting", viewingSeat: actingSeat };
+  const viewingSeat =
+    preferred !== undefined && controlledSeats.includes(preferred)
+      ? preferred
+      : requireAt(controlledSeats, 0, "可控座位");
+  return { kind: "watching", viewingSeat, controlledSeats };
+}
+
+export function controlledSeats(match: RunningMatch, state: State) {
+  return match.seats.flatMap((_, i) => (match.isLocal(state, i) ? [i] : []));
+}
+
 export function playerState(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number | { localSeat: number },
+  viewer?: Viewer,
 ): PlayerState {
   const acting = state.decision?.seat ?? state.turn;
   const seat =
-    (typeof viewer === "number" ? viewer : viewer?.localSeat) ??
-    (!state.result && match.isLocal(state, acting)
-      ? acting
-      : match.seats.findIndex((_, index) => match.isLocal(state, index)));
+    viewer?.seat ??
+    selectPerspective(
+      controlledSeats(match, state),
+      state.result ? undefined : acting,
+    ).viewingSeat;
   const teams = match.teamsFor(state);
   const fighters = state.fighters.map((fighter, index) => {
     const info = requireAt(match.seats, index, "对局座位");
     const local =
-      typeof viewer !== "number"
+      viewer?.kind !== "private"
         ? match.isLocal(state, index)
-        : viewer === index;
+        : viewer.seat === index;
     const { hand, ...publicFighter } = fighter;
     const generals = state.generals?.[index];
     const shown = generals?.shown ?? 0;
@@ -93,7 +124,7 @@ export function visibleState(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number | { localSeat: number },
+  viewer?: Viewer,
 ) {
   const visible = playerState(mode, match, state, viewer);
   const decision =
@@ -115,7 +146,7 @@ export function view(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number | { localSeat: number },
+  viewer?: Viewer,
 ) {
   const visible = visibleState(mode, match, state, viewer);
   const acting = state.decision?.seat ?? state.turn;

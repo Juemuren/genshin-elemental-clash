@@ -42,7 +42,7 @@ export function playerView(state: State) {
     training.名称,
     session(fighterAt(state.fighters, 0).character),
     state,
-    0,
+    { kind: "private", seat: 0 },
   );
   const dummy = fighterAt(visible.fighters, 1);
   return {

@@ -15,7 +15,12 @@ import {
 import { controllers } from "./room";
 import { createMatch, type Step } from "./session";
 import { ControllerFailure } from "./thinking-time";
-import { view } from "./view";
+import {
+  controlledSeats,
+  type Perspective,
+  selectPerspective,
+  view,
+} from "./view";
 
 type RunningMatch = ReturnType<typeof createMatch>;
 
@@ -66,26 +71,31 @@ type Run =
 type Game = ReturnType<typeof view>;
 
 export function perspectives(
-  game: Game,
-  seats: number[],
-  preferred: number | undefined,
+  perspective: Perspective,
   read: (seat: number) => Game,
 ) {
-  if (game.result || game.waitingFor === undefined || seats.length < 2)
+  const game = read(perspective.viewingSeat);
+  if (
+    game.result ||
+    perspective.kind === "acting" ||
+    perspective.controlledSeats.length < 2
+  )
     return { game, perspectives: undefined };
+  const seats = perspective.controlledSeats;
   return {
-    game:
-      preferred !== undefined &&
-      preferred !== game.seat &&
-      seats.includes(preferred)
-        ? read(preferred)
-        : game,
-    perspectives: { seats, read },
+    game,
+    perspectives: {
+      seats,
+      read: (seat: number) => (seats.includes(seat) ? read(seat) : undefined),
+    },
   };
 }
 
 interface Match {
-  perspectives?: { seats: number[]; read: (seat: number) => Game };
+  perspectives?: {
+    seats: readonly number[];
+    read: (seat: number) => Game | undefined;
+  };
   switchSeat: (seat: number) => void;
   decisionId?: number;
   sendAction?: (action: Action) => void;
@@ -145,16 +155,15 @@ export const useMatch = create<Match>((set, get) => {
     }
     function presentation(saved: Snapshot) {
       const { state } = saved;
-      const seats = match.seats.flatMap((_, i) =>
-        match.isLocal(state, i) ? [i] : [],
-      );
-      const views = perspectives(
-        view(mode, match, state),
-        seats,
+      const perspective = selectPerspective(
+        controlledSeats(match, state),
+        state.result ? undefined : (state.decision?.seat ?? state.turn),
         input.kind === "start" && !task.checkpoint
           ? undefined
           : get().game?.seat,
-        (localSeat) => view(mode, match, state, { localSeat }),
+      );
+      const views = perspectives(perspective, (seat) =>
+        view(mode, match, state, { kind: "local", seat }),
       );
       return {
         ...views,
@@ -386,8 +395,9 @@ export const useMatch = create<Match>((set, get) => {
     },
     switchSeat(seat) {
       const { perspectives, game } = get();
-      if (perspectives?.seats.includes(seat) && seat !== game?.seat)
-        set({ game: perspectives.read(seat) });
+      if (seat === game?.seat) return;
+      const next = perspectives?.read(seat);
+      if (next) set({ game: next });
     },
     async submit(action) {
       const { sendAction } = get();

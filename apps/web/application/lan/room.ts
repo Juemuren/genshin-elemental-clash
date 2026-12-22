@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer";
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
 import { perspectives, useMatch } from "../match";
+import { selectPerspective } from "../view";
 import { present } from "./duel";
 import {
   type Failure,
@@ -109,28 +110,31 @@ export async function createRoom(
     const previous = current;
     current = state;
     update(state);
-    const frame =
-      state.frames.find((f) => f.game.seat === state.acting) ?? state.frames[0];
+    if (!state.frames.length) {
+      awaiting = undefined;
+      if (previous?.frames.length) useMatch.getState().leave();
+      return;
+    }
+    const perspective = selectPerspective(
+      state.frames.map((f) => f.game.seat),
+      state.acting,
+      useMatch.getState().game?.seat,
+    );
+    function frameAt(seat: number) {
+      const frame = state.frames.find((f) => f.game.seat === seat);
+      if (!frame) throw new Error("缺少联机座位视图");
+      return frame;
+    }
+    const frame = frameAt(perspective.viewingSeat);
     if (
-      !frame ||
       awaiting?.seat !== frame.game.seat ||
       awaiting?.revision !== frame.revision ||
       submission === awaiting?.id
     )
       awaiting = undefined;
-    if (!frame) {
-      if (previous?.frames.length) useMatch.getState().leave();
-      return;
-    }
     useMatch.setState({
       events: frame.events,
-      ...perspectives(
-        present(frame).game,
-        state.frames.map((f) => f.game.seat),
-        useMatch.getState().game?.seat,
-        (seat) =>
-          present(state.frames.find((f) => f.game.seat === seat) ?? frame).game,
-      ),
+      ...perspectives(perspective, (seat) => present(frameAt(seat)).game),
       decisionId: frame.revision,
       busy: state.paused || !!awaiting,
       error: rejected ? { kind: "illegalAction" } : undefined,

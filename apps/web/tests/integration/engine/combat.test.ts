@@ -171,7 +171,7 @@ test("顺手牵羊预览隐藏牌面，选中后获得该牌", async () => {
     })),
   });
   const pending = await send(state, { kind: "play", card: 1000, target: 1 });
-  const game = view("训练模式", match, pending, 0);
+  const game = view("训练模式", match, pending, { kind: "private", seat: 0 });
   expect(game.preview).toEqual([
     { id: 1001, faceDown: true },
     { id: stolen.id, faceDown: true },

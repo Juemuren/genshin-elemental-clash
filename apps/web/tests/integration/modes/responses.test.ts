@@ -299,7 +299,10 @@ test.each([
     if (!options.prompt) throw new Error("缺少防御询问");
     const action = decideBasic({
       ...options,
-      state: playerState("单挑模式", session, guard.state, 1),
+      state: playerState("单挑模式", session, guard.state, {
+        kind: "private",
+        seat: 1,
+      }),
     });
     expect(action).toMatchObject({ kind: "answer", option });
     const result = await engine.dispatch(guard.state, action, 1);
