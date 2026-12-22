@@ -76,7 +76,7 @@ pnpm test:unit
 pnpm test:integration
 ```
 
-- 引擎测试覆盖 [规则注册与响应恢复](../../tests/integration/engine/registration.test.ts)、原子效果和 [技能交互](../../tests/integration/engine/dsl.test.ts)。
+- 引擎测试覆盖 [规则注册与响应恢复](../../tests/integration/engine/registration.test.ts)、原子效果和 [技能交互](../../tests/integration/engine/dsl/)。
 - [引擎结算](../../apps/web/tests/integration/engine/settlement.test.ts) 验证回合推进和关键效果的结算顺序。
 - [训练对局](../../apps/web/tests/integration/modes/training.test.ts) 验证角色能击败木桩。[模式胜负](../../apps/web/tests/integration/modes/outcomes.test.ts) 通过完整对局和构造局面检查单挑、弑神、身份和国战的阵营胜负、投降、议和与平局。
 - [房间排座](../../apps/web/tests/integration/modes/room.test.ts) 验证随机排座和一人控制多个座位时的人机分配。
