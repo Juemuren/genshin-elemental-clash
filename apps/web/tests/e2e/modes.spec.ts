@@ -58,7 +58,7 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
   await expect(seats.getByRole("article")).toHaveCount(2);
   await expect(
     seats.getByRole("article", { name: "2 号位" }).getByRole("strong"),
-  ).toHaveText("无为人机");
+  ).toHaveText("无为人机 · 木桩");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const start = page.getByRole("button", { name: "开始训练" });
   await expect(start).toBeDisabled();
@@ -71,6 +71,21 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
   await expect(candidates.filter({ hasText: "迪卢克" })).toBeVisible();
+  await bot.getByRole("combobox", { name: "势力" }).click();
+  await bot.getByRole("option", { name: "愚人", exact: true }).click();
+  await bot.getByRole("combobox", { name: "神之眼属性" }).click();
+  await bot.getByRole("option", { name: "火", exact: true }).click();
+  await expect(candidates).toHaveCount(1);
+  await expect(candidates).toContainText("女士");
+  await bot.getByRole("searchbox").fill("木");
+  await expect(bot.getByRole("status")).toBeVisible();
+  await bot.getByRole("combobox", { name: "势力" }).click();
+  await bot.getByRole("option", { name: "魔神", exact: true }).click();
+  await bot.getByRole("combobox", { name: "神之眼属性" }).click();
+  await bot
+    .getByRole("option", { name: "全部神之眼属性", exact: true })
+    .click();
+  await expect(candidates).toHaveCount(1);
   await candidates.filter({ hasText: "木桩" }).click();
 
   await bot.getByRole("button", { name: "确认选角" }).click();
@@ -79,7 +94,7 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
   await page.getByRole("button", { name: "基础人机" }).click();
   await expect(
     seats.getByRole("article", { name: "2 号位" }).getByRole("strong"),
-  ).toHaveText("基础人机");
+  ).toHaveText("基础人机 · 木桩");
   await seats.getByRole("button", { name: "选择角色" }).first().click();
   const player = page.getByRole("dialog", { name: "选择玩家角色" });
   await player.getByRole("button").filter({ hasText: "木桩" }).click();

@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { spacing } from "../../styles/tokens";
+import { radius, spacing } from "../../styles/tokens";
 import { RulesDialog } from "./styles";
 
 export const Picker = styled(RulesDialog)({
@@ -11,6 +11,22 @@ export const PickerBody = styled.div({
   minHeight: 0,
   flex: 1,
   display: "grid",
-  gridTemplateRows: "minmax(0, 1fr)",
+  gap: spacing.sm,
+  gridTemplateRows: "auto minmax(0, 1fr)",
   padding: spacing.regular,
+});
+
+export const Filters = styled.div({
+  display: "grid",
+  gridTemplateColumns: "minmax(0,1fr) auto auto",
+  gap: spacing.sm,
+  "input, button[role=combobox]": {
+    minWidth: 0,
+    padding: spacing.sm,
+    font: "inherit",
+    color: "var(--text)",
+    background: "var(--panel)",
+    border: "1px solid var(--control-border)",
+    borderRadius: radius.md,
+  },
 });

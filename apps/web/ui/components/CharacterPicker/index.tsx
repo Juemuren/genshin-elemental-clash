@@ -48,7 +48,9 @@ export function CharacterPicker({
   confirm: (choice: Choice) => void;
 }) {
   const { t } = useTranslation();
-  const [selected, select] = useState(initial);
+  const [selection, select] = useState(initial);
+  const selected =
+    selection && candidates.includes(selection) ? selection : undefined;
   const [assigned, assign] = useState<Partial<Choice>>({});
   const [invalid, setInvalid] = useState(false);
   const main = paired ? assigned.character : selected;
@@ -72,7 +74,8 @@ export function CharacterPicker({
 
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const [cursor, move] = useState<string>();
+  const [hovered, move] = useState<string>();
+  const cursor = hovered && candidates.includes(hovered) ? hovered : undefined;
   const current = cursor ?? selected ?? candidates[0];
   const { back } = useControls();
   function finish() {

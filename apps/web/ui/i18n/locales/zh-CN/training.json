@@ -1,4 +1,11 @@
 {
+  "allFactions": "全部势力",
+  "allVisions": "全部神之眼属性",
+  "empty": "没有符合条件的角色",
+  "faction": "势力",
+  "search": "搜索角色名称",
+  "seatCharacter": "{{occupant}} · {{character}}",
+  "vision": "神之眼属性",
   "start": "开始训练",
   "choosePlayer": "选择玩家角色",
   "chooseBot": "选择人机角色"

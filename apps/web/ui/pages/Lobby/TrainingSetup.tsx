@@ -1,3 +1,4 @@
+import { characterInfo } from "@gec/content/characters";
 import { characterPool } from "@gec/content/mode-setup";
 import training from "@gec/data/modes/训练模式";
 import { UserRound } from "lucide-react";
@@ -7,7 +8,8 @@ import { useMatch } from "../../../application/match";
 import type { BotType } from "../../../application/room";
 import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
-import { copy, entity, formatMessage } from "../../i18n";
+import { Choice } from "../../components/Choice";
+import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import { RoomSeat } from "./RoomSeat";
 import * as Room from "./styles";
@@ -18,7 +20,9 @@ export function TrainingSetup() {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [bot, setBot] = useState<BotType>("idleBot");
-  const [picks, setPicks] = useState<{ player?: string; bot?: string }>({});
+  const [picks, setPicks] = useState<{ player?: string; bot: string }>({
+    bot: "木桩",
+  });
   const [seat, setSeat] = useState<"player" | "bot">();
   const start = useMatch((state) => state.start);
   const error = useMatch((state) => state.error);
@@ -35,13 +39,20 @@ export function TrainingSetup() {
             key={occupant}
             number={index + 1}
             occupant={occupant}
-            bot={bot}
+            name={
+              picks[occupant] &&
+              t("seatCharacter", {
+                ns: "training",
+                occupant: copy(
+                  t,
+                  occupant === "bot" ? botLabels[bot] : "fighter.localSeat",
+                ),
+                character: entity(t, "characters", picks[occupant], "name"),
+              })
+            }
           >
             {occupant === "bot" && (
               <BotPicker label="changeBot" current={bot} onPick={setBot} />
-            )}
-            {picks[occupant] && (
-              <div>{entity(t, "characters", picks[occupant], "name")}</div>
             )}
             <Button
               type="button"
@@ -62,9 +73,9 @@ export function TrainingSetup() {
         <Button
           type="button"
           variant="primary"
-          disabled={busy || !picks.player || !picks.bot}
+          disabled={busy || !picks.player}
           onClick={() => {
-            if (!picks.player || !picks.bot) return;
+            if (!picks.player) return;
             start({
               mode: training.名称,
               setup: {
@@ -96,11 +107,11 @@ export function TrainingSetup() {
         </Room.RulesHeader>
         <S.PickerBody>
           {seat && (
-            <CharacterPicker
+            <TrainingPicker
               key={seat}
               candidates={candidates}
               initial={picks[seat]}
-              confirm={({ character }) => {
+              confirm={(character) => {
                 setPicks((current) => ({ ...current, [seat]: character }));
                 dialog.current?.close();
               }}
@@ -109,5 +120,76 @@ export function TrainingSetup() {
         </S.PickerBody>
       </S.Picker>
     </Room.Setup>
+  );
+}
+
+function TrainingPicker({
+  candidates,
+  initial,
+  confirm,
+}: {
+  candidates: readonly string[];
+  initial?: string;
+  confirm: (name: string) => void;
+}) {
+  const { t } = useTranslation(["translation", "training"]);
+  const [query, setQuery] = useState("");
+  const [faction, setFaction] = useState("");
+  const [vision, setVision] = useState("");
+  const templates = candidates.map((name) => characterInfo(name).template);
+  const factions = new Set(
+    templates.flatMap((item) => [item.势力, item.子势力]),
+  );
+  const visions = new Set(templates.flatMap((item) => item.神之眼属性));
+  const search = query.trim().toLowerCase();
+  const visible = candidates.filter((name) => {
+    const item = characterInfo(name).template;
+    return (
+      (!faction || item.势力 === faction || item.子势力 === faction) &&
+      (!vision || [item.神之眼属性].flat().some((value) => value === vision)) &&
+      entity(t, "characters", name, "name").toLowerCase().includes(search)
+    );
+  });
+  const label = t("search", { ns: "training" });
+  return (
+    <>
+      <S.Filters>
+        <input
+          type="search"
+          aria-label={label}
+          placeholder={label}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+
+        <Choice<string>
+          label={t("faction", { ns: "training" })}
+          value={faction}
+          onChange={setFaction}
+          options={[
+            ["", t("allFactions", { ns: "training" })],
+            ...Array.from(factions, (value) => [value, value] as const),
+          ]}
+        />
+        <Choice<string>
+          label={t("vision", { ns: "training" })}
+          value={vision}
+          onChange={setVision}
+          options={[
+            ["", t("allVisions", { ns: "training" })],
+            ...Array.from(visions, (value) => [value, value] as const),
+          ]}
+        />
+      </S.Filters>
+      {visible.length ? (
+        <CharacterPicker
+          candidates={visible}
+          initial={initial}
+          confirm={({ character }) => confirm(character)}
+        />
+      ) : (
+        <p role="status">{t("empty", { ns: "training" })}</p>
+      )}
+    </>
   );
 }
