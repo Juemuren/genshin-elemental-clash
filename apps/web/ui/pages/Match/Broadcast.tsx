@@ -11,7 +11,6 @@ const AnimatedCard = motion.create(S.DisplayCard);
 const broadcastKinds = new Set([
   "judged",
   "judgmentReplaced",
-  "duel",
   "played",
   "convertedResponse",
   "convertedUse",
@@ -39,7 +38,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
   }, [event]);
   if (!event) return null;
   const { message } = event;
-  const offset = message.kind === "duel" ? 65 : 0;
+
   const cards = event.cards ?? ("face" in message ? [message.face] : []);
   return (
     <S.Broadcast key={event.id}>
@@ -47,7 +46,7 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
         <EventMessage event={event} />
       </div>
       <S.CenterCards>
-        {cards.slice(0, 4).map((card, index) => (
+        {cards.slice(0, 4).map((card) => (
           <AnimatedCard
             key={card.id}
             initial={
@@ -56,7 +55,6 @@ export function Broadcast({ events }: { events: readonly GameEvent[] }) {
                 : {
                     opacity: 0,
                     rotateY: 85,
-                    x: index ? offset : -offset,
                     y: 12,
                   }
             }

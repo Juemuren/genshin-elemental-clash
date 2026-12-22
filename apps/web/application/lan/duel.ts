@@ -1,7 +1,7 @@
 import { draftLocalMatch } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
 import type { 模式开局 } from "@gec/dsl/types/modes";
-import { actionSchema, type GameEvent } from "@gec/engine/types";
+import { actionSchema, decisionFor, type GameEvent } from "@gec/engine/types";
 import { z } from "zod";
 import { createExecution } from "../execution";
 import { view } from "../view";
@@ -13,6 +13,7 @@ export const command = z.strictObject({
 });
 const publicMessages = new Set([
   "started",
+  "duel",
   "revealed",
   "phase",
   "drew",
@@ -83,24 +84,40 @@ export async function networkMatch(
       costs,
       events: events
         .filter((e) => publicMessages.has(e.message.kind))
-        .map(({ cards: _, ...event }) => event),
+        .map<GameEvent>(({ cards, ...event }) =>
+          event.message.kind === "duel" ? { ...event, cards } : event,
+        ),
     };
   }
-  async function submit(seat: number, input: unknown) {
+  async function apply(seat: number, input: unknown) {
     const parsed = command.safeParse(input);
     if (
       !parsed.success ||
       parsed.data.revision !== revision ||
       state.result ||
-      (state.decision?.seat ?? state.turn) !== seat
+      (state.decision ? !decisionFor(state, seat) : state.turn !== seat)
     )
       return false;
     const next = await engine.dispatch(state, parsed.data.action, seat);
     if (!next.ok || parsed.data.revision !== revision) return false;
-    revision++;
+    // 两份回答共享一个版本，先到的回答不能使另一方已发送的指令失效。
+    if (
+      next.state.decision?.handler.kind !== "duel" ||
+      !next.state.decision.handler.chosen
+    )
+      revision++;
     state = next.state;
     events = [...events, ...next.events].slice(-60);
     return true;
+  }
+  let queue = Promise.resolve();
+  function submit(seat: number, input: unknown) {
+    const result = queue.then(() => apply(seat, input));
+    queue = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
   }
   return {
     frame,

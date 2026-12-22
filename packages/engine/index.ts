@@ -79,6 +79,7 @@ import {
   type AnswerOption,
   actionSchema,
   type Card,
+  decisionFor,
   type Fighter,
   type Frame,
   fighterAt,
@@ -238,8 +239,8 @@ function offersFor(game: Resolution, seat: Seat): ActionSet {
   }
 
   if (control.kind === "waiting") {
-    const { decision } = control;
-    if (decision.seat !== seat) return { offers: extra };
+    const decision = decisionFor(state, seat);
+    if (!decision) return { offers: extra };
     const zones = decision.options.some((o) => o.selection?.distribution)
       ? undefined
       : previewZones(game, decision.preview);
@@ -1036,7 +1037,7 @@ export function createEngine(
         chooseMode(game, seat, action.option);
         break;
       case "answer":
-        reply(game, action);
+        reply(game, action, seat);
         break;
       case "draw":
         fighterAt(next.fighters, seat).ap -= action.count;

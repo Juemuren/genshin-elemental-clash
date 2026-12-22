@@ -144,12 +144,24 @@ export type Frame =
   | { kind: "afterTurnStatus"; seat: Seat; status: string }
   | { kind: "advance" };
 
+export interface DuelWait {
+  kind: "duel";
+  seats: [Seat, Seat];
+  chosen?: { seat: Seat; id: number };
+  next: Execution;
+  branches: Pick<
+    Extract<import("../language/ast").Instruction, { kind: "duel" }>,
+    "赢" | "平" | "输"
+  >;
+}
+
 export type AnswerHandler =
   | ResponseWait
   | TargetWait
   | { kind: "relayTarget"; relay: DiscardRelay; target: Seat }
   | { kind: "relayChoice"; relay: DiscardRelay; candidates: number[] }
   | SelectionWait
+  | DuelWait
   | BranchChoice
   | DiscardCost
   | SplitWait

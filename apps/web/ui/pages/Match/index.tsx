@@ -18,6 +18,7 @@ import { CardButton } from "./CardButton";
 import { CardRow, rowWidth } from "./CardRow";
 import { CharacterPileDialog } from "./CharacterPileDialog";
 import { Distribution } from "./Distribution";
+import { DuelPanel } from "./DuelPanel";
 import { Effects } from "./Effects";
 import { ruleDetails } from "./EntityDetails";
 import { EquipmentSlots } from "./EquipmentSlots";
@@ -57,6 +58,7 @@ export function MatchScreen(props: MatchProps) {
     <S.Board>
       <Effects game={game} events={liveEvents} />
       <S.Center data-guide="center">
+        <DuelPanel slots={game.duel} events={liveEvents} />
         {game.result ? (
           <S.Result role="status">
             <h2>{entity(t, "results", game.result)}</h2>
@@ -83,7 +85,9 @@ function PlayerView({ game, help, closeHelp, autoSelectTarget }: MatchProps) {
     (state) =>
       state.paused ||
       !!state.playback ||
-      (state.busy && state.game?.waitingFor === undefined),
+      (state.busy &&
+        state.game?.waitingFor === undefined &&
+        !(state.game?.duel && state.game.decision && !state.sendAction)),
   );
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);

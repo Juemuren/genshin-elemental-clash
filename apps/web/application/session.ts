@@ -19,6 +19,7 @@ import { playerState } from "./view";
 export type Step = { state: SettledState; events: GameEvent[] };
 export interface BotProgress {
   signal?: AbortSignal;
+  onDuel?: (answer?: (action: Action) => void) => void;
   record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
   waitWhilePaused?: () => Promise<void> | undefined;
@@ -44,7 +45,12 @@ export function createMatch(
   }
 
   function next(state: State) {
-    const seat = state.decision?.seat ?? state.turn;
+    const wait = state.decision?.handler;
+    const bot =
+      wait?.kind === "duel" && !wait.chosen
+        ? wait.seats.find((i) => !engine.isLocal(state, i))
+        : undefined;
+    const seat = bot ?? state.decision?.seat ?? state.turn;
     if (state.result || engine.isLocal(state, seat)) return;
     const current = request(state, seat);
     if (!current) return;
@@ -85,12 +91,39 @@ export function createMatch(
       const before = progress?.waitWhilePaused?.();
       if (before) await before;
       if (progress && !progress.isActive()) break;
-      const action = await runController(
+      const thinking = runController(
         turn.controller,
         turn.current,
         progress?.signal,
         services,
       );
+      const wait = step.state.decision?.handler;
+      const local =
+        wait?.kind === "duel" && !wait.chosen
+          ? wait.seats.find((i) => engine.isLocal(step.state, i))
+          : undefined;
+      if (local !== undefined && progress?.onDuel) {
+        const answer = new Promise<Action>((resolve) => {
+          progress.onDuel?.((input) => {
+            const action = submit(step.state, input, local);
+            if (action) resolve(action);
+          });
+        });
+        const first = await Promise.race([
+          thinking.then(() => undefined),
+          answer,
+        ]);
+        progress.onDuel();
+        if (first && progress.isActive()) {
+          step = append(
+            step,
+            await recordAction(step.state, local, first, progress),
+          );
+          if (progress.isActive()) progress.publish(step);
+        }
+      }
+      const action = await thinking;
+      if (step.state.result) break;
       const after = progress?.waitWhilePaused?.();
       if (after) await after;
       if (progress && !progress.isActive()) break;

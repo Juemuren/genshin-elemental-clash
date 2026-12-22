@@ -51,6 +51,7 @@ type Executing = {
   kind: "executing";
   cancel: AbortController;
   checkpoint?: Snapshot;
+  answerDuel?: (action: Action) => void;
   unblock?: () => void;
 };
 type Session =
@@ -155,9 +156,16 @@ export const useMatch = create<Match>((set, get) => {
     }
     function presentation(saved: Snapshot) {
       const { state } = saved;
+      const wait = state.decision?.handler;
+      const localDuel =
+        wait?.kind === "duel" && !wait.chosen
+          ? wait.seats.find((i) => match.isLocal(state, i))
+          : undefined;
       const perspective = selectPerspective(
         controlledSeats(match, state),
-        state.result ? undefined : (state.decision?.seat ?? state.turn),
+        state.result
+          ? undefined
+          : (localDuel ?? state.decision?.seat ?? state.turn),
         input.kind === "start" && !task.checkpoint
           ? undefined
           : get().game?.seat,
@@ -167,13 +175,18 @@ export const useMatch = create<Match>((set, get) => {
       );
       return {
         ...views,
-        decisionId: saved.record.commands.length,
+        decisionId:
+          saved.record.commands.length -
+          (wait?.kind === "duel" && wait.chosen && views.game.decision ? 1 : 0),
         restoredEventCount: input.kind === "start" ? 0 : restoredEventCount,
         events: saved.events,
       };
     }
     const progress = {
       signal: task.cancel.signal,
+      onDuel(answer?: (action: Action) => void) {
+        task.answerDuel = answer;
+      },
       isActive,
       waitWhilePaused: () => {
         async function wait() {
@@ -373,7 +386,7 @@ export const useMatch = create<Match>((set, get) => {
         failure: undefined,
         error: undefined,
       });
-      if (session === local && game.waitingFor !== undefined)
+      if (session === local && (game.waitingFor !== undefined || game.duel))
         void run({ kind: "resume", local });
     },
     async start(input, overrides) {
@@ -403,6 +416,10 @@ export const useMatch = create<Match>((set, get) => {
       const { sendAction } = get();
       if (sendAction) {
         if (!get().busy && get().game?.offers.length) sendAction(action);
+        return;
+      }
+      if (session.kind === "executing" && !get().paused && session.answerDuel) {
+        session.answerDuel(action);
         return;
       }
       const { game, busy } = get();

@@ -117,7 +117,8 @@ export async function createRoom(
     }
     const perspective = selectPerspective(
       state.frames.map((f) => f.game.seat),
-      state.acting,
+      state.frames.find((f) => f.game.duel && f.game.decision)?.game.seat ??
+        state.acting,
       useMatch.getState().game?.seat,
     );
     function frameAt(seat: number) {
@@ -143,7 +144,7 @@ export async function createRoom(
           current !== state ||
           state.paused ||
           useMatch.getState().busy ||
-          state.acting !== frame.game.seat
+          frame.game.waitingFor !== undefined
         )
           return;
         awaiting = {

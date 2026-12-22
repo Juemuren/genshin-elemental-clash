@@ -1017,3 +1017,37 @@ export const PileGrid = styled.div(panelScrollbar, {
     color: "var(--text-muted)",
   },
 });
+
+export const Duel = styled.div({
+  position: "absolute",
+  zIndex: 2,
+  top: "50%",
+  left: "50%",
+  transform: "translate(-50%, -50%)",
+  background: "linear-gradient(135deg,var(--panel-raised),var(--panel))",
+  border: "1px solid var(--accent)",
+  borderRadius: radius.md,
+  padding: "8px 20px 12px",
+  boxShadow: "0 8px 28px var(--scrim)",
+  color: "var(--accent)",
+  fontSize: typography.size.small,
+  "& > strong": { display: "block", marginBottom: 6 },
+  "& > section": { display: "flex", alignItems: "center", gap: 14 },
+  "& figure": { margin: 0, perspective: 500 },
+  "& figcaption": { marginBottom: 5 },
+  "& + *": { visibility: "hidden" },
+});
+export const DuelSlot = styled.div({
+  width: 76,
+  height: 104,
+  position: "relative",
+  borderRadius: radius.md,
+  background: "var(--header)",
+  display: "grid",
+  placeItems: "center",
+  boxShadow: "inset 0 0 0 1px var(--accent-secondary)",
+  "& > div": { position: "absolute", inset: 0 },
+  '&[data-winner="true"]': {
+    boxShadow: "0 0 0 2px var(--accent),0 0 18px var(--selection-glow)",
+  },
+});

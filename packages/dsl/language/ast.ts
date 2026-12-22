@@ -352,8 +352,6 @@ export const instruction = z.discriminatedUnion("kind", [
     kind: z.literal("duel"),
     initiator: actor,
     opponent: actor,
-    first: variable,
-    second: variable,
     get 赢() {
       return instruction;
     },
@@ -1015,10 +1013,6 @@ export function validateProgram(
       case "duel":
         role(step.initiator);
         role(step.opponent);
-        for (const ref of [step.first, step.second]) {
-          if (paid.has(ref.name)) fail("已支付的牌只能引用张数");
-          requireSymbol(ref.name, "cards");
-        }
         check(step.赢);
         check(step.平);
         check(step.输);

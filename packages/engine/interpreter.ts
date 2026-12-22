@@ -41,8 +41,6 @@ type Command =
       kind: "duel";
       initiator: string;
       opponent: string;
-      first: string;
-      second: string;
       赢: Instruction;
       平: Instruction;
       输: Instruction;
@@ -454,8 +452,6 @@ export function step(state: Execution, facts: Facts): Result {
           ...op,
           initiator: actor(op.initiator),
           opponent: actor(op.opponent),
-          first: single(selected(state.locals, op.first.name)),
-          second: single(selected(state.locals, op.second.name)),
         });
       case "select":
         return emit({

@@ -1197,20 +1197,14 @@ export function 拼点(
   对手: 角色,
   结果: { 赢: Step; 平: Step; 输: Step },
 ): Step {
-  const 选手牌 = (人: 角色, 继续: (牌: 牌集合) => Step) =>
-    选取区域牌({ 选择者: 人, 持有者: 人, 区域: ["手牌区"], 张数: 1 }, 继续);
-  return 选手牌(发起者, (先手) =>
-    选手牌(对手, (后手) => (s) => ({
-      kind: "duel",
-      initiator: 发起者.build(s),
-      opponent: 对手.build(s),
-      first: 先手.build(s),
-      second: 后手.build(s),
-      赢: 结果.赢(s),
-      平: 结果.平(s),
-      输: 结果.输(s),
-    })),
-  );
+  return (s) => ({
+    kind: "duel",
+    initiator: 发起者.build(s),
+    opponent: 对手.build(s),
+    赢: 结果.赢(s),
+    平: 结果.平(s),
+    输: 结果.输(s),
+  });
 }
 export function 对首名目标(build: (target: 角色) => Step) {
   const key = Symbol("首名目标");

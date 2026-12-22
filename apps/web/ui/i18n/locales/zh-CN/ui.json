@@ -222,6 +222,12 @@
     "viewSeat": "切换到 {{seat}} 号位视角",
     "waitingForSeat": "等待 {{seat}} 号位行动…"
   },
+  "duel": {
+    "draw": "平局",
+    "selecting": "选牌中",
+    "title": "拼点",
+    "winner": "{{seat}} 号位胜"
+  },
   "fighter": {
     "actionPoints": "行动积分 {{count}}",
     "activeSeat": "当前回合",

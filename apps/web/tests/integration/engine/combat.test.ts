@@ -1,6 +1,7 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt, isKnownCard } from "@gec/engine/types";
 import { describe, expect, test } from "vitest";
+import { createExecution } from "../../../application/execution";
 import { createMatch } from "../../../application/session";
 import { view } from "../../../application/view";
 import { queueFrames } from "../../fixtures/frames";
@@ -420,6 +421,101 @@ test("展示牌堆顶后按花色筛选，未取得的牌仍在堆顶", async ()
   expect(result.deck.slice(1)).toEqual(state.deck.slice(3));
 });
 
+test("拼点允许对手先确认，只向本人展示选牌，双方确认后按发起顺序公开", async () => {
+  const state = await playing();
+  fighterAt(state.fighters, 0).hand = [
+    card("蔓生飞叶"),
+    card("普通攻击", 1001),
+  ];
+  fighterAt(state.fighters, 1).hand = [card("闪避", 1002, "heart", 8)];
+  const { engine: match } = createExecution("训练模式", {
+    座位: state.fighters.map(({ character }, i) => ({
+      character,
+      local: i === 0,
+    })),
+  });
+  const { state: first } = await match.dispatch(state, {
+    kind: "play",
+    card: 1000,
+    target: 1,
+  });
+  const read = (s: typeof first, seat: number) =>
+    view("训练模式", match, s, { kind: "private", seat });
+  for (const seat of [0, 1]) {
+    const game = read(first, seat);
+    expect(game.duel).toEqual([{ seat: 0 }, { seat: 1 }]);
+    expect(
+      game.offers.find((o) => o.key === "confirm")?.selection?.cards,
+    ).toEqual([1001 + seat]);
+  }
+  const answer = (id: number) => ({
+    kind: "answer" as const,
+    option: "confirm",
+    cards: [id],
+  });
+  expect((await match.dispatch(first, answer(1001), 1)).ok).toBe(false);
+  const second = await match.dispatch(first, answer(1002), 1);
+  expect(second.ok).toBe(true);
+  expect(read(second.state, 0).duel?.[1]?.card).toEqual({
+    faceDown: true,
+    id: -1,
+  });
+  expect(read(second.state, 1).duel?.[1]?.card).toEqual(
+    card("闪避", 1002, "heart", 8),
+  );
+  expect((await match.dispatch(second.state, answer(1002), 1)).ok).toBe(false);
+  const result = await match.dispatch(second.state, answer(1001), 0);
+  expect(result.events.find((e) => e.message.kind === "duel")).toMatchObject({
+    seats: [0, 1],
+    cards: [{ id: 1001 }, { id: 1002 }],
+    message: { first: 4, second: 8 },
+  });
+});
+
+test("人机思考期间玩家可先提交拼点手牌", async () => {
+  const state = await playing();
+  fighterAt(state.fighters, 0).hand = [
+    card("蔓生飞叶"),
+    card("普通攻击", 1001),
+  ];
+  fighterAt(state.fighters, 1).hand = [card("闪避", 1002)];
+  const answer = (id: number) => ({
+    kind: "answer" as const,
+    option: "confirm",
+    cards: [id],
+  });
+  const bot = Promise.withResolvers<ReturnType<typeof answer>>();
+  const match = createMatch(
+    "训练模式",
+    {
+      座位: state.fighters.map(({ character }, i) => ({
+        character,
+        local: i === 0,
+      })),
+    },
+    { 1: () => bot.promise },
+  );
+  const order: number[] = [];
+  const result = await match.dispatch(
+    state,
+    { kind: "play", card: 1000, target: 1 },
+    0,
+    {
+      isActive: () => true,
+      onDuel: (submit) => submit?.(answer(1001)),
+      record: (command) => order.push(command.seat),
+      publish: (step) => {
+        const wait = step.state.decision?.handler;
+        if (wait?.kind === "duel" && wait.chosen?.seat === 0)
+          bot.resolve(answer(1002));
+      },
+    },
+  );
+  expect(result.ok).toBe(true);
+  expect(order).toEqual([0, 0, 1]);
+  expect(result.events.some((e) => e.message.kind === "duel")).toBe(true);
+});
+
 test("拼点双方分别读档选择，第二次确认后才弃置两张牌", async () => {
   const state = await playing();
   fighterAt(state.fighters, 0).hand = [
@@ -427,8 +523,7 @@ test("拼点双方分别读档选择，第二次确认后才弃置两张牌", as
     card("普通攻击", 1001),
   ];
   fighterAt(state.fighters, 1).hand = [card("普通攻击", 1002)];
-  const first = await send(state, { kind: "play", card: 1000, target: 1 });
-  expect(first.decision?.seat).toBe(0);
+
   const answer = (id: number) => ({
     kind: "answer" as const,
     option: "confirm",
@@ -440,6 +535,12 @@ test("拼点双方分别读档选择，第二次确认后才弃置两张牌", as
       local: i === 0,
     })),
   });
+  const { state: first } = await match.dispatch(state, {
+    kind: "play",
+    card: 1000,
+    target: 1,
+  });
+  expect(first.decision?.seat).toBe(0);
   const { state: second } = await match.dispatch(
     JSON.parse(JSON.stringify(first)),
     answer(1001),

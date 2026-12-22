@@ -244,3 +244,42 @@ test("联机重复快照和暂停恢复不解除提交锁，旧拒绝不能覆�
     room.close();
   }
 });
+
+test("联机拼点同时提交", async () => {
+  const { frame, submit, acting } = await duel("迪卢克", "琴", 17);
+  const leaf = frame(0).game.player.hand.find((c) => c.kind === "蔓生飞叶");
+  if (!leaf) throw new Error("缺少蔓生飞叶");
+  expect(
+    await submit(0, { revision: 0, action: { kind: "draw", count: 0 } }),
+  ).toBe(true);
+  expect(
+    await submit(0, {
+      revision: 1,
+      action: { kind: "play", card: leaf.id, target: 1 },
+    }),
+  ).toBe(true);
+  for (let i = 0; i < 4 && !frame(0).game.duel; i++) {
+    const seat = acting();
+    const { revision } = frame(seat);
+    expect(
+      await submit(seat, {
+        revision,
+        action: { kind: "answer", option: "pass", cards: [] },
+      }),
+    ).toBe(true);
+  }
+  const answer = (seat: number) => {
+    const { game, revision } = frame(seat);
+    expect(game.duel).toHaveLength(2);
+    const id = game.player.hand[0]?.id;
+    return submit(seat, {
+      revision,
+      action: { kind: "answer", option: "confirm", cards: [id] },
+    });
+  };
+  expect(await Promise.all([answer(1), answer(0)])).toEqual([true, true]);
+  for (const seat of [0, 1])
+    expect(
+      frame(seat).events.find((e) => e.message.kind === "duel")?.cards,
+    ).toHaveLength(2);
+});

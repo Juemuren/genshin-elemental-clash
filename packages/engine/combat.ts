@@ -30,6 +30,7 @@ import {
   resumeAllocation,
   resumeChoice,
   resumeCost,
+  resumeDuel,
   resumeResponse,
   resumeSelection,
   resumeSplit,
@@ -540,7 +541,11 @@ export function rescue(
   } else nextRescuer(game, target, responder, source);
 }
 
-export function reply(game: Resolution, action: Answer) {
+export function reply(
+  game: Resolution,
+  action: Answer,
+  responder = game.state.decision?.seat,
+) {
   const state = game.state;
   const decision = state.decision;
   if (!decision) return;
@@ -607,6 +612,11 @@ export function reply(game: Resolution, action: Answer) {
       break;
     case "relayChoice":
       resumeRelay(game, handler, action.option, action.cards);
+      break;
+    case "duel":
+      if (responder === undefined || action.cards[0] === undefined)
+        throw new Error("缺少拼点回答");
+      resumeDuel(game, handler, responder, action.cards[0]);
       break;
     case "selection":
       resumeSelection(game, handler, action.option, action.cards);

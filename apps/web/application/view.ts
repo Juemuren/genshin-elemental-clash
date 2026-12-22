@@ -2,6 +2,7 @@ import type { createModeMatch } from "@gec/content/mode-match";
 import type { PlayerState } from "@gec/controllers/types";
 import {
   type Card,
+  decisionFor,
   fighterAt,
   hiddenCard,
   requireAt,
@@ -127,10 +128,23 @@ export function visibleState(
   viewer?: Viewer,
 ) {
   const visible = playerState(mode, match, state, viewer);
-  const decision =
-    state.decision?.seat === visible.seat ? state.decision : undefined;
+  const decision = decisionFor(state, visible.seat);
+  const handler = state.decision?.handler;
+  const duel =
+    handler?.kind === "duel"
+      ? handler.seats.map((seat) => {
+          const chosen = handler.chosen;
+          if (!chosen || seat !== chosen.seat) return { seat, card: undefined };
+          const card =
+            seat === visible.seat
+              ? visible.player.hand.find((c) => c.id === chosen.id)
+              : undefined;
+          return { seat, card: card ?? { faceDown: true as const, id: -1 } };
+        })
+      : undefined;
   return {
     ...visible,
+    duel,
     result: state.result,
     decision: decision?.title,
     responseContext: decision?.responseContext,
@@ -151,7 +165,9 @@ export function view(
   const visible = visibleState(mode, match, state, viewer);
   const acting = state.decision?.seat ?? state.turn;
   const waitingFor =
-    !state.result && acting !== visible.seat ? acting : undefined;
+    !state.result && !visible.decision && acting !== visible.seat
+      ? acting
+      : undefined;
   return {
     showSeat: match.interaction?.显示座次 ?? true,
     editablePiles: match.interaction?.允许管理牌堆

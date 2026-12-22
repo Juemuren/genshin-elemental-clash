@@ -1,4 +1,4 @@
-import type { Seat } from "./game";
+import type { Decision, Seat, State } from "./game";
 
 export * from "./game";
 export type { GameMessage } from "./game-message";
@@ -17,4 +17,29 @@ export function requireAt<T>(
   const item = items[index];
   if (item === undefined) throw new Error(`${context}缺少第 ${index + 1} 项`);
   return item;
+}
+
+export function decisionFor(state: State, seat: Seat): Decision | undefined {
+  const decision = state.decision;
+  if (!decision || decision.seat === seat) return decision;
+  const { handler } = decision;
+  if (
+    handler.kind !== "duel" ||
+    handler.chosen ||
+    !handler.seats.includes(seat)
+  )
+    return;
+  return { ...decision, seat, options: duelOptions(state, seat) };
+}
+export function duelOptions(state: State, seat: Seat): Decision["options"] {
+  return [
+    {
+      id: "confirm",
+      label: { kind: "confirmCardSelection" },
+      selection: {
+        count: 1,
+        cards: fighterAt(state.fighters, seat).hand.map((c) => c.id),
+      },
+    },
+  ];
 }

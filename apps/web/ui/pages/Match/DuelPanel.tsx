@@ -1,0 +1,101 @@
+import type { GameEvent, PreviewCard } from "@gec/engine/types";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { copy } from "../../i18n";
+import { CardFace } from "./CardButton";
+import * as S from "./styles";
+
+type Slot = { seat: number; card?: PreviewCard };
+const Face = motion.create(S.DisplayCard);
+const back = { faceDown: true, id: -1 } as const;
+
+export function DuelPanel({
+  slots,
+  events,
+}: {
+  slots?: Slot[];
+  events: readonly GameEvent[];
+}) {
+  const [played, setPlayed] = useState(-1);
+  const event = events.find((e) => e.id > played && e.message.kind === "duel");
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(-1);
+  const [finished, setFinished] = useState(-1);
+  const id = event?.id;
+  useEffect(() => {
+    if (id === undefined) return;
+    const flip = window.setTimeout(() => setShown(id), reduced ? 0 : 420);
+    const result = window.setTimeout(() => setFinished(id), reduced ? 0 : 670);
+    const close = window.setTimeout(() => setPlayed(id), 2300);
+    return () => {
+      window.clearTimeout(flip);
+      window.clearTimeout(result);
+      window.clearTimeout(close);
+    };
+  }, [id, reduced]);
+  const { t } = useTranslation();
+  const revealed = event && shown === event.id;
+  const pair =
+    event?.seats?.map((seat, i) => ({
+      seat,
+      card: revealed ? event.cards?.[i] : back,
+    })) ?? slots;
+  if (!pair) return null;
+  let title = copy(t, "duel.title");
+  let winner: number | undefined;
+  if (revealed && finished === id && event.message.kind === "duel") {
+    const { first, second } = event.message;
+    if (first !== second) winner = event.seats?.[first > second ? 0 : 1];
+    title =
+      winner === undefined
+        ? copy(t, "duel.draw")
+        : copy(t, "duel.winner", { seat: winner + 1 });
+  }
+  return (
+    <S.Duel role="status">
+      <strong>{title}</strong>
+      <section>
+        {pair.map(({ seat, card }) => (
+          <figure key={seat}>
+            <figcaption>
+              {copy(t, "fighter.seatNumber", { seat: seat + 1 })}
+            </figcaption>
+            <S.DuelSlot data-winner={winner === seat}>
+              {card ? (
+                <Face
+                  key={revealed ? "open" : "placed"}
+                  initial={
+                    reduced
+                      ? false
+                      : {
+                          rotateY: revealed ? 90 : 0,
+                          y: revealed ? 0 : 12,
+                          opacity: 0,
+                        }
+                  }
+                  animate={{
+                    rotateY: event && !revealed && !reduced ? -90 : 0,
+                    y: 0,
+                    opacity: 1,
+                  }}
+                  transition={{
+                    duration: reduced ? 0 : 0.24,
+                    rotateY: {
+                      delay: event && !revealed ? 0.22 : 0,
+                      duration: reduced ? 0 : 0.2,
+                    },
+                  }}
+                >
+                  <CardFace card={card} />
+                </Face>
+              ) : (
+                copy(t, "duel.selecting")
+              )}
+            </S.DuelSlot>
+          </figure>
+        ))}
+      </section>
+    </S.Duel>
+  );
+}

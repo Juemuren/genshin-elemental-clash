@@ -55,6 +55,8 @@ import { selectTargets } from "./targets";
 import {
   type Card,
   type Distribution,
+  type DuelWait,
+  duelOptions,
   fighterAt,
   hiddenCard,
   requireAt,
@@ -659,28 +661,19 @@ export function advanceProgram(game: Resolution, state: Execution) {
   if (command.kind === "duel") {
     const a = seatOf(game, command.initiator),
       b = seatOf(game, command.opponent);
-    const from = fighterAt(game.state.fighters, a).hand.find(
-      (c) => cardId(c) === command.first,
-    );
-    const to = fighterAt(game.state.fighters, b).hand.find(
-      (c) => cardId(c) === command.second,
-    );
-    if (!from || !to || from === to) throw new Error("拼点需要双方各一张手牌");
-    game.log(
-      { kind: "duel", first: from.rank, second: to.rank },
-      [a, b],
-      [from, to],
-    );
-    discardInstances(game, seat, [command.first, command.second]);
-    let branch: typeof command.平;
-    if (from.rank === to.rank) {
-      branch = command.平;
-    } else if (from.rank > to.rank) {
-      branch = command.赢;
-    } else {
-      branch = command.输;
+    if (
+      !fighterAt(game.state.fighters, a).hand.length ||
+      !fighterAt(game.state.fighters, b).hand.length
+    ) {
+      enqueue(game, next);
+      return;
     }
-    enqueue(game, { ...next, remaining: [branch, ...next.remaining] });
+    const { 赢, 平, 输 } = command;
+    promptDuel(
+      game,
+      { kind: "duel", seats: [a, b], next, branches: { 赢, 平, 输 } },
+      a,
+    );
     return;
   }
   if (command.kind === "select") {
@@ -1784,4 +1777,50 @@ export function resumeSplit(
     ],
     remaining: [op.body],
   });
+}
+
+function promptDuel(game: Resolution, handler: DuelWait, seat: number) {
+  const { next } = handler;
+  game.waitFor({
+    handler,
+    seat,
+    options: duelOptions(game.state, seat),
+    title: next.card
+      ? { kind: "selectCards", card: next.card.kind }
+      : { kind: "selectCards", skill: next.program },
+  });
+}
+export function resumeDuel(
+  game: Resolution,
+  wait: DuelWait,
+  seat: number,
+  id: number,
+) {
+  const {
+    chosen,
+    seats: [a, b],
+    next,
+    branches,
+  } = wait;
+  if (!chosen) {
+    promptDuel(game, { ...wait, chosen: { seat, id } }, seat === a ? b : a);
+    return;
+  }
+  const cardAt = (owner: number) =>
+    fighterAt(game.state.fighters, owner).hand.find(
+      (c) => c.id === (owner === seat ? id : chosen.id),
+    );
+  const from = cardAt(a),
+    to = cardAt(b);
+  if (!from || !to || from === to) throw new Error("拼点需要双方各一张手牌");
+  game.log(
+    { kind: "duel", first: from.rank, second: to.rank },
+    [a, b],
+    [from, to],
+  );
+  discardInstances(game, seatOf(game, next.self), [cardId(from), cardId(to)]);
+  let branch = branches.平;
+  if (from.rank > to.rank) branch = branches.赢;
+  if (from.rank < to.rank) branch = branches.输;
+  enqueue(game, { ...next, remaining: [branch, ...next.remaining] });
 }
