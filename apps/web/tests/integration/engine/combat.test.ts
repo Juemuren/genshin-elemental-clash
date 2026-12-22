@@ -11,7 +11,74 @@ import {
   startTraining,
 } from "../../fixtures/training-session";
 
+test("斗士主动使用保留两张材料和攻击目标", async () => {
+  const state = await playing();
+  const player = fighterAt(state.fighters, 0);
+  player.piles.装备区 = [card("决斗之枪", 1200)];
+  const materials = [card("闪避"), card("格挡", 1001, "heart", 5)];
+  player.hand = materials;
+  const result = await dispatch(state, {
+    kind: "skill",
+    skill: "斗士",
+    cards: [1000, 1001],
+    targets: [1],
+    当作: "普通攻击",
+  });
+  expect(result.ok).toBe(true);
+  expect(
+    result.events.filter((e) =>
+      ["convertedUse", "discardedCard"].includes(e.message.kind),
+    ),
+  ).toMatchObject([
+    {
+      seats: [0, 1],
+      message: {
+        kind: "convertedUse",
+        skill: "斗士",
+        materials,
+        face: { kind: "普通攻击" },
+      },
+    },
+  ]);
+});
+
 describe("防御与救援", () => {
+  test("茶艺救援只记录一次转换，保留原牌和打出牌的花色点数", async () => {
+    const state = (await startTraining("神里凝华", 73)).state;
+    const player = fighterAt(state.fighters, 0);
+    player.hp = 0;
+    const material = card("北地烟熏鸡");
+    player.hand = [material];
+    queueFrames(state, { kind: "rescue", target: 0, responder: 0, source: 1 });
+    const dying = await send(state, { kind: "draw", count: 0 });
+    const option = dying.decision?.options.find(
+      (o) => o.activationSkill === "茶艺",
+    );
+    if (!option) throw new Error("缺少茶艺响应");
+    const result = await dispatch(dying, {
+      kind: "answer",
+      option: option.id,
+      cards: [],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.state.discard).toContainEqual(material);
+    expect(
+      result.events
+        .filter((e) =>
+          ["convertedResponse", "rescued", "discardedCard"].includes(
+            e.message.kind,
+          ),
+        )
+        .map((e) => e.message),
+    ).toMatchObject([
+      {
+        kind: "convertedResponse",
+        skill: "茶艺",
+        materials: [material],
+        face: { ...material, kind: "甜甜花酿鸡" },
+      },
+    ]);
+  });
   const defenses = [
     {
       name: "闪避可免费打出",
@@ -360,9 +427,10 @@ test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async
     card("普通攻击", 1001),
   ];
   fighterAt(state.fighters, 1).hand = [
-    card("普通攻击", 1002),
+    card("元素攻击", 1002, "heart", 5),
     card("普通攻击", 1003),
   ];
+  fighterAt(state.fighters, 1).piles.装备区 = [card("决斗之枪", 1200)];
   let result = await match.dispatch(
     state,
     { kind: "play", card: 1000, target: 1 },
@@ -387,10 +455,17 @@ test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async
     const decision = result.state.decision;
     expect(decision?.title.kind).toBe("playResponse");
     expect(decision?.seat).toBe(seat);
+    const converted = id === 1002;
     const option =
-      decision?.options.find((o) => o.responseCard === id)?.id ?? "pass";
+      decision?.options.find((o) =>
+        converted ? o.activationSkill === "斗士" : o.responseCard === id,
+      )?.id ?? "pass";
     if (id) expect(option).not.toBe("pass");
-    const action = { kind: "answer" as const, option, cards: [] };
+    const action = {
+      kind: "answer" as const,
+      option,
+      cards: converted ? [id] : [],
+    };
     const direct = await match.dispatch(result.state, action, seat);
     result = await match.dispatch(
       JSON.parse(JSON.stringify(result.state)),
@@ -399,6 +474,19 @@ test("轮流打出每次读档只消耗一张牌，停止者承受伤害", async
     );
     expect(result).toEqual(direct);
     expect(result.ok).toBe(true);
+    if (converted)
+      expect(result.events.map((e) => e.message)).toContainEqual(
+        expect.objectContaining({
+          kind: "convertedResponse",
+          skill: "斗士",
+          materials: [card("元素攻击", 1002, "heart", 5)],
+          face: expect.objectContaining({
+            kind: "普通攻击",
+            suit: "heart",
+            rank: 5,
+          }),
+        }),
+      );
   }
   expect(result.state.decision?.title).toEqual({
     kind: "guardPrompt",

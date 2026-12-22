@@ -12,6 +12,50 @@ import {
   transition,
 } from "../../ui/pages/Match/interaction";
 
+test("响应仅高亮原牌，发动斗士后切换到材料，取消后恢复", () => {
+  const face = { id: 1, suit: "heart" as const, rank: 5, kind: "元素攻击" };
+  const input = {
+    decision: { kind: "playResponse" as const },
+    offers: [
+      {
+        key: "1",
+        label: { kind: "card", face },
+        responseCard: 1,
+        action: { kind: "answer", option: "1", cards: [] },
+      },
+      {
+        key: "当作:0",
+        label: { kind: "playCard", face: { ...face, kind: "普通攻击" } },
+        activationSkill: "斗士",
+        selection: { cards: [1, 2], count: 1 },
+        action: { kind: "answer", option: "当作:0", cards: [] },
+      },
+    ] satisfies Offer[],
+  };
+  const intent = decisionIntent(input);
+  const start = initial(intent);
+  const pick = {
+    type: "toggle",
+    id: 1,
+    replace: true,
+    resetTargets: true,
+  } as const;
+  const normal = interactionView(input, start, false);
+  expect(normal.available).toEqual(["斗士"]);
+  expect(normal.selectable?.selection.cards).toEqual([1]);
+  expect(
+    interactionView(input, transition(start, pick), false).confirmation,
+  ).toMatchObject({ kind: "ready", action: { option: "1" } });
+  const active = transition(start, { type: "skill", skill: "斗士" });
+  expect(
+    interactionView(input, active, false).selectable?.selection.cards,
+  ).toEqual([1, 2]);
+  expect(
+    interactionView(input, transition(active, pick), false).confirmation,
+  ).toMatchObject({ kind: "ready", action: { option: "当作:0", cards: [1] } });
+  expect(transition(active, { type: "reset", intent })).toEqual(start);
+});
+
 function skill(count: number, as?: string): Offer {
   return {
     key: as ?? String(count),

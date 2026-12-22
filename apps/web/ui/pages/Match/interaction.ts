@@ -240,7 +240,7 @@ export function interactionView(
   const visible = offers.filter(({ action, activationSkill }) => {
     if (action.kind === "surrender") return true;
     if (action.kind === "skill") return action.skill === selectedSkill;
-    if (activation && action.kind === "answer")
+    if ((activation || activationSkill) && action.kind === "answer")
       return selectedSkill
         ? activationSkill === selectedSkill && action.option !== "pass"
         : action.option === "pass";
@@ -256,7 +256,14 @@ export function interactionView(
   const direct =
     state.kind === "response" ||
     state.kind === "chooseCards" ||
-    (!!selectedSkill && visible.some((o) => o.responseCard !== undefined));
+    (!!selectedSkill &&
+      visible.some(
+        (o) =>
+          o.responseCard !== undefined ||
+          (o.action.kind === "answer" &&
+            o.label.kind === "playCard" &&
+            o.selection?.count === 1),
+      ));
   const variants: Offer[] = [];
   const actions: Offer[] = [];
   for (const offer of visible) {

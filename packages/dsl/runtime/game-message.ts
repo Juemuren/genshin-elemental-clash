@@ -13,6 +13,21 @@ export type GameMessage =
   | { kind: "playCard"; face: Card }
   | { kind: "playResponse" }
   | { kind: "auraResponse"; element: string }
+  | {
+      kind: "convertedResponse" | "convertedGuard";
+      character: string;
+      skill: string;
+      materials: Card[];
+      face: Card;
+    }
+  | {
+      kind: "convertedUse";
+      character: string;
+      characters: string[];
+      skill: string;
+      materials: Card[];
+      face: Card;
+    }
   | { kind: "playedResponse"; character: string; face: Card }
   | { kind: "chooseEffectOption" }
   | { kind: "effectOption"; option: string }

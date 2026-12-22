@@ -322,6 +322,24 @@ function removeInstance(cards: Card[], id: string) {
 }
 
 export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
+  applyPayments(game, seat, payments, "discard");
+}
+
+export function payMaterials(game: Resolution, seat: Seat, materials: Card[]) {
+  applyPayments(
+    game,
+    seat,
+    [{ 种类: "弃置牌", 牌: materials.map(cardId) }],
+    "conversion",
+  );
+}
+
+function applyPayments(
+  game: Resolution,
+  seat: Seat,
+  payments: Payment[],
+  mode: "discard" | "conversion",
+) {
   const cards = payments.flatMap((payment) =>
     payment.种类 === "弃置牌" ? payment.牌 : [],
   );
@@ -350,7 +368,8 @@ export function pay(game: Resolution, seat: Seat, ...payments: Payment[]) {
     const entry = locationsByCard[index];
     if (!entry) throw new Error(`找不到支付牌：${id}`);
     const face = removeInstance(entry.cards, id);
-    game.discardCards(seat, [face]);
+    if (mode === "conversion") game.moveToDiscard([face]);
+    else game.discardCards(seat, [face]);
     if ("seat" in entry && entry.name === "装备区")
       game.equipmentChanged(entry.seat, face, "失去装备");
   }

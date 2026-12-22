@@ -280,10 +280,15 @@ export class Resolution {
     if (replaced) this.equipmentChanged(seat, replaced, "失去装备");
   }
 
-  discardCards(seat: Seat, cards: readonly Card[], actor = seat) {
-    if (!cards.length) return;
+  moveToDiscard(cards: readonly Card[]) {
     const faces = cards.map(({ faceDown: _faceDown, ...face }) => face);
     this.state.discard.push(...faces);
+    return faces;
+  }
+
+  discardCards(seat: Seat, cards: readonly Card[], actor = seat) {
+    if (!cards.length) return;
+    const faces = this.moveToDiscard(cards);
     const character = this.characterId(seat);
     const seats = actor === seat ? [seat] : [seat, actor];
     if (faces.length === 1 && faces[0])

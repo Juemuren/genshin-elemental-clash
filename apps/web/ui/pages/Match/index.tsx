@@ -253,9 +253,8 @@ function PlayerView({ game, help, closeHelp, autoSelectTarget }: MatchProps) {
       return (
         <Trans
           i18nKey={
-            state.kind === "response" &&
-            (state.reason.kind === "guardPrompt" ||
-              state.reason.kind === "useTrickResponse")
+            game.decision?.kind === "guardPrompt" ||
+            game.decision?.kind === "useTrickResponse"
               ? "ui.action.confirmUseResponse"
               : "ui.action.confirmCardResponse"
           }

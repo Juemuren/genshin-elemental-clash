@@ -105,6 +105,14 @@ function messageValues(
           face: message.delayed,
         })
       : entity(t, "cards", message.delayed.kind, "name");
+  if ("materials" in message)
+    values.materials = message.materials
+      .map((face) =>
+        render
+          ? render({ group: "cards", id: face.kind, face })
+          : namedFace(t, face),
+      )
+      .join("、");
   if ("face" in message)
     values.face = render
       ? render({ group: "cards", id: message.face.kind, face: message.face })
@@ -114,7 +122,11 @@ function messageValues(
   if ("characters" in message)
     values.characters = message.characters
       .map(characterName)
-      .join(render && message.kind === "played" ? "" : "、");
+      .join(
+        render && (message.kind === "played" || message.kind === "convertedUse")
+          ? ""
+          : "、",
+      );
   if ("damageType" in message)
     values.damageType = damageType(t, message.damageType);
   return values;

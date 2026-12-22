@@ -31,6 +31,7 @@ import {
   instanceFace,
   moveCards,
   pay,
+  payMaterials,
   readContext,
   scoped,
   seatOf,
@@ -1438,7 +1439,7 @@ function responses(game: Resolution, wait: ResponseWait) {
         );
         const 子类型 = requireCardRule(game.rules, as).template?.子类型;
         return accepts(op.requirement, { ...info, 名称: as, 子类型 })
-          ? [{ cards, count, virtual }]
+          ? [{ cards, count, virtual, skill }]
           : [];
       },
     ),
@@ -1480,7 +1481,8 @@ function promptResponse(game: Resolution, wait: ResponseWait) {
         label: { kind: "card" as const, face },
         responseCard: face.id,
       })),
-      ...conversions.map(({ cards, count, virtual }, i) => ({
+      ...conversions.map(({ cards, count, virtual, skill }, i) => ({
+        activationSkill: skill,
         id: `当作:${i}`,
         label: { kind: "playCard" as const, face: virtual },
         selection: selectCards(cards, count),
@@ -1513,18 +1515,27 @@ export function resumeResponse(
       if (!card) throw new Error("打出材料无效");
       return card;
     });
-    pay(game, seat, { 种类: "弃置牌", 牌: materials.map(cardId) });
-    // 转化牌实例标识取决于事件序号，必须在支付材料后生成。
+    payMaterials(game, seat, materials);
     face = convertedCard(game, materials, conversion.virtual.kind);
+    game.log(
+      {
+        kind: "convertedResponse",
+        character: game.characterId(seat),
+        skill: conversion.skill,
+        materials,
+        face,
+      },
+      [seat, seatOf(game, next.self)],
+    );
   } else {
     face = candidates.find((c) => cardId(c) === option);
     if (!face || ids.length) throw new Error("打出的牌已离开手牌");
     game.removeForUse(seat, face.id);
+    game.log(
+      { kind: "playedResponse", character: game.characterId(seat), face },
+      [seat, seatOf(game, next.self)],
+    );
   }
-  game.log(
-    { kind: "playedResponse", character: game.characterId(seat), face },
-    [seat, seatOf(game, next.self)],
-  );
   if (op.once) return enqueue(game, next);
   enqueue(game, {
     ...next,

@@ -36,7 +36,7 @@ import {
   cardId,
   characterId as instanceId,
   locations,
-  pay,
+  payMaterials,
   readContext,
   seatOf,
   targetBounds,
@@ -712,7 +712,7 @@ function play(
   game: Resolution,
   seat: Seat,
   action: Extract<Action, { kind: "play" }>,
-  conversion?: { card: Card; materials: number[] },
+  conversion?: { card: Card; materials: Card[]; skill: string },
 ) {
   const { target, targets = [target], cost } = action;
   const card =
@@ -722,21 +722,23 @@ function play(
     );
   if (!card) return;
   const use = cardAction(game, seat, card, "使用");
-  if (conversion)
-    pay(game, seat, {
-      种类: "弃置牌",
-      牌: conversion.materials.map((id) => {
-        const material = locations(game)
-          .flatMap(({ cards }) => cards)
-          .find((face) => face.id === id);
-        if (!material) throw new Error("找不到当作所用的牌");
-        return cardId(material);
-      }),
-    });
+  if (conversion) payMaterials(game, seat, conversion.materials);
   else game.removeForUse(seat, action.card);
   const template = requireCardRule(game.rules, card.kind).template;
   if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.log(game.played(seat, targets, card), [seat, ...targets]);
+  game.log(
+    conversion
+      ? {
+          kind: "convertedUse",
+          character: game.characterId(seat),
+          characters: targets.map((t) => game.characterId(t)),
+          skill: conversion.skill,
+          materials: conversion.materials,
+          face: card,
+        }
+      : game.played(seat, targets, card),
+    [seat, ...targets],
+  );
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
     const matching = game
@@ -1069,7 +1071,7 @@ export function createEngine(
               target: action.targets?.[0] ?? seat,
               targets: action.targets,
             },
-            { card, materials: action.cards },
+            { card, materials, skill: action.skill },
           );
         } else
           activateSkill(

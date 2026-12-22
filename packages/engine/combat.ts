@@ -10,7 +10,7 @@ import {
   dodgeEvent,
   guardEvent,
   locations,
-  pay,
+  payMaterials,
   readContext,
   rescueEvent,
   targetBounds,
@@ -48,7 +48,7 @@ import type {
 } from "./types";
 import { fighterAt } from "./types";
 
-type ResponseCard = { card: Card; material?: number };
+type ResponseCard = { card: Card; material?: number; skill?: string };
 
 function responseChoices(
   game: Resolution,
@@ -66,7 +66,9 @@ function responseChoices(
           count === 1
             ? cards.flatMap((material) => {
                 const card = convertedCard(game, [material], as);
-                return matches(card) ? [{ card, material: material.id }] : [];
+                return matches(card)
+                  ? [{ card, material: material.id, skill }]
+                  : [];
               })
             : [],
       ),
@@ -84,6 +86,15 @@ function respond(
   handler: AnswerHandler,
 ) {
   const hit = "hit" in handler ? handler.hit : undefined;
+  const seen = new Set<string>();
+  function responseId({ card, material, skill }: ResponseCard) {
+    if (material === undefined) return String(card.id);
+    const id = `当作:${material}:${card.kind}`;
+    // 首个选项沿用旧回放的编号，其他技能转换同一张牌时再区分来源。
+    if (seen.has(id)) return `${id}:${skill}`;
+    seen.add(id);
+    return id;
+  }
   game.waitFor({
     responseContext:
       hit?.card && hit.source !== undefined
@@ -97,13 +108,11 @@ function respond(
     title,
     handler,
     options: withPass(
-      cards.map(({ card, material }) => ({
-        id:
-          material === undefined
-            ? String(card.id)
-            : `当作:${material}:${card.kind}`,
-        responseCard: material ?? card.id,
-        label: { kind: "card", face: card } as const,
+      cards.map((choice) => ({
+        activationSkill: choice.skill,
+        id: responseId(choice),
+        responseCard: choice.material ?? choice.card.id,
+        label: { kind: "card", face: choice.card } as const,
       })),
     ),
   });
@@ -538,6 +547,9 @@ export function reply(game: Resolution, action: Answer) {
   game.clearDecision();
   const { handler, seat } = decision;
   const skipped = action.option === pass.id;
+  const skill = decision.options.find(
+    (o) => o.id === action.option,
+  )?.activationSkill;
   function takeResponseCard() {
     if (action.option.startsWith("当作:")) {
       const [, id, as] = action.option.split(":");
@@ -545,8 +557,22 @@ export function reply(game: Resolution, action: Answer) {
         .flatMap(({ cards }) => cards)
         .find((card) => card.id === Number(id));
       if (!as || !material) throw new Error("找不到当作所用的牌");
-      pay(game, seat, { 种类: "弃置牌", 牌: [cardId(material)] });
-      return convertedCard(game, [material], as);
+      const materials = [material];
+      payMaterials(game, seat, materials);
+      const face = convertedCard(game, materials, as);
+      if (skill)
+        game.log(
+          {
+            kind:
+              handler.kind === "guard" ? "convertedGuard" : "convertedResponse",
+            character: game.characterId(seat),
+            skill,
+            materials,
+            face,
+          },
+          [seat],
+        );
+      return face;
     }
     return game.removeForUse(seat, Number(action.option));
   }
@@ -625,14 +651,15 @@ export function reply(game: Resolution, action: Answer) {
       if (!skipped) {
         const card = takeResponseCard();
         if (card) {
-          game.log(
-            {
-              kind: "playedResponse",
-              character: game.characterId(seat),
-              face: card,
-            },
-            [seat],
-          );
+          if (!skill)
+            game.log(
+              {
+                kind: "playedResponse",
+                character: game.characterId(seat),
+                face: card,
+              },
+              [seat],
+            );
           runCardEffect(game, seat, card, [], handler.event, true);
         }
       }
@@ -663,15 +690,16 @@ export function reply(game: Resolution, action: Answer) {
         const response = cardAction(game, seat, card, "打出", event);
         if (response && !applyCard(game, seat, response.效果, { event, card }))
           game.push({ kind: "hit", hit: handler.hit });
-        game.log(
-          {
-            kind: "dodged",
-            character: game.characterId(seat),
-            card: card.kind,
-          },
-          [seat],
-          [card],
-        );
+        if (!skill)
+          game.log(
+            {
+              kind: "dodged",
+              character: game.characterId(seat),
+              card: card.kind,
+            },
+            [seat],
+            [card],
+          );
       }
       break;
     case "guard":
@@ -689,15 +717,16 @@ export function reply(game: Resolution, action: Answer) {
             targets: [handler.hit.source],
           });
 
-        game.log(
-          {
-            kind: "guarded",
-            character: game.characterId(seat),
-            card: card.kind,
-          },
-          [seat],
-          [card],
-        );
+        if (!skill)
+          game.log(
+            {
+              kind: "guarded",
+              character: game.characterId(seat),
+              card: card.kind,
+            },
+            [seat],
+            [card],
+          );
         queueSkillTriggers(
           game,
           {
@@ -723,15 +752,16 @@ export function reply(game: Resolution, action: Answer) {
         nextRescuer(game, handler.target, handler.responder, handler.source);
       else {
         const card = takeResponseCard();
-        game.log(
-          {
-            kind: "rescued",
-            character: game.characterId(seat),
-            card: card.kind,
-          },
-          [seat],
-          [card],
-        );
+        if (!skill)
+          game.log(
+            {
+              kind: "rescued",
+              character: game.characterId(seat),
+              card: card.kind,
+            },
+            [seat],
+            [card],
+          );
         const event = rescueEvent(game, handler.target);
         const response = cardAction(game, seat, card, "打出", event);
         if (response) applyCard(game, seat, response.效果, { event, card });
