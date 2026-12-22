@@ -208,7 +208,7 @@ export function App() {
       return (
         <MatchScreen
           game={game}
-          key={(scene === "playback" ? "replay" : "live") + game.seat}
+          key={scene === "playback" ? "replay" : "live"}
           help={help}
           closeHelp={() => setHelp(false)}
           autoSelectTarget={settings.autoSelectTarget}

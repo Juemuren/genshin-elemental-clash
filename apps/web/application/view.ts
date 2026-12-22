@@ -16,11 +16,11 @@ export function playerState(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number,
+  viewer?: number | { localSeat: number },
 ): PlayerState {
   const acting = state.decision?.seat ?? state.turn;
   const seat =
-    viewer ??
+    (typeof viewer === "number" ? viewer : viewer?.localSeat) ??
     (!state.result && match.isLocal(state, acting)
       ? acting
       : match.seats.findIndex((_, index) => match.isLocal(state, index)));
@@ -28,7 +28,9 @@ export function playerState(
   const fighters = state.fighters.map((fighter, index) => {
     const info = requireAt(match.seats, index, "对局座位");
     const local =
-      viewer === undefined ? match.isLocal(state, index) : viewer === index;
+      typeof viewer !== "number"
+        ? match.isLocal(state, index)
+        : viewer === index;
     const { hand, ...publicFighter } = fighter;
     const generals = state.generals?.[index];
     const shown = generals?.shown ?? 0;
@@ -91,7 +93,7 @@ export function visibleState(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number,
+  viewer?: number | { localSeat: number },
 ) {
   const visible = playerState(mode, match, state, viewer);
   const decision =
@@ -113,7 +115,7 @@ export function view(
   mode: string,
   match: RunningMatch,
   state: State,
-  viewer?: number,
+  viewer?: number | { localSeat: number },
 ) {
   const visible = visibleState(mode, match, state, viewer);
   const acting = state.decision?.seat ?? state.turn;

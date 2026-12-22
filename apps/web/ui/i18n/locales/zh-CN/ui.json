@@ -219,6 +219,7 @@
     "surrender": "投降",
     "turnEnd": "回合结束",
     "turnStart": "回合开始",
+    "viewSeat": "切换到 {{seat}} 号位视角",
     "waitingForSeat": "等待 {{seat}} 号位行动…"
   },
   "fighter": {

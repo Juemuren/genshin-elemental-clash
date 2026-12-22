@@ -1,5 +1,7 @@
+import { decideIdle } from "@gec/controllers";
 import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, it } from "vitest";
+import { useMatch } from "../../../application/match";
 import { createMatch } from "../../../application/session";
 import { card } from "../../fixtures/training";
 
@@ -141,4 +143,43 @@ describe("mode declarations", () => {
       }),
     );
   });
+});
+
+it("等待人机时可切换本地手牌，轮到本地角色时自动跟随", async () => {
+  const { start, leave, switchSeat } = useMatch.getState();
+  const viewed: number[] = [];
+  let hand: number[] = [];
+  try {
+    await start(
+      {
+        mode: "弑神模式",
+        seed: 42,
+        setup: { 座位: [jean, player, qiqi, { ...jean, local: true }] },
+      },
+      {
+        0: (request) => {
+          viewed.push(useMatch.getState().game?.seat ?? -1);
+          switchSeat(3);
+          switchSeat(2);
+          const { game } = useMatch.getState();
+          expect(game?.seat).toBe(3);
+          hand = game?.player.hand.map((card) => card.id) ?? [];
+          expect(game?.offers).toEqual([]);
+          return decideIdle(request);
+        },
+      },
+    );
+    expect(useMatch.getState().failure).toBeUndefined();
+    expect(hand).toEqual(
+      useMatch
+        .getState()
+        .snapshot()
+        ?.state.fighters[3]?.hand.map((card) => card.id),
+    );
+    expect(viewed.slice(0, 2)).toEqual([1, 3]);
+    expect(useMatch.getState().game?.seat).toBe(1);
+    expect(useMatch.getState().game?.offers.length).toBeGreaterThan(0);
+  } finally {
+    leave();
+  }
 });

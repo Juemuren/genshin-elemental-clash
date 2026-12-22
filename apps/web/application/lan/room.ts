@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
-import { useMatch } from "../match";
+import { perspectives, useMatch } from "../match";
 import { present } from "./duel";
 import {
   type Failure,
@@ -123,7 +123,14 @@ export async function createRoom(
       return;
     }
     useMatch.setState({
-      ...present(frame),
+      events: frame.events,
+      ...perspectives(
+        present(frame).game,
+        state.frames.map((f) => f.game.seat),
+        useMatch.getState().game?.seat,
+        (seat) =>
+          present(state.frames.find((f) => f.game.seat === seat) ?? frame).game,
+      ),
       decisionId: frame.revision,
       busy: state.paused || !!awaiting,
       error: rejected ? { kind: "illegalAction" } : undefined,

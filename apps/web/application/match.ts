@@ -63,7 +63,30 @@ type Run =
   | { kind: "resume"; local: Local }
   | { kind: "action"; local: Local; seat: number; action: Action };
 
+type Game = ReturnType<typeof view>;
+
+export function perspectives(
+  game: Game,
+  seats: number[],
+  preferred: number | undefined,
+  read: (seat: number) => Game,
+) {
+  if (game.result || game.waitingFor === undefined || seats.length < 2)
+    return { game, perspectives: undefined };
+  return {
+    game:
+      preferred !== undefined &&
+      preferred !== game.seat &&
+      seats.includes(preferred)
+        ? read(preferred)
+        : game,
+    perspectives: { seats, read },
+  };
+}
+
 interface Match {
+  perspectives?: { seats: number[]; read: (seat: number) => Game };
+  switchSeat: (seat: number) => void;
   decisionId?: number;
   sendAction?: (action: Action) => void;
   paused: boolean;
@@ -121,8 +144,20 @@ export const useMatch = create<Match>((set, get) => {
       };
     }
     function presentation(saved: Snapshot) {
+      const { state } = saved;
+      const seats = match.seats.flatMap((_, i) =>
+        match.isLocal(state, i) ? [i] : [],
+      );
+      const views = perspectives(
+        view(mode, match, state),
+        seats,
+        input.kind === "start" && !task.checkpoint
+          ? undefined
+          : get().game?.seat,
+        (localSeat) => view(mode, match, state, { localSeat }),
+      );
       return {
-        game: view(mode, match, saved.state),
+        ...views,
         decisionId: saved.record.commands.length,
         restoredEventCount: input.kind === "start" ? 0 : restoredEventCount,
         events: saved.events,
@@ -143,8 +178,10 @@ export const useMatch = create<Match>((set, get) => {
       },
       publish(step: Step) {
         if (!isActive()) return;
-        task.checkpoint = snapshot(step);
-        set(presentation(task.checkpoint));
+        const saved = snapshot(step);
+        const update = presentation(saved);
+        task.checkpoint = saved;
+        set(update);
       },
       record: (command: MatchCommand) => pending.push(structuredClone(command)),
     };
@@ -190,6 +227,7 @@ export const useMatch = create<Match>((set, get) => {
       if (!isActive()) return;
       session = previous;
       set({
+        perspectives: undefined,
         game,
         events,
         restoredEventCount,
@@ -346,6 +384,11 @@ export const useMatch = create<Match>((set, get) => {
         return;
       }
     },
+    switchSeat(seat) {
+      const { perspectives, game } = get();
+      if (perspectives?.seats.includes(seat) && seat !== game?.seat)
+        set({ game: perspectives.read(seat) });
+    },
     async submit(action) {
       const { sendAction } = get();
       if (sendAction) {
@@ -395,6 +438,7 @@ export const useMatch = create<Match>((set, get) => {
       }
       set({
         failure: undefined,
+        perspectives: undefined,
         sendAction: undefined,
         decisionId: undefined,
         game: undefined,

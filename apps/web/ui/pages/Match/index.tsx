@@ -49,6 +49,8 @@ export function MatchScreen({
 }) {
   const { t } = useTranslation();
 
+  const perspectives = useMatch((s) => s.perspectives);
+  const switchSeat = useMatch((s) => s.switchSeat);
   const revision = useMatch((s) => s.decisionId);
   const locked = useMatch(
     (state) =>
@@ -70,6 +72,13 @@ export function MatchScreen({
   const leaving = !!game && pendingSurrender === game;
   const details = useDetails();
   const [previewDetail, setPreviewDetail] = useState<Detail>();
+  const [previousSeat, setPreviousSeat] = useState(game.seat);
+  if (previousSeat !== game.seat) {
+    setPreviousSeat(game.seat);
+    setPile(undefined);
+    setPreviewDetail(undefined);
+    details.clear();
+  }
   const detail = details.detail ?? previewDetail;
   const optionProps = { inspect: details.bind, onPreview: setPreviewDetail };
   function apPreview(action: string, cost: number) {
@@ -303,6 +312,21 @@ export function MatchScreen({
           <h2 aria-live="polite">
             {copy(t, "match.waitingForSeat", { seat: game.waitingFor + 1 })}
           </h2>
+          {perspectives && (
+            <S.Actions>
+              {perspectives.seats.map((seat) => (
+                <Button
+                  key={seat}
+                  type="button"
+                  aria-pressed={seat === game.seat}
+                  disabled={seat === game.seat}
+                  onClick={() => switchSeat(seat)}
+                >
+                  {copy(t, "match.viewSeat", { seat: seat + 1 })}
+                </Button>
+              ))}
+            </S.Actions>
+          )}
           {lastEvent && (
             <p>
               <EventMessage event={lastEvent} />
