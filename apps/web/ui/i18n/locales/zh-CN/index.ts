@@ -22,7 +22,7 @@ interface GameLocale {
   results: Record<Result, string>;
   statuses: Record<string, NamedContent>;
   ui: Record<string, Record<string, string>>;
-  messages: Record<string, string>;
+  messages: Record<"events" | "prompts" | "options", Record<string, string>>;
 }
 
 function ruleText(

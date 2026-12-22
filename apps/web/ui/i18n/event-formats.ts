@@ -16,10 +16,10 @@ export type NamedGroup =
   | "points";
 
 type EventTemplate = (EventMessage["kind"] | "duelWon" | "duelLost") &
-  keyof typeof messages;
+  keyof typeof messages.events;
 
 export interface LogLine {
-  key: `messages.${EventTemplate}`;
+  key: `messages.events.${EventTemplate}`;
   values: InterpolationValues;
 }
 
@@ -40,7 +40,7 @@ export function formatEvent(
   const line = (
     values: InterpolationValues,
     key: EventTemplate = event.kind,
-  ): LogLine => ({ key: `messages.${key}`, values });
+  ): LogLine => ({ key: `messages.events.${key}`, values });
   const actor: InterpolationValues =
     "character" in event ? { character: character(event.character) } : {};
   const pair =

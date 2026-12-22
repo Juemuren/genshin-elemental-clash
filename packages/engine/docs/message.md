@@ -11,6 +11,6 @@
 ## 新增消息
 
 1. 在 [消息类型](../../dsl/runtime/game-message.ts) 中声明消息及必要字段。对局记录加入 `EventMessage`，其他提示加入 `GameMessage`。
-2. 在 [消息资源](../../../apps/web/ui/i18n/locales/zh-CN/messages.json) 中添加同名模板。
+2. 按 [文案用途](../../../apps/web/docs/ui.md#文案) 将同名模板写入 [messages.json](../../../apps/web/ui/i18n/locales/zh-CN/messages.json) 的 `events`、`prompts` 或 `options` 分组。
 3. 在 [记录格式](../../../apps/web/ui/i18n/event-formats.ts) 中处理事件，或在 [消息键](../../../apps/web/ui/i18n/message-keys.ts) 中登记提示。详见 [消息展示](../../../apps/web/docs/ui.md#消息展示)。
 4. 联机需要公开的事件还要检查 [可见性过滤](../../../apps/web/application/lan/duel.ts)，确保消息只包含可公开的数据。

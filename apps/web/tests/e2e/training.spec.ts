@@ -122,7 +122,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(page.getByRole("status")).toContainText("失败");
   await expect(page.getByRole("status")).toContainText("莫娜投降");
   await expect(page.getByRole("log")).toContainText(
-    "失败 · 【一号位 · 莫娜】投降",
+    "【一号位 · 莫娜】投降，本局失败",
   );
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
