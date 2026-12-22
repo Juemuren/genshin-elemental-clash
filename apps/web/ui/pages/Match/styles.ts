@@ -762,6 +762,13 @@ export const Log = styled.div(panelScrollbar, {
   "& > div": { padding: "4px 0" },
   small: { display: "block", color: "var(--info)" },
 });
+export const EventLog = styled(Log)({
+  lineHeight: 1.5,
+  overflowWrap: "anywhere",
+  "& > div + div": {
+    borderTop: "1px solid color-mix(in srgb, var(--border) 60%, transparent)",
+  },
+});
 const arrive = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 export const Center = styled.div({
   gridArea: "1 / 1 / 2 / 2",
@@ -816,7 +823,6 @@ export const CardDetailHeader = styled.div({
 export const LogEntity = styled.span({
   color: "var(--text)",
   cursor: "help",
-  whiteSpace: "nowrap",
   "&:hover": { color: "var(--accent)", textDecoration: "underline" },
 });
 export const CharacterDetails = styled.div({

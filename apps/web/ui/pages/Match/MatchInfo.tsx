@@ -231,7 +231,7 @@ export function MatchInfo({
               </button>
             ))}
           </S.SeatFilters>
-          <S.Log
+          <S.EventLog
             {...scrollHandlers}
             ref={log}
             onScroll={({ currentTarget: node }) => {
@@ -250,7 +250,7 @@ export function MatchInfo({
                 <EventMessage event={event} inspect={inspect} />
               </div>
             ))}
-          </S.Log>
+          </S.EventLog>
           {unread && (
             <button type="button" onClick={followLog}>
               {copy(t, "info.newEvents")}
