@@ -117,6 +117,12 @@ export function formatEvent(
         count: event.count,
       });
     case "skillCardsGained":
+      return line({
+        ...pair,
+        skill: named("skills", event.skill),
+        count: event.count,
+        materials: event.materials?.map(face).join("、") ?? "",
+      });
     case "skillDraw":
       return line({
         ...pair,

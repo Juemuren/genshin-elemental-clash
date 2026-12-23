@@ -282,6 +282,41 @@ test("识别旧存档中的暗牌和放置者可见的背面牌", () => {
   expect(isKnownCard({ ...card("普通攻击"), faceDown: true })).toBe(true);
 });
 
+test.each([
+  ["珊瑚宫心海", "智谋", true],
+  ["迪卢克", "黎明", false],
+] as const)(
+  "%s 发动%s时按亮出或观看区分牌面可见范围",
+  async (character, skill, shown) => {
+    const match = createMatch("训练模式", {
+      座位: [
+        { character, local: true },
+        { character: "木桩", local: false },
+      ],
+    });
+    const { state } = await match.start(73);
+    const pending = await send(state, {
+      kind: "skill",
+      skill,
+      cards: [],
+      count: 1,
+    });
+    const actor = view("训练模式", match, pending, {
+      kind: "private",
+      seat: 0,
+    });
+    const other = view("训练模式", match, pending, {
+      kind: "private",
+      seat: 1,
+    });
+    expect(actor.preview).toEqual(pending.deck.slice(0, 2));
+    expect(other.preview).toEqual(shown ? actor.preview : []);
+    expect(other.waitingFor).toBe(0);
+    expect(other.decision).toBeUndefined();
+    expect(other.offers).toEqual([]);
+  },
+);
+
 test("顺手牵羊预览隐藏牌面，选中后获得该牌", async () => {
   const state = await playing("迪卢克");
   fighterAt(state.fighters, 0).hand = [card("顺手牵羊")];

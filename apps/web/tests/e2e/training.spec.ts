@@ -398,6 +398,12 @@ test("按颜色整组分配后可重新分配并选择目标", async ({ page }) 
   await expect(
     page.getByRole("button", { name: "选择木桩为目标" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "确认目标", exact: true }).click();
+  const log = page.getByRole("log");
+  await expect(log).toContainText(
+    new RegExp(`珊瑚宫心海】获得 ${total - red} 张牌【[♠♣]`),
+  );
+  await expect(log).toContainText(new RegExp(`木桩】获得 ${red} 张牌【[♥♦]`));
 });
 
 test.describe("密集牌列", () => {

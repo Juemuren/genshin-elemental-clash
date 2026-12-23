@@ -39,7 +39,7 @@
     "roundLimit": "已达关卡轮数上限",
     "showCards": "{{character}}亮出{{materials}}",
     "skillActivated": "{{character}}发动{{skill}}",
-    "skillCardsGained": "{{character}}发动{{skill}}，{{opponent}}获得 {{count}} 张牌",
+    "skillCardsGained": "{{character}}发动{{skill}}，{{opponent}}获得 {{count}} 张牌{{materials}}",
     "skillDraw": "{{character}}发动{{skill}}，{{opponent}}摸 {{count}} 张牌",
     "skippedTurn": "{{character}}跳过本回合",
     "started": "对局开始",

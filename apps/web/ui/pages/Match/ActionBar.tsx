@@ -180,12 +180,62 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   if (game.result || distributing) {
     return null;
   }
+  const previewRows = hasPreview && (
+    <S.PreviewCards
+      style={{
+        width: Math.max(
+          280,
+          ...rows.map((row) => rowWidth(row.cards.length) + 32),
+        ),
+      }}
+      onScroll={details.clear}
+    >
+      {rows.map(({ label, cards }, i) => (
+        <S.PreviewZone key={label} aria-label={label}>
+          <strong>
+            {copy(t, "action.previewZone", {
+              label,
+              count: cards.length,
+            })}
+          </strong>
+          <CardRow
+            cards={cards}
+            cursor={nav.at(`row${i}`) ? nav.cursor : undefined}
+            onDrag={details.clear}
+            onBrowse={(id) => {
+              if (selectable?.selection?.cards.includes(id))
+                nav.selectCard(id, `row${i}`);
+            }}
+            render={(card) => (
+              <CardButton
+                card={card}
+                enabled={
+                  selectable?.selection?.cards.includes(card.id) ?? false
+                }
+                index={orderedSelection ? picked.indexOf(card.id) : -1}
+                selected={picked.includes(card.id)}
+                showDetails={details.bind}
+                onClick={() => {
+                  nav.selectCard(card.id, `row${i}`);
+                }}
+              />
+            )}
+          />
+        </S.PreviewZone>
+      ))}
+    </S.PreviewCards>
+  );
   if (game.waitingFor !== undefined) {
     return (
-      <S.Controls data-guide="controls">
+      <S.Controls
+        data-guide="controls"
+        data-card-preview={hasPreview || undefined}
+        aria-label={hasPreview ? copy(t, "action.preview") : undefined}
+      >
         <h2 aria-live="polite">
           {copy(t, "match.waitingForSeat", { seat: game.waitingFor + 1 })}
         </h2>
+        {previewRows}
         {perspectives && (
           <S.Actions>
             {perspectives.seats.map((seat) => (
@@ -314,51 +364,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
               )}
         </p>
       )}
-      {hasPreview && (
-        <S.PreviewCards
-          style={{
-            width: Math.max(
-              280,
-              ...rows.map((row) => rowWidth(row.cards.length) + 32),
-            ),
-          }}
-          onScroll={details.clear}
-        >
-          {rows.map(({ label, cards }, i) => (
-            <S.PreviewZone key={label} aria-label={label}>
-              <strong>
-                {copy(t, "action.previewZone", {
-                  label,
-                  count: cards.length,
-                })}
-              </strong>
-              <CardRow
-                cards={cards}
-                cursor={nav.at(`row${i}`) ? nav.cursor : undefined}
-                onDrag={details.clear}
-                onBrowse={(id) => {
-                  if (selectable?.selection?.cards.includes(id))
-                    nav.selectCard(id, `row${i}`);
-                }}
-                render={(card) => (
-                  <CardButton
-                    card={card}
-                    enabled={
-                      selectable?.selection?.cards.includes(card.id) ?? false
-                    }
-                    index={orderedSelection ? picked.indexOf(card.id) : -1}
-                    selected={picked.includes(card.id)}
-                    showDetails={details.bind}
-                    onClick={() => {
-                      nav.selectCard(card.id, `row${i}`);
-                    }}
-                  />
-                )}
-              />
-            </S.PreviewZone>
-          ))}
-        </S.PreviewCards>
-      )}
+      {previewRows}
       <S.Actions>
         {activation &&
           !selectedSkill &&

@@ -316,6 +316,9 @@ function runCardBinding(
   enqueue(game, {
     ...next,
     remaining: [command.body],
+    ...(command.kind === "revealTop"
+      ? { revealedCards: [...(next.revealedCards ?? []), ...value] }
+      : {}),
     locals: [...next.locals, { kind: "cards", name: command.name, value }],
   });
 }

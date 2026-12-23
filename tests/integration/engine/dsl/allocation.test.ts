@@ -113,6 +113,11 @@ test("黎明恢复后按选取顺序分配牌，发动代价只支付一次", as
     },
   );
   expect(settled.ok).toBe(true);
+  const gain = settled.events.find(
+    (e) => e.message.kind === "skillCardsGained",
+  );
+  expect(gain?.message).toMatchObject({ count: 2 });
+  expect(gain?.message).not.toHaveProperty("materials");
   expect(settled.state.phase).toBe("play");
   expect(fighterAt(settled.state.fighters, 0).ap).toBe(1);
   expect(fighterAt(settled.state.fighters, 0).hand.map(({ id }) => id)).toEqual(
@@ -205,6 +210,14 @@ test("按颜色分配时禁止拆组，选定收牌角色后再询问回复目�
   });
   expect(fighterAt(heal.state.fighters, 1).hand.map((c) => c.id)).toEqual([
     2, 3,
+  ]);
+  expect(
+    [...give.events, ...heal.events]
+      .map((e) => e.message)
+      .filter((m) => m.kind === "skillCardsGained"),
+  ).toMatchObject([
+    { opponent: { seat: 0 }, count: 1, materials: [{ id: 1 }] },
+    { opponent: { seat: 1 }, count: 2, materials: [{ id: 2 }, { id: 3 }] },
   ]);
   expect(heal.state.decision?.options.map((o) => o.targets)).toEqual([
     [0],

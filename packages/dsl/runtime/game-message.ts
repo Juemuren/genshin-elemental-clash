@@ -103,6 +103,7 @@ export type EventMessage =
     }
   | {
       kind: "skillCardsGained";
+      materials?: Card[];
       character: CharacterRef;
       opponent: CharacterRef;
       skill: string;

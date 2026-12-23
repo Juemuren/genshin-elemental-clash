@@ -107,6 +107,7 @@ export function applyEffect(
     case "gain":
       moveCards(game, seat, skill, {
         来源: command.cards,
+        revealedCards: state.revealedCards,
         去向: { 区域: "手牌区", 持有者: command.target },
       });
       enqueue(game, next);

@@ -129,6 +129,11 @@ export function visibleState(
 ) {
   const visible = playerState(mode, match, state, viewer);
   const decision = decisionFor(state, visible.seat);
+  const publicPreview = state.decision?.options.some(
+    (option) => option.selection?.distribution?.source === "shown",
+  )
+    ? state.decision.preview
+    : undefined;
   const handler = state.decision?.handler;
   const duel =
     handler?.kind === "duel"
@@ -151,7 +156,7 @@ export function visibleState(
     rescueTarget:
       decision?.handler.kind === "rescue" ? decision.handler.target : undefined,
     activationSkill: decision?.activationSkill,
-    preview: decision?.preview ?? [],
+    preview: decision?.preview ?? publicPreview ?? [],
   };
 }
 

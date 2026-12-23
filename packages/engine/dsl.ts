@@ -458,11 +458,13 @@ export function moveCards(
   game: Resolution,
   seat: Seat,
   skill: string | undefined,
-  ...移动: import("@gec/dsl").CardMove[]
+  ...移动: (import("@gec/dsl").CardMove & {
+    revealedCards?: readonly string[];
+  })[]
 ) {
   const { state } = game;
   const seen = new Set<string>();
-  const changes = 移动.map(({ 来源, 去向 }) => {
+  const changes = 移动.map(({ 来源, 去向, revealedCards }) => {
     const seat =
       去向.持有者 === undefined ? undefined : seatOf(game, 去向.持有者);
     const target = zone(game, 去向.区域, seat, 去向.名称);
@@ -480,7 +482,7 @@ export function moveCards(
         throw new Error("装备区只能移入装备牌");
       return { source: entry.cards, entry, face };
     });
-    return { cards, target, seat, 去向 };
+    return { cards, target, seat, 去向, revealedCards };
   });
   for (const { cards } of changes) {
     for (const { source, entry, face } of cards) {
@@ -490,7 +492,7 @@ export function moveCards(
     }
   }
   const actor = seat;
-  for (const { cards, target, seat, 去向 } of changes) {
+  for (const { cards, target, seat, 去向, revealedCards } of changes) {
     const faces = cards.map(({ face }): Card => {
       if (去向.区域 === "角色牌上方")
         return {
@@ -541,11 +543,16 @@ export function moveCards(
       );
     }
     if (skill && 去向.区域 === "手牌区") {
-      const count = cards.filter(({ source }) => source === state.deck).length;
+      const gained = cards.filter(({ source }) => source === state.deck);
+      const count = gained.length;
+      const materials = gained
+        .filter(({ face }) => revealedCards?.includes(cardId(face)))
+        .map(({ face }) => face);
       if (count)
         game.log(
           {
             kind: "skillCardsGained",
+            ...(materials.length ? { materials } : {}),
             character: game.characterRef(actor),
             opponent: game.characterRef(seat ?? actor),
             skill,
