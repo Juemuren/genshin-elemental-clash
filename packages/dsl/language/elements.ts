@@ -4,9 +4,9 @@ export type ReactionInstruction =
       kind: "damage";
       element: string;
       count: number;
-      pool: "self" | "neighbors";
+      pool: "self" | "distanceOne";
     }
-  | { kind: "attach"; element: string; pool: "neighbors" }
+  | { kind: "attach"; element: string; pool: "distanceOne" }
   | { kind: "retain"; element: string }
   | { kind: "status"; name: string }
   | { kind: "gainPoints"; point: string; count: number }

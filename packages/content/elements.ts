@@ -37,7 +37,7 @@ function compile(
         kind: "damage",
         count: effect.伤害.点数,
         element: elementOf(effect.伤害.元素),
-        pool: effect.范围 ? "neighbors" : "self",
+        pool: effect.范围 ? "distanceOne" : "self",
       },
     ];
   if ("附着元素" in effect)
@@ -45,7 +45,7 @@ function compile(
       {
         kind: "attach",
         element: elementOf(effect.附着元素),
-        pool: "neighbors",
+        pool: "distanceOne",
       },
     ];
   if ("进入状态" in effect) {

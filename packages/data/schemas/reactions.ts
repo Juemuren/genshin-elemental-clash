@@ -15,11 +15,11 @@ const effectElement = z.union([
 const effect = z.union([
   z.strictObject({
     伤害: z.strictObject({ 元素: effectElement, 点数: z.int().positive() }),
-    范围: z.literal("距离为1的其他角色").optional(),
+    范围: z.literal("距离为1的所有角色").optional(),
   }),
   z.strictObject({
     附着元素: effectElement,
-    范围: z.literal("距离为1的其他角色"),
+    范围: z.literal("距离为1的所有角色"),
   }),
   z.strictObject({
     进入状态: z.custom<StatusName>(

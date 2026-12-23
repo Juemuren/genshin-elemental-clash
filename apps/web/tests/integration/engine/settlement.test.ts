@@ -88,7 +88,7 @@ test.each([
   },
 );
 
-test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async () => {
+test("扩散触发枫刃，响应后向自身和相邻角色附着原元素", async () => {
   const { state } = await startTraining("枫原万叶", 73);
   fighterAt(state.fighters, 0).aura = "hydro";
   queueFrames(state, { kind: "attach", target: 0, element: "ameno" });
@@ -101,6 +101,7 @@ test("扩散触发枫刃，响应后继续向相邻角色附着原元素", async
     cards: [],
   });
   expect(resumed.ok).toBe(true);
+  expect(fighterAt(resumed.state.fighters, 0).aura).toBe("hydro");
   expect(fighterAt(resumed.state.fighters, 1).aura).toBe("hydro");
   expect(
     [...pending.events, ...resumed.events]
@@ -256,7 +257,9 @@ test.each([
   const result = await dispatch(state, { kind: "draw", count: 0 });
   expect(result.ok).toBe(true);
   const [after, neighbor] = duelFighters(result.state);
-  expect(after.aura).toBe(reaction === "石化" ? "hydro" : undefined);
+  expect(after.aura).toBe(
+    reaction === "石化" || reaction === "扩散" ? element : undefined,
+  );
   switch (reaction) {
     case "生长":
       expect(after.hand).toEqual([]);
@@ -267,6 +270,7 @@ test.each([
       expect(after.hp).toBe(player.hp - 2);
       break;
     case "感电":
+      expect(after.hp).toBe(player.hp - 1);
       expect(neighbor.hp).toBe(dummy.hp - 1);
       expect(neighbor.aura).toBeUndefined();
       break;

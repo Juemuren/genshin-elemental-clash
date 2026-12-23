@@ -63,7 +63,6 @@ export function resolveReaction(
                 .seatsFrom(target)
                 .filter(
                   (t) =>
-                    t !== target &&
                     !fighterAt(game.state.fighters, t).dead &&
                     game.distance(target, t) === 1,
                 )
