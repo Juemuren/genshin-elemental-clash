@@ -140,7 +140,10 @@ export const BotChoices = styled.div(choiceMenu, {
   positionArea: "top",
   positionTryFallbacks: "flip-block",
   margin: "0.35rem auto",
-  minWidth: 180,
+  // 顶层菜单脱离舞台缩放，仅同步文字和图标，保留选项的触控高度。
+  fontSize: "calc(1em * var(--stage-scale, 1))",
+  minWidth: "max(112px, 11.25em)",
+  "& > button > svg": { width: "1.125em", height: "1.125em" },
   boxShadow: "0 6px 22px rgb(0 0 0 / 25%)",
 });
 

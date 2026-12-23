@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assignGenerals } from "./general-selection";
 
 async function waitForAction(page: Page, name: string) {
@@ -31,18 +31,47 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
   }
 });
 
+function renderedTextLength(button: Locator) {
+  return button.evaluate((element) => {
+    const range = document.createRange();
+    const text = Array.from(element.childNodes).find(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+    );
+    if (!text) throw new Error("按钮缺少文字");
+    range.selectNodeContents(text);
+    const { width, height } = range.getBoundingClientRect();
+    return Math.max(width, height);
+  });
+}
+
 test.describe("移动端横屏大厅", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("切换人机面板随游戏旋转并可点选", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "新建对局" }).tap();
-    await page.getByRole("button", { name: "切换人机" }).tap();
+    const trigger = page.getByRole("button", { name: "切换人机" });
+    await trigger.tap();
     const panel = page.getByRole("group", { name: "切换人机" });
     await expect(panel).toBeInViewport({ ratio: 0.99 });
     const choice = panel.getByRole("button", { name: "基础人机" });
     const box = await choice.boundingBox();
     expect(box?.height).toBeGreaterThan(box?.width ?? 0);
+    // 两个标签均为四个汉字，比较旋转和缩放后的实际字宽。
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await renderedTextLength(trigger)) -
+              (await renderedTextLength(choice)),
+          ),
+        )
+        .toBeLessThan(2);
+    }
     await choice.tap();
     await expect(panel).toBeHidden();
     await expect(page.getByRole("article", { name: "2 号位" })).toContainText(

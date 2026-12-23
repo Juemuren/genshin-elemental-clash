@@ -21,6 +21,7 @@ export function useViewport({ ratio, landscape }: SettingsState) {
   return {
     "data-rotated": rotated,
     style: {
+      "--stage-scale": scale,
       width: ratios[ratio],
       transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
     },
