@@ -1,0 +1,28 @@
+name: 游戏崩溃
+description: 反馈白屏、闪退、卡死或无法继续游戏的问题
+title: "【游戏崩溃】"
+body:
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: 发生了什么？
+      description: 请描述画面停在哪里、还能进行哪些操作，以及看到的报错。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 出问题之前做了什么？
+      description: 从进入游戏或读取存档开始，按顺序写下记得的操作。若能再次触发，请说明触发条件。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 请尽量提供设备、操作系统、浏览器和游戏版本。
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图或报错信息
+      description: 可以粘贴截图或错误原文。注意遮挡隐私信息。

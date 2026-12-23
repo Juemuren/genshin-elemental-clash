@@ -1,0 +1,30 @@
+name: 结算异常
+description: 反馈对局结果与游戏规则、手牌或技能描述不符的情况
+title: "【结算异常】"
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: 结算前的局面和操作
+      description: 请写明相关角色、手牌、技能和状态，以及出牌或响应的顺序。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际发生了什么？
+      description: 请指出哪一步出现了差异，例如伤害数值、触发次数或结算顺序。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 按你的理解应该如何结算？
+      description: 请说明预期结果，尽量附上对应的游戏规则、手牌或技能原文。
+    validations:
+      required: true
+  - type: textarea
+    id: replay
+    attributes:
+      label: 回放、对局记录或截图
+      description: 如有回放，请注明出问题的回合和具体操作。也可以附上结算前后的对局记录或截图。

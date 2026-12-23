@@ -1,0 +1,27 @@
+name: 新增内容
+description: 提出新手牌、角色、关卡或模式的设计
+title: "【新增内容】"
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 内容类型
+      options:
+        - 手牌
+        - 角色
+        - 关卡
+        - 模式
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 你想加入什么？
+      description: 手牌或角色可以写出效果和触发条件，关卡或模式可以描述开局布置和胜利条件。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 对局中会怎么玩？
+      description: 可以举一个搭配、应对方法或需要玩家做出选择的场景。

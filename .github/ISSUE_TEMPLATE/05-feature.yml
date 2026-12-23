@@ -1,0 +1,23 @@
+name: 功能请求
+description: 提出游戏目前缺少的功能，例如回放管理或对局统计方面的新需求
+title: "【功能请求】"
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想解决什么问题？
+      description: 请描述在什么场景下想做什么，以及目前遇到的限制。
+    validations:
+      required: true
+  - type: textarea
+    id: feature
+    attributes:
+      label: 希望增加什么功能？
+      description: 请举例说明你会怎样使用它，以及希望得到什么结果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 目前怎么处理？
+      description: 如果已有临时办法，可以说明哪些地方仍然不方便。

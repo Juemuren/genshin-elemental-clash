@@ -1,0 +1,23 @@
+name: 交互改进
+description: 改进已有操作、界面布局或信息提示
+title: "【交互改进】"
+body:
+  - type: textarea
+    id: friction
+    attributes:
+      label: 哪一步用起来不方便？
+      description: 请说明所在界面、想完成的操作和遇到的困难。
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 希望怎样操作或查看信息？
+      description: 请描述理想的操作过程或希望看到的提示。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 设备和截图
+      description: 如果与屏幕大小或操作方式有关，请注明设备、横竖屏、触控或鼠标操作。也可以附图。
