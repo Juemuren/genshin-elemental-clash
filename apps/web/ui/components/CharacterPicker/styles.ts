@@ -7,7 +7,8 @@ export const Picker = styled.div({
   minHeight: 0,
   display: "grid",
   container: "picker / size",
-  gridTemplateColumns: "minmax(0, 1fr) clamp(min(50%, 280px), 34%, 360px)",
+  gridTemplateColumns:
+    "minmax(0, 1fr) clamp(min(50%, 280px * var(--detail-zoom, 1)), 34%, 360px)",
   gridTemplateRows: "minmax(0, 1fr)",
   gap: spacing.regular,
 });
@@ -49,7 +50,16 @@ export const Card = styled.button({
   },
 });
 
+const compactDetail = { padding: spacing.sm, gap: spacing.xs };
+const compactTitle = {
+  display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
+  columnGap: spacing.sm,
+} as const;
+
 export const Detail = styled.aside(panel, {
+  zoom: "var(--detail-zoom, 1)",
   minWidth: 0,
   minHeight: 0,
   alignSelf: "start",
@@ -59,7 +69,11 @@ export const Detail = styled.aside(panel, {
   gap: spacing.regular,
   borderTopColor: "var(--accent)",
   "> button": { flexShrink: 0 },
-  [breakpoints.shortPicker]: { padding: spacing.sm, gap: spacing.sm },
+  [breakpoints.shortPicker]: compactDetail,
+  "@media (pointer: coarse)": {
+    ...compactDetail,
+    "> button": { minHeight: 44 },
+  },
 });
 
 export const DetailTitle = styled.div({
@@ -70,12 +84,8 @@ export const DetailTitle = styled.div({
   img: { width: 24, height: 24 },
   strong: { fontSize: typography.size.heading },
   span: { color: "var(--text-muted)", fontSize: typography.size.detail },
-  [breakpoints.shortPicker]: {
-    display: "flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    columnGap: spacing.sm,
-  },
+  [breakpoints.shortPicker]: compactTitle,
+  "@media (pointer: coarse)": compactTitle,
 });
 
 export const Skills = styled.div(scrollBody);

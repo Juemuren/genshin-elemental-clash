@@ -71,6 +71,7 @@ ui/
 - 组件的局部样式优先内聚，有复用需求再进行抽象
 - 顶层弹窗使用 [`dialogLayout`](../ui/styles/mixins.ts) 按逻辑视口限制尺寸。需要固定操作区时选择 `scroll: "body"`，将 [`scrollBody`](../ui/styles/mixins.ts) 用于可滚动的内容区。允许标题和内容一起滚动时选择 `scroll: "dialog"`
 - 组件优先根据容器的可用空间调整布局。使用 `container-type: size` 时，由父布局确定容器宽高，避免依赖子元素撑开容器
+- 同一组件在舞台和顶层弹窗中复用时，由宿主决定是否补偿舞台缩放。验证可读性和触控范围时，按 [屏幕上的实际尺寸](../tests/e2e/panel-layout.ts) 检查，避免只看缩放前的布局尺寸
 - 简单组件通过 `css` prop 将样式定义在同一文件中
 - 复杂组件通过 `styled` 将样式拆分到同目录的 `styles.ts` 里，并使用 `S.Component` 这种命名空间区分样式组件和业务组件
 - 无论 `css` 还是 `styled` 都使用对象或函数定义样式
