@@ -19,7 +19,7 @@
 ### 社区
 
 - [ ] 添加 `ACCESSIBILITY.md` 说明无障碍情况
-- [ ] `README.md` 添加更多 badge，比如 Node.js 和 pnpm，顺便让 Node.js 和 pnpm 的版本号有一个唯一权威源（目前分散在 CI 配置、package.json 和 文档里）
+- [x] 在 `README.md` 中添加 Node.js 和 pnpm 的 Badge，同时让 Node.js 和 pnpm 的版本号有唯一权威源（目前分散在 CI 配置、package.json 和文档里）
 - [ ] 配置 `dependabot.yml`
 
 ## 提案

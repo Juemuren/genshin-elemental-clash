@@ -6,6 +6,8 @@
 
 <p align="center">
   <a href="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml"><img src="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&amp;query=$.engines.node&amp;label=Node.js&amp;logo=nodedotjs&amp;logoColor=white&amp;color=5FA04E" alt="Node.js"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/dynamic/regex?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&amp;search=pnpm%40%28%5B0-9.%5D%2B%29&amp;replace=%241&amp;label=pnpm&amp;logo=pnpm&amp;logoColor=white&amp;color=F69220" alt="pnpm"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-5366a3" alt="PolyForm Noncommercial 1.0.0"></a>
 </p>
 
@@ -20,7 +22,7 @@
 
 ## 本地运行
 
-项目使用 Node.js 26 和 pnpm 12.29.0。
+安装 [package.json](package.json) 中指定版本的 Node.js 和 pnpm。
 
 在项目根目录执行：
 
