@@ -119,6 +119,7 @@ export function App() {
 
   const [lan, setLan] = useState<"entry" | "host" | "guest">();
   const [page, setPage] = useState<Page>("home");
+  const [showUnreadable, setShowUnreadable] = useState(false);
   const [mode, selectMode] = useState<string>(lobbyModes[0]);
   const [draft, setDraft] = useState<RoomDraft>();
 
@@ -302,10 +303,19 @@ export function App() {
                 onStart={() => protect(() => setPage("lobby"))}
                 auto={auto?.snapshot}
                 resume={() => auto && openEntry(auto)}
-                records={() => setPage("records")}
+                records={() => {
+                  setShowUnreadable(false);
+                  setPage("records");
+                }}
               />
             )}
-            {scene === "records" && !replace && <Records open={openEntry} />}
+            {scene === "records" && !replace && (
+              <Records
+                key={showUnreadable ? "unreadable" : "all"}
+                initialFilter={showUnreadable ? "unreadable" : "all"}
+                open={openEntry}
+              />
+            )}
             {replace && (
               <SaveProtection
                 cancel={() => setReplace(undefined)}
@@ -316,7 +326,18 @@ export function App() {
                 }}
               />
             )}
-            <ErrorNotice />
+            <ErrorNotice
+              openUnreadable={
+                !lan &&
+                !replace &&
+                (scene === "home" || scene === "lobby" || scene === "records")
+                  ? () => {
+                      setShowUnreadable(true);
+                      setPage("records");
+                    }
+                  : undefined
+              }
+            />
             <LobbyLayout hidden={scene !== "lobby"}>
               <Lobby selected={mode} select={selectMode} enter={setDraft} />
             </LobbyLayout>

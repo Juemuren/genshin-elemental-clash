@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { useState } from "react";
-import { useSaves } from "../../application/saves";
+import { storageIssue, useSaves } from "../../application/saves";
 import { browserStorage, Storage } from "../../infrastructure/services";
 import { runSync } from "../../infrastructure/tasks";
 export const ratios = { "4:3": 960, "16:10": 1152, "16:9": 1280, "21:9": 1680 };
@@ -27,8 +27,8 @@ function writeSetting(key: string, value: string) {
         browserStorage,
       ),
     );
-  } catch {
-    useSaves.setState({ error: { kind: "settingFailed" } });
+  } catch (reason) {
+    useSaves.setState({ error: storageIssue("settingFailed", reason) });
   }
 }
 

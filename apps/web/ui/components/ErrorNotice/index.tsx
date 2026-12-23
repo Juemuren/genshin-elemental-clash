@@ -1,4 +1,5 @@
 import { css } from "@emotion/react";
+import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSaves } from "../../../application/saves";
 import { copy } from "../../i18n";
@@ -12,6 +13,7 @@ const errorLabels = {
   isolatedAuto: "storage.isolatedAuto",
   isolatedRecords: "storage.isolatedRecords",
   manualFailed: "storage.manualFailed",
+  progressFailed: "storage.progressFailed",
   readFailed: "storage.readFailed",
   replayFailed: "storage.replayFailed",
   settingFailed: "storage.settingFailed",
@@ -24,32 +26,70 @@ const notice = css({
   transform: "translateX(-50%)",
   width: "max-content",
   maxWidth: "92%",
-  display: "flex",
-  alignItems: "flex-start",
-  gap: 12,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
+  alignItems: "center",
+  columnGap: 16,
+  lineHeight: 1.6,
   borderRadius: 12,
   boxShadow: "0 6px 20px var(--shadow-strong)",
   border: "1px solid var(--hud-border)",
   fontSize: 14,
-  button: { padding: "6px 12px" },
   background: "var(--panel)",
-  padding: 16,
+  padding: "8px 8px 8px 18px",
   zIndex: 20,
 });
 
-export function ErrorNotice() {
+const action = css({
+  gridColumn: 1,
+  gridRow: 2,
+  justifySelf: "start",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "6px 0",
+  background: "transparent",
+  border: 0,
+  color: "var(--accent)",
+  "&:hover": { color: "var(--accent-hover)", textDecoration: "underline" },
+});
+
+export function ErrorNotice({
+  openUnreadable,
+}: {
+  openUnreadable: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   const error = useSaves((s) => s.error);
   const dismiss = useSaves((s) => s.dismiss);
+  const hasUnreadable = useSaves((s) => s.unreadable.length > 0);
   if (!error) return null;
   return (
     <div role="alert" css={notice}>
       <span>
+        {error.full && (
+          <span css={{ color: "var(--accent-hover)", marginInlineEnd: 10 }}>
+            {copy(t, "storage.full")}
+          </span>
+        )}
         {copy(t, errorLabels[error.kind])}
-        {error.full && <> · {copy(t, "storage.full")}</>}
       </span>
+      {error.kind === "isolatedAuto" && hasUnreadable && openUnreadable && (
+        <Button
+          css={action}
+          type="button"
+          onClick={() => {
+            dismiss();
+            openUnreadable();
+          }}
+        >
+          {copy(t, "storage.viewUnreadable")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Button>
+      )}
       {error.backup && (
         <Button
+          css={action}
           type="button"
           onClick={() => error.backup && downloadSnapshot(error.backup)}
         >

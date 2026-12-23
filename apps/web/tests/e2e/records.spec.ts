@@ -1,6 +1,30 @@
 import { expect, test } from "@playwright/test";
 import { selectTrainingCharacters } from "./training-setup";
 
+test("设置写入超出配额时说明原因，当前页面仍使用新设置", async ({ page }) => {
+  await page.goto("/");
+  const settings = page.getByRole("button", { name: "设置", exact: true });
+  const autoSelect = page.getByRole("checkbox", { name: "自动选择目标" });
+  const controls = page.getByRole("tab", { name: "操作" });
+  await settings.click();
+  await controls.click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Quota", "QuotaExceededError");
+    };
+  });
+  await autoSelect.uncheck();
+  await expect(autoSelect).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alert")).toContainText(
+    /存储空间不足.*设置.*刷新/,
+  );
+  await page.reload();
+  await settings.click();
+  await controls.click();
+  await expect(autoSelect).toBeChecked();
+});
+
 test("等待技能响应时刷新、另存、导出并重新导入", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
@@ -123,7 +147,7 @@ test("存储写入失败时保存退出保留当前对局", async ({ page }) => 
   });
   await page.getByRole("button", { name: "自动存档并返回主菜单" }).click();
   await expect(page.getByRole("alert")).toContainText(
-    "自动存档失败 · 存储空间不足",
+    /存储空间不足.*自动存档失败/,
   );
   await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await page.getByRole("button", { name: "继续对局" }).click();
@@ -155,6 +179,15 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
   );
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("自动存档无法读取");
+  await page
+    .getByRole("alert")
+    .getByRole("button", { name: "查看异常记录" })
+    .click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /异常记录/, pressed: true }),
+  ).toBeVisible();
+  await expect(button("导出")).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "对局记录" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);

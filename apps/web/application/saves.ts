@@ -159,6 +159,7 @@ type Problem =
   | "isolatedAuto"
   | "isolatedRecords"
   | "settingFailed"
+  | "progressFailed"
   | "readFailed"
   | "deleteFailed"
   | "autoFailed"
@@ -166,6 +167,14 @@ type Problem =
   | "replayFailed"
   | "isolateFailed";
 type Issue = { kind: Problem; full?: boolean; backup?: Snapshot };
+
+export function storageIssue(kind: Problem, reason: unknown): Issue {
+  const cause = reason instanceof StorageFailure ? reason.cause : reason;
+  return {
+    kind,
+    full: cause instanceof DOMException && cause.name === "QuotaExceededError",
+  };
+}
 
 export const loadSaves = Effect.gen(function* () {
   const entries: Entry[] = [];
@@ -265,7 +274,6 @@ export const useSaves = create<Saves>((set, get) => {
       });
       return true;
     } catch (reason) {
-      const cause = reason instanceof StorageFailure ? reason.cause : reason;
       let kind: Problem;
       if (entry.id === auto) {
         kind = "autoFailed";
@@ -276,11 +284,8 @@ export const useSaves = create<Saves>((set, get) => {
       }
       set({
         error: {
-          kind,
+          ...storageIssue(kind, reason),
           backup: entry.snapshot,
-          full:
-            cause instanceof DOMException &&
-            cause.name === "QuotaExceededError",
         },
       });
       return false;
@@ -366,8 +371,8 @@ export async function trackMatches() {
       useSaves.setState((s) => ({ completed: [...s.completed, id] }));
       try {
         runSync(Effect.provide(completeLevel(id), browserStorage));
-      } catch {
-        useSaves.setState({ error: { kind: "settingFailed" } });
+      } catch (reason) {
+        useSaves.setState({ error: storageIssue("progressFailed", reason) });
       }
     }
   });

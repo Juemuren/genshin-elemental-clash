@@ -105,7 +105,13 @@ function category(entry: Entry) {
   }
   return "manual";
 }
-export function Records({ open }: { open: (entry: Entry) => void }) {
+export function Records({
+  open,
+  initialFilter,
+}: {
+  open: (entry: Entry) => void;
+  initialFilter: "all" | "unreadable";
+}) {
   const { t, i18n } = useTranslation();
   const { entries, unreadable, save, remove, rename, discardUnreadable } =
     useSaves();
@@ -114,7 +120,7 @@ export function Records({ open }: { open: (entry: Entry) => void }) {
   const [deleting, setDeleting] = useState<string | typeof clearAll>();
   const [editing, setEditing] = useState<string>();
   const [name, setName] = useState("");
-  const [filter, select] = useState<(typeof filters)[number]>("all");
+  const [filter, select] = useState<(typeof filters)[number]>(initialFilter);
   const [oldest, setOldest] = useState(false);
   const visible = entries.filter(
     (entry) => filter === "all" || category(entry) === filter,
