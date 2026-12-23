@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectPanelLayout } from "./panel-layout";
 
 for (const touch of [false, true]) {
   test.describe(touch ? "移动端" : "桌面端", () => {
@@ -13,7 +14,7 @@ for (const touch of [false, true]) {
     test("宽高比与键位提示共用下拉控件，操作设置在矮屏上完整可见", async ({
       page,
     }) => {
-      if (touch) await page.setViewportSize({ width: 667, height: 320 });
+      if (touch) await page.setViewportSize({ width: 568, height: 320 });
       await page.goto("/");
       await page.getByRole("button", { name: "设置", exact: true }).click();
       const dialog = page.getByRole("dialog");
@@ -30,10 +31,24 @@ for (const touch of [false, true]) {
       await expect(choice).toHaveAccessibleName("键位提示");
       expect(await size()).toEqual(ratio);
       const panel = dialog.getByRole("tabpanel");
-      expect(
-        await panel.evaluate((el) => el.scrollHeight <= el.clientHeight),
-      ).toBe(true);
+      const layout = {
+        kind: "controls",
+        body: panel,
+        action: dialog.getByRole("button", { name: "关闭", exact: true }),
+        controls: panel.getByRole("checkbox").or(choice),
+      } as const;
+      await expectPanelLayout(layout);
       if (touch) {
+        for (const [width, height] of [
+          [320, 568],
+          [667, 320],
+          [844, 381],
+          [844, 382],
+          [844, 383],
+        ] as const) {
+          await page.setViewportSize({ width, height });
+          await expectPanelLayout(layout);
+        }
         await expect(panel).toHaveCSS("font-size", "18px");
         for (const box of await panel.getByRole("checkbox").all()) {
           expect(

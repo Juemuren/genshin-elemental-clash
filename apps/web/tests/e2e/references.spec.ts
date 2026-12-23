@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectPanelLayout } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", async ({ page }) => {
@@ -89,4 +90,39 @@ test.describe("移动端横屏弹窗", () => {
       await expect(dialog).toBeHidden();
     }
   });
+});
+
+test.describe("小屏阅读", () => {
+  test.use({ hasTouch: true });
+  for (const name of ["规则", "图鉴"]) {
+    test(`${name}正文在最小横屏和旋转后可读且末项可达`, async ({ page }) => {
+      await page.setViewportSize({ width: 568, height: 320 });
+      await page.goto("/");
+      await page.getByRole("button", { name, exact: true }).tap();
+      const dialog = page.getByRole("dialog", { name, exact: true });
+      const body = dialog.getByRole("article");
+      const action = dialog.getByRole("button", { name: "关闭" });
+      const text = body.locator("p").first();
+      const width = await text.evaluate((el) => el.clientWidth);
+      for (const size of [
+        { width: 568, height: 320 },
+        { width: 320, height: 568 },
+      ]) {
+        await page.setViewportSize(size);
+        await expectPanelLayout({
+          kind: "reading",
+          body,
+          action,
+          text,
+          minLines: 4,
+          last: body.locator(":scope > :last-child"),
+        });
+        await expect
+          .poll(() => text.evaluate((el) => el.clientWidth))
+          .toBe(width);
+      }
+      await action.tap();
+      await expect(dialog).toBeHidden();
+    });
+  }
 });

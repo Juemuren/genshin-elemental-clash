@@ -69,7 +69,7 @@ ui/
 组件样式：
 
 - 组件的局部样式优先内聚，有复用需求再进行抽象
-- 有目标宽高的顶层弹窗使用 [`dialogSize`](../ui/styles/mixins.ts) 计算尺寸，复用舞台提供的逻辑视口宽高
+- 顶层弹窗使用 [`dialogLayout`](../ui/styles/mixins.ts) 按逻辑视口限制尺寸。需要固定操作区时选择 `scroll: "body"`，将 [`scrollBody`](../ui/styles/mixins.ts) 用于可滚动的内容区。允许标题和内容一起滚动时选择 `scroll: "dialog"`
 - 组件优先根据容器的可用空间调整布局。使用 `container-type: size` 时，由父布局确定容器宽高，避免依赖子元素撑开容器
 - 简单组件通过 `css` prop 将样式定义在同一文件中
 - 复杂组件通过 `styled` 将样式拆分到同目录的 `styles.ts` 里，并使用 `S.Component` 这种命名空间区分样式组件和业务组件

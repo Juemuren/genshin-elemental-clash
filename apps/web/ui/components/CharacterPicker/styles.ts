@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { breakpoints } from "../../styles/breakpoints";
-import { panel, panelScrollbar } from "../../styles/mixins";
+import { panel, scrollBody } from "../../styles/mixins";
 import { spacing, typography } from "../../styles/tokens";
 
 export const Picker = styled.div({
@@ -20,13 +20,11 @@ export const Choices = styled.div({
   gap: spacing.regular,
 });
 
-export const Cards = styled.section(panelScrollbar, {
+export const Cards = styled.section(scrollBody, {
   display: "grid",
   gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 122px), 1fr))",
   alignContent: "start",
   gap: "0.65rem",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
   padding: spacing.xs,
 });
 
@@ -80,11 +78,7 @@ export const DetailTitle = styled.div({
   },
 });
 
-export const Skills = styled.div(panelScrollbar, {
-  minHeight: 0,
-  overflowY: "auto",
-  overscrollBehavior: "contain",
-});
+export const Skills = styled.div(scrollBody);
 
 export const Assignment = styled.div({
   flexShrink: 0,

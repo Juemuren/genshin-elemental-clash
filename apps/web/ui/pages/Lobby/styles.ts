@@ -1,5 +1,10 @@
 import styled from "@emotion/styled";
-import { choiceMenu, panelScrollbar } from "../../styles/mixins";
+import {
+  choiceMenu,
+  dialogLayout,
+  panelScrollbar,
+  scrollBody,
+} from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
 export const Modes = styled.nav({
@@ -37,11 +42,8 @@ export const RulesButton = styled.button({
   fontWeight: typography.weight.bold,
 });
 
-export const RulesDialog = styled.dialog({
-  width: "min(680px, calc(var(--dialog-width, 100vw) - 2rem))",
-  maxHeight: "min(560px, calc(var(--dialog-height, 100dvh) * 0.85))",
+export const LobbyDialog = styled.dialog({
   padding: 0,
-  overflow: "hidden",
   color: "var(--text)",
   background: "var(--panel)",
   border: "1px solid var(--border)",
@@ -50,7 +52,17 @@ export const RulesDialog = styled.dialog({
   "&::backdrop": { background: "var(--scrim)" },
 });
 
+export const RulesDialog = styled(LobbyDialog)(
+  dialogLayout({
+    width: 680,
+    height: "content",
+    maxHeight: 560,
+    scroll: "body",
+  }),
+);
+
 export const RulesHeader = styled.header({
+  flexShrink: 0,
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
@@ -59,9 +71,7 @@ export const RulesHeader = styled.header({
   borderBottom: "1px solid var(--border)",
 });
 
-export const RulesBody = styled.div(panelScrollbar, {
-  overflowY: "auto",
-  overscrollBehavior: "contain",
+export const RulesBody = styled.div(scrollBody, {
   padding: "0 1.25rem 1.25rem",
   h3: { margin: "1.15rem 0 0.5rem", color: "var(--accent)" },
   "p + p": { marginTop: "0.5rem" },

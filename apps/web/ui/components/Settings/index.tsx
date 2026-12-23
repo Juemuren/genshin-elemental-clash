@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
-import { dialogSize } from "../../styles/mixins";
+import { breakpoints } from "../../styles/breakpoints";
+import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { Choice } from "../Choice";
@@ -27,8 +28,8 @@ const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const settings = css({
-  ...dialogSize(560, 408),
-  overflow: "hidden",
+  ...dialogLayout({ width: 560, height: 408, scroll: "body" }),
+  container: "settings / size",
   color: "var(--text)",
   background: "var(--panel)",
   border: "1px solid var(--border)",
@@ -36,7 +37,7 @@ const settings = css({
   padding: 20,
   "&[open]": {
     display: "grid",
-    gridTemplateRows: "auto auto minmax(0, 1fr)",
+    gridTemplateRows: "auto minmax(0, 1fr)",
     gap: spacing.md,
   },
   "&::backdrop": { background: "var(--scrim)" },
@@ -65,7 +66,6 @@ const settings = css({
     },
   },
   '[role="tabpanel"]': {
-    overflowY: "auto",
     paddingInline: spacing.sm,
     "& > label, & > div": {
       minHeight: 56,
@@ -145,7 +145,7 @@ const settings = css({
   },
   "@media (pointer: coarse), (max-width: 600px)": {
     fontSize: 18,
-    padding: "10px clamp(12px, 3vw, 22px)",
+    padding: "6px 16px",
     "&[open]": { gap: 6 },
     header: { fontSize: 22 },
     "header button,button[aria-describedby]": {
@@ -157,7 +157,6 @@ const settings = css({
     "[role=tab]": { minHeight: 46, padding: "8px 12px" },
     "[role=tabpanel]": {
       paddingInline: 4,
-      overscrollBehavior: "contain",
       "& > label, & > div": { minHeight: 58 },
       small: { fontSize: 16 },
     },
@@ -169,20 +168,17 @@ const settings = css({
       "--track-height": "32px",
     },
   },
-  "@media (pointer: coarse) and (max-height: 380px), (pointer: coarse) and (max-width: 380px)":
-    {
-      "&[open]": { gridTemplateRows: "44px minmax(0,1fr)", paddingBlock: 6 },
-      "header, [role=tablist]": { gridArea: "1/1" },
-      "[role=tablist]": {
-        justifySelf: "center",
-        width: "min(240px, calc(100% - 112px))",
-      },
-      "[role=tab]": { minHeight: 44, padding: "6px 8px", whiteSpace: "nowrap" },
-      "[role=tabpanel]": {
-        gridArea: "2/1",
-        "& > label, & > div": { minHeight: 56 },
-      },
+  [breakpoints.shortSettings]: {
+    "header, [role=tablist]": { gridArea: "1/1" },
+    "[role=tablist]": {
+      justifySelf: "center",
+      width: "min(240px, calc(100% - 112px))",
     },
+    "[role=tab]": { minHeight: 44, padding: "6px 8px", whiteSpace: "nowrap" },
+    "[role=tabpanel]": {
+      "& > label, & > div": { minHeight: 56 },
+    },
+  },
 });
 
 export function Settings({
@@ -225,41 +221,44 @@ export function Settings({
           setActive("interfaceSettings");
         }}
       >
-        <header>
-          <strong>{title}</strong>
-          <CloseButton
-            label={copy(t, "common.close")}
-            onClick={() => dialog.current?.close()}
-          />
-        </header>
-        <div role="tablist" aria-label={title}>
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              id={`${id}-${tab}`}
-              aria-controls={`${id}-${tab}-panel`}
-              aria-selected={active === tab}
-              tabIndex={active === tab ? 0 : -1}
-              onClick={() => {
-                setActive(tab);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
-                  return;
-                event.preventDefault();
-                const next = tabs[0] === tab ? tabs[1] : tabs[0];
-                const button = document.getElementById(`${id}-${next}`);
-                button?.focus();
-                button?.click();
-              }}
-            >
-              {copy(t, tabLabels[tab])}
-            </button>
-          ))}
+        <div css={{ display: "grid", gap: "inherit" }}>
+          <header>
+            <strong>{title}</strong>
+            <CloseButton
+              label={copy(t, "common.close")}
+              onClick={() => dialog.current?.close()}
+            />
+          </header>
+          <div role="tablist" aria-label={title}>
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`${id}-${tab}`}
+                aria-controls={`${id}-${tab}-panel`}
+                aria-selected={active === tab}
+                tabIndex={active === tab ? 0 : -1}
+                onClick={() => {
+                  setActive(tab);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
+                    return;
+                  event.preventDefault();
+                  const next = tabs[0] === tab ? tabs[1] : tabs[0];
+                  const button = document.getElementById(`${id}-${next}`);
+                  button?.focus();
+                  button?.click();
+                }}
+              >
+                {copy(t, tabLabels[tab])}
+              </button>
+            ))}
+          </div>
         </div>
         <div
+          css={scrollBody}
           role="tabpanel"
           id={`${id}-interfaceSettings-panel`}
           aria-labelledby={`${id}-interfaceSettings`}
@@ -299,6 +298,7 @@ export function Settings({
           </label>
         </div>
         <div
+          css={scrollBody}
           role="tabpanel"
           id={`${id}-controlSettings-panel`}
           aria-labelledby={`${id}-controlSettings`}

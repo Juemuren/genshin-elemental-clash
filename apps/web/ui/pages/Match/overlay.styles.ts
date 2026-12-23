@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { panelScrollbar } from "../../styles/mixins";
+import { scrollBody } from "../../styles/mixins";
 import {
   cardSize,
   matchLayers,
@@ -94,15 +94,13 @@ export const PileFilters = styled.div({
   },
   input: { width: "12em" },
 });
-export const PileGrid = styled.div(panelScrollbar, {
+export const PileGrid = styled.div(scrollBody, {
   display: "grid",
   gridTemplateColumns: `repeat(auto-fill,${cardSize.width}px)`,
   gap: spacing.md,
   alignContent: "start",
   justifyContent: "center",
-  overflowY: "auto",
   overflowX: "hidden",
-  overscrollBehavior: "contain",
   borderRadius: radius.lg,
   padding: spacing.sm,
   background: "var(--inset-translucent)",

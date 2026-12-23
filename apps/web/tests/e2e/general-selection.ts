@@ -1,6 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function assignGenerals(page: Page) {
+export async function assignGenerals(
+  page: Page,
+  method: "drag" | "tap" = "drag",
+) {
   const cards = page
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
@@ -15,7 +18,15 @@ export async function assignGenerals(page: Page) {
   const confirm = page.getByRole("button", { name: "确认选角" });
   const main = page.getByRole("button", { name: "主将", exact: true });
   const deputy = page.getByRole("button", { name: "副将", exact: true });
-  await cards.nth(first).dragTo(main);
-  await cards.nth(second).dragTo(deputy);
+  for (const [card, slot] of [
+    [cards.nth(first), main],
+    [cards.nth(second), deputy],
+  ] as const) {
+    if (method === "tap") {
+      await card.tap();
+      await expect(slot).toBeInViewport({ ratio: 0.99 });
+      await slot.tap();
+    } else await card.dragTo(slot);
+  }
   await expect(confirm).toBeEnabled();
 }

@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { dialogLayout } from "../../styles/mixins";
 
 export const Scene = styled.section({
   display: "grid",
@@ -177,9 +178,12 @@ export const Dialog = styled.dialog({
   inset: "50% auto auto 50%",
   transform: "translate(-50%, -50%)",
   margin: 0,
-  width: "min(760px, calc(var(--dialog-width,100vw) - 48px))",
-  maxHeight: "calc(var(--dialog-height,100dvh) - 24px)",
-  overflow: "auto",
+  ...dialogLayout({
+    width: 760,
+    height: "content",
+    inlineInset: 24,
+    scroll: "dialog",
+  }),
   padding: "clamp(18px,4vmin,36px)",
   background: "var(--panel)",
   color: "var(--text)",

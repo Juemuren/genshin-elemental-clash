@@ -1,6 +1,30 @@
 import { expect, test } from "@playwright/test";
+import { assignGenerals } from "./general-selection";
+import { expectPanelLayout } from "./panel-layout";
 
 test.use({ hasTouch: true });
+test("小屏国战选角旋转后可移出和重新分配副将", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("新建对局").tap();
+  await button("国战模式").tap();
+  await button("填满人机").tap();
+  await button("无为人机").tap();
+  await button("开始对局").tap();
+  await assignGenerals(page, "tap");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const confirm = page.getByRole("button", { name: "确认选角" });
+  await expect(confirm).toBeInViewport({ ratio: 0.99 });
+  await button("移出副将").tap();
+  await expect(confirm).toBeDisabled();
+  await button("副将").tap();
+  await expect(confirm).toBeEnabled();
+  await confirm.tap();
+  await expect(confirm).toBeHidden();
+});
+
 for (const [width, height] of [
   [568, 320],
   [667, 375],
@@ -24,36 +48,14 @@ for (const [width, height] of [
     ]) {
       await page.setViewportSize(size);
       await expect(dialog).toBeInViewport({ ratio: 0.99 });
-      await expect(confirm).toBeInViewport({ ratio: 0.99 });
-      await expect(detail).toBeInViewport({ ratio: 0.99 });
-      await expect
-        .poll(() =>
-          detail
-            .locator("dd")
-            .first()
-            .evaluate((el) => {
-              const body = el.closest("dl")?.parentElement;
-              if (!body || body.scrollWidth > body.clientWidth) return 0;
-              return (
-                body.clientHeight /
-                Number.parseFloat(getComputedStyle(el).lineHeight)
-              );
-            }),
-        )
-        .toBeGreaterThanOrEqual(4);
-      const last = detail.locator("dd").last();
-      await last.evaluate((el) => el.scrollIntoView({ block: "end" }));
-      await expect
-        .poll(() =>
-          last.evaluate((el) => {
-            const body = el.closest("dl")?.parentElement;
-            return body
-              ? body.scrollHeight - body.scrollTop - body.clientHeight
-              : Infinity;
-          }),
-        )
-        .toBeLessThanOrEqual(1);
-      await expect(last).toBeInViewport();
+      await expectPanelLayout({
+        kind: "reading",
+        body: detail.locator("dl").locator(".."),
+        action: confirm,
+        text: detail.locator("dd").first(),
+        minLines: 4,
+        last: detail.locator("dd").last(),
+      });
     }
     await confirm.tap();
     await expect(dialog).toBeHidden();

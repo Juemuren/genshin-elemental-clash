@@ -1,12 +1,27 @@
 import { css } from "@emotion/react";
 import { radius } from "./tokens";
 
-export function dialogSize(width: number, height: number, inset = 12) {
+type DialogLayout = {
+  width: number;
+  inset?: number;
+  inlineInset?: number;
+} & (
+  | { scroll: "body"; height: number; maxHeight?: never }
+  | { scroll: "body" | "dialog"; height: "content"; maxHeight?: number }
+);
+
+export function dialogLayout(layout: DialogLayout) {
+  const { width, inset = 12, inlineInset = inset } = layout;
+  const available = `calc(var(--dialog-height, 100dvh) - ${2 * inset}px)`;
+  const limit = layout.height === "content" ? layout.maxHeight : layout.height;
+  const height =
+    limit === undefined ? available : `min(${limit}px, ${available})`;
   return {
-    width: `min(${width}px, calc(var(--dialog-width, 100vw) - ${2 * inset}px))`,
-    height: `min(${height}px, calc(var(--dialog-height, 100dvh) - ${2 * inset}px))`,
-    maxHeight: "none",
+    width: `min(${width}px, calc(var(--dialog-width, 100vw) - ${2 * inlineInset}px))`,
+    height: layout.height === "content" ? "auto" : height,
+    maxHeight: height,
     maxWidth: "none",
+    overflow: layout.scroll === "dialog" ? "auto" : "hidden",
   };
 }
 export const panel = css({
@@ -19,6 +34,13 @@ export const panel = css({
 export const panelScrollbar = css({
   scrollbarWidth: "thin",
   scrollbarColor: "var(--scroll-thumb) transparent",
+});
+
+export const scrollBody = css(panelScrollbar, {
+  minHeight: 0,
+  minWidth: 0,
+  overflowY: "auto",
+  overscrollBehavior: "contain",
 });
 
 export const choiceMenu = css({

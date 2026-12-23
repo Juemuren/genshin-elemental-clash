@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import archives from "../../../../../docs/user/archives.md?raw";
 import rules from "../../../../../docs/user/rules.md?raw";
 import { copy, referenceLabels } from "../../i18n";
-import { dialogSize, panelScrollbar } from "../../styles/mixins";
+import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { CloseButton } from "../Button";
 
@@ -70,9 +70,9 @@ function renderReference(reference: Reference) {
 }
 
 const dialogStyle = css({
-  ...dialogSize(960, 720),
+  ...dialogLayout({ width: 960, height: 720, scroll: "body" }),
+  containerType: "inline-size",
   padding: 0,
-  overflow: "hidden",
   color: "var(--text)",
   background: "var(--panel)",
   border: "1px solid var(--border)",
@@ -94,10 +94,8 @@ const layout = css({
   display: "grid",
   gridTemplateColumns: "minmax(0, min(35%, 250px)) minmax(0, 1fr)",
 });
-const scrollArea = css(panelScrollbar, {
-  overflow: "auto",
-  overscrollBehavior: "contain",
-  padding: "12px clamp(8px, 2vw, 24px)",
+const scrollArea = css(scrollBody, {
+  padding: "12px clamp(8px, 2cqi, 24px)",
   overflowWrap: "anywhere",
   a: { color: "var(--accent)" },
 });

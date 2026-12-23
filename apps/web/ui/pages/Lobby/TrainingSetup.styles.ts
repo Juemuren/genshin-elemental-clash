@@ -1,11 +1,11 @@
 import styled from "@emotion/styled";
 import { breakpoints } from "../../styles/breakpoints";
-import { dialogSize } from "../../styles/mixins";
+import { dialogLayout } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
-import { RulesDialog } from "./styles";
+import { LobbyDialog } from "./styles";
 
-export const Picker = styled(RulesDialog)({
-  ...dialogSize(1050, 560, 6),
+export const Picker = styled(LobbyDialog)({
+  ...dialogLayout({ width: 1050, height: 560, inset: 6, scroll: "body" }),
   container: "training / size",
   [breakpoints.shortTraining]: {
     "> header": {

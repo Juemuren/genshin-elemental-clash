@@ -3,6 +3,7 @@ import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
+import { dialogLayout } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../Button";
 import { useInstall, useUpdate } from "./hooks";
@@ -21,8 +22,7 @@ const links = [
 ] as const;
 
 const panel = css({
-  width: "min(400px, calc(var(--dialog-width, 100vw) - 24px))",
-  maxHeight: "calc(var(--dialog-height, 100dvh) - 24px)",
+  ...dialogLayout({ width: 400, height: "content", scroll: "dialog" }),
   background: "var(--panel)",
   color: "var(--text)",
   border: "1px solid var(--border)",
