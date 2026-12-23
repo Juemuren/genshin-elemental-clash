@@ -106,13 +106,13 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
   const tooltip = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const node = tooltip.current;
-    const board = node?.parentElement;
+    const board = node?.offsetParent;
     const anchor =
       detail.placement === "controls"
         ? (detail.anchor.closest<HTMLElement>('[data-guide="controls"]') ??
           detail.anchor)
         : detail.anchor;
-    if (!node || !board || !anchor.isConnected) return;
+    if (!node || !(board instanceof HTMLElement) || !anchor.isConnected) return;
     const position = () => {
       const box = localBox(anchor, board);
       const left = Math.max(

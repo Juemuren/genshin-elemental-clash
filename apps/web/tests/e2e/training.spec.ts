@@ -70,6 +70,12 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(attack).toContainText(/Cost \d/);
   await attack.hover();
   await expect(page.getByRole("tooltip")).toContainText(/Cost \d/);
+  const cardBox = await attack.boundingBox();
+  const tipBox = await page.getByRole("tooltip").boundingBox();
+  if (!cardBox || !tipBox) throw new Error("手牌或提示不可见");
+  expect(tipBox.x).toBeLessThan(cardBox.x + cardBox.width);
+  expect(tipBox.x + tipBox.width).toBeGreaterThan(cardBox.x);
+  expect(Math.abs(cardBox.y - tipBox.y - tipBox.height)).toBeLessThan(20);
   await attack.click();
   await expect(attack).toHaveAttribute("aria-pressed", "true");
   await expect(target).toHaveAttribute("aria-pressed", "true");
