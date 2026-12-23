@@ -1,5 +1,14 @@
 import { css } from "@emotion/react";
 import { radius } from "./tokens";
+
+export function dialogSize(width: number, height: number, inset = 12) {
+  return {
+    width: `min(${width}px, calc(var(--dialog-width, 100vw) - ${2 * inset}px))`,
+    height: `min(${height}px, calc(var(--dialog-height, 100dvh) - ${2 * inset}px))`,
+    maxHeight: "none",
+    maxWidth: "none",
+  };
+}
 export const panel = css({
   border: "1px solid var(--border)",
   background: "var(--panel)",

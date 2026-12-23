@@ -1,10 +1,18 @@
 import styled from "@emotion/styled";
-import { radius, spacing } from "../../styles/tokens";
+import { breakpoints } from "../../styles/breakpoints";
+import { dialogSize } from "../../styles/mixins";
+import { radius, spacing, typography } from "../../styles/tokens";
 import { RulesDialog } from "./styles";
 
 export const Picker = styled(RulesDialog)({
-  width: "min(1050px, calc(var(--dialog-width, 100vw) - 2rem))",
-  height: "min(560px, calc(var(--dialog-height, 100dvh) * 0.85))",
+  ...dialogSize(1050, 560, 6),
+  container: "training / size",
+  [breakpoints.shortTraining]: {
+    "> header": {
+      padding: "4px 12px",
+      h2: { fontSize: typography.size.heading },
+    },
+  },
 });
 
 export const PickerBody = styled.div({
@@ -14,6 +22,7 @@ export const PickerBody = styled.div({
   gap: spacing.sm,
   gridTemplateRows: "auto minmax(0, 1fr)",
   padding: spacing.regular,
+  [breakpoints.shortTraining]: { padding: spacing.xs, gap: spacing.xs },
 });
 
 export const Filters = styled.div({

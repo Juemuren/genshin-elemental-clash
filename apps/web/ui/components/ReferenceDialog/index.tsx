@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import archives from "../../../../../docs/user/archives.md?raw";
 import rules from "../../../../../docs/user/rules.md?raw";
 import { copy, referenceLabels } from "../../i18n";
-import { panelScrollbar } from "../../styles/mixins";
+import { dialogSize, panelScrollbar } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { CloseButton } from "../Button";
 
@@ -70,9 +70,7 @@ function renderReference(reference: Reference) {
 }
 
 const dialogStyle = css({
-  width: "min(960px, calc(var(--dialog-width, 100vw) - 24px))",
-  height: "min(720px, calc(var(--dialog-height, 100dvh) - 24px))",
-  maxHeight: "none",
+  ...dialogSize(960, 720),
   padding: 0,
   overflow: "hidden",
   color: "var(--text)",

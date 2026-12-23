@@ -6,12 +6,14 @@ import { spacing, typography } from "../../styles/tokens";
 export const Picker = styled.div({
   minHeight: 0,
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) minmax(125px, 30%)",
+  container: "picker / size",
+  gridTemplateColumns: "minmax(0, 1fr) clamp(min(50%, 280px), 34%, 360px)",
   gridTemplateRows: "minmax(0, 1fr)",
   gap: spacing.regular,
 });
 
 export const Choices = styled.div({
+  minWidth: 0,
   minHeight: 0,
   display: "flex",
   flexDirection: "column",
@@ -50,6 +52,7 @@ export const Card = styled.button({
 });
 
 export const Detail = styled.aside(panel, {
+  minWidth: 0,
   minHeight: 0,
   alignSelf: "start",
   maxHeight: "100%",
@@ -58,7 +61,7 @@ export const Detail = styled.aside(panel, {
   gap: spacing.regular,
   borderTopColor: "var(--accent)",
   "> button": { flexShrink: 0 },
-  [`@media (max-width: ${breakpoints.compact}px)`]: { padding: "0.55rem" },
+  [breakpoints.shortPicker]: { padding: spacing.sm, gap: spacing.sm },
 });
 
 export const DetailTitle = styled.div({
@@ -69,6 +72,12 @@ export const DetailTitle = styled.div({
   img: { width: 24, height: 24 },
   strong: { fontSize: typography.size.heading },
   span: { color: "var(--text-muted)", fontSize: typography.size.detail },
+  [breakpoints.shortPicker]: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: spacing.sm,
+  },
 });
 
 export const Skills = styled.div(panelScrollbar, {

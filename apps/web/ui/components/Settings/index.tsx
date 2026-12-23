@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ratios, type SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { dialogSize } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { Choice } from "../Choice";
@@ -26,9 +27,7 @@ const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const settings = css({
-  width: "min(560px, calc(var(--dialog-width, 100vw) - 24px))",
-  height: "min(408px, calc(var(--dialog-height, 100dvh) - 24px))",
-  maxHeight: "none",
+  ...dialogSize(560, 408),
   overflow: "hidden",
   color: "var(--text)",
   background: "var(--panel)",

@@ -62,13 +62,15 @@ ui/
 
 - 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
 - 主题颜色 `styles/theme.ts`，集中定义基于调色板派生的语义化颜色
-- 响应式断点 `styles/breakpoints.ts`，集中定义按视口尺寸生效的断点
+- 响应式断点 `styles/breakpoints.ts`，集中定义按容器可用空间生效的断点
 - 全局样式 `styles/global.tsx`，应尽量保持精简
 - 可复用样式片段 `styles/mixins.ts`
 
 组件样式：
 
 - 组件的局部样式优先内聚，有复用需求再进行抽象
+- 有目标宽高的顶层弹窗使用 [`dialogSize`](../ui/styles/mixins.ts) 计算尺寸，复用舞台提供的逻辑视口宽高
+- 组件优先根据容器的可用空间调整布局。使用 `container-type: size` 时，由父布局确定容器宽高，避免依赖子元素撑开容器
 - 简单组件通过 `css` prop 将样式定义在同一文件中
 - 复杂组件通过 `styled` 将样式拆分到同目录的 `styles.ts` 里，并使用 `S.Component` 这种命名空间区分样式组件和业务组件
 - 无论 `css` 还是 `styled` 都使用对象或函数定义样式
