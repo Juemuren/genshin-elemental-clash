@@ -2,7 +2,11 @@ import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ratios, type SettingsState } from "../../hooks/useSettings";
+import {
+  type Ratio,
+  ratios,
+  type SettingsState,
+} from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { breakpoints } from "../../styles/breakpoints";
 import { dialogLayout, scrollBody } from "../../styles/mixins";
@@ -22,9 +26,7 @@ const hintLabels = {
   keyboard: "settings.hint_keyboard",
   gamepad: "settings.hint_gamepad",
 } as const satisfies { [K in SettingsState["hints"]]: `settings.hint_${K}` };
-const ratioOptions = (Object.keys(ratios) as (keyof typeof ratios)[]).map(
-  (key) => [key, key] as const,
-);
+const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const settings = css({
@@ -203,6 +205,10 @@ export function Settings({
   const targetId = useId();
   const hintId = useId();
   const title = copy(t, "menu.settings");
+  const ratioOptions: readonly (readonly [Ratio, string])[] = [
+    ["auto", copy(t, "settings.aspectRatioAuto")],
+    ...ratioKeys.map((key) => [key, key] as const),
+  ];
   return (
     <>
       <button

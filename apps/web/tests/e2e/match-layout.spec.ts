@@ -435,6 +435,29 @@ test.describe("触屏", () => {
       .toBeLessThan(top);
   });
 
+  test("自适应宽高比铺满非预设比例屏幕，并可切换到新增预设", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 400 });
+    await page.goto("/");
+    const stage = page.locator("main");
+    const auto = await stage.boundingBox();
+    expect(Math.abs((auto?.width ?? 0) - 700)).toBeLessThan(1);
+    expect(Math.abs((auto?.height ?? 0) - 400)).toBeLessThan(1);
+    await page.getByRole("button", { name: "设置", exact: true }).tap();
+    const choice = page.getByRole("combobox", { name: "宽高比" });
+    await expect(choice).toHaveText("自适应");
+    await choice.tap();
+    await page.getByRole("option", { name: "20:9", exact: true }).tap();
+    await page
+      .getByRole("dialog", { name: "设置" })
+      .getByRole("button", { name: "关闭" })
+      .tap();
+    const preset = await stage.boundingBox();
+    expect(Math.abs((preset?.width ?? 0) - 700)).toBeLessThan(1);
+    expect(preset?.height ?? 0).toBeLessThan(400);
+  });
+
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "设置", exact: true }).tap();

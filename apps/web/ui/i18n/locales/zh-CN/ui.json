@@ -52,6 +52,7 @@
   },
   "settings": {
     "aspectRatio": "宽高比",
+    "aspectRatioAuto": "自适应",
     "autoSelectTarget": "自动选择目标",
     "autoSelectTargetHelp": "自动选择目标说明",
     "autoSelectTargetHint": "只有一个目标时会自动选择该目标",

@@ -1,5 +1,31 @@
 import { useEffect, useState } from "react";
-import { ratios, type SettingsState } from "./useSettings";
+import { type Ratio, ratios, type SettingsState } from "./useSettings";
+
+const stageHeight = 720;
+const minStageWidth = Math.min(...Object.values(ratios));
+const maxStageWidth = Math.max(...Object.values(ratios));
+
+export function stageLayout(
+  ratio: Ratio,
+  width: number,
+  height: number,
+  rotated: boolean,
+) {
+  const viewWidth = rotated ? height : width;
+  const viewHeight = rotated ? width : height;
+  const stageWidth =
+    ratio === "auto"
+      ? Math.min(
+          maxStageWidth,
+          Math.max(minStageWidth, (viewWidth * stageHeight) / viewHeight),
+        )
+      : ratios[ratio];
+  return {
+    width: stageWidth,
+    scale: Math.min(viewWidth / stageWidth, viewHeight / stageHeight),
+  };
+}
+
 export function useViewport({ ratio, landscape }: SettingsState) {
   const [size, setSize] = useState<[number, number]>(() => [
     innerWidth,
@@ -13,16 +39,18 @@ export function useViewport({ ratio, landscape }: SettingsState) {
   const [width, height] = size;
   const rotated =
     landscape && width < height && matchMedia("(pointer: coarse)").matches;
-  const scale = Math.min(
-    (rotated ? height : width) / ratios[ratio],
-    (rotated ? width : height) / 720,
+  const { width: stageWidth, scale } = stageLayout(
+    ratio,
+    width,
+    height,
+    rotated,
   );
 
   return {
     "data-rotated": rotated,
     style: {
       "--stage-scale": scale,
-      width: ratios[ratio],
+      width: stageWidth,
       transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${scale})`,
     },
   };
