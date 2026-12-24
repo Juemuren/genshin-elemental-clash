@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectTouchTarget } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("设置写入超出配额时说明原因，当前页面仍使用新设置", async ({ page }) => {
@@ -282,4 +283,52 @@ test("清空异常记录可以取消，确认后持久删除并返回全部", as
   await page.reload();
   await button("对局记录").click();
   await expect(page.getByRole("button", { name: /异常记录/ })).toHaveCount(0);
+});
+
+test.describe("移动端存档保护", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 568, height: 320 },
+  });
+
+  test("小屏覆盖自动存档前的确认在横屏和旋转后可读可点", async ({ page }) => {
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await page.goto("/");
+    await button("新建对局").tap();
+    await selectTrainingCharacters(page);
+    await button("开始训练").tap();
+    await button("暂停").tap();
+    await button("自动存档并返回主菜单").tap();
+    await button("新建对局").tap();
+    const dialog = page.getByRole("dialog", { name: /覆盖自动存档/ });
+    await expect(dialog).toBeVisible();
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(dialog).toBeInViewport({ ratio: 0.99 });
+      const message = dialog.locator("p");
+      const fontSize = await message.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        // 面积比不受舞台旋转影响。
+        const scale = Math.sqrt(
+          (rect.width * rect.height) /
+            (element.clientWidth * element.clientHeight),
+        );
+        return Number.parseFloat(getComputedStyle(element).fontSize) * scale;
+      });
+      expect(fontSize, "存档保护提示字号").toBeGreaterThanOrEqual(14);
+      for (const control of await dialog.getByRole("button").all()) {
+        await expect(control).toBeInViewport({ ratio: 0.99 });
+        await expectTouchTarget(control);
+      }
+    }
+    await dialog.getByRole("button", { name: "取消" }).tap();
+    await expect(dialog).toBeHidden();
+    await button("继续对局").tap();
+    await expect(page.getByRole("log")).toBeVisible();
+  });
 });

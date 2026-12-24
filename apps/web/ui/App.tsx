@@ -23,6 +23,7 @@ import { PausePanel } from "./pages/Match/PausePanel";
 import { Records } from "./pages/Records";
 import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
+import { dialogLayout } from "./styles/mixins";
 
 const Lan = lazy(() =>
   import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
@@ -49,12 +50,15 @@ function LocalMenu({
       ref={dialog}
       onClose={resume}
       css={{
+        ...dialogLayout({ width: 360, height: "content", scroll: "dialog" }),
         background: "var(--panel)",
         color: "var(--text)",
         border: "1px solid var(--border)",
         borderRadius: 14,
-        padding: 24,
-        button: { padding: 12 },
+        padding: 20,
+        display: "grid",
+        gap: 12,
+        button: { padding: 12, "@media (pointer: coarse)": { minHeight: 44 } },
       }}
     >
       {confirm && (

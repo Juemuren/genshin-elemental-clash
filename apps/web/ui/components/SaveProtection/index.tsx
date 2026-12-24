@@ -1,6 +1,7 @@
 import { css } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
+import { stageZoom } from "../../styles/mixins";
 import { Button } from "../Button";
 
 const overlay = css({
@@ -13,12 +14,22 @@ const overlay = css({
 });
 
 const dialog = css({
+  // 覆盖确认在舞台内，按屏幕尺寸排版后才能看清和点中按钮。
+  zoom: stageZoom,
   padding: 26,
   maxWidth: 460,
+  maxHeight: "100%",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
   borderRadius: 16,
   background: "var(--panel)",
   display: "grid",
   gap: 16,
+  "@media (pointer: coarse)": {
+    padding: 16,
+    gap: 10,
+    button: { minHeight: 44 },
+  },
 });
 
 export function SaveProtection({
