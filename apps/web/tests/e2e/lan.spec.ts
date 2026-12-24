@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { controller } from "./controls";
+import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 async function toggleHint(page: Page, text: RegExp) {
   const dialog = page.getByRole("dialog");
@@ -321,6 +322,102 @@ test("连接失败保留关闭前的状态，手机可手动复制不含凭据�
       (el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart,
     ),
   ).toBe(log.length);
+});
+
+test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser }) => {
+  test.setTimeout(60000);
+  const size = { width: 568, height: 320 };
+  const options = { hasTouch: true, isMobile: true, viewport: size };
+  const host = await browser.newPage(options);
+  const guest = await browser.newPage(options);
+  for (const page of [host, guest]) {
+    await page.addInitScript(() => {
+      let code = "";
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          readText: async () => code,
+          writeText: async (text: string) => {
+            code = text;
+          },
+        },
+      });
+    });
+  }
+  const button = (page: Page, name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await host.goto("/");
+  await guest.goto("/");
+  await button(host, "局域网联机").tap();
+  await button(host, "创建房间").tap();
+  await button(guest, "局域网联机").tap();
+  await button(guest, "加入房间").tap();
+  await button(host, "邀请玩家").tap();
+  await button(host, "复制邀请码").tap();
+  const offer = await host.evaluate(() => navigator.clipboard.readText());
+  await guest.evaluate((text) => navigator.clipboard.writeText(text), offer);
+  await button(guest, "粘贴邀请码").tap();
+  await button(guest, "复制回信码").tap();
+  const answer = await guest.evaluate(() => navigator.clipboard.readText());
+  await host.evaluate((text) => navigator.clipboard.writeText(text), answer);
+  await button(host, "粘贴回信码").tap();
+  await button(host, "开始游戏").tap();
+  const heading = (page: Page) =>
+    page.getByRole("heading", { name: /选择角色|等待其他玩家选角/ });
+  await expect(heading(host)).toBeVisible();
+  await expect(heading(guest)).toBeVisible();
+  const picking = async () => {
+    for (const page of [host, guest]) {
+      if (await page.getByRole("region", { name: "选择角色" }).isVisible())
+        return page;
+    }
+    throw new Error("没有处于选角的页面");
+  };
+  const first = await picking();
+  const second = first === host ? guest : host;
+  const aside = first.locator("aside");
+  const confirm = aside.getByRole("button", { name: "确认选角" });
+  const cards = first
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button");
+  for (const viewport of [
+    { width: 568, height: 320 },
+    { width: 320, height: 568 },
+  ]) {
+    await Promise.all(
+      [host, guest].map((page) => page.setViewportSize(viewport)),
+    );
+    await expectPanelLayout({
+      kind: "reading",
+      body: aside.locator("dl").locator(".."),
+      action: confirm,
+      text: aside.locator("dd").first(),
+      minFontSize: 14,
+      minLines: 4,
+      last: aside.locator("dd").last(),
+    });
+    await expectTouchTarget(confirm);
+    for (const card of await cards.all()) await expectTouchTarget(card);
+    for (const label of await first.locator("header p, ol span").all()) {
+      const fontSize = await label.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        // 面积比不受舞台旋转影响。
+        const scale = Math.sqrt(
+          (rect.width * rect.height) /
+            (element.clientWidth * element.clientHeight),
+        );
+        return Number.parseFloat(getComputedStyle(element).fontSize) * scale;
+      });
+      expect(fontSize, "联机选角信息字号").toBeGreaterThanOrEqual(13);
+    }
+  }
+  await confirm.tap();
+  await expect(heading(second)).toBeVisible();
+  const other = second.locator("aside");
+  await other.getByRole("button", { name: "确认选角" }).tap();
+  await expect(host.getByRole("log")).toBeVisible();
+  await expect(guest.getByRole("log")).toBeVisible();
+  await host.close();
+  await guest.close();
 });
 
 test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的摄像头铺满视口", async ({

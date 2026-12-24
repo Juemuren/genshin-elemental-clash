@@ -156,6 +156,16 @@ export const Progress = styled.ol({
     color: "var(--accent)",
   },
   "[data-active=true]": { background: "var(--selection)" },
+  "@media (pointer:coarse)": {
+    // 触屏小屏把三行座位信息合成一行，给选角列表和详情留出阅读高度。
+    li: {
+      display: "flex",
+      alignItems: "baseline",
+      flexWrap: "wrap",
+      gap: "0 8px",
+      padding: "6px 10px",
+    },
+  },
 });
 export const Tools = styled.aside({
   position: "absolute",
