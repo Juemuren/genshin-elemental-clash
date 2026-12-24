@@ -51,6 +51,22 @@ test("关于弹窗用独立弹窗显示安装指南并处理一次性安装提�
   await expect(dialog).toBeHidden();
 });
 
+test("关于弹窗按内容高度显示且按钮不被拉伸", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "关于" }).click();
+  const dialog = page.getByRole("dialog", { name: "关于" });
+  await expect(dialog).toBeVisible();
+  const size = await dialog.evaluate((el) => ({
+    height: el.getBoundingClientRect().height,
+    viewport: innerHeight,
+    buttons: [...el.querySelectorAll("button")].map(
+      (button) => button.getBoundingClientRect().height,
+    ),
+  }));
+  expect(size.height, "弹窗不铺满视口").toBeLessThan(size.viewport - 100);
+  expect(Math.max(...size.buttons), "按钮高度").toBeLessThan(60);
+});
+
 test("浏览器中识别到已安装的相关应用时不提供安装按钮", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "getInstalledRelatedApps", {

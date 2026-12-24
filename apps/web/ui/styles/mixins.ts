@@ -47,7 +47,7 @@ export function dialogLayout(layout: DialogLayout) {
     limit === undefined ? available : `min(${limit}px, ${available})`;
   return {
     width: `min(${width}px, calc(var(--dialog-width, 100vw) - ${2 * inlineInset}px))`,
-    height: layout.height === "content" ? "auto" : height,
+    height: layout.height === "content" ? "fit-content" : height,
     maxHeight: height,
     maxWidth: "none",
     overflow: layout.scroll === "dialog" ? "auto" : "hidden",
