@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-import { fontFace, serveFont } from "../font";
+import { fontFace, fontLoadSpec, serveFont } from "../font";
 import { typography } from "./templates";
 
 // 单位为 em，排版器再按 SVG 字号换算成毫米。
@@ -13,13 +13,10 @@ export async function measure(paragraphs: string[]): Promise<Advance> {
     await serveFont(page);
     await page.setContent(`<style>${fontFace}</style>`);
     const widths = await page.evaluate(
-      async ({ glyphs, font }) => {
+      async ({ glyphs, font, fontLoadSpec }) => {
         const ctx = document.createElement("canvas").getContext("2d");
         if (!ctx) throw new Error("无法测量正文");
-        const faces = await document.fonts.load(
-          '16px "Noto Sans SC"',
-          glyphs.join(""),
-        );
+        const faces = await document.fonts.load(fontLoadSpec, glyphs.join(""));
         await document.fonts.ready;
         if (!faces.every((face) => face.status === "loaded"))
           throw new Error("出版字体未加载");
@@ -27,7 +24,7 @@ export async function measure(paragraphs: string[]): Promise<Advance> {
         ctx.fontKerning = "none";
         return glyphs.map((glyph) => ctx.measureText(glyph).width / 1000);
       },
-      { glyphs, font: typography.font },
+      { glyphs, font: typography.font, fontLoadSpec },
     );
     const advances = new Map(glyphs.map((glyph, i) => [glyph, widths[i]]));
     return (glyph) => {

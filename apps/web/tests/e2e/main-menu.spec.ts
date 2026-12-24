@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { font } from "../../../../assets/fonts";
 import { openApp } from "./app";
 
 test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => {
@@ -65,18 +66,22 @@ test("浏览器中识别到已安装的相关应用时不提供安装按钮", as
 });
 test("界面使用自带字体并完成加载", async ({ page }) => {
   await openApp(page);
-  const font = await page.evaluate(() => {
-    const faces = [...document.fonts].filter(
-      (face) => face.family.replaceAll('"', "") === "Noto Sans SC",
-    );
-    return {
-      family: getComputedStyle(document.body).fontFamily,
-      loaded:
-        faces.length > 0 && faces.every((face) => face.status === "loaded"),
-      check: document.fonts.check('16px "Noto Sans SC"', "原神杀"),
-    };
-  });
-  expect(font.family.replaceAll('"', "")).toMatch(/^Noto Sans SC/);
-  expect(font.loaded, "自带字体已加载").toBe(true);
-  expect(font.check, "自带字体可用于界面文字").toBe(true);
+  const result = await page.evaluate(
+    async ({ family }) => {
+      const faces = [...document.fonts].filter(
+        (face) => face.family.replaceAll('"', "") === family,
+      );
+      await document.fonts.load(`16px "${family}"`, "原神杀");
+      return {
+        family: getComputedStyle(document.body).fontFamily,
+        loaded:
+          faces.length > 0 && faces.every((face) => face.status === "loaded"),
+        check: document.fonts.check(`16px "${family}"`, "原神杀"),
+      };
+    },
+    { family: font.family },
+  );
+  expect(result.family.replaceAll('"', "")).toContain(font.family);
+  expect(result.loaded, "自带字体已加载").toBe(true);
+  expect(result.check, "自带字体可用于界面文字").toBe(true);
 });

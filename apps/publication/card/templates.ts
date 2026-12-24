@@ -1,4 +1,5 @@
 import type { CardTemplate, ElementName, 花色 } from "@gec/dsl";
+import { font } from "../../../assets/fonts";
 export const sizes = {
   角色: [105, 148.5],
   手牌: [70, 99],
@@ -30,7 +31,7 @@ export const suits: Record<(typeof 花色)[number] | "草花", string> = {
 };
 
 export const typography = {
-  font: "Noto Sans SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+  font: font.stack,
   sizes: [3.85, 3.55, 3.2],
   leading: 1.32,
   compactLeading: 1.25,

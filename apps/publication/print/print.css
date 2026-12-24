@@ -5,11 +5,9 @@
 body {
   margin: 0;
   color: #15354a;
-  font:
-    11pt / 1.55 "Noto Sans SC",
-    "Microsoft YaHei",
-    "Noto Sans CJK SC",
-    sans-serif;
+  font-family: var(--print-font);
+  font-size: 11pt;
+  line-height: 1.55;
   print-color-adjust: exact;
 }
 section {

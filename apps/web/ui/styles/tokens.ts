@@ -1,3 +1,5 @@
+import { font } from "../../../../assets/fonts";
+
 // Board isolates these layers from the application header.
 export const matchLayers = {
   content: 1,
@@ -22,7 +24,7 @@ export const cardSize = { width: 94, height: 127, gap: 7 } as const;
 
 export const typography = {
   numeric: "tabular-nums",
-  family: '"Noto Sans SC", "Segoe UI", "Microsoft YaHei", sans-serif',
+  family: font.stack,
   size: {
     micro: 10,
     tiny: 11,

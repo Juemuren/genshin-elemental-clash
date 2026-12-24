@@ -63,7 +63,6 @@ ui/
 
 - 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
 - 主题颜色 `styles/theme.ts`，集中定义基于调色板派生的语义化颜色
-- 界面字体 `assets/fonts/NotoSansSC-Variable.woff2`，完整 Noto Sans SC 可变字体（SIL OFL 1.1，许可证见同目录），由 `styles/global.tsx` 注册并排在其他字体之前，界面和内容不依赖系统字体。新增字符若不在字体覆盖范围内，改用已覆盖字符或图标
 - 布局契约 `styles/contracts.ts`，集中声明各面板的最小宽度、正文行数、固定操作区和空间不足时的退化方式，并由此生成容器查询
 - 全局样式 `styles/global.tsx`，应尽量保持精简
 - 可复用样式片段 `styles/mixins.ts`
@@ -88,6 +87,10 @@ ui/
 
 - 高频动态样式使用 CSS Variables
 - 静态样式提升到模块作用域，不在 render 内创建
+
+### 字体
+
+界面和出版物统一使用 [字体定义](../../../assets/fonts/index.ts) 声明的完整 Noto Sans SC 可变字体，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。Web 在 `styles/global.tsx` 注册字体并按统一字体栈排版，出版系统在测量和渲染时加载同一字体，两者都不依赖系统字体安装。新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
 
 ## 文案
 

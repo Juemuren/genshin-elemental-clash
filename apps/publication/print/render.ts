@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from "pdf-lib";
-import { fontFace, serveFont } from "../font";
+import { fontFace, fontLoadSpec, fontStack, serveFont } from "../font";
 import printStyles from "./print.css?raw";
 
 // Chromium 将页内链接的目标写入 Dests，数组首项引用目标页。
@@ -29,17 +29,17 @@ export async function render(html: string, path: string, image?: string) {
     await page.emulateMedia({ media: "print" });
     await serveFont(page);
     await page.setContent(
-      `<!doctype html><meta charset="utf-8"><style>${fontFace}${printStyles}</style>
+      `<!doctype html><meta charset="utf-8"><style>${fontFace}:root{--print-font:${fontStack}}${printStyles}</style>
 ${html}`,
       { waitUntil: "load" },
     );
-    const loaded = await page.evaluate(async () => {
-      const faces = await document.fonts.load('16px "Noto Sans SC"', "原神杀");
+    const loaded = await page.evaluate(async (spec) => {
+      const faces = await document.fonts.load(spec, "原神杀");
       await document.fonts.ready;
       return (
         faces.length > 0 && faces.every((face) => face.status === "loaded")
       );
-    });
+    }, fontLoadSpec);
     if (!loaded) throw new Error("出版字体未加载");
     const errors = await page.evaluate(async () => {
       await document.fonts.ready;

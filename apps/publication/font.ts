@@ -1,17 +1,15 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { fontFaceCss, font as shared } from "../../assets/fonts";
 
-const fontUrl = "https://gec.font/NotoSansSC.woff2";
+const fontUrl = `https://gec.font/${shared.file}`;
 const font = readFileSync(
-  new URL("../../assets/fonts/NotoSansSC-Variable.woff2", import.meta.url),
+  new URL(`../../assets/fonts/${shared.file}`, import.meta.url),
 );
 
-export const fontFace = `@font-face {
-  font-family: "Noto Sans SC";
-  font-style: normal;
-  font-weight: 100 900;
-  src: url("${fontUrl}") format("woff2");
-}`;
+export const fontFace = fontFaceCss(fontUrl);
+export const fontLoadSpec = `16px "${shared.family}"`;
+export const fontStack = shared.stack;
 
 export async function serveFont(page: Page) {
   await page.route(fontUrl, (route) =>
