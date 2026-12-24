@@ -146,10 +146,11 @@ const settings = css({
     },
   },
   "@media (pointer: coarse), (max-width: 600px)": {
-    fontSize: 18,
+    // 用 rem 跟随系统和浏览器的字体大小设置。
+    fontSize: "1.125rem",
     padding: "6px 16px",
     "&[open]": { gap: 6 },
-    header: { fontSize: 22 },
+    header: { fontSize: "1.375rem" },
     "header button,button[aria-describedby]": {
       width: 44,
       height: 44,
@@ -160,11 +161,11 @@ const settings = css({
     "[role=tabpanel]": {
       paddingInline: 4,
       "& > label, & > div": { minHeight: 58 },
-      small: { fontSize: 16 },
+      small: { fontSize: "1rem" },
     },
     "[role=combobox]": { minHeight: 44, minWidth: 118 },
-    "[role=listbox] > button": { minHeight: 50, fontSize: 18 },
-    "[role=tooltip]": { fontSize: 17 },
+    "[role=listbox] > button": { minHeight: 50, fontSize: "1.125rem" },
+    "[role=tooltip]": { fontSize: "1.0625rem" },
     "input[type=checkbox]": {
       "--track-width": "56px",
       "--track-height": "32px",

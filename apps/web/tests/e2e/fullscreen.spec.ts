@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectPanelLayout } from "./panel-layout";
+import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 for (const touch of [false, true]) {
   test.describe(touch ? "移动端" : "桌面端", () => {
@@ -57,6 +57,100 @@ for (const touch of [false, true]) {
             ),
           ).toBeGreaterThanOrEqual(44);
         }
+      }
+    });
+
+    test("放大系统字体后设置项换行且不遮挡操作", async ({ page }) => {
+      const client = await page.context().newCDPSession(page);
+      await client.send("Page.setFontSizes", {
+        fontSizes: { standard: 28, fixed: 28 },
+      });
+      if (touch) await page.setViewportSize({ width: 568, height: 320 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "设置", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "设置" });
+      const panel = dialog.getByRole("tabpanel");
+      expect(
+        await panel.evaluate((el) =>
+          Number.parseFloat(getComputedStyle(el).fontSize),
+        ),
+        "设置字号随系统字体放大",
+      ).toBeGreaterThanOrEqual(24);
+      for (const tab of ["界面", "操作"]) {
+        await dialog.getByRole("tab", { name: tab }).click();
+        const report = await panel.evaluate((el) => {
+          const rows = [...el.children];
+          const controlsInRow = (row: Element) => [
+            ...row.querySelectorAll("button, input, [role=combobox]"),
+          ];
+          const textRects = (row: Element) => {
+            const rects: DOMRect[] = [];
+            const controls = controlsInRow(row);
+            const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              // 控件自身的标签文字不能算作与它重叠。
+              if (
+                node.parentElement &&
+                controls.some((control) => control.contains(node.parentElement))
+              )
+                continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              rects.push(...Array.from(range.getClientRects()));
+            }
+            return rects;
+          };
+          return {
+            overflow: el.scrollWidth - el.clientWidth,
+            rows: rows.map((row) => {
+              const box = row.getBoundingClientRect();
+              const texts = textRects(row);
+              const outside = texts.filter(
+                (rect) =>
+                  rect.right > box.right + 1 || rect.left < box.left - 1,
+              ).length;
+              // 文本与控件不能互相遮挡，换行后各自在自己的位置上。
+              const controls = controlsInRow(row).map((control) =>
+                control.getBoundingClientRect(),
+              );
+              const overlaps = texts.filter((text) =>
+                controls.some(
+                  (control) =>
+                    text.right > control.left + 1 &&
+                    text.left < control.right - 1 &&
+                    text.bottom > control.top + 1 &&
+                    text.top < control.bottom - 1,
+                ),
+              ).length;
+              return {
+                tag: row.tagName,
+                outside,
+                overlaps,
+                fits: row.scrollHeight <= row.clientHeight + 1,
+              };
+            }),
+          };
+        });
+        expect(report.overflow, `${tab}面板横向溢出`).toBeLessThanOrEqual(1);
+        for (const row of report.rows) {
+          expect(row.outside, `${tab}${row.tag}文本越界`).toBe(0);
+          expect(row.overlaps, `${tab}${row.tag}文本遮挡控件`).toBe(0);
+          expect(row.fits, `${tab}${row.tag}内容撑破行`).toBe(true);
+        }
+        const controls = panel
+          .getByRole("checkbox")
+          .or(panel.getByRole("combobox"))
+          .or(panel.getByRole("button"));
+        await expect(controls.first()).toBeVisible();
+        const last = controls.last();
+        await panel.evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+        await expect(last).toBeInViewport({ ratio: 0.99 });
+        if (touch) await expectTouchTarget(last);
+        await expect(
+          dialog.getByRole("button", { name: "关闭", exact: true }),
+        ).toBeInViewport({ ratio: 0.99 });
       }
     });
 
