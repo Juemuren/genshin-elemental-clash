@@ -150,9 +150,9 @@ test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async
 });
 
 test("训练选角在紧凑布局切换点前后都保持可读和可确认", async ({ page }) => {
-  const offset = 148;
-  const base = panelContracts.picker.minHeight + offset;
-  await page.setViewportSize({ width: 844, height: base });
+  // 测量选角面板之外占用的高度，避免依赖不同平台字体和边框的固定像素差。
+  const sampleHeight = panelContracts.picker.minHeight + 100;
+  await page.setViewportSize({ width: 844, height: sampleHeight });
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).tap();
   await page.getByRole("button", { name: "选择角色" }).first().tap();
@@ -162,6 +162,10 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
   const detail = dialog.locator("aside");
   const picker = detail.locator("xpath=../..");
   const confirm = detail.getByRole("button", { name: "确认选角" });
+  await expect(detail).toBeVisible();
+  const sample = await picker.evaluate((el) => el.clientHeight);
+  const offset = sampleHeight - sample;
+  const base = panelContracts.picker.minHeight + offset;
   for (const height of [base - 1, base, base + 1]) {
     await page.setViewportSize({ width: 844, height });
     await expect
