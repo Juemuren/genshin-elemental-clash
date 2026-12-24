@@ -136,3 +136,24 @@ test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async
   await confirm.tap();
   await expect(dialog).toBeHidden();
 });
+
+test("训练选角在紧凑布局切换点前后都保持可读和可确认", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 508 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).tap();
+  await page.getByRole("button", { name: "选择角色" }).first().tap();
+  const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
+  await dialog.getByRole("searchbox").fill("珊瑚宫心海");
+  await dialog.getByRole("button", { name: /珊瑚宫心海/ }).tap();
+  const detail = dialog.locator("aside");
+  const picker = detail.locator("xpath=../..");
+  const confirm = detail.getByRole("button", { name: "确认选角" });
+  for (const height of [507, 508, 509]) {
+    await page.setViewportSize({ width: 844, height });
+    await expect
+      .poll(() => picker.evaluate((el) => el.clientHeight))
+      .toBe(height - 148);
+    await expect(dialog).toBeInViewport({ ratio: 0.99 });
+    await expectCharacterDetail(detail, confirm);
+  }
+});
