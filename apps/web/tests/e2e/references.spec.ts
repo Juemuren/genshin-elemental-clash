@@ -111,7 +111,7 @@ test.describe("小屏阅读", () => {
         { width: 320, height: 568 },
       ]) {
         await page.setViewportSize(size);
-        await expectPanelLayout({
+        await expectPanelLayout(page, {
           kind: "reading",
           body,
           action,

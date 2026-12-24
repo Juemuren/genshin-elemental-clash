@@ -1,11 +1,15 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assignGenerals } from "./general-selection";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 test.use({ hasTouch: true });
 
-async function expectCharacterDetail(detail: Locator, confirm: Locator) {
-  await expectPanelLayout({
+async function expectCharacterDetail(
+  page: Page,
+  detail: Locator,
+  confirm: Locator,
+) {
+  await expectPanelLayout(page, {
     kind: "reading",
     body: detail.locator("dl").locator(".."),
     action: confirm,
@@ -54,7 +58,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
       await expectTouchTarget(
         page.getByRole("button", { name: /^移出/ }).first(),
       );
-      await expectCharacterDetail(page.locator("aside"), confirm);
+      await expectCharacterDetail(page, page.locator("aside"), confirm);
     }
     await button("移出副将").tap();
     await expect(confirm).toBeDisabled();
@@ -87,7 +91,7 @@ for (const [width, height] of [
     ]) {
       await page.setViewportSize(size);
       await expect(dialog).toBeInViewport({ ratio: 0.99 });
-      await expectCharacterDetail(detail, confirm);
+      await expectCharacterDetail(page, detail, confirm);
     }
     await confirm.tap();
     await expect(dialog).toBeHidden();
@@ -126,7 +130,7 @@ test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async
   await cards.first().tap();
   const detail = dialog.locator("aside");
   const confirm = detail.getByRole("button", { name: "确认选角" });
-  await expectCharacterDetail(detail, confirm);
+  await expectCharacterDetail(page, detail, confirm);
   await dialog.getByRole("combobox", { name: "神之眼属性" }).tap();
   const visions = dialog.getByRole("listbox", { name: "神之眼属性" });
   await expectTouchTarget(visions.getByRole("option").first());
@@ -154,6 +158,6 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
       .poll(() => picker.evaluate((el) => el.clientHeight))
       .toBe(height - 148);
     await expect(dialog).toBeInViewport({ ratio: 0.99 });
-    await expectCharacterDetail(detail, confirm);
+    await expectCharacterDetail(page, detail, confirm);
   }
 });

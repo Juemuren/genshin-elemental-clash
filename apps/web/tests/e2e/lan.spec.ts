@@ -386,7 +386,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
     await Promise.all(
       [host, guest].map((page) => page.setViewportSize(viewport)),
     );
-    await expectPanelLayout({
+    await expectPanelLayout(first, {
       kind: "reading",
       body: aside.locator("dl").locator(".."),
       action: confirm,

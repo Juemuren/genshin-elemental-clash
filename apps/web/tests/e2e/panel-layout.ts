@@ -1,4 +1,5 @@
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { swipe } from "./touch";
 
 type PanelContract = {
   body: Locator;
@@ -24,11 +25,94 @@ export async function expectTouchTarget(target: Locator, min = 44) {
   ).toBeGreaterThanOrEqual(min);
 }
 
-export async function expectPanelLayout(panel: PanelContract) {
+/**
+ * 元素与视口及所有裁剪祖先的交集占自身边界框的比例。
+ * 顶层元素不受模态框以上的祖先裁剪，遇到所属的顶层元素后停止上溯。
+ */
+export async function visibleRatio(locator: Locator) {
+  return locator.evaluate((el) => {
+    const intersect = (
+      a: { left: number; top: number; right: number; bottom: number },
+      b: { left: number; top: number; right: number; bottom: number },
+    ) => ({
+      left: Math.max(a.left, b.left),
+      top: Math.max(a.top, b.top),
+      right: Math.min(a.right, b.right),
+      bottom: Math.min(a.bottom, b.bottom),
+    });
+    const rect = el.getBoundingClientRect();
+    let clip = {
+      left: 0,
+      top: 0,
+      right: innerWidth,
+      bottom: innerHeight,
+    };
+    const topLayer = el.closest("dialog:modal, :popover-open");
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+        const box = node.getBoundingClientRect();
+        clip = intersect(clip, {
+          left: box.left,
+          top: box.top,
+          right: box.right,
+          bottom: box.bottom,
+        });
+      }
+      if (node === topLayer) break;
+    }
+    const visible = intersect(rect, clip);
+    const area = Math.max(0, rect.width) * Math.max(0, rect.height);
+    const shown =
+      Math.max(0, visible.right - visible.left) *
+      Math.max(0, visible.bottom - visible.top);
+    return area ? shown / area : 0;
+  });
+}
+
+export async function expectInVisibleArea(locator: Locator, message: string) {
+  expect(await visibleRatio(locator), message).toBeGreaterThanOrEqual(0.99);
+}
+
+async function scrollByGesture(page: Page, body: Locator) {
+  const coarse = await page.evaluate(
+    () => matchMedia("(pointer: coarse)").matches,
+  );
+  if (coarse) {
+    await swipe(page, body, 100);
+    await page.waitForTimeout(120);
+    return;
+  }
+  const box = await body.boundingBox();
+  if (!box) throw new Error("滚动区域不可见");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 120);
+}
+
+async function expectActionReachable(action: Locator) {
+  await expectInVisibleArea(action, "操作区域可见范围");
+  const hit = await action.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const found = document.elementFromPoint(
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2,
+    );
+    return {
+      hit: found === el || (found !== null && el.contains(found)),
+      found: found?.tagName ?? null,
+    };
+  });
+  expect(hit.hit, `操作区域未被遮挡（命中 ${hit.found}）`).toBe(true);
+  const box = await action.boundingBox();
+  expect(box?.width ?? 0, "操作区域宽度").toBeGreaterThan(0);
+  expect(box?.height ?? 0, "操作区域高度").toBeGreaterThan(0);
+}
+
+export async function expectPanelLayout(page: Page, panel: PanelContract) {
   const { body, action } = panel;
-  // 先用实际可见范围排除祖先裁剪，再按旋转前的逻辑高度计算行数。
-  await expect(body).toBeInViewport({ ratio: 0.99 });
-  await expect(action).toBeInViewport({ ratio: 0.99 });
+  // 正文可见范围取滚动区与祖先裁剪区域、视口的交集。
+  await expectInVisibleArea(body, "正文可见范围");
+  await expectInVisibleArea(action, "操作区域可见范围");
   const { height, overflow, fits } = await body.evaluate((el) => {
     const style = getComputedStyle(el);
     return {
@@ -45,8 +129,9 @@ export async function expectPanelLayout(panel: PanelContract) {
     expect(fits).toBe(true);
     await expect(panel.controls.first()).toBeVisible();
     for (const control of await panel.controls.all()) {
-      await expect(control).toBeInViewport({ ratio: 0.99 });
+      await expectInVisibleArea(control, "控件可见范围");
     }
+    await expectActionReachable(action);
     return;
   }
   if (panel.kind === "reading") {
@@ -74,7 +159,14 @@ export async function expectPanelLayout(panel: PanelContract) {
     el.scrollTop = 0;
   });
   if (panel.kind === "cards")
-    await expect(panel.cards.first()).toBeInViewport({ ratio: 0.99 });
+    await expectInVisibleArea(panel.cards.first(), "首项可见范围");
+  if (!fits) {
+    // 先用真实手势滚动一小段，验证内容能随触控或滚轮移动。
+    await scrollByGesture(page, body);
+    await expect
+      .poll(() => body.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(0);
+  }
   await body.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -84,7 +176,7 @@ export async function expectPanelLayout(panel: PanelContract) {
     )
     .toBeLessThanOrEqual(1);
   if (panel.kind === "cards")
-    await expect(panel.cards.last()).toBeInViewport({ ratio: 0.99 });
+    await expectInVisibleArea(panel.cards.last(), "末项可见范围");
   else await expect(panel.last).toBeInViewport();
-  await expect(action).toBeInViewport({ ratio: 0.99 });
+  await expectActionReachable(action);
 }

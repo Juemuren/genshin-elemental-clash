@@ -37,7 +37,7 @@ for (const touch of [false, true]) {
         action: dialog.getByRole("button", { name: "关闭", exact: true }),
         controls: panel.getByRole("checkbox").or(choice),
       } as const;
-      await expectPanelLayout(layout);
+      await expectPanelLayout(page, layout);
       if (touch) {
         for (const [width, height] of [
           [320, 568],
@@ -47,7 +47,7 @@ for (const touch of [false, true]) {
           [844, 383],
         ] as const) {
           await page.setViewportSize({ width, height });
-          await expectPanelLayout(layout);
+          await expectPanelLayout(page, layout);
         }
         await expect(panel).toHaveCSS("font-size", "18px");
         for (const box of await panel.getByRole("checkbox").all()) {

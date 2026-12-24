@@ -42,7 +42,7 @@ test("小屏暂停后可继续对局并查看训练牌堆首尾", async ({ page 
     await page.locator('[data-zone="deck"]').tap();
     const pile = page.getByRole("dialog", { name: "牌堆管理" });
     const close = pile.getByRole("button", { name: "关闭", exact: true });
-    await expectPanelLayout({
+    await expectPanelLayout(page, {
       kind: "cards",
       body: pile.locator("[data-pile-grid]"),
       action: close,
