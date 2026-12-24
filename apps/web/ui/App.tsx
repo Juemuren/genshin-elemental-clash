@@ -23,7 +23,7 @@ import { PausePanel } from "./pages/Match/PausePanel";
 import { Records } from "./pages/Records";
 import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
-import { dialogLayout } from "./styles/mixins";
+import { dialogLayout, rotatedDialogViewport } from "./styles/mixins";
 
 const Lan = lazy(() =>
   import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
@@ -99,8 +99,7 @@ const stage = css({
   height: 720,
   // 原生模态框和弹出层位于浏览器顶层，不随舞台的 transform 旋转。
   '&[data-rotated="true"]': {
-    "--dialog-width": "100dvh",
-    "--dialog-height": "100vw",
+    ...rotatedDialogViewport,
     "& dialog:modal, & :popover-open": {
       positionArea: "none",
       inset: "50% auto auto 50%",

@@ -1,8 +1,9 @@
 import styled from "@emotion/styled";
+import { dialogViewport, physicalViewport } from "../../styles/mixins";
 
 export const Modal = styled.dialog({
-  "--w": "var(--dialog-width,100dvw)",
-  "--h": "var(--dialog-height,100dvh)",
+  "--w": dialogViewport.width,
+  "--h": dialogViewport.height,
   position: "fixed",
   inset: "50% auto auto 50%",
   transform: "translate(-50%, -50%)",
@@ -58,8 +59,7 @@ export const Modal = styled.dialog({
   },
   // 舞台模拟横屏时，视频本身已按浏览器视口定向，只旋转控件。
   "main[data-rotated=true] & video": {
-    width: "100vw",
-    height: "100dvh",
+    ...physicalViewport,
     inset: "50% auto auto 50%",
     transform: "translate(-50%,-50%) rotate(-90deg)",
   },

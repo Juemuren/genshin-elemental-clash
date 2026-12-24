@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { dialogLayout } from "../../styles/mixins";
+import { dialogBoundHeight, dialogLayout } from "../../styles/mixins";
 
 export const Scene = styled.section({
   display: "grid",
@@ -222,7 +222,7 @@ export const Dialog = styled.dialog({
   },
   textarea: {
     resize: "none",
-    height: "clamp(96px,calc(var(--dialog-height,100dvh) - 236px),340px)",
+    height: dialogBoundHeight(96, 236, 340),
     lineHeight: 1.5,
     overflowWrap: "anywhere",
   },

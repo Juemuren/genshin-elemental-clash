@@ -1,0 +1,4 @@
+JsPropertyObjectMember(value=$value) where {
+  $value <: r"(?is).*(?:--dialog-(?:width|height)|100(?:d?vh|d?vw)).*",
+  register_diagnostic(span=$value, message="样式不要手写弹窗或物理视口的尺寸计算。请使用 dialogLayout 或 styles/mixins.ts 中的辅助函数。", severity="error")
+}

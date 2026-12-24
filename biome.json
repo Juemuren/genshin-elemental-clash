@@ -39,6 +39,10 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/web/ui/**", "!apps/web/ui/styles/**"],
+      "plugins": ["./scripts/biome/viewport-sizing.grit"]
     }
   ],
   "formatter": {

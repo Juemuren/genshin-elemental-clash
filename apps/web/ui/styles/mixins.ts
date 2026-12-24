@@ -4,6 +4,32 @@ import { radius } from "./tokens";
 // 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
 export const stageZoom = "clamp(1, calc(1 / var(--stage-scale, 1)), 3)";
 
+// 顶层元素使用的逻辑视口尺寸：模拟横屏时由舞台旋转补偿交换宽高。
+export const dialogViewport = {
+  width: "var(--dialog-width, 100dvw)",
+  height: "var(--dialog-height, 100dvh)",
+} as const;
+
+export const physicalViewport = {
+  width: "100vw",
+  height: "100dvh",
+} as const;
+
+export const rotatedDialogViewport = {
+  "--dialog-width": "100dvh",
+  "--dialog-height": "100vw",
+} as const;
+
+/** 居中的浮动元素按逻辑视口宽度收敛的最大宽度。 */
+export function floatingWidth(max: number, inset: number) {
+  return `min(${max}px, calc(${dialogViewport.width} - ${2 * inset}px))`;
+}
+
+/** 弹窗内随逻辑视口高度伸缩的内容高度。 */
+export function dialogBoundHeight(min: number, reserved: number, max: number) {
+  return `clamp(${min}px, calc(${dialogViewport.height} - ${reserved}px), ${max}px)`;
+}
+
 type DialogLayout = {
   width: number;
   inset?: number;

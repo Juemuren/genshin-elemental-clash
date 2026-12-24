@@ -1,6 +1,7 @@
 import { css } from "@emotion/react";
 import { CircleQuestionMark } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { floatingWidth } from "../../styles/mixins";
 import { ButtonIcon } from "../Button";
 
 const trigger = css({
@@ -22,7 +23,7 @@ const bubble = css({
   inset: 0,
   margin: "auto",
   width: "max-content",
-  maxInlineSize: "min(320px, calc(var(--dialog-width, 100vw) - 24px))",
+  maxInlineSize: floatingWidth(320, 12),
   padding: "10px 14px",
   border: "1px solid var(--control-border)",
   borderRadius: 10,

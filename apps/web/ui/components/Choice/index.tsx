@@ -2,13 +2,13 @@ import { css } from "@emotion/react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { type ComponentProps, useId, useRef, useState } from "react";
 
-import { choiceMenu } from "../../styles/mixins";
+import { choiceMenu, floatingWidth } from "../../styles/mixins";
 
 const list = css(choiceMenu, {
   margin: "auto",
   inset: 0,
   position: "fixed",
-  width: "min(320px, calc(var(--dialog-width, 100vw) - 32px))",
+  width: floatingWidth(320, 16),
   "&::backdrop": { background: "var(--shadow-strong)" },
 });
 const hierarchy = css({
