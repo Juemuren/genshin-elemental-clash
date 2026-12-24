@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { expectPanelLayout } from "./panel-layout";
+import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
+import { swipe } from "./touch";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", async ({ page }) => {
@@ -102,6 +103,7 @@ test.describe("小屏阅读", () => {
       const dialog = page.getByRole("dialog", { name, exact: true });
       const body = dialog.getByRole("article");
       const action = dialog.getByRole("button", { name: "关闭" });
+      const contents = dialog.getByRole("navigation", { name: "目录" });
       const text = body.locator("p").first();
       const width = await text.evaluate((el) => el.clientWidth);
       for (const size of [
@@ -120,6 +122,20 @@ test.describe("小屏阅读", () => {
         await expect
           .poll(() => text.evaluate((el) => el.clientWidth))
           .toBe(width);
+        // 长表格不产生横向滚动，目录条目可以点中，正文和目录都能用手指滑动。
+        expect(
+          await body.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+        await expectTouchTarget(contents.getByRole("link").first());
+        for (const region of [body, contents]) {
+          await region.evaluate((el) => {
+            el.scrollTop = 0;
+          });
+          await swipe(page, region);
+          await expect
+            .poll(() => region.evaluate((el) => el.scrollTop))
+            .toBeGreaterThan(0);
+        }
       }
       await action.tap();
       await expect(dialog).toBeHidden();

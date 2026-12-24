@@ -106,6 +106,15 @@ const contents = css({
   ol: { listStyle: "none", padding: 0, margin: "8px 0" },
   a: { display: "block", padding: "4px 0", textDecoration: "none" },
   "a:hover": { textDecoration: "underline" },
+  "@media (pointer: coarse)": {
+    // 目录项需要可点中，选项长度不变，只放大条目高度。
+    a: {
+      display: "flex",
+      alignItems: "center",
+      minHeight: 44,
+      padding: "6px 0",
+    },
+  },
 });
 const article = css({
   userSelect: "text",
