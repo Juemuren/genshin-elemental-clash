@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { swipe } from "./touch";
+import { gestureScroll, swipeFrom, swipeOrigin } from "./touch";
 
 type PanelContract = {
   body: Locator;
@@ -79,7 +79,23 @@ async function scrollByGesture(page: Page, body: Locator) {
     () => matchMedia("(pointer: coarse)").matches,
   );
   if (coarse) {
-    await swipe(page, body, 100);
+    const origin = await swipeOrigin(body);
+    await swipeFrom(page, origin, 80);
+    await page.waitForTimeout(120);
+    if ((await body.evaluate((el) => el.scrollTop)) > 0) return;
+    // 旋转舞台内的嵌套滚动对合成触摸事件不响应，退回浏览器合成的触控手势。
+    const box = await body.boundingBox();
+    if (!box) throw new Error("滚动区域不可见");
+    await gestureScroll(
+      page,
+      {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        dx: origin.dx,
+        dy: origin.dy,
+      },
+      80,
+    );
     await page.waitForTimeout(120);
     return;
   }
