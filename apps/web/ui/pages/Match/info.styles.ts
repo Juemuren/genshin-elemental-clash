@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { panelScrollbar } from "../../styles/mixins";
+import { panelScrollbar, stageZoom } from "../../styles/mixins";
 import {
   matchLayers,
   radius,
@@ -187,6 +187,8 @@ export const Inspector = styled.section(panelScrollbar, {
   p: { color: "var(--text)", whiteSpace: "pre-line" },
 });
 export const Result = styled.section({
+  // 结算文案在舞台缩放后容易小于可读字号，按屏幕尺寸排版。
+  zoom: stageZoom,
   zIndex: matchLayers.controls,
   padding: "12px 24px",
   textShadow: "0 1px 8px var(--shadow)",

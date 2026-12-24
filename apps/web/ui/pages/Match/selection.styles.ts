@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { stageZoom } from "../../styles/mixins";
 import { spacing } from "../../styles/tokens";
 
 export const Selection = styled.section({
@@ -13,7 +14,7 @@ export const Selection = styled.section({
   header: { display: "grid", gap: spacing.compact },
   "@media (pointer: coarse)": {
     // 舞台内的选角需要抵消缩放，顶层训练弹窗已经按逻辑视口排版。
-    "--picker-zoom": "clamp(1, calc(1 / var(--stage-scale, 1)), 3)",
+    "--picker-zoom": stageZoom,
     padding: spacing.regular,
     gap: spacing.sm,
     header: {

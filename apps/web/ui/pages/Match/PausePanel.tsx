@@ -5,6 +5,7 @@ import { useSaves } from "../../../application/saves";
 import { Button } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
+import { stageZoom } from "../../styles/mixins";
 import { radius, shadow, typography } from "../../styles/tokens";
 
 const overlay = css({
@@ -17,8 +18,14 @@ const overlay = css({
   backdropFilter: "blur(4px)",
 });
 const panel = css({
+  // 暂停面板在舞台内，按屏幕尺寸排版后才能看清和点中按钮。
+  zoom: stageZoom,
   position: "relative",
   width: 416,
+  maxWidth: "100%",
+  maxHeight: "100%",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
   padding: "30px 32px 24px",
   background: "linear-gradient(155deg,var(--panel),var(--canvas) 72%)",
   color: "var(--text)",
@@ -48,6 +55,14 @@ const panel = css({
     fontSize: typography.size.compact,
     margin: "-6px 0 10px",
     letterSpacing: 1,
+  },
+  "@media (pointer: coarse)": {
+    padding: "12px 20px",
+    gap: 6,
+    h2: { fontSize: 20, "&::before,&::after": { width: 34 } },
+    p: { margin: "-4px 0 4px" },
+    "form button, footer button": { minHeight: 44 },
+    footer: { paddingTop: 6, marginTop: 0 },
   },
   "> button": {
     padding: "12px 16px",

@@ -1,6 +1,9 @@
 import { css } from "@emotion/react";
 import { radius } from "./tokens";
 
+// 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
+export const stageZoom = "clamp(1, calc(1 / var(--stage-scale, 1)), 3)";
+
 type DialogLayout = {
   width: number;
   inset?: number;
