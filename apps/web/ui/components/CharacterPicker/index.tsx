@@ -85,6 +85,7 @@ export function CharacterPicker({
   const backButton = useRef<HTMLButtonElement>(null);
   const cardNodes = useRef(new Map<string, HTMLButtonElement>());
   const restoreFocus = useRef<string | undefined>(undefined);
+  const listScroll = useRef(0);
   function returnToList() {
     restoreFocus.current = preview ?? selected;
     setView("list");
@@ -98,8 +99,9 @@ export function CharacterPicker({
     const target = restoreFocus.current;
     restoreFocus.current = undefined;
     if (!target) return;
+    if (grid.current) grid.current.scrollTop = listScroll.current;
     const card = cardNodes.current.get(target);
-    card?.focus();
+    card?.focus({ preventScroll: true });
     card?.scrollIntoView({ block: "nearest" });
   }, [paginated, view]);
   function finish() {
@@ -203,7 +205,10 @@ export function CharacterPicker({
                     move(undefined);
                     select(name);
                     setInvalid(false);
-                    if (paginated) setView("detail");
+                    if (paginated) {
+                      listScroll.current = grid.current?.scrollTop ?? 0;
+                      setView("detail");
+                    }
                   }}
                 >
                   <CharacterFace name={name} faction={paired} />

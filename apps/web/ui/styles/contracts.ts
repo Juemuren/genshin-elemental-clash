@@ -1,6 +1,6 @@
 import { spacing } from "./tokens";
 
-export type PanelContract = {
+type PanelCommon = {
   /** 面板作为尺寸查询容器时使用的名称。 */
   container: string;
   /** 内容框的最小宽度，低于该值时按退化方式切换布局。 */
@@ -11,9 +11,19 @@ export type PanelContract = {
   bodyLines: number;
   /** 关键操作保持固定可见，或允许随正文滚动。 */
   actions: "fixed" | "scroll";
-  /** 空间不足时的退化方式。 */
-  fallback: "compress" | "paginate";
 };
+
+export type PanelContract = PanelCommon &
+  (
+    | { fallback: "compress" }
+    | {
+        fallback: "paginate";
+        /** 并排时两栏的最小宽度与栏间距，单位 px。 */
+        columns: { list: number; detail: number; gap: number };
+        /** 分页布局必须提供回到列表的操作。 */
+        back: "list";
+      }
+  );
 
 function definePanel<const T extends PanelContract>(contract: T) {
   return contract;
@@ -52,6 +62,8 @@ export const panelContracts = {
     bodyLines: 4,
     actions: "fixed",
     fallback: "paginate",
+    columns: pickerColumns,
+    back: "list",
   }),
 };
 

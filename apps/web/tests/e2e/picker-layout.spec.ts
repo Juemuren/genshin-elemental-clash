@@ -179,12 +179,9 @@ test("选角在并排与分页切换点前后保持一致", async ({ page }) => 
   await page.getByRole("button", { name: "新建对局" }).tap();
   await page.getByRole("button", { name: "选择角色" }).first().tap();
   const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
-  const cards = dialog
-    .getByRole("region", { name: "选择角色" })
-    .getByRole("button");
-  const picker = dialog
-    .getByRole("region", { name: "选择角色" })
-    .locator("xpath=../../..");
+  const region = dialog.getByRole("region", { name: "选择角色" });
+  const cards = region.getByRole("button");
+  const picker = region.locator("xpath=../../..");
   const width = await picker.evaluate((el) => el.clientWidth);
   const chrome = 700 - width;
   const threshold = panelContracts.picker.minWidth + chrome;
@@ -202,6 +199,25 @@ test("选角在并排与分页切换点前后保持一致", async ({ page }) => 
   await expectCharacterDetail(page, detail, confirm);
   await backToList.tap();
   await expect(cards.first()).toBeFocused();
+  // 从列表中部进入详情再返回，保留滚动位置并恢复卡片焦点。
+  const scroll = await region.evaluate((el) => {
+    el.scrollTop = 120;
+    const buttons = [...el.querySelectorAll("button")];
+    const target = buttons[4];
+    if (!(target instanceof HTMLButtonElement)) throw new Error("缺少角色卡片");
+    const box = el.getBoundingClientRect();
+    el.scrollTop += target.getBoundingClientRect().top - box.top;
+    target.click();
+    return el.scrollTop;
+  });
+  expect(scroll).toBeGreaterThan(0);
+  await expect(detail).toBeVisible();
+  await backToList.tap();
+  await expect.poll(() => region.evaluate((el) => el.scrollTop)).toBe(scroll);
+  expect(
+    await region.evaluate((el) => el.contains(document.activeElement)),
+    "返回后焦点在卡片列表内",
+  ).toBe(true);
   await page.setViewportSize({ width: threshold, height: viewportHeight });
   await expect(detail).toBeVisible();
   await expect(backToList).toHaveCount(0);
