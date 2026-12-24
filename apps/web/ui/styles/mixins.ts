@@ -47,6 +47,7 @@ export function dialogLayout(layout: DialogLayout) {
     limit === undefined ? available : `min(${limit}px, ${available})`;
   return {
     width: `min(${width}px, calc(var(--dialog-width, 100vw) - ${2 * inlineInset}px))`,
+    // 顶层 dialog 的 height: auto 会铺满 max-height，内容高度需显式 fit-content。
     height: layout.height === "content" ? "fit-content" : height,
     maxHeight: height,
     maxWidth: "none",
