@@ -18,6 +18,7 @@ export const Layout = styled.div({
   gridTemplateColumns: `minmax(${pickerColumns.list}px, 1fr) clamp(${pickerColumns.detail}px, 34%, 360px)`,
   gridTemplateRows: "minmax(0, 1fr)",
   gap: pickerColumns.gap,
+  "&[data-paginated=true]": { gridTemplateColumns: "minmax(0, 1fr)" },
 });
 
 export const Choices = styled.div({
@@ -66,11 +67,26 @@ const compactTitle = {
   columnGap: spacing.sm,
 } as const;
 
+export const Actions = styled.div({
+  flexShrink: 0,
+  display: "grid",
+  gridTemplateColumns: "auto minmax(0, 1fr)",
+  gap: spacing.sm,
+  "@media (pointer: coarse)": { "> button": { minHeight: 44 } },
+});
+
+export const ConfirmBar = styled.div({
+  flexShrink: 0,
+  display: "grid",
+  "@media (pointer: coarse)": { "> button": { minHeight: 44 } },
+});
+
 export const Detail = styled.aside(panel, {
   minWidth: 0,
   minHeight: 0,
   alignSelf: "start",
   maxHeight: "100%",
+  "&[data-paginated=true]": { alignSelf: "stretch" },
   display: "flex",
   flexDirection: "column",
   gap: spacing.regular,

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { panelContracts } from "../../ui/styles/contracts";
 import { assignGenerals } from "./general-selection";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
@@ -15,7 +16,7 @@ async function expectCharacterDetail(
     action: confirm,
     text: detail.locator("dd").first(),
     minFontSize: 14,
-    minLines: 4,
+    minLines: panelContracts.picker.bodyLines,
     last: detail.locator("dd").last(),
   });
   await expectTouchTarget(confirm);
@@ -49,6 +50,10 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
       .getByRole("region", { name: "选择角色" })
       .getByRole("button");
     const slots = page.getByRole("button", { name: /^(主将|副将)$/ });
+    const selected = page
+      .getByRole("region", { name: "选择角色" })
+      .locator('button[aria-pressed="true"]');
+    const backToList = page.getByRole("button", { name: "返回角色列表" });
     for (const size of [
       { width: 568, height: 320 },
       { width: 320, height: 568 },
@@ -58,7 +63,10 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
       await expectTouchTarget(
         page.getByRole("button", { name: /^移出/ }).first(),
       );
+      await selected.tap();
       await expectCharacterDetail(page, page.locator("aside"), confirm);
+      await backToList.tap();
+      await expect(selected).toBeFocused();
     }
     await button("移出副将").tap();
     await expect(confirm).toBeDisabled();
@@ -142,7 +150,9 @@ test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async
 });
 
 test("训练选角在紧凑布局切换点前后都保持可读和可确认", async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 508 });
+  const offset = 148;
+  const base = panelContracts.picker.minHeight + offset;
+  await page.setViewportSize({ width: 844, height: base });
   await page.goto("/");
   await page.getByRole("button", { name: "新建对局" }).tap();
   await page.getByRole("button", { name: "选择角色" }).first().tap();
@@ -152,12 +162,48 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
   const detail = dialog.locator("aside");
   const picker = detail.locator("xpath=../..");
   const confirm = detail.getByRole("button", { name: "确认选角" });
-  for (const height of [507, 508, 509]) {
+  for (const height of [base - 1, base, base + 1]) {
     await page.setViewportSize({ width: 844, height });
     await expect
       .poll(() => picker.evaluate((el) => el.clientHeight))
-      .toBe(height - 148);
+      .toBe(height - offset);
     await expect(dialog).toBeInViewport({ ratio: 0.99 });
     await expectCharacterDetail(page, detail, confirm);
   }
+});
+
+test("选角在并排与分页切换点前后保持一致", async ({ page }) => {
+  const viewportHeight = 320;
+  await page.setViewportSize({ width: 700, height: viewportHeight });
+  await page.goto("/");
+  await page.getByRole("button", { name: "新建对局" }).tap();
+  await page.getByRole("button", { name: "选择角色" }).first().tap();
+  const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
+  const cards = dialog
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button");
+  const picker = dialog
+    .getByRole("region", { name: "选择角色" })
+    .locator("xpath=../../..");
+  const width = await picker.evaluate((el) => el.clientWidth);
+  const chrome = 700 - width;
+  const threshold = panelContracts.picker.minWidth + chrome;
+  const backToList = dialog.getByRole("button", { name: "返回角色列表" });
+  await page.setViewportSize({
+    width: threshold - 1,
+    height: viewportHeight,
+  });
+  await expect(dialog.locator("aside")).toHaveCount(0);
+  await expect(backToList).toHaveCount(0);
+  await cards.first().tap();
+  const detail = dialog.locator("aside");
+  await expect(detail).toBeVisible();
+  const confirm = detail.getByRole("button", { name: "确认选角" });
+  await expectCharacterDetail(page, detail, confirm);
+  await backToList.tap();
+  await expect(cards.first()).toBeFocused();
+  await page.setViewportSize({ width: threshold, height: viewportHeight });
+  await expect(detail).toBeVisible();
+  await expect(backToList).toHaveCount(0);
+  await expect(cards.first()).toBeVisible();
 });

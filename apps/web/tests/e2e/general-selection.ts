@@ -24,6 +24,8 @@ export async function assignGenerals(
   ] as const) {
     if (method === "tap") {
       await card.tap();
+      const backToList = page.getByRole("button", { name: "返回角色列表" });
+      if (await backToList.isVisible()) await backToList.tap();
       await expect(slot).toBeInViewport({ ratio: 0.99 });
       await slot.tap();
     } else await card.dragTo(slot);

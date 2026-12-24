@@ -1,7 +1,7 @@
 import { characterInfo } from "@gec/content/characters";
 import { deputiesFor } from "@gec/content/mode-setup";
-import { X } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronLeft, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommands, useControls } from "../../hooks/controls";
 import { copy, entity } from "../../i18n";
@@ -10,6 +10,7 @@ import { Button, ButtonIcon } from "../Button";
 import { ElementIcon } from "../ElementIcon";
 import { KeyHint } from "../KeyHint";
 import { SkillList } from "../SkillList";
+import { usePaginatedLayout } from "./hooks";
 import * as S from "./styles";
 
 type Slot = "character" | "deputy";
@@ -78,6 +79,29 @@ export function CharacterPicker({
   const cursor = hovered && candidates.includes(hovered) ? hovered : undefined;
   const current = cursor ?? selected ?? candidates[0];
   const { back } = useControls();
+  const preview = cursor ?? selected;
+  const paginated = usePaginatedLayout(root);
+  const [view, setView] = useState<"list" | "detail">("list");
+  const backButton = useRef<HTMLButtonElement>(null);
+  const cardNodes = useRef(new Map<string, HTMLButtonElement>());
+  const restoreFocus = useRef<string | undefined>(undefined);
+  function returnToList() {
+    restoreFocus.current = preview ?? selected;
+    setView("list");
+  }
+  useLayoutEffect(() => {
+    if (!paginated) return;
+    if (view === "detail") {
+      backButton.current?.focus();
+      return;
+    }
+    const target = restoreFocus.current;
+    restoreFocus.current = undefined;
+    if (!target) return;
+    const card = cardNodes.current.get(target);
+    card?.focus();
+    card?.scrollIntoView({ block: "nearest" });
+  }, [paginated, view]);
   function finish() {
     if (
       !busy &&
@@ -96,6 +120,10 @@ export function CharacterPicker({
       }
       if (key === "accept") return finish();
       if (key === "back") {
+        if (paginated && view === "detail") {
+          returnToList();
+          return;
+        }
         setInvalid(false);
         if (deputy) assign({ character: main });
         else if (main) {
@@ -106,6 +134,7 @@ export function CharacterPicker({
         else back();
         return;
       }
+      if (paginated && view === "detail") return;
       if (!current || !candidates.includes(current)) {
         move(candidates[0]);
         return;
@@ -130,124 +159,154 @@ export function CharacterPicker({
     3,
     root,
   );
-  const preview = cursor ?? selected;
+  const confirmButton = (
+    <Button
+      type="button"
+      variant="primary"
+      disabled={busy || !main || (paired && !deputy)}
+      onClick={finish}
+    >
+      {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
+    </Button>
+  );
   return (
     <S.Picker ref={root}>
-      <S.Layout>
-        <S.Choices>
-          <S.Cards ref={grid} aria-label={copy(t, "character.chooseCharacter")}>
-            {candidates.map((name) => (
-              <S.Card
-                key={name}
-                type="button"
-                style={elementAppearance(characterInfo(name).element).style}
-                data-cursor={cursor === name}
-                aria-pressed={selected === name}
-                data-assigned={
-                  (main === name && paired) || deputy === name || undefined
-                }
-                draggable={paired}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData(dragType, name);
-                  event.dataTransfer.effectAllowed = "move";
-                  select(name);
-                  setInvalid(false);
-                }}
-                onClick={() => {
-                  move(undefined);
-                  select(name);
-                  setInvalid(false);
-                }}
-              >
-                <CharacterFace name={name} faction={paired} />
-              </S.Card>
-            ))}
-          </S.Cards>
-          {paired && (
-            <S.Assignment>
-              <S.Slots>
-                {(Object.keys(slots) as Slot[]).map((slot) => {
-                  const name = assigned[slot];
-                  const label = copy(t, slots[slot]);
-                  return (
-                    <S.Slot key={slot}>
-                      <S.DropTarget
-                        type="button"
-                        aria-label={label}
-                        data-filled={Boolean(name)}
-                        draggable={Boolean(name)}
-                        onDragStart={(event) => {
-                          if (!name) return;
-                          event.dataTransfer.setData(dragType, name);
-                          event.dataTransfer.effectAllowed = "move";
-                          select(name);
-                        }}
-                        onDragOver={(event) => {
-                          if (!event.dataTransfer.types.includes(dragType))
-                            return;
-                          event.preventDefault();
-                          event.dataTransfer.dropEffect = "move";
-                        }}
-                        onDrop={(event) => {
-                          event.preventDefault();
-                          place(slot, event.dataTransfer.getData(dragType));
-                        }}
-                        onClick={() => {
-                          if (selected) place(slot, selected);
-                        }}
-                      >
-                        <strong>{label}</strong>
-                        {name && <CharacterFace name={name} faction />}
-                      </S.DropTarget>
-                      {name && (
-                        <S.Remove
+      <S.Layout data-paginated={paginated}>
+        {(!paginated || view === "list") && (
+          <S.Choices>
+            <S.Cards
+              ref={grid}
+              aria-label={copy(t, "character.chooseCharacter")}
+            >
+              {candidates.map((name) => (
+                <S.Card
+                  key={name}
+                  ref={(node) => {
+                    if (node) cardNodes.current.set(name, node);
+                    else cardNodes.current.delete(name);
+                  }}
+                  type="button"
+                  style={elementAppearance(characterInfo(name).element).style}
+                  data-cursor={cursor === name}
+                  aria-pressed={selected === name}
+                  data-assigned={
+                    (main === name && paired) || deputy === name || undefined
+                  }
+                  draggable={paired}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData(dragType, name);
+                    event.dataTransfer.effectAllowed = "move";
+                    select(name);
+                    setInvalid(false);
+                  }}
+                  onClick={() => {
+                    move(undefined);
+                    select(name);
+                    setInvalid(false);
+                    if (paginated) setView("detail");
+                  }}
+                >
+                  <CharacterFace name={name} faction={paired} />
+                </S.Card>
+              ))}
+            </S.Cards>
+            {paired && (
+              <S.Assignment>
+                <S.Slots>
+                  {(Object.keys(slots) as Slot[]).map((slot) => {
+                    const name = assigned[slot];
+                    const label = copy(t, slots[slot]);
+                    return (
+                      <S.Slot key={slot}>
+                        <S.DropTarget
                           type="button"
-                          aria-label={copy(t, "character.removeGeneral", {
-                            slot: label,
-                          })}
+                          aria-label={label}
+                          data-filled={Boolean(name)}
+                          draggable={Boolean(name)}
+                          onDragStart={(event) => {
+                            if (!name) return;
+                            event.dataTransfer.setData(dragType, name);
+                            event.dataTransfer.effectAllowed = "move";
+                            select(name);
+                          }}
+                          onDragOver={(event) => {
+                            if (!event.dataTransfer.types.includes(dragType))
+                              return;
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = "move";
+                          }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            place(slot, event.dataTransfer.getData(dragType));
+                          }}
                           onClick={() => {
-                            assign({ ...assigned, [slot]: undefined });
-                            setInvalid(false);
+                            if (selected) place(slot, selected);
                           }}
                         >
-                          <ButtonIcon icon={X} size="control" />
-                        </S.Remove>
-                      )}
-                    </S.Slot>
-                  );
-                })}
-              </S.Slots>
-              <p aria-live="polite">
-                {copy(
-                  t,
-                  invalid
-                    ? "character.generalFactionMismatch"
-                    : "character.assignGeneral",
-                )}
-              </p>
-            </S.Assignment>
-          )}
-        </S.Choices>
-        <S.Detail>
-          {preview && (
-            <>
+                          <strong>{label}</strong>
+                          {name && <CharacterFace name={name} faction />}
+                        </S.DropTarget>
+                        {name && (
+                          <S.Remove
+                            type="button"
+                            aria-label={copy(t, "character.removeGeneral", {
+                              slot: label,
+                            })}
+                            onClick={() => {
+                              assign({ ...assigned, [slot]: undefined });
+                              setInvalid(false);
+                            }}
+                          >
+                            <ButtonIcon icon={X} size="control" />
+                          </S.Remove>
+                        )}
+                      </S.Slot>
+                    );
+                  })}
+                </S.Slots>
+                <p aria-live="polite">
+                  {copy(
+                    t,
+                    invalid
+                      ? "character.generalFactionMismatch"
+                      : "character.assignGeneral",
+                  )}
+                </p>
+              </S.Assignment>
+            )}
+            {paginated && <S.ConfirmBar>{confirmButton}</S.ConfirmBar>}
+          </S.Choices>
+        )}
+        {(!paginated || view === "detail") && (
+          <S.Detail data-paginated={paginated}>
+            {preview && (
               <S.DetailTitle>
                 <CharacterFace name={preview} faction={paired} />
               </S.DetailTitle>
+            )}
+            {preview && (
               <S.Skills>
                 <SkillList character={preview} />
               </S.Skills>
-            </>
-          )}
-          <Button
-            type="button"
-            variant="primary"
-            disabled={busy || !main || (paired && !deputy)}
-            onClick={finish}
-          >
-            {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
-          </Button>
-        </S.Detail>
+            )}
+            {paginated ? (
+              <S.Actions>
+                <Button
+                  ref={backButton}
+                  type="button"
+                  aria-label={copy(t, "character.backToList")}
+                  onClick={returnToList}
+                >
+                  <ButtonIcon icon={ChevronLeft} />
+                  {copy(t, "common.back")}
+                </Button>
+                {confirmButton}
+              </S.Actions>
+            ) : (
+              confirmButton
+            )}
+          </S.Detail>
+        )}
       </S.Layout>
     </S.Picker>
   );

@@ -379,6 +379,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   const cards = first
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
+  const backToList = first.getByRole("button", { name: "返回角色列表" });
   for (const viewport of [
     { width: 568, height: 320 },
     { width: 320, height: 568 },
@@ -386,6 +387,9 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
     await Promise.all(
       [host, guest].map((page) => page.setViewportSize(viewport)),
     );
+    if (await backToList.isVisible()) await backToList.tap();
+    for (const card of await cards.all()) await expectTouchTarget(card);
+    await cards.first().tap();
     await expectPanelLayout(first, {
       kind: "reading",
       body: aside.locator("dl").locator(".."),
@@ -396,7 +400,6 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
       last: aside.locator("dd").last(),
     });
     await expectTouchTarget(confirm);
-    for (const card of await cards.all()) await expectTouchTarget(card);
     for (const label of await first.locator("header p, ol span").all()) {
       const fontSize = await label.evaluate((element) => {
         const rect = element.getBoundingClientRect();
@@ -412,8 +415,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   }
   await confirm.tap();
   await expect(heading(second)).toBeVisible();
-  const other = second.locator("aside");
-  await other.getByRole("button", { name: "确认选角" }).tap();
+  await second.getByRole("button", { name: "确认选角" }).tap();
   await expect(host.getByRole("log")).toBeVisible();
   await expect(guest.getByRole("log")).toBeVisible();
   await host.close();

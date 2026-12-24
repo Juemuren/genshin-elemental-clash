@@ -189,6 +189,7 @@
   },
   "character": {
     "assignGeneral": "选择同势力的主将和副将。可将角色拖入槽位，或先选角色再选槽位。",
+    "backToList": "返回角色列表",
     "chooseCharacter": "选择角色",
     "confirmCharacter": "确认选角",
     "deputyGeneral": "副将",
