@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { breakpoints } from "../../styles/breakpoints";
+import { panelQueries, pickerColumns } from "../../styles/contracts";
 import { panel, scrollBody } from "../../styles/mixins";
 import { spacing, typography } from "../../styles/tokens";
 
@@ -15,12 +15,9 @@ export const Layout = styled.div({
   minWidth: 0,
   minHeight: 0,
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) clamp(min(50%, 280px), 34%, 360px)",
+  gridTemplateColumns: `minmax(${pickerColumns.list}px, 1fr) clamp(${pickerColumns.detail}px, 34%, 360px)`,
   gridTemplateRows: "minmax(0, 1fr)",
-  gap: spacing.regular,
-  [breakpoints.shortPicker]: {
-    gridTemplateColumns: "minmax(0, 1fr) clamp(min(46%, 240px), 32%, 320px)",
-  },
+  gap: pickerColumns.gap,
 });
 
 export const Choices = styled.div({
@@ -29,7 +26,7 @@ export const Choices = styled.div({
   display: "flex",
   flexDirection: "column",
   gap: spacing.regular,
-  [breakpoints.shortPicker]: { gap: spacing.sm },
+  [panelQueries.pickerCompactHeight]: { gap: spacing.sm },
 });
 
 export const Cards = styled.section(scrollBody, {
@@ -83,7 +80,7 @@ export const Detail = styled.aside(panel, {
     ...compactDetail,
     "> button": { minHeight: 44 },
   },
-  [breakpoints.shortPicker]: { padding: 6, gap: 2 },
+  [panelQueries.pickerCompactHeight]: { padding: 6, gap: 2 },
 });
 
 export const DetailTitle = styled.div({
@@ -94,7 +91,7 @@ export const DetailTitle = styled.div({
   img: { width: 24, height: 24 },
   strong: { fontSize: typography.size.heading },
   span: { color: "var(--text-muted)", fontSize: typography.size.detail },
-  [breakpoints.shortPicker]: {
+  [panelQueries.pickerCompactHeight]: {
     ...compactTitle,
     img: { width: 18, height: 18 },
     strong: { fontSize: typography.size.body },
@@ -113,7 +110,7 @@ export const Assignment = styled.div({
   paddingBlock: "0.7rem",
   borderTop: "1px solid var(--border)",
   p: { fontSize: typography.size.detail, textAlign: "center" },
-  [breakpoints.shortPicker]: {
+  [panelQueries.pickerCompactHeight]: {
     paddingBlock: spacing.xs,
     p: {
       fontSize: typography.size.label,
@@ -132,7 +129,7 @@ export const Slots = styled.div({
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 155px), 1fr))",
   gap: "0.65rem",
-  [breakpoints.shortPicker]: {
+  [panelQueries.pickerCompactHeight]: {
     gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
     gap: spacing.compact,
   },

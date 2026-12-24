@@ -62,7 +62,7 @@ ui/
 
 - 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
 - 主题颜色 `styles/theme.ts`，集中定义基于调色板派生的语义化颜色
-- 响应式断点 `styles/breakpoints.ts`，集中定义按容器可用空间生效的断点
+- 布局契约 `styles/contracts.ts`，集中声明各面板的最小宽度、正文行数、固定操作区和空间不足时的退化方式，并由此生成容器查询
 - 全局样式 `styles/global.tsx`，应尽量保持精简
 - 可复用样式片段 `styles/mixins.ts`
 

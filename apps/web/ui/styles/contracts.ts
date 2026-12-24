@@ -1,0 +1,71 @@
+import { spacing } from "./tokens";
+
+export type PanelContract = {
+  /** 面板作为尺寸查询容器时使用的名称。 */
+  container: string;
+  /** 内容框的最小宽度，低于该值时按退化方式切换布局。 */
+  minWidth: number;
+  /** 内容框的最小高度，低于该值时收缩留白和次要信息。 */
+  minHeight: number;
+  /** 正文至少完整可见的行数。 */
+  bodyLines: number;
+  /** 关键操作保持固定可见，或允许随正文滚动。 */
+  actions: "fixed" | "scroll";
+  /** 空间不足时的退化方式。 */
+  fallback: "compress" | "paginate";
+};
+
+function definePanel<const T extends PanelContract>(contract: T) {
+  return contract;
+}
+
+export const pickerColumns = {
+  list: 320,
+  detail: 280,
+  gap: spacing.md,
+} as const;
+
+const pickerMinWidth =
+  pickerColumns.list + pickerColumns.detail + pickerColumns.gap;
+
+export const panelContracts = {
+  settings: definePanel({
+    container: "settings",
+    minWidth: 600,
+    minHeight: 344,
+    bodyLines: 4,
+    actions: "fixed",
+    fallback: "compress",
+  }),
+  training: definePanel({
+    container: "training",
+    minWidth: pickerMinWidth,
+    minHeight: 440,
+    bodyLines: 4,
+    actions: "fixed",
+    fallback: "compress",
+  }),
+  picker: definePanel({
+    container: "picker",
+    minWidth: pickerMinWidth,
+    minHeight: 360,
+    bodyLines: 4,
+    actions: "fixed",
+    fallback: "paginate",
+  }),
+};
+
+export function containerQuery(
+  contract: PanelContract,
+  axis: "width" | "height",
+) {
+  const limit = axis === "width" ? contract.minWidth : contract.minHeight;
+  return `@container ${contract.container} (${axis} < ${limit}px)`;
+}
+
+export const panelQueries = {
+  settingsCompactWidth: containerQuery(panelContracts.settings, "width"),
+  settingsCompactHeight: containerQuery(panelContracts.settings, "height"),
+  trainingCompactHeight: containerQuery(panelContracts.training, "height"),
+  pickerCompactHeight: containerQuery(panelContracts.picker, "height"),
+};

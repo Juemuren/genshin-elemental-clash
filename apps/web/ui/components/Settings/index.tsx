@@ -8,7 +8,7 @@ import {
   type SettingsState,
 } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
-import { breakpoints } from "../../styles/breakpoints";
+import { panelQueries } from "../../styles/contracts";
 import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
@@ -176,8 +176,8 @@ const settings = css({
     ...compactSettings,
   },
   // 弹窗自身是查询容器，窄窗口按容器宽度收紧排版。
-  "@container settings (width < 600px)": compactSettings,
-  [breakpoints.shortSettings]: {
+  [panelQueries.settingsCompactWidth]: compactSettings,
+  [panelQueries.settingsCompactHeight]: {
     "header, [role=tablist]": { gridArea: "1/1" },
     "[role=tablist]": {
       justifySelf: "center",

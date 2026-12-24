@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { breakpoints } from "../../styles/breakpoints";
+import { panelQueries } from "../../styles/contracts";
 import { dialogLayout } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { LobbyDialog } from "./styles";
@@ -7,7 +7,7 @@ import { LobbyDialog } from "./styles";
 export const Picker = styled(LobbyDialog)({
   ...dialogLayout({ width: 1050, height: 560, inset: 6, scroll: "body" }),
   container: "training / size",
-  [breakpoints.shortTraining]: {
+  [panelQueries.trainingCompactHeight]: {
     "> header": {
       padding: "4px 12px",
       h2: { fontSize: typography.size.heading },
@@ -22,7 +22,10 @@ export const PickerBody = styled.div({
   gap: spacing.sm,
   gridTemplateRows: "auto minmax(0, 1fr)",
   padding: spacing.regular,
-  [breakpoints.shortTraining]: { padding: spacing.xs, gap: spacing.xs },
+  [panelQueries.trainingCompactHeight]: {
+    padding: spacing.xs,
+    gap: spacing.xs,
+  },
 });
 
 export const Filters = styled.div({
