@@ -1,0 +1,9 @@
+or {
+  JsPropertyObjectMember(name=$key),
+  JsTemplateExpression(tag=$tag) as $key where {
+    $tag <: r"(?:css|styled[.(].*)"
+  }
+} where {
+  $key <: r"(?is).*@media.*(?:min|max)-(?:width|height).*",
+  register_diagnostic(span=$key, message="样式不要按物理视口的宽度或高度断点排版。请改用容器查询、指针类型或公共的 dialogLayout。", severity="error")
+}

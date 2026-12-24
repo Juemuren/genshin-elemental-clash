@@ -21,7 +21,10 @@
   "overrides": [
     {
       "includes": ["apps/web/ui/**"],
-      "plugins": ["./scripts/biome/emotion-selectors.grit"],
+      "plugins": [
+        "./scripts/biome/emotion-selectors.grit",
+        "./scripts/biome/viewport-media.grit"
+      ],
       "linter": {
         "rules": {
           "correctness": {
@@ -52,7 +55,9 @@
     },
     "rules": {
       "preset": "recommended",
-      "style": { "noNestedTernary": "error" }
+      "style": {
+        "noNestedTernary": "error"
+      }
     }
   }
 }

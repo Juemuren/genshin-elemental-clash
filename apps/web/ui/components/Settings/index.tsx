@@ -29,6 +29,28 @@ const hintLabels = {
 const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
+const compactSettings = {
+  "header button,button[aria-describedby]": {
+    width: 44,
+    height: 44,
+    padding: 0,
+  },
+  "button svg": { width: 24, height: 24 },
+  "[role=tab]": { minHeight: 46, padding: "8px 12px" },
+  "[role=tabpanel]": {
+    paddingInline: 4,
+    "& > label, & > div": { minHeight: 58 },
+    small: { fontSize: "1rem" },
+  },
+  "[role=combobox]": { minHeight: 44, minWidth: 118 },
+  "[role=listbox] > button": { minHeight: 50, fontSize: "1.125rem" },
+  "[role=tooltip]": { fontSize: "1.0625rem" },
+  "input[type=checkbox]": {
+    "--track-width": "56px",
+    "--track-height": "32px",
+  },
+} as const;
+
 const settings = css({
   ...dialogLayout({ width: 560, height: 408, scroll: "body" }),
   container: "settings / size",
@@ -145,32 +167,16 @@ const settings = css({
       "&::after": { transition: "transform 140ms ease-out" },
     },
   },
-  "@media (pointer: coarse), (max-width: 600px)": {
+  "@media (pointer: coarse)": {
     // 用 rem 跟随系统和浏览器的字体大小设置。
     fontSize: "1.125rem",
     padding: "6px 16px",
     "&[open]": { gap: 6 },
     header: { fontSize: "1.375rem" },
-    "header button,button[aria-describedby]": {
-      width: 44,
-      height: 44,
-      padding: 0,
-    },
-    "button svg": { width: 24, height: 24 },
-    "[role=tab]": { minHeight: 46, padding: "8px 12px" },
-    "[role=tabpanel]": {
-      paddingInline: 4,
-      "& > label, & > div": { minHeight: 58 },
-      small: { fontSize: "1rem" },
-    },
-    "[role=combobox]": { minHeight: 44, minWidth: 118 },
-    "[role=listbox] > button": { minHeight: 50, fontSize: "1.125rem" },
-    "[role=tooltip]": { fontSize: "1.0625rem" },
-    "input[type=checkbox]": {
-      "--track-width": "56px",
-      "--track-height": "32px",
-    },
+    ...compactSettings,
   },
+  // 弹窗自身是查询容器，窄窗口按容器宽度收紧排版。
+  "@container settings (width < 600px)": compactSettings,
   [breakpoints.shortSettings]: {
     "header, [role=tablist]": { gridArea: "1/1" },
     "[role=tablist]": {
