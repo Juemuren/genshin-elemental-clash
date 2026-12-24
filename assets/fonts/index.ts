@@ -5,7 +5,7 @@ export const font = {
   style: "normal",
   weight: "100 900",
   display: "swap",
-  stack: "Noto Sans SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+  stack: "Noto Sans SC, sans-serif",
 } as const;
 
 export function fontFaceStyle(src: string) {
