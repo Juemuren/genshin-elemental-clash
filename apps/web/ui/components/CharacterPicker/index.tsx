@@ -133,120 +133,122 @@ export function CharacterPicker({
   const preview = cursor ?? selected;
   return (
     <S.Picker ref={root}>
-      <S.Choices>
-        <S.Cards ref={grid} aria-label={copy(t, "character.chooseCharacter")}>
-          {candidates.map((name) => (
-            <S.Card
-              key={name}
-              type="button"
-              style={elementAppearance(characterInfo(name).element).style}
-              data-cursor={cursor === name}
-              aria-pressed={selected === name}
-              data-assigned={
-                (main === name && paired) || deputy === name || undefined
-              }
-              draggable={paired}
-              onDragStart={(event) => {
-                event.dataTransfer.setData(dragType, name);
-                event.dataTransfer.effectAllowed = "move";
-                select(name);
-                setInvalid(false);
-              }}
-              onClick={() => {
-                move(undefined);
-                select(name);
-                setInvalid(false);
-              }}
-            >
-              <CharacterFace name={name} faction={paired} />
-            </S.Card>
-          ))}
-        </S.Cards>
-        {paired && (
-          <S.Assignment>
-            <S.Slots>
-              {(Object.keys(slots) as Slot[]).map((slot) => {
-                const name = assigned[slot];
-                const label = copy(t, slots[slot]);
-                return (
-                  <S.Slot key={slot}>
-                    <S.DropTarget
-                      type="button"
-                      aria-label={label}
-                      data-filled={Boolean(name)}
-                      draggable={Boolean(name)}
-                      onDragStart={(event) => {
-                        if (!name) return;
-                        event.dataTransfer.setData(dragType, name);
-                        event.dataTransfer.effectAllowed = "move";
-                        select(name);
-                      }}
-                      onDragOver={(event) => {
-                        if (!event.dataTransfer.types.includes(dragType))
-                          return;
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                      }}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        place(slot, event.dataTransfer.getData(dragType));
-                      }}
-                      onClick={() => {
-                        if (selected) place(slot, selected);
-                      }}
-                    >
-                      <strong>{label}</strong>
-                      {name && <CharacterFace name={name} faction />}
-                    </S.DropTarget>
-                    {name && (
-                      <S.Remove
+      <S.Layout>
+        <S.Choices>
+          <S.Cards ref={grid} aria-label={copy(t, "character.chooseCharacter")}>
+            {candidates.map((name) => (
+              <S.Card
+                key={name}
+                type="button"
+                style={elementAppearance(characterInfo(name).element).style}
+                data-cursor={cursor === name}
+                aria-pressed={selected === name}
+                data-assigned={
+                  (main === name && paired) || deputy === name || undefined
+                }
+                draggable={paired}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData(dragType, name);
+                  event.dataTransfer.effectAllowed = "move";
+                  select(name);
+                  setInvalid(false);
+                }}
+                onClick={() => {
+                  move(undefined);
+                  select(name);
+                  setInvalid(false);
+                }}
+              >
+                <CharacterFace name={name} faction={paired} />
+              </S.Card>
+            ))}
+          </S.Cards>
+          {paired && (
+            <S.Assignment>
+              <S.Slots>
+                {(Object.keys(slots) as Slot[]).map((slot) => {
+                  const name = assigned[slot];
+                  const label = copy(t, slots[slot]);
+                  return (
+                    <S.Slot key={slot}>
+                      <S.DropTarget
                         type="button"
-                        aria-label={copy(t, "character.removeGeneral", {
-                          slot: label,
-                        })}
+                        aria-label={label}
+                        data-filled={Boolean(name)}
+                        draggable={Boolean(name)}
+                        onDragStart={(event) => {
+                          if (!name) return;
+                          event.dataTransfer.setData(dragType, name);
+                          event.dataTransfer.effectAllowed = "move";
+                          select(name);
+                        }}
+                        onDragOver={(event) => {
+                          if (!event.dataTransfer.types.includes(dragType))
+                            return;
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = "move";
+                        }}
+                        onDrop={(event) => {
+                          event.preventDefault();
+                          place(slot, event.dataTransfer.getData(dragType));
+                        }}
                         onClick={() => {
-                          assign({ ...assigned, [slot]: undefined });
-                          setInvalid(false);
+                          if (selected) place(slot, selected);
                         }}
                       >
-                        <ButtonIcon icon={X} size="control" />
-                      </S.Remove>
-                    )}
-                  </S.Slot>
-                );
-              })}
-            </S.Slots>
-            <p aria-live="polite">
-              {copy(
-                t,
-                invalid
-                  ? "character.generalFactionMismatch"
-                  : "character.assignGeneral",
-              )}
-            </p>
-          </S.Assignment>
-        )}
-      </S.Choices>
-      <S.Detail>
-        {preview && (
-          <>
-            <S.DetailTitle>
-              <CharacterFace name={preview} faction={paired} />
-            </S.DetailTitle>
-            <S.Skills>
-              <SkillList character={preview} />
-            </S.Skills>
-          </>
-        )}
-        <Button
-          type="button"
-          variant="primary"
-          disabled={busy || !main || (paired && !deputy)}
-          onClick={finish}
-        >
-          {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
-        </Button>
-      </S.Detail>
+                        <strong>{label}</strong>
+                        {name && <CharacterFace name={name} faction />}
+                      </S.DropTarget>
+                      {name && (
+                        <S.Remove
+                          type="button"
+                          aria-label={copy(t, "character.removeGeneral", {
+                            slot: label,
+                          })}
+                          onClick={() => {
+                            assign({ ...assigned, [slot]: undefined });
+                            setInvalid(false);
+                          }}
+                        >
+                          <ButtonIcon icon={X} size="control" />
+                        </S.Remove>
+                      )}
+                    </S.Slot>
+                  );
+                })}
+              </S.Slots>
+              <p aria-live="polite">
+                {copy(
+                  t,
+                  invalid
+                    ? "character.generalFactionMismatch"
+                    : "character.assignGeneral",
+                )}
+              </p>
+            </S.Assignment>
+          )}
+        </S.Choices>
+        <S.Detail>
+          {preview && (
+            <>
+              <S.DetailTitle>
+                <CharacterFace name={preview} faction={paired} />
+              </S.DetailTitle>
+              <S.Skills>
+                <SkillList character={preview} />
+              </S.Skills>
+            </>
+          )}
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy || !main || (paired && !deputy)}
+            onClick={finish}
+          >
+            {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
+          </Button>
+        </S.Detail>
+      </S.Layout>
     </S.Picker>
   );
 }

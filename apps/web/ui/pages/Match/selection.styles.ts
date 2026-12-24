@@ -12,8 +12,8 @@ export const Selection = styled.section({
     "radial-gradient(ellipse at top, var(--arena-glow), var(--canvas) 78%)",
   header: { display: "grid", gap: spacing.compact },
   "@media (pointer: coarse)": {
-    // 舞台内的详情需要抵消缩放，顶层训练弹窗已经按逻辑视口排版。
-    "--detail-zoom": "clamp(1, calc(1 / var(--stage-scale)), 3)",
+    // 舞台内的选角需要抵消缩放，顶层训练弹窗已经按逻辑视口排版。
+    "--picker-zoom": "clamp(1, calc(1 / var(--stage-scale, 1)), 3)",
     padding: spacing.regular,
     gap: spacing.sm,
     header: {

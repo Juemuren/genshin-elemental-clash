@@ -15,6 +15,15 @@ type PanelContract = {
   | { kind: "controls"; controls: Locator }
 );
 
+export async function expectTouchTarget(target: Locator, min = 44) {
+  // 边界框取屏幕上的实际尺寸，旋转时宽高互换，取较小边即可。
+  const box = await target.boundingBox();
+  expect(
+    Math.round(Math.min(box?.width ?? 0, box?.height ?? 0)),
+    "触控尺寸",
+  ).toBeGreaterThanOrEqual(min);
+}
+
 export async function expectPanelLayout(panel: PanelContract) {
   const { body, action } = panel;
   // 先用实际可见范围排除祖先裁剪，再按旋转前的逻辑高度计算行数。

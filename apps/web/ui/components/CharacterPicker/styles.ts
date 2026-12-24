@@ -4,13 +4,25 @@ import { panel, scrollBody } from "../../styles/mixins";
 import { spacing, typography } from "../../styles/tokens";
 
 export const Picker = styled.div({
+  // 舞台内由宿主补偿缩放，让列表和详情都按屏幕上的实际尺寸排版。
+  zoom: "var(--picker-zoom, 1)",
   minHeight: 0,
   display: "grid",
   container: "picker / size",
-  gridTemplateColumns:
-    "minmax(0, 1fr) clamp(min(50%, 280px * var(--detail-zoom, 1)), 34%, 360px)",
+  gridTemplateRows: "minmax(0, 1fr)",
+});
+
+// 容器查询只能作用于容器的后代，因此列定义放在子元素上。
+export const Layout = styled.div({
+  minWidth: 0,
+  minHeight: 0,
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) clamp(min(50%, 280px), 34%, 360px)",
   gridTemplateRows: "minmax(0, 1fr)",
   gap: spacing.regular,
+  [breakpoints.shortPicker]: {
+    gridTemplateColumns: "minmax(0, 1fr) clamp(min(46%, 240px), 32%, 320px)",
+  },
 });
 
 export const Choices = styled.div({
@@ -59,7 +71,6 @@ const compactTitle = {
 } as const;
 
 export const Detail = styled.aside(panel, {
-  zoom: "var(--detail-zoom, 1)",
   minWidth: 0,
   minHeight: 0,
   alignSelf: "start",
@@ -98,15 +109,36 @@ export const Assignment = styled.div({
   paddingBlock: "0.7rem",
   borderTop: "1px solid var(--border)",
   p: { fontSize: typography.size.detail, textAlign: "center" },
+  [breakpoints.shortPicker]: {
+    paddingBlock: spacing.xs,
+    p: {
+      fontSize: typography.size.label,
+      // 短容器把说明交给读屏器，给角色列表留出至少一行卡片。
+      position: "absolute",
+      width: 1,
+      height: 1,
+      overflow: "hidden",
+      clipPath: "inset(50%)",
+    },
+  },
 });
 
 export const Slots = styled.div({
+  width: "100%",
   display: "grid",
-  gridTemplateColumns: "repeat(2, minmax(155px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 155px), 1fr))",
   gap: "0.65rem",
+  [breakpoints.shortPicker]: {
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
+    gap: spacing.compact,
+  },
 });
 
-export const Slot = styled.div({ position: "relative" });
+export const Slot = styled.div({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto",
+  gap: spacing.xs,
+});
 
 export const DropTarget = styled.button({
   width: "100%",
@@ -128,11 +160,25 @@ export const DropTarget = styled.button({
     cursor: "grab",
     "> strong:first-of-type": { color: "var(--accent)" },
   },
+  "@media (pointer: coarse)": {
+    minHeight: 48,
+    display: "flex",
+    flexWrap: "wrap",
+    alignContent: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.15rem 0.6rem",
+    padding: spacing.xs,
+    span: { display: "none" },
+  },
 });
 
 export const Remove = styled.button({
-  position: "absolute",
-  top: 5,
-  right: 5,
-  padding: "0.13rem 0.42rem",
+  minWidth: 36,
+  minHeight: 36,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 0,
+  "@media (pointer: coarse)": { minWidth: 44, minHeight: 44 },
 });

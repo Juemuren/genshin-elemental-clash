@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { assignGenerals } from "./general-selection";
-import { expectPanelLayout } from "./panel-layout";
+import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 test.use({ hasTouch: true });
 
@@ -14,10 +14,12 @@ async function expectCharacterDetail(detail: Locator, confirm: Locator) {
     minLines: 4,
     last: detail.locator("dd").last(),
   });
-  const box = await confirm.boundingBox();
-  expect(
-    Math.round(Math.min(box?.width ?? 0, box?.height ?? 0)),
-  ).toBeGreaterThanOrEqual(44);
+  await expectTouchTarget(confirm);
+}
+
+async function expectChoiceTargets(cards: Locator, slots: Locator) {
+  for (const card of await cards.all()) await expectTouchTarget(card);
+  for (const slot of await slots.all()) await expectTouchTarget(slot);
 }
 
 for (const ratio of ["4:3", "16:9", "21:9"]) {
@@ -39,11 +41,19 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
     await button("开始对局").tap();
     await assignGenerals(page, "tap");
     const confirm = page.getByRole("button", { name: "确认选角" });
+    const cards = page
+      .getByRole("region", { name: "选择角色" })
+      .getByRole("button");
+    const slots = page.getByRole("button", { name: /^(主将|副将)$/ });
     for (const size of [
       { width: 568, height: 320 },
       { width: 320, height: 568 },
     ]) {
       await page.setViewportSize(size);
+      await expectChoiceTargets(cards, slots);
+      await expectTouchTarget(
+        page.getByRole("button", { name: /^移出/ }).first(),
+      );
       await expectCharacterDetail(page.locator("aside"), confirm);
     }
     await button("移出副将").tap();
@@ -86,3 +96,43 @@ for (const [width, height] of [
     );
   });
 }
+
+test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("新建对局").tap();
+  await button("选择角色").first().tap();
+  const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
+  const cards = dialog
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button");
+  const total = await cards.count();
+  await dialog.getByRole("combobox", { name: "势力" }).tap();
+  const tree = dialog.getByRole("tree", { name: "势力" });
+  await expect(tree).toBeVisible();
+  await tree.locator("[data-toggle]").first().tap();
+  for (const item of await tree.getByRole("treeitem").all()) {
+    await expectTouchTarget(item);
+  }
+  await tree.getByRole("treeitem", { name: "璃月" }).tap();
+  await expect(tree).toBeHidden();
+  await expect(dialog.getByRole("combobox", { name: "势力" })).toHaveText(
+    "璃月",
+  );
+  await expect.poll(() => cards.count()).toBeLessThan(total);
+  await expectTouchTarget(cards.first());
+  await cards.first().tap();
+  const detail = dialog.locator("aside");
+  const confirm = detail.getByRole("button", { name: "确认选角" });
+  await expectCharacterDetail(detail, confirm);
+  await dialog.getByRole("combobox", { name: "神之眼属性" }).tap();
+  const visions = dialog.getByRole("listbox", { name: "神之眼属性" });
+  await expectTouchTarget(visions.getByRole("option").first());
+  await page.keyboard.press("Escape");
+  await expect(visions).toBeHidden();
+  await expect(confirm).toBeEnabled();
+  await confirm.tap();
+  await expect(dialog).toBeHidden();
+});
