@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 
 test("完成首关后刷新大厅仍可挑战下一关", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   async function lobby() {
-    await page.goto("/");
+    await openApp(page);
     await button("新建对局").click();
     await button("故事模式").click();
   }

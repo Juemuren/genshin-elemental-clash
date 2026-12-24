@@ -157,7 +157,7 @@ export function AppHeader({
       ) : (
         scene !== "home" && (
           <>
-            <strong>✦ {copy(t, "menu.brand")}</strong>
+            <strong>★ {copy(t, "menu.brand")}</strong>
             {renderTitle()}
           </>
         )

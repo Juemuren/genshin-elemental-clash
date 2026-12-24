@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 for (const touch of [false, true]) {
@@ -15,7 +16,7 @@ for (const touch of [false, true]) {
       page,
     }) => {
       if (touch) await page.setViewportSize({ width: 568, height: 320 });
-      await page.goto("/");
+      await openApp(page);
       await page.getByRole("button", { name: "设置", exact: true }).click();
       const dialog = page.getByRole("dialog");
       const choice = dialog.getByRole("combobox");
@@ -66,7 +67,7 @@ for (const touch of [false, true]) {
         fontSizes: { standard: 28, fixed: 28 },
       });
       if (touch) await page.setViewportSize({ width: 568, height: 320 });
-      await page.goto("/");
+      await openApp(page);
       await page.getByRole("button", { name: "设置", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "设置" });
       const panel = dialog.getByRole("tabpanel");
@@ -155,7 +156,7 @@ for (const touch of [false, true]) {
     });
 
     test("查看自动选择目标说明不会改变开关状态", async ({ page }) => {
-      await page.goto("/");
+      await openApp(page);
       const action = touch ? "tap" : "click";
       await page.getByRole("button", { name: "设置" })[action]();
       const dialog = page.getByRole("dialog", { name: "设置" });
@@ -191,7 +192,7 @@ for (const touch of [false, true]) {
     });
 
     test("设置可切换全屏并同步浏览器退出", async ({ page }) => {
-      await page.goto("/");
+      await openApp(page);
       const action = touch ? "tap" : "click";
       await page.getByRole("button", { name: "设置", exact: true })[action]();
       const toggle = page

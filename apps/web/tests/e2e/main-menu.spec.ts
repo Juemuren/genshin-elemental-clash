@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 
 test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   const start = page.getByRole("button", { name: "新建对局" });
   const duel = page.getByRole("button", { name: "单挑模式", exact: true });
   await expect(duel).toBeHidden();
@@ -14,7 +15,7 @@ test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => 
 });
 
 test("关于弹窗用独立弹窗显示安装指南并处理一次性安装提示", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   const about = page.getByRole("button", { name: "关于" });
   await expect(about).toHaveText("关于");
   await about.click();
@@ -56,9 +57,26 @@ test("浏览器中识别到已安装的相关应用时不提供安装按钮", as
       value: () => Promise.resolve([{ platform: "webapp" }]),
     });
   });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "关于" }).click();
   const dialog = page.getByRole("dialog", { name: "关于" });
   await expect(dialog.getByRole("button", { name: "已安装" })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "安装应用" })).toBeHidden();
+});
+test("界面使用自带字体并完成加载", async ({ page }) => {
+  await openApp(page);
+  const font = await page.evaluate(() => {
+    const faces = [...document.fonts].filter(
+      (face) => face.family.replaceAll('"', "") === "Noto Sans SC",
+    );
+    return {
+      family: getComputedStyle(document.body).fontFamily,
+      loaded:
+        faces.length > 0 && faces.every((face) => face.status === "loaded"),
+      check: document.fonts.check('16px "Noto Sans SC"', "原神杀"),
+    };
+  });
+  expect(font.family.replaceAll('"', "")).toMatch(/^Noto Sans SC/);
+  expect(font.loaded, "自带字体已加载").toBe(true);
+  expect(font.check, "自带字体可用于界面文字").toBe(true);
 });

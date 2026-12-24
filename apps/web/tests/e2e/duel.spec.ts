@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("拼点时对方先盖牌，确认后同时揭晓两张牌", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();

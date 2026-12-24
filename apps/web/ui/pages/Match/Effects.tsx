@@ -157,12 +157,12 @@ export function Effects({
           );
           break;
         case "attached":
-          float(seat, `✦ ${entity(t, "elements", m.element)}`, "#99eaff");
+          float(seat, `★ ${entity(t, "elements", m.element)}`, "#99eaff");
           break;
         case "reacted":
           float(
             seat,
-            `✧ ${entity(t, "reactions", m.reaction, "name")} ✧`,
+            `☆ ${entity(t, "reactions", m.reaction, "name")} ☆`,
             "#ffb779",
           );
           break;
@@ -221,7 +221,7 @@ export function Effects({
               setActive((old) => old.filter((item) => item.id !== id));
             }}
           >
-            {label || "✦"}
+            {label || "★"}
           </motion.span>
         ))}
     </Layer>

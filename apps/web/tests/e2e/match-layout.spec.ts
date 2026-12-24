@@ -1,11 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApp, reloadApp } from "./app";
 import { controller } from "./controls";
 import { assignGenerals } from "./general-selection";
 import { selectTrainingCharacters } from "./training-setup";
 
 async function startEightPlayerMatch(page: Page) {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByRole("combobox", { name: "玩家人数" }).click();
@@ -183,7 +184,7 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
 });
 
 test("拼点记录包含双方选择和胜负", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -239,7 +240,7 @@ test("拼点记录包含双方选择和胜负", async ({ page }) => {
 });
 
 test("日志中双将、元素反应和状态、积分可独立查看详情", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -368,7 +369,7 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
 });
 
 test("拖动手牌调整顺序", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -439,7 +440,7 @@ test.describe("触屏", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 700, height: 400 });
-    await page.goto("/");
+    await openApp(page);
     const stage = page.locator("main");
     const auto = await stage.boundingBox();
     expect(Math.abs((auto?.width ?? 0) - 700)).toBeLessThan(1);
@@ -459,14 +460,14 @@ test.describe("触屏", () => {
   });
 
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
-    await page.goto("/");
+    await openApp(page);
     await page.getByRole("button", { name: "设置", exact: true }).tap();
     await page.getByRole("combobox", { name: "宽高比" }).tap();
     const option = page.getByRole("option", { name: "4:3", exact: true });
     const box = await option.boundingBox();
     expect(box?.height).toBeGreaterThan(box?.width ?? 0);
     await option.tap();
-    await page.reload();
+    await reloadApp(page);
     await page.getByRole("button", { name: "设置", exact: true }).tap();
     await expect(page.getByRole("combobox", { name: "宽高比" })).toHaveText(
       "4:3",
@@ -519,7 +520,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
       return random(array);
     }) as typeof crypto.getRandomValues;
   });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -571,7 +572,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
 test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const key = await controller(page, "keyboard");
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "摩拉克斯");
   await page.getByRole("button", { name: "开始训练" }).click();

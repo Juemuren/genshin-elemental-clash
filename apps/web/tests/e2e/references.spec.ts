@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 import { swipe } from "./touch";
 import { selectTrainingCharacters } from "./training-setup";
@@ -14,7 +15,7 @@ test("规则和图鉴的目录可以跳到正文，关闭后可继续对局", as
       warnings.push(message.text());
     }
   });
-  await page.goto("/");
+  await openApp(page);
   const rules = page.getByRole("button", { name: "规则", exact: true });
   await rules.click();
   const rulesDialog = page.getByRole("dialog", { name: "规则", exact: true });
@@ -76,7 +77,7 @@ test.describe("移动端横屏弹窗", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("规则、图鉴和模式说明随游戏旋转并保持在屏幕内", async ({ page }) => {
-    await page.goto("/");
+    await openApp(page);
     for (const name of ["规则", "图鉴", "模式规则"]) {
       if (name === "模式规则") {
         await page.getByRole("button", { name: "新建对局" }).tap();
@@ -98,7 +99,7 @@ test.describe("小屏阅读", () => {
   for (const name of ["规则", "图鉴"]) {
     test(`${name}正文在最小横屏和旋转后可读且末项可达`, async ({ page }) => {
       await page.setViewportSize({ width: 568, height: 320 });
-      await page.goto("/");
+      await openApp(page);
       await page.getByRole("button", { name, exact: true }).tap();
       const dialog = page.getByRole("dialog", { name, exact: true });
       const body = dialog.getByRole("article");

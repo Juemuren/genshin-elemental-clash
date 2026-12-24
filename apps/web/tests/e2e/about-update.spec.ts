@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApp } from "./app";
 
 async function openAbout(page: Page) {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "关于" }).click();
   return page.getByRole("dialog", { name: "关于" });
 }

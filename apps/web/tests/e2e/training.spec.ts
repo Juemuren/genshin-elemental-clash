@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApp, reloadApp } from "./app";
 import { controller } from "./controls";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   const start = page.getByRole("button", { name: "开始训练" });
@@ -23,7 +24,7 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
 
 test("在浏览器中选择角色、发动技能、出牌并完成对局", async ({ page }) => {
   await setSeed(page, 422);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "莫娜");
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -132,14 +133,14 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   );
   await page.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("button", { name: "开始训练" })).toBeVisible();
-  await page.reload();
+  await reloadApp(page);
   await settings.click();
   await page.getByRole("tab", { name: "操作" }).click();
   await expect(autoSelect).not.toBeChecked();
 });
 
 test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "摩拉克斯");
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -181,7 +182,7 @@ async function setSeed(page: Page, seed: number) {
 
 test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => {
   await setSeed(page, 7);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "公子");
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -238,7 +239,7 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   page,
 }) => {
   await setSeed(page, 7);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -292,7 +293,7 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
 test("技能消耗预览在手柄、鼠标和原生焦点间保持一致", async ({ page }) => {
   const key = await controller(page, "gamepad");
   await setSeed(page, 7);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -320,7 +321,7 @@ test("技能消耗预览在手柄、鼠标和原生焦点间保持一致", async
 });
 test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page }) => {
   await setSeed(page, 7);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -377,7 +378,7 @@ test("黎明分槽获取和沉底，支持撤回和拖动调序", async ({ page 
 
 test("按颜色整组分配后可重新分配并选择目标", async ({ page }) => {
   await setSeed(page, 7);
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "珊瑚宫心海");
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -416,7 +417,7 @@ test.describe("密集牌列", () => {
   test.use({ hasTouch: true, viewport: { width: 1280, height: 720 } });
   test.beforeEach(async ({ page }) => {
     await setSeed(page, 7);
-    await page.goto("/");
+    await openApp(page);
     await page.getByRole("button", { name: "新建对局" }).click();
     await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).click();
@@ -487,7 +488,7 @@ test.describe("密集牌列", () => {
 });
 
 test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -574,7 +575,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
       buttons[0].pressed = (e as CustomEvent<boolean>).detail;
     });
   });
-  await page.goto("/");
+  await openApp(page);
   async function settings() {
     await page.getByRole("button", { name: "设置", exact: true }).click();
     await page.getByRole("tab", { name: "操作" }).click();
@@ -592,7 +593,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await keyboard.check();
   await gamepad.check();
   await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
-  await page.reload();
+  await reloadApp(page);
   await settings();
   await expect(hints).toHaveText("手柄");
   await expect(keyboard).toBeChecked();
@@ -667,7 +668,7 @@ for (const device of ["keyboard", "gamepad"] as const) {
   test(`${device} 单设备从训练开始阶段到结算并控制回放`, async ({ page }) => {
     await setSeed(page, 422);
     const key = await controller(page, device);
-    await page.goto("/");
+    await openApp(page);
     await page.getByRole("button", { name: "新建对局" }).click();
     await selectTrainingCharacters(page, "莫娜");
     await page.getByRole("button", { name: "开始训练" }).click();

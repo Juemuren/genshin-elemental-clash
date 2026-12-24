@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();

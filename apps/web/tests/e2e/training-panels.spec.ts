@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApp } from "./app";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
@@ -9,7 +10,7 @@ test.use({
 });
 
 async function startTraining(page: Page) {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).tap();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).tap();
@@ -99,7 +100,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
   test(`小屏 ${ratio} 结算长文案在横屏和旋转后可读`, async ({ page }) => {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    await page.goto("/");
+    await openApp(page);
     await button("设置").tap();
     await page.getByRole("combobox", { name: "宽高比" }).tap();
     await page.getByRole("option", { name: ratio, exact: true }).tap();

@@ -1,8 +1,16 @@
 import { css, Global } from "@emotion/react";
+import notoSansSC from "../../../../assets/fonts/NotoSansSC-Variable.woff2";
 import { colorVariables } from "./theme";
 import { radius, typography } from "./tokens";
 
 const baseStyles = css({
+  "@font-face": {
+    fontFamily: '"Noto Sans SC"',
+    fontStyle: "normal",
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+    src: `url(${notoSansSC}) format("woff2")`,
+  },
   "@layer base": {
     ":root": {
       ...colorVariables,

@@ -38,6 +38,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{html,js,css,svg,png,webp,woff,woff2}"],
+        // 完整中文字体超过 Workbox 默认的 2 MB 上限。
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         // Reserve the precached HTML for offline use so it cannot shadow navigation.
         modifyURLPrefix: { "index.html": "index.html?offline" },
         navigateFallback: null,

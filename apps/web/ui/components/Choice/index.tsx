@@ -33,7 +33,7 @@ const trigger = css({
   overflow: "hidden",
   whiteSpace: "nowrap",
   textOverflow: "ellipsis",
-  "&::after": { content: '" ▾"' },
+  "&::after": { content: '" ▼"' },
 });
 
 export function ChoiceContent({

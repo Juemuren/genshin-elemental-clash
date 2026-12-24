@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("弃牌可改选，满额后只能撤选，提交时收起投降确认", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -88,7 +89,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
   await page.addInitScript(() =>
     localStorage.setItem("control-keyboard", "true"),
   );
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -305,7 +306,7 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
 });
 
 test("质变在选择不同张数时共用一次确认", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -364,7 +365,7 @@ test("预览行删掉当前牌后不会选中替代牌，清空后仍可切区�
   await page.addInitScript(() =>
     localStorage.setItem("control-keyboard", "true"),
   );
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -443,7 +444,7 @@ test("单目标随光标确认，重复视图保留草稿，失效目标不会�
   await page.addInitScript(() =>
     localStorage.setItem("control-keyboard", "true"),
   );
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();

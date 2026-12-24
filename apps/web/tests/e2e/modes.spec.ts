@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 
 async function waitForAction(page: Page, name: string) {
@@ -14,7 +15,7 @@ async function waitForAction(page: Page, name: string) {
 }
 
 test("切换模式后可打开和关闭对应规则", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   const rules = page.getByRole("button", { name: "模式规则" });
   for (const mode of ["训练模式", "国战模式"]) {
@@ -48,7 +49,7 @@ test.describe("移动端横屏大厅", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
   test("切换人机面板随游戏旋转并可点选", async ({ page }) => {
-    await page.goto("/");
+    await openApp(page);
     await page.getByRole("button", { name: "新建对局" }).tap();
     const trigger = page.getByRole("button", { name: "切换人机" });
     await trigger.tap();
@@ -81,7 +82,7 @@ test.describe("移动端横屏大厅", () => {
 });
 
 test("训练可切换人机类型并为双方选择相同角色", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
   await expect(seats.getByRole("article")).toHaveCount(2);
@@ -139,7 +140,7 @@ test("训练可切换人机类型并为双方选择相同角色", async ({ page 
 });
 
 test("普通房间可添加、移除和切换人机策略", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const seats = page.getByRole("region", { name: "房间座位" });
@@ -177,7 +178,7 @@ test("普通房间可添加、移除和切换人机策略", async ({ page }) => 
 });
 
 test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
   const picker = page.getByRole("region", { name: "选择角色" });
@@ -201,7 +202,7 @@ test("单挑在进入对局后选角并可以出牌", async ({ page }) => {
 });
 
 test("国战拖入主副将后可以开局亮将", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "国战模式", exact: true }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
@@ -232,7 +233,7 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
 });
 
 test("单机四模式可切换座位分配，固定单挑可以选后手", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   for (const mode of ["弑神模式", "身份模式", "国战模式", "单挑模式"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();

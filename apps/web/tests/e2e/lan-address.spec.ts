@@ -1,5 +1,6 @@
 import { networkInterfaces } from "node:os";
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 
 test.describe("默认 WebRTC 设置", () => {
   for (const manual of [false, true])
@@ -21,7 +22,7 @@ test.describe("默认 WebRTC 设置", () => {
         if (!ip) return;
         const guest = await browser.newPage();
         for (const p of [host, guest]) {
-          await p.goto("/");
+          await openApp(p);
           await p.getByRole("button", { name: "局域网联机" }).click();
         }
         await host.getByRole("button", { name: "创建房间" }).click();

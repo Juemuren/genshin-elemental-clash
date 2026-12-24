@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { openApp, reloadApp } from "./app";
 import { expectTouchTarget } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("设置写入超出配额时说明原因，当前页面仍使用新设置", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   const settings = page.getByRole("button", { name: "设置", exact: true });
   const autoSelect = page.getByRole("checkbox", { name: "自动选择目标" });
   const controls = page.getByRole("tab", { name: "操作" });
@@ -20,7 +21,7 @@ test("设置写入超出配额时说明原因，当前页面仍使用新设置",
   await expect(page.getByRole("alert")).toContainText(
     /存储空间不足.*设置.*刷新/,
   );
-  await page.reload();
+  await reloadApp(page);
   await settings.click();
   await controls.click();
   await expect(autoSelect).toBeChecked();
@@ -29,13 +30,13 @@ test("设置写入超出配额时说明原因，当前页面仍使用新设置",
 test("等待技能响应时刷新、另存、导出并重新导入", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "莫娜");
   await button("开始训练").click();
   const prompt = page.getByRole("heading", { name: "观星", exact: true });
   await expect(prompt).toBeVisible();
-  await page.reload();
+  await reloadApp(page);
   await button("继续对局").click();
   await expect(prompt).toBeVisible();
   await button("暂停").click();
@@ -69,7 +70,7 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
 test("暂停人机后保存并恢复，结算自动归档并逐步回放", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   const errors: string[] = [];
@@ -85,7 +86,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await source.first().click();
   await button("确认分配").click();
   await expect(button("结束出牌")).toBeVisible();
-  await page.reload();
+  await reloadApp(page);
   await button("继续对局").click();
   await expect(button("结束出牌")).toBeVisible();
   expect(await page.locator('[data-guide="center"] [aria-live]').count()).toBe(
@@ -96,7 +97,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expect(page.getByRole("heading", { name: /等待 2/ })).toBeVisible();
   await button("暂停").click();
   await button("自动存档并返回主菜单").click();
-  await page.reload();
+  await reloadApp(page);
   await button("继续对局").click();
   await button("跳过摸牌").click();
   await button("结束出牌").click();
@@ -125,7 +126,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expect(button("再来一局")).toHaveCount(0);
   await button("返回").click();
   await expect(button("查看回放")).toHaveCount(1);
-  await page.reload();
+  await reloadApp(page);
   await expect(button("继续对局")).toHaveCount(0);
   await page.getByRole("button", { name: "对局记录" }).click();
   await expect(button("查看回放")).toHaveCount(1);
@@ -136,7 +137,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
 });
 
 test("存储写入失败时保存退出保留当前对局", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
@@ -160,7 +161,7 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
 }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await button("开始训练").click();
@@ -178,7 +179,7 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
   await page.evaluate(() =>
     localStorage.setItem("clash:records:auto", "broken"),
   );
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByRole("alert")).toContainText("自动存档无法读取");
   await page
     .getByRole("alert")
@@ -189,7 +190,7 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
     page.getByRole("button", { name: /异常记录/, pressed: true }),
   ).toBeVisible();
   await expect(button("导出")).toBeVisible();
-  await page.reload();
+  await reloadApp(page);
   await page.getByRole("button", { name: "对局记录" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("article")).toHaveCount(1);
@@ -216,7 +217,7 @@ test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许�
 }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await openApp(page);
   await page.evaluate(() => localStorage.setItem("clash:records:auto", "old"));
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem;
@@ -226,7 +227,7 @@ test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许�
       set.call(this, key, value);
     };
   });
-  await page.reload();
+  await reloadApp(page);
   await expect(page.getByRole("alert")).toContainText("无法隔离");
   await button("关闭").click();
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -241,7 +242,7 @@ test("空间不足时保留无法隔离的原件，阻止自动覆盖并允许�
 test("误隔离的当前版本异步技能记录可重新校验并恢复", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await button("开始训练").click();
@@ -255,7 +256,7 @@ test("误隔离的当前版本异步技能记录可重新校验并恢复", async
     localStorage.setItem("clash:unreadable:auto:test", raw);
     localStorage.removeItem("clash:records:auto");
   });
-  await page.reload();
+  await reloadApp(page);
   await page.getByRole("button", { name: "对局记录" }).click();
   await page.getByRole("button", { name: /异常记录/ }).click();
   await button("尝试恢复").click();
@@ -264,12 +265,12 @@ test("误隔离的当前版本异步技能记录可重新校验并恢复", async
 });
 
 test("清空异常记录可以取消，确认后持久删除并返回全部", async ({ page }) => {
-  await page.goto("/");
+  await openApp(page);
   await page.evaluate(() => {
     localStorage.setItem("clash:unreadable:auto:a", "broken");
     localStorage.setItem("clash:unreadable:manual:b", "broken");
   });
-  await page.reload();
+  await reloadApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("对局记录").click();
@@ -280,7 +281,7 @@ test("清空异常记录可以取消，确认后持久删除并返回全部", as
   await button("清空异常记录").click();
   await button("确认清空").click();
   await expect(button("全部")).toHaveAttribute("aria-pressed", "true");
-  await page.reload();
+  await reloadApp(page);
   await button("对局记录").click();
   await expect(page.getByRole("button", { name: /异常记录/ })).toHaveCount(0);
 });
@@ -295,7 +296,7 @@ test.describe("移动端存档保护", () => {
   test("小屏覆盖自动存档前的确认在横屏和旋转后可读可点", async ({ page }) => {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
-    await page.goto("/");
+    await openApp(page);
     await button("新建对局").tap();
     await selectTrainingCharacters(page);
     await button("开始训练").tap();

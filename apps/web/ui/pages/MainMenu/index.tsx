@@ -168,7 +168,7 @@ export function MenuScene({ children }: { children: ReactNode }) {
               textAlign: "center",
             }}
           >
-            ✦
+            ★
           </span>
         ))}
         <motion.div

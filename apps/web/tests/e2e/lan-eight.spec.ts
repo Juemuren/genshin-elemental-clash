@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-
+import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 
 test.use({
@@ -43,7 +43,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   });
   await Promise.all(
     pages.map(async (p) => {
-      await p.goto("/");
+      await openApp(p);
       await button(p, "局域网联机").click();
       await button(p, p === host ? "创建房间" : "加入房间").click();
     }),

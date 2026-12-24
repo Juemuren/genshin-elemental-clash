@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openApp } from "./app";
 import { controller } from "./controls";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
@@ -24,7 +25,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   const guest = await browser.newPage();
   const hostKey = await controller(host, "keyboard");
   const guestKey = await controller(guest, "gamepad");
-  await host.goto("/");
+  await openApp(host);
   const seed = await host.evaluate(async () => {
     const { draftDuel, duel } = await import(
       "/apps/web/application/lan/duel.ts" as string
@@ -54,7 +55,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
         return array;
       };
     }, seed);
-    await page.goto("/");
+    await openApp(page);
     await page.getByText("局域网联机", { exact: true }).click();
   }
   await host.getByRole("button", { name: "创建房间" }).click();
@@ -202,7 +203,7 @@ test("切换联机身份，复制邀请码和处理相机拒绝", async ({ page 
       throw new Error("denied");
     };
   });
-  await page.goto("/");
+  await openApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
@@ -243,7 +244,7 @@ test("手机横屏无法使用剪贴板时，手动粘贴并纠正无效代码",
     Object.defineProperty(navigator, "clipboard", { value: undefined });
     document.execCommand = () => false;
   });
-  await page.goto("/");
+  await openApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
@@ -299,7 +300,7 @@ test("连接失败保留关闭前的状态，手机可手动复制不含凭据�
       return create.apply(this, args);
     };
   });
-  await page.goto("/");
+  await openApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").click();
@@ -345,8 +346,8 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   }
   const button = (page: Page, name: string) =>
     page.getByRole("button", { name, exact: true });
-  await host.goto("/");
-  await guest.goto("/");
+  await openApp(host);
+  await openApp(guest);
   await button(host, "局域网联机").tap();
   await button(host, "创建房间").tap();
   await button(guest, "局域网联机").tap();
@@ -452,7 +453,7 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
       return stream;
     };
   });
-  await page.goto("/");
+  await openApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("局域网联机").tap();
@@ -463,7 +464,7 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
   await expect(qr).toBeInViewport({ ratio: 0.99 });
   const imageData = await qr.screenshot();
   const guest = await browser.newPage();
-  await guest.goto("/");
+  await openApp(guest);
   await guest.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;

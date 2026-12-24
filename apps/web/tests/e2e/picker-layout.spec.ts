@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { panelContracts } from "../../ui/styles/contracts";
+import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
@@ -32,7 +33,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
     page,
   }) => {
     await page.setViewportSize({ width: 568, height: 320 });
-    await page.goto("/");
+    await openApp(page);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await button("设置").tap();
@@ -85,7 +86,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await openApp(page);
     await page.getByRole("button", { name: "新建对局" }).tap();
     await page.getByRole("button", { name: "选择角色" }).first().tap();
     const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
@@ -111,7 +112,7 @@ for (const [width, height] of [
 
 test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
-  await page.goto("/");
+  await openApp(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("新建对局").tap();
@@ -153,7 +154,7 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
   // 测量选角面板之外占用的高度，避免依赖不同平台字体和边框的固定像素差。
   const sampleHeight = panelContracts.picker.minHeight + 100;
   await page.setViewportSize({ width: 844, height: sampleHeight });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).tap();
   await page.getByRole("button", { name: "选择角色" }).first().tap();
   const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
@@ -179,7 +180,7 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
 test("选角在并排与分页切换点前后保持一致", async ({ page }) => {
   const viewportHeight = 320;
   await page.setViewportSize({ width: 700, height: viewportHeight });
-  await page.goto("/");
+  await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).tap();
   await page.getByRole("button", { name: "选择角色" }).first().tap();
   const dialog = page.getByRole("dialog", { name: "选择玩家角色" });

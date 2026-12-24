@@ -16,13 +16,13 @@ export const fighterBadges: readonly FighterBadge[] = [
   },
   {
     key: "fighter.limited",
-    icon: "✦",
+    icon: "★",
     count: (fighter) => fighter.points.限定积分 ?? 0,
     hideZero: true,
   },
   {
     key: "fighter.erosion",
-    icon: "◈",
+    icon: "◆",
     count: (fighter) => fighter.points.磨损积分 ?? 0,
     hideZero: true,
   },
@@ -34,7 +34,7 @@ export const fighterBadges: readonly FighterBadge[] = [
   },
   {
     key: "fighter.actionPoints",
-    icon: "+ϟ",
+    icon: "+↑",
     count: (fighter) => fighter.points.行动积分 ?? 0,
     hideZero: true,
   },
