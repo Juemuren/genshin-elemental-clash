@@ -11,11 +11,12 @@ import { radius, spacing, typography } from "../../styles/tokens";
 import { CloseButton } from "../Button";
 
 const sources = { rules, archives };
+// 示例图大小跨越 Vite 的 assetsInlineLimit，用 no-inline 让全部图都外置成文件。
 const illustrations = import.meta.glob<string>(
   "/assets/cards/examples/**/*.svg",
   {
     eager: true,
-    query: "?url",
+    query: "?url&no-inline",
     import: "default",
   },
 );
