@@ -30,7 +30,7 @@ export const suits: Record<(typeof 花色)[number] | "草花", string> = {
 };
 
 export const typography = {
-  font: "Microsoft YaHei, Noto Sans CJK SC, sans-serif",
+  font: "Noto Sans SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif",
   sizes: [3.85, 3.55, 3.2],
   leading: 1.32,
   compactLeading: 1.25,

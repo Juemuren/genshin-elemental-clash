@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="105mm" height="148.5mm" viewBox="0 0 105 148.5" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" width="105mm" height="148.5mm" viewBox="0 0 105 148.5" font-family="Noto Sans SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" text-anchor="middle">
 <rect width="100%" height="100%" fill="#215d76"/>
   <svg x="15" y="10" width="87" height="129" viewBox="0 0 87 129" overflow="hidden">
     <rect width="100%" height="100%" fill="#f8f5ec"/>
@@ -26,7 +26,7 @@
     <text x="77" y="145" font-size="4.4">AP：上限</text>
     <path d="M44 143.4H61M51 143.4L52.5 142 54 143.4 52.5 144.8Z" stroke="#f3d79c" fill="#f3d79c" stroke-width=".35"/>
   </g>
-  <g data-slot="skills"><g transform="translate(0 119)" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-kerning="none">
+  <g data-slot="skills"><g transform="translate(0 119)" font-family="Noto Sans SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-kerning="none">
   <rect x="15" width="87" height="20" fill="color-mix(in srgb, #215d76 12%, white)" fill-opacity="0.86"/>
   <path d="M15 0h87" stroke="#f3d79c" stroke-width=".55"/>
   <g transform="translate(0 2)">

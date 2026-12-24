@@ -6,7 +6,7 @@
 
 ## 构建与产物
 
-生成牌面需要简体中文字体和 Playwright Chromium。
+生成牌面使用与 Web 界面相同的自带 Noto Sans SC 字体，不依赖系统字体安装；浏览器需要 Playwright Chromium。
 
 运行以下命令安装浏览器：
 

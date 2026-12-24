@@ -1,4 +1,5 @@
 import { chromium } from "@playwright/test";
+import { fontFace, serveFont } from "../font";
 import { typography } from "./templates";
 
 // 单位为 em，排版器再按 SVG 字号换算成毫米。
@@ -9,13 +10,21 @@ export async function measure(paragraphs: string[]): Promise<Advance> {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
+    await serveFont(page);
+    await page.setContent(`<style>${fontFace}</style>`);
     const widths = await page.evaluate(
       async ({ glyphs, font }) => {
         const ctx = document.createElement("canvas").getContext("2d");
         if (!ctx) throw new Error("无法测量正文");
+        const faces = await document.fonts.load(
+          '16px "Noto Sans SC"',
+          glyphs.join(""),
+        );
+        await document.fonts.ready;
+        if (!faces.every((face) => face.status === "loaded"))
+          throw new Error("出版字体未加载");
         ctx.font = `1000px ${font}`;
         ctx.fontKerning = "none";
-        await document.fonts.ready;
         return glyphs.map((glyph) => ctx.measureText(glyph).width / 1000);
       },
       { glyphs, font: typography.font },
