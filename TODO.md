@@ -34,7 +34,6 @@
 
 ### 工程与维护
 
-- [ ] [手牌打出与响应机制](docs/proposals/手牌打出与响应机制.md)
 - [ ] [DSL 架构与形式化验证](docs/proposals/DSL架构与形式化验证.md)
 - [ ] [引擎核心职责拆分](docs/proposals/引擎核心职责拆分.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)

@@ -293,6 +293,22 @@ export function targetSets(candidates: readonly Seat[], maximum: number) {
 }
 
 type PlayableCard = Extract<CardTemplate, { 费用: number | "x" }>;
+export function cardRestricted(
+  game: Resolution,
+  seat: Seat,
+  name: string,
+  type: "使用" | "打出",
+) {
+  return (
+    game.state.restrictions?.some(
+      (entry) =>
+        entry.操作 === (type === "使用" ? "使用手牌" : "打出手牌") &&
+        entry.角色 === characterId(game, seat) &&
+        entry.牌名 === name,
+    ) ?? false
+  );
+}
+
 export function cardAction<T extends "使用" | "打出">(
   game: Resolution,
   seat: Seat,
@@ -303,15 +319,7 @@ export function cardAction<T extends "使用" | "打出">(
   const template = requireCardRule(game.rules, card.kind).template;
   if (!template || !("费用" in template)) return undefined;
   const action = template[type];
-  if (
-    game.state.restrictions?.some(
-      (entry) =>
-        entry.操作 === (type === "使用" ? "使用手牌" : "打出手牌") &&
-        entry.角色 === characterId(game, seat) &&
-        entry.牌名 === card.kind,
-    )
-  )
-    return undefined;
+  if (cardRestricted(game, seat, card.kind, type)) return undefined;
   return action && canAct(action.触发, readContext(game, seat, event, card))
     ? action
     : undefined;

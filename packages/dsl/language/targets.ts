@@ -5,14 +5,7 @@ export const cardTiming = z.union([
   z.literal("成为锦囊牌目标后"),
   z.strictObject({
     自己: z
-      .array(
-        z.enum([
-          "请求打出手牌",
-          "成为攻击牌目标后",
-          "受到有来源伤害后",
-          "附着元素后",
-        ]),
-      )
+      .array(z.enum(["成为攻击牌目标后", "受到有来源伤害后", "附着元素后"]))
       .min(1),
   }),
   z.strictObject({

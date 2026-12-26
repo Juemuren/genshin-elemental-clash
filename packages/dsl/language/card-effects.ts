@@ -126,9 +126,7 @@ export function validateSteps(
           hasTargets ||
           typeof timing === "string" ||
           !("自己" in timing) ||
-          !timing.自己.every(
-            (k) => k === "成为攻击牌目标后" || k === "请求打出手牌",
-          )
+          !timing.自己.every((k) => k === "成为攻击牌目标后")
         )
           invalid("当前时机不能移除攻击目标");
         continue;

@@ -2,8 +2,8 @@ import type { JudgmentWait, ResponseWait } from "@gec/dsl/runtime/program";
 import { type Resolution, selectCards, withPass } from "../core";
 import {
   accepts,
-  cardAction,
   cardId,
+  cardRestricted,
   payMaterials,
   readContext,
   seatOf,
@@ -28,13 +28,13 @@ function responses(game: Resolution, wait: ResponseWait) {
   const candidates = fighterAt(game.state.fighters, target).hand.filter(
     (card) =>
       accepts(op.requirement, context.获取卡牌信息(cardId(card))) &&
-      cardAction(game, target, card, "打出", event),
+      !cardRestricted(game, target, card.kind, "打出"),
   );
   const conversions = game.skillIds(target).flatMap((skill) =>
     cardConversions(game, target, skill, "打出").flatMap(
       ({ cards, count, as }) => {
+        if (cardRestricted(game, target, as, "打出")) return [];
         const virtual = convertedCard(game, cards.slice(0, count), as);
-        if (!cardAction(game, target, virtual, "打出", event)) return [];
         const info = context.获取卡牌信息(
           cardId(requireAt(cards, 0, "转化材料")),
         );

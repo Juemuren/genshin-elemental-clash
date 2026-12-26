@@ -220,7 +220,10 @@ test.each([whale, vortex, dice])(
   async (skill) => {
     const n = skill.名称;
     const dodge = card("闪避");
-    for (const ok of [true, false]) {
+    for (const branch of n === "游鲸"
+      ? ["响应", "弃牌", "放弃"]
+      : ["响应", "放弃"]) {
+      const ok = branch === "响应";
       const engine = createEngine(
         {
           ...rules,
@@ -251,6 +254,7 @@ test.each([whale, vortex, dice])(
       );
       const start = await engine.start(["a", "b", "c"], 12);
       let state: import("@gec/engine/types").State = start.state;
+      const responders: number[] = [];
       async function submit(action: unknown, seat = 0) {
         const result = await engine.dispatch(state, action, seat);
         expect(result.ok).toBe(true);
@@ -261,6 +265,8 @@ test.each([whale, vortex, dice])(
             seat,
           ),
         ).toEqual(result);
+        if (result.events.some((e) => e.message.kind === "playedResponse"))
+          responders.push(seat);
         state = result.state;
       }
 
@@ -277,7 +283,7 @@ test.each([whale, vortex, dice])(
       }
       for (let i = 0; state.decision && i < 12; i++) {
         const opt =
-          (ok
+          (branch !== "放弃"
             ? undefined
             : state.decision.options.find((o) => o.id === "pass")) ??
           state.decision.options[0];
@@ -298,8 +304,9 @@ test.each([whale, vortex, dice])(
           ok ? [0, 2, 3, 4] : [3, 2, 5, 2],
         );
       } else if (n === "游鲸") {
+        expect(responders).toEqual(ok ? [0, 2] : []);
         expect([self.hp, b.hp, c.hp, c.hand.length]).toEqual(
-          ok ? [4, 4, 4, 4] : [3, 4, 3, 5],
+          branch !== "放弃" ? [4, 4, 4, 4] : [3, 4, 3, 5],
         );
       } else expect(b.hp).toBe(ok ? 2 : 4);
     }
