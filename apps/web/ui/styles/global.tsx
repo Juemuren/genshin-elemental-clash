@@ -1,4 +1,4 @@
-import { css, Global } from "@emotion/react";
+import { type CSSObject, css, Global } from "@emotion/react";
 import { fontFaceStyle } from "../../../../assets/fonts";
 import notoSansSC from "../../../../assets/fonts/NotoSansSC-Variable.woff2";
 import { colorVariables } from "./theme";
@@ -11,13 +11,17 @@ const baseStyles = css({
       ...colorVariables,
       colorScheme: "dark",
       fontFamily: typography.family,
+      // 无单位行高随字号缩放，切换字体时不再依赖字体自身的行距。
+      lineHeight: typography.lineHeight.reading,
       color: "var(--text)",
       background: "var(--canvas)",
       fontSynthesis: "none",
-    },
+    } satisfies CSSObject & { lineHeight: number },
     "*": {
       boxSizing: "border-box",
     },
+    // 顶层弹窗按视口排版，隔离舞台内局部字号补偿。
+    "dialog:modal": { fontSize: "1rem" },
     body: {
       userSelect: "none",
       margin: "0",
@@ -30,8 +34,8 @@ const baseStyles = css({
     "input, textarea, [contenteditable]:not([contenteditable=false])": {
       userSelect: "text",
     },
+    "button, input, textarea, select": { font: "inherit" },
     button: {
-      font: "inherit",
       color: "inherit",
       cursor: "pointer",
       border: "1px solid var(--control-border)",

@@ -35,6 +35,7 @@
       "includes": ["apps/web/ui/**"],
       "plugins": [
         "./scripts/biome/emotion-selectors.grit",
+        "./scripts/biome/stable-line-height.grit",
         "./scripts/biome/viewport-media.grit"
       ],
       "linter": {

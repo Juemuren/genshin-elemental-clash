@@ -1,0 +1,13 @@
+JsPropertyObjectMember(name=$key, value=$value) where {
+  or {
+    and {
+      $key <: r"(?i)['\"]?(?:lineHeight|line-height)['\"]?",
+      $value <: r"(?i)['\"](?:normal|initial|revert|revert-layer)['\"]"
+    },
+    and {
+      $key <: r"['\"]?font['\"]?",
+      $value <: not r"(?i)['\"](?:inherit|[^/]+/\s*[0-9.]+\s+.+)['\"]"
+    }
+  },
+  register_diagnostic(span=$value, message="字体加载前后须保持行高稳定。请继承公共行高或指定明确的行高，避免 font 简写重置行高。", severity="error")
+}
