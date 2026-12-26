@@ -2,11 +2,8 @@ import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  type Ratio,
-  ratios,
-  type SettingsState,
-} from "../../hooks/useSettings";
+import { type Ratio, ratios } from "../../../application/settings";
+import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";

@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+export const ratios = {
+  "4:3": 960,
+  "3:2": 1080,
+  "16:10": 1152,
+  "16:9": 1280,
+  "2:1": 1440,
+  "20:9": 1600,
+  "21:9": 1680,
+} as const;
+
+const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
+const ratioValues = ["auto", ...ratioKeys] as const;
+const hintValues = ["none", "keyboard", "gamepad"] as const;
+
+function spec<S extends z.ZodType>(key: string, schema: S) {
+  return { key, schema };
+}
+
+export const settingSpecs = {
+  ratio: spec("display-ratio", z.enum(ratioValues).catch("auto")),
+  landscape: spec("display-landscape", z.stringbool().catch(true)),
+  autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
+  keyboard: spec("control-keyboard", z.stringbool().catch(false)),
+  gamepad: spec("control-gamepad", z.stringbool().catch(false)),
+  hints: spec("control-hints", z.enum(hintValues).catch("none")),
+} as const;
+
+type Specs = typeof settingSpecs;
+export type Settings = {
+  [K in keyof Specs]: z.output<Specs[K]["schema"]>;
+};
+export type SettingName = keyof Settings;
+export type Ratio = Settings["ratio"];
+export type Hints = Settings["hints"];
+
+function parseSetting<S extends z.ZodType>(
+  setting: { key: string; schema: S },
+  raw: string | null,
+): z.output<S> {
+  return setting.schema.parse(raw);
+}
+
+export function parseSettings(read: (key: string) => string | null): Settings {
+  return {
+    ratio: parseSetting(settingSpecs.ratio, read(settingSpecs.ratio.key)),
+    landscape: parseSetting(
+      settingSpecs.landscape,
+      read(settingSpecs.landscape.key),
+    ),
+    autoSelectTarget: parseSetting(
+      settingSpecs.autoSelectTarget,
+      read(settingSpecs.autoSelectTarget.key),
+    ),
+    keyboard: parseSetting(
+      settingSpecs.keyboard,
+      read(settingSpecs.keyboard.key),
+    ),
+    gamepad: parseSetting(settingSpecs.gamepad, read(settingSpecs.gamepad.key)),
+    hints: parseSetting(settingSpecs.hints, read(settingSpecs.hints.key)),
+  };
+}

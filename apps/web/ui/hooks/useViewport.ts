@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { type Ratio, ratios, type SettingsState } from "./useSettings";
+import { type Ratio, ratios } from "../../application/settings";
+import type { SettingsState } from "./useSettings";
 
 const stageHeight = 720;
 const minStageWidth = Math.min(...Object.values(ratios));
