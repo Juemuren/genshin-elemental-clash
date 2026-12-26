@@ -6,7 +6,8 @@
 
 - [`@gec/dsl`](dsl.ts) 提供模板定义函数和公共类型。[模板校验](schemas/) 约束结构。
 - [`@gec/dsl/schemas/reactions`](schemas/reactions.ts) 的 `createReactionDefinition` 从 [数据包](../data/README.md#模板与索引) 传入的索引键推断合法名称，运行时用同一组索引校验引用。
-- [`@gec/dsl/language`](language/index.ts) 提供技能程序构造器。[`@gec/dsl/language/ast`](language/ast.ts) 校验程序结构、变量作用域和时机权限。[选牌条件](language/cards.ts) 约束可选牌和分组方式。
+- [`@gec/dsl/language`](language/index.ts) 提供技能程序构造器。[编译器](language/compiler.ts) 把 [编写层符号和回调](language/ast.ts) 转成可序列化的程序。[选牌条件](language/cards.ts) 约束可选牌和分组方式。
+- [`@gec/dsl/ir`](ir/index.ts) 定义指令、数值表达式、谓词和询问出口。[程序校验](ir/validation.ts) 按分支检查绑定类型和时机权限。[工作区检查](../../scripts/check-workspaces.ts) 沿导入和再导出路径检查 IR、引擎及执行状态对编写层的依赖。
 - [`@gec/dsl/types/modes`](types/modes.ts) 和 [`@gec/dsl/types/stories`](types/stories.ts) 分别定义模式和关卡。
 
 ## 实例与对局类型

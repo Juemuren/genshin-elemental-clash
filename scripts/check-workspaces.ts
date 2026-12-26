@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite";
 
@@ -33,6 +33,17 @@ const entries = new Map(
 function report(path: string, reason: string) {
   console.error(path, reason);
   process.exitCode = 1;
+}
+
+const dependencies = new Map<string, Set<string>>();
+function edge(from: string, to: string) {
+  const target = [to, `${to}.ts`, resolve(to, "index.ts")].find(
+    (file) => file.endsWith(".ts") && existsSync(file),
+  );
+  if (!target) return;
+  const imports = dependencies.get(from) ?? new Set<string>();
+  imports.add(target);
+  dependencies.set(from, imports);
 }
 
 workspaces.set(".", manifest("package.json"));
@@ -78,6 +89,7 @@ for (const [dir, pkg] of workspaces) {
         const target = source.startsWith("/")
           ? resolve(source.slice(1))
           : resolve(dirname(path), source);
+        edge(path, target);
         const local = relative(dir, target);
         if (!test && local.startsWith(`tests${sep}`))
           report(path, "生产代码不能导入测试文件");
@@ -110,6 +122,9 @@ for (const [dir, pkg] of workspaces) {
         report(path, `未声明依赖 ${dep}`);
       if (dep.startsWith("@gec/")) {
         const key = parts.length ? `./${parts.join("/")}` : ".";
+        const entry = entries.get(dep)?.[key];
+        if (entry && dep === "@gec/dsl")
+          edge(path, resolve("packages/dsl", entry));
         if (!test && entries.get(dep)?.[key]?.startsWith("./tests/"))
           report(path, `禁止使用测试入口 ${source}`);
         if (!Object.hasOwn(entries.get(dep) ?? {}, key))
@@ -160,3 +175,29 @@ for (const [dir, pkg] of workspaces) {
     }).visit(program);
   }
 }
+
+function checkRuntime(root: string) {
+  const visited = new Set<string>();
+  function visit(path: string, chain: string[]) {
+    if (visited.has(path)) return;
+    visited.add(path);
+    const route = [...chain, relative(".", path)];
+    if (
+      path === resolve("packages/dsl/language/compiler.ts") ||
+      path === resolve("packages/dsl/language/ast.ts") ||
+      path === resolve("packages/dsl/language/index.ts")
+    ) {
+      report(root, `运行时不能依赖编写层：${route.join(" → ")}`);
+      return;
+    }
+    for (const target of dependencies.get(path) ?? []) visit(target, route);
+  }
+  visit(resolve(root), []);
+}
+for (const root of [
+  "packages/engine/index.ts",
+  "packages/engine/interpreter.ts",
+  "packages/dsl/runtime/program.ts",
+  "packages/dsl/ir/index.ts",
+])
+  checkRuntime(root);

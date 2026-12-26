@@ -83,6 +83,11 @@ export const delayed = 定义手牌({
   },
 });
 
+export const responseCards = {
+  格挡: { template: card("格挡") },
+  闪避: { template: card("闪避") },
+};
+
 export const rules = {
   cards: { [delayed.名称]: { cost: 1, template: delayed } },
   characters: { a: { hp: 4, ap: 3, element: "pyro", skills: [] } },

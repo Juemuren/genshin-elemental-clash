@@ -1,9 +1,4 @@
-import type {
-  Instruction,
-  Lane,
-  Numeric,
-  Program,
-} from "@gec/dsl/language/ast";
+import type { Instruction, Lane, Numeric, Program } from "@gec/dsl/ir";
 import type {
   Allocation,
   Branch,
@@ -300,7 +295,7 @@ function readers(
   return { actor, number, id };
 }
 export function directCommand(
-  op: import("@gec/dsl/language/ast").Direct,
+  op: import("@gec/dsl/ir").Direct,
   state: Pick<Execution, "self" | "source" | "locals">,
   facts: Facts,
 ) {

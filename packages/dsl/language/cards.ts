@@ -1,11 +1,9 @@
 import * as z from "zod";
 import { 点数, 花色 } from "../domain";
-export const subtype = z.union([
-  z.enum(["攻击牌", "防御牌", "恢复牌"]),
-  z.enum(["即时锦囊牌", "延时锦囊牌"]),
-  z.literal("武器牌"),
-  z.enum(["防具牌", "翅膀牌", "宝物牌"]),
-]);
+import { subtype } from "../ir/subtype";
+
+export { subtype };
+
 const predicate = z.union([
   z.strictObject({ 名称: z.string().min(1) }),
   z.strictObject({ 子类型: subtype }),

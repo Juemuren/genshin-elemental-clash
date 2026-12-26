@@ -1,5 +1,5 @@
 import type { Event } from "@gec/dsl";
-import type { Program } from "@gec/dsl/language/ast";
+import type { Program } from "@gec/dsl/ir";
 import type { Execution, SplitWait } from "@gec/dsl/runtime/program";
 import type { Resolution } from "./core";
 import { readContext, targetSets } from "./dsl";
@@ -194,7 +194,15 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "filterSuit":
       return runCardBinding(game, state, next, seat, command);
     case "alternate": {
-      promptResponse(game, { ...command, next });
+      const { op, ...actors } = command;
+      const site = op.position && game.rules.requests?.[op.position];
+      if (!site || !op.position) throw new Error("未链接的打出请求");
+      promptResponse(game, {
+        ...actors,
+        position: op.position,
+        version: site.version,
+        next,
+      });
       return;
     }
     case "duel":

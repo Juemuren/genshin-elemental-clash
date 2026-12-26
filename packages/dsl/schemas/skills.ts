@@ -1,7 +1,7 @@
 import * as z from "zod";
-import { programSchema, responses } from "../language/ast";
+import { programSchema, responses } from "../ir";
+import { queries } from "../ir/query-schema";
 import { cardRequirement } from "../language/cards";
-import { queries } from "../language/query";
 import { named } from "./shared";
 
 const cardConversion = z.strictObject({

@@ -89,6 +89,7 @@ export type Judgment =
   | { kind: "program"; seat: Seat; skill: string; continuation: JudgmentWait };
 
 export type Frame =
+  | ResponseWait
   | DiscardRelay
   | Execution
   | {
@@ -150,7 +151,7 @@ export interface DuelWait {
   chosen?: { seat: Seat; id: number };
   next: Execution;
   branches: Pick<
-    Extract<import("../language/ast").Instruction, { kind: "duel" }>,
+    Extract<import("../ir").Instruction, { kind: "duel" }>,
     "赢" | "平" | "输"
   >;
 }

@@ -1,30 +1,21 @@
 import type { ElementName, 花色 } from "../domain";
-import {
-  type AutomaticResponse,
-  type EquipmentSubtype,
-  type Input,
-  type Instruction,
-  type Lane,
-  type Numeric,
-  type Predicate,
-  type Program,
-  programSchema,
-} from "./ast";
+import type {
+  AutomaticResponse,
+  EquipmentSubtype,
+  Input,
+  Instruction,
+  Lane,
+  Numeric,
+  Predicate,
+  Program,
+} from "../ir";
+import type { Bound, Build, Scope, Step } from "./ast";
 import { simpleCardStep } from "./card-effects";
+import { compileProgram, compileRequest, reference } from "./compiler";
 
 export { 判定牌, 当前卡牌 } from "./card-effects";
 
-// 构建器只在定义阶段运行。每次定义独享符号表，AST 只保存局部名。
-type Scope = ReadonlyMap<symbol, string>;
-type Build<T> = (scope: Scope) => T;
-type Step = Build<Instruction>;
 type Amount = number | 数值;
-
-function reference(key: symbol, scope: Scope) {
-  const name = scope.get(key);
-  if (!name) throw new Error("引用超出本技能的绑定作用域");
-  return { kind: "variable", name } as const;
-}
 
 export function numberOf(n: Amount, scope: Scope): Numeric {
   return typeof n === "number" ? { kind: "literal", value: n } : n.build(scope);
@@ -514,9 +505,6 @@ function 抵消伤害(count: Amount): Step {
   return (scope) => ({ kind: "reduceDamage", count: numberOf(count, scope) });
 }
 type Declarations = Record<string, Declaration<Binding>>;
-type Bound<D extends Declarations> = {
-  [K in keyof D]: ReturnType<D[K]["bind"]>;
-};
 export const 取消本次 = ({ 取消本次 }: { 取消本次: Step }) => 取消本次;
 type 牌区条件 = NonNullable<AutomaticResponse["有牌"]>;
 type 响应时机 = Extract<AutomaticResponse["时机"], string>;
@@ -842,23 +830,12 @@ export function 定义技能<
   };
   const { 发动, 效果, 条件, ...metadata } = definition;
   const current = Symbol("使用的牌");
-  const scope = new Map<symbol, string>();
-  const inputs: Program["发动"] = [];
-  const bindings = Object.fromEntries(
-    Object.entries(发动.fields).map(([name, field]) => {
-      const key = Symbol(name);
-      scope.set(key, name);
-      inputs.push({ name, input: field.input });
-      return [name, field.bind(key)];
-    }),
-  ) as Bound<D>;
-  return programSchema.parse({
-    ...metadata,
-    发动: inputs,
-    ...(条件
-      ? { 条件: 条件(cardEvent(current))(new Map([[current, "current"]])) }
-      : {}),
-    效果: 效果(bindings, capabilities[definition.时机])(scope),
+  return compileProgram<D>({
+    metadata,
+    fields: 发动.fields,
+    current,
+    condition: 条件?.(cardEvent(current)),
+    effect: (bindings) => 效果(bindings, capabilities[definition.时机]),
   });
 }
 
@@ -1159,14 +1136,18 @@ export function 对距离一的其他角色(中心: 角色, 执行: (人: 角色
   };
 }
 export function 请求打出(人: 角色, 名称: string, 未打出: Step): Step {
-  const request = 轮流打出(人, 自己, { 名称 }, () => 未打出);
-  return (s) => {
-    const op = request(s);
-    if (op.kind !== "alternate") throw new Error("缺少打出声明");
-    return { ...op, once: true };
-  };
+  return requestStep("request", 人, 自己, { 名称 }, () => 未打出);
 }
 export function 轮流打出(
+  先手: 角色,
+  后手: 角色,
+  要求: { 名称: string } | { 子类型: "攻击牌" },
+  停止: (停止者: 角色, 另一方: 角色) => Step,
+): Step {
+  return requestStep("alternate", 先手, 后手, 要求, 停止);
+}
+function requestStep(
+  kind: "request" | "alternate",
   先手: 角色,
   后手: 角色,
   要求: { 名称: string } | { 子类型: "攻击牌" },
@@ -1178,19 +1159,15 @@ export function 轮流打出(
     new 角色((s) => reference(a, s)),
     new 角色((s) => reference(b, s)),
   );
-  return (s) => {
-    const stopped = `停止者${s.size}`,
-      other = `另一方${s.size}`;
-    return {
-      kind: "alternate",
-      first: 先手.build(s),
-      second: 后手.build(s),
-      requirement: 要求,
-      stopped,
-      other,
-      body: body(new Map(s).set(a, stopped).set(b, other)),
-    };
-  };
+  return compileRequest({
+    kind,
+    first: (s) => 先手.build(s),
+    second: (s) => 后手.build(s),
+    requirement: 要求,
+    stopped: a,
+    other: b,
+    body,
+  });
 }
 export function 拼点(
   发起者: 角色,

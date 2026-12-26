@@ -7,7 +7,14 @@ import {
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card, skill } from "../../../fixtures/templates";
-import { createEngine, delayed, rules, sampleCard, takeCard } from "./fixture";
+import {
+  createEngine,
+  delayed,
+  responseCards,
+  rules,
+  sampleCard,
+  takeCard,
+} from "./fixture";
 
 const counter = skill("反击");
 const maple = skill("枫刃");
@@ -22,6 +29,7 @@ test.each([plum, detonate, maple, counter])(
       const engine = createEngine(
         {
           ...rules,
+          cards: { ...rules.cards, ...responseCards },
           characters: {
             a: { ...rules.characters.a, skills: [n] },
             b: rules.characters.a,
@@ -312,3 +320,89 @@ test.each([whale, vortex, dice])(
     }
   },
 );
+
+test("御前决斗恢复时校验询问位置和角色槽位，成功交换双方，放弃只结算一次", async () => {
+  const duel = card("御前决斗");
+  const normal = card("普通攻击");
+  const engine = createEngine({
+    ...rules,
+    cards: {
+      [duel.名称]: { template: duel },
+      [normal.名称]: { template: normal },
+    },
+    deck: Array.from({ length: 10 }, (_, i) => ({
+      ...sampleCard,
+      id: i + 1,
+      instanceId: String(i + 1),
+      kind: normal.名称,
+    })),
+    mode: {
+      ...rules.mode,
+      initialHand: [1, 2],
+      initialize(game) {
+        fighterAt(game.state.fighters, 0).hand.push({
+          ...takeCard(game),
+          kind: duel.名称,
+        });
+      },
+    },
+  });
+  const start = await engine.start(["a", "a"], 12);
+  const ready = await engine.dispatch(start.state, { kind: "draw", count: 0 });
+  const id = requireAt(fighterAt(ready.state.fighters, 0).hand, 0, "决斗牌").id;
+  const waiting = await engine.dispatch(ready.state, {
+    kind: "play",
+    card: id,
+    target: 1,
+  });
+  const snapshot = JSON.stringify(waiting.state);
+  const decision = waiting.state.decision;
+  if (decision?.handler.kind !== "alternate") throw new Error("缺少决斗询问");
+  const pass = { kind: "answer", option: "pass", cards: [] };
+  for (const change of [
+    { version: "旧版" },
+    { position: "无此位置" },
+    {
+      next: {
+        ...decision.handler.next,
+        locals: [{ kind: "number", name: "首名目标", value: 1 }],
+      },
+    },
+  ]) {
+    const invalid = JSON.parse(snapshot);
+    Object.assign(invalid.decision.handler, change);
+    await expect(engine.dispatch(invalid, pass, 1)).rejects.toThrow(/打出请求/);
+  }
+  const illegal = await engine.dispatch(
+    JSON.parse(snapshot),
+    { ...pass, option: "不存在" },
+    1,
+  );
+  expect(illegal.ok).toBe(false);
+  expect(illegal.events).toEqual([]);
+  expect(JSON.stringify(illegal.state)).toBe(snapshot);
+  let state = waiting.state;
+  for (const seat of [1, 0, 1]) {
+    const prompt = state.decision;
+    expect(prompt?.seat).toBe(seat);
+    const option = prompt?.options.find((o) => o.responseCard !== undefined);
+    if (!option) throw new Error("缺少可打出的攻击牌");
+    const action =
+      seat === 1 && fighterAt(state.fighters, 1).hand.length === 1
+        ? pass
+        : { ...pass, option: option.id };
+    const restored = JSON.parse(JSON.stringify(state));
+    expect(engine.legalActions(restored, seat)).toEqual(
+      engine.legalActions(state, seat),
+    );
+    const result = await engine.dispatch(restored, action, seat);
+    expect(result).toEqual(await engine.dispatch(state, action, seat));
+    expect(result.ok).toBe(true);
+    state = result.state;
+  }
+  expect(state.decision).toBeUndefined();
+  expect(state.fighters.map((f) => [f.hp, f.hand.length])).toEqual([
+    [4, 0],
+    [2, 1],
+  ]);
+});

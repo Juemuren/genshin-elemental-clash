@@ -6,14 +6,29 @@ import type {
   Instruction,
   Predicate,
   Program,
-} from "./ast";
+} from "./index";
 import type { Numeric } from "./numeric";
 
+export type SlotKind = Input["kind"] | "number";
 export function validateProgram(
   p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
-  ctx: z.RefinementCtx,
+  ctx: z.RefinementCtx | ((message: string) => never),
+  prefix: (string | number)[] = [],
+  inspect?: (
+    node: Instruction,
+    path: readonly (string | number)[],
+    slots: ReadonlyMap<string, SlotKind>,
+  ) => void,
 ) {
-  const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+  let path = prefix;
+  const fail = (message: string) => {
+    if (typeof ctx === "function") return ctx(`${path.join(".")}：${message}`);
+    ctx.addIssue({
+      code: "custom",
+      path: [...path],
+      message: "名称" in p ? `${p.名称}：${message}` : message,
+    });
+  };
   if (
     "发动" in p &&
     p.类型 === "锁定技" &&
@@ -28,7 +43,7 @@ export function validateProgram(
     p.时机 === "其他角色进入出牌阶段" ||
     p.时机 === "其他角色结束出牌阶段" ||
     p.时机 === "其他角色进入结束阶段";
-  const symbols = new Map<string, Input["kind"] | "number">();
+  const symbols = new Map<string, SlotKind>();
   if (typeof p.时机 === "object" && p.时机.事件 === "失去积分")
     symbols.set("失去数量", "number");
   if ("有牌" in p && p.有牌) {
@@ -104,12 +119,17 @@ export function validateProgram(
   if (p.时机 === "用牌") symbols.set("首名目标", "character");
   else if ("发动" in p) {
     if (p.条件) {
+      path = [...prefix, "条件"];
       conditionScope(p.条件, false);
+      path = prefix;
     }
     if (beforeDamage) symbols.set("伤害", "number");
-    for (const { input } of p.发动)
+    for (const [index, { input }] of p.发动.entries()) {
+      path = [...prefix, "发动", index, "input", "maximum"];
       if ((input.kind === "spend" || input.kind === "cards") && input.maximum)
         numeric(input.maximum);
+    }
+    path = prefix;
     symbols.delete("伤害");
     if (otherPhase) symbols.set("阶段角色", "character");
     if (p.时机 === "回复生命点数后") {
@@ -125,7 +145,8 @@ export function validateProgram(
       symbols.set("伤害目标", "character");
     if (p.时机 === "格挡响应后") symbols.set("响应来源", "character");
     if (p.时机 === "攻击牌指定目标后") symbols.set("攻击目标", "character");
-    for (const { name, input } of p.发动) {
+    for (const [index, { name, input }] of p.发动.entries()) {
+      path = [...prefix, "发动", index];
       if (
         input.kind === "cards" &&
         input.exact &&
@@ -193,6 +214,7 @@ export function validateProgram(
       used.add(slot);
       symbols.set(name, input.kind === "alternative" ? "number" : input.kind);
     }
+    path = prefix;
   }
   function role(ref: Actor) {
     if (ref.kind === "source" && !hasSource)
@@ -200,7 +222,14 @@ export function validateProgram(
     if (ref.kind === "variable") requireSymbol(ref.name, "character");
   }
   let cancellation = false;
-  function check(step: Instruction): void {
+  function check(step: Instruction, ...keys: (string | number)[]) {
+    const parent = path;
+    path = [...parent, ...keys];
+    inspect?.(step, path, symbols);
+    visit(step);
+    path = parent;
+  }
+  function visit(step: Instruction): void {
     switch (step.kind) {
       case "swapEquipment":
         if (
@@ -219,7 +248,7 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "number");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "each":
@@ -230,12 +259,12 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "character");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "repeat":
         numeric(step.count);
-        check(step.body);
+        check(step.body, "body");
         return;
       case "judge":
         role(step.target);
@@ -244,20 +273,22 @@ export function validateProgram(
           symbols.get(step.test.card.name) !== "paidCard"
         )
           fail("判定比较需要已支付的单牌");
-        check(step.yes);
-        check(step.no);
+        check(step.yes, "yes");
+        check(step.no, "no");
         return;
       case "trackDamage":
-        check(step.damage);
-        check(step.notDying);
+        check(step.damage, "damage");
+        check(step.notDying, "notDying");
         return;
       case "ifSelf":
         role(step.actor);
-        check(step.yes);
-        check(step.no);
+        check(step.yes, "yes");
+        check(step.no, "no");
         return;
       case "freeCards":
       case "extraRanges":
+        numeric(step.count);
+        return;
       case "restrictOthers":
         return;
       case "reduceHPLimit":
@@ -280,7 +311,7 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "number");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "splitDeck":
@@ -290,8 +321,8 @@ export function validateProgram(
         return;
       case "ifSameRank":
         requireSymbol(step.cards.name, "cards");
-        check(step.yes);
-        check(step.no);
+        check(step.yes, "yes");
+        check(step.no, "no");
         return;
       case "splitColor":
         requireSymbol(step.cards.name, "cards");
@@ -305,7 +336,7 @@ export function validateProgram(
         }
         symbols.set(step.first, "cards");
         symbols.set(step.second, "cards");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.first);
         symbols.delete(step.second);
         return;
@@ -320,7 +351,7 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "character");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "eachCard":
@@ -341,7 +372,7 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "cards");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "extraDiscard":
@@ -350,7 +381,7 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "number");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "relay":
@@ -362,32 +393,32 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "character");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
         return;
       case "alternate":
         role(step.first);
         role(step.second);
         if (
-          step.stopped === step.other ||
-          symbols.has(step.stopped) ||
-          symbols.has(step.other)
+          step.stop.stopped === step.stop.other ||
+          symbols.has(step.stop.stopped) ||
+          symbols.has(step.stop.other)
         ) {
           fail("轮流打出的角色绑定冲突");
           return;
         }
-        symbols.set(step.stopped, "character");
-        symbols.set(step.other, "character");
-        check(step.body);
-        symbols.delete(step.stopped);
-        symbols.delete(step.other);
+        symbols.set(step.stop.stopped, "character");
+        symbols.set(step.stop.other, "character");
+        check(step.stop.body, "stop", "body");
+        symbols.delete(step.stop.stopped);
+        symbols.delete(step.stop.other);
         return;
       case "duel":
         role(step.initiator);
         role(step.opponent);
-        check(step.赢);
-        check(step.平);
-        check(step.输);
+        check(step.赢, "赢");
+        check(step.平, "平");
+        check(step.输, "输");
         return;
       case "select":
         if (step.suitOf) {
@@ -446,9 +477,9 @@ export function validateProgram(
           return;
         }
         symbols.set(step.name, "cards");
-        check(step.body);
+        check(step.body, "body");
         symbols.delete(step.name);
-        if (step.otherwise) check(step.otherwise);
+        if (step.otherwise) check(step.otherwise, "otherwise");
         return;
       case "reveal":
       case "toDiscard":
@@ -460,9 +491,9 @@ export function validateProgram(
         role(step.chooser);
         if (step.options.every((branch) => branch.discard))
           fail("选择至少需要一个无需弃牌的分支");
-        for (const branch of step.options) {
+        for (const [index, branch] of step.options.entries()) {
           if (branch.discard) numeric(branch.discard);
-          check(branch.body);
+          check(branch.body, "options", index, "body");
         }
         return;
       case "damage":
@@ -480,9 +511,9 @@ export function validateProgram(
           fail("当前时机没有待收窄的伤害来源");
         const previous = hasSource;
         hasSource = true;
-        check(step.consequent);
+        check(step.consequent, "consequent");
         hasSource = previous;
-        check(step.otherwise);
+        check(step.otherwise, "otherwise");
         return;
       }
       case "increaseDamage":
@@ -492,15 +523,16 @@ export function validateProgram(
         numeric(step.count);
         return;
       case "sequence":
-        step.steps.forEach(check);
+        for (const [index, child] of step.steps.entries())
+          check(child, "steps", index);
         return;
       case "if":
         if (step.test.kind !== "noAura" && step.test.kind !== "activated") {
           numeric(step.test.left);
           numeric(step.test.right);
         }
-        check(step.consequent);
-        if (step.otherwise) check(step.otherwise);
+        check(step.consequent, "consequent");
+        if (step.otherwise) check(step.otherwise, "otherwise");
         return;
       case "skip":
         if (p.时机 !== step.phase) fail("只能跳过当前阶段");
@@ -626,5 +658,5 @@ export function validateProgram(
         node satisfies never;
     }
   }
-  check(p.效果);
+  check(p.效果, "效果");
 }

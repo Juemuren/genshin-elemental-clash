@@ -1,7 +1,5 @@
 import type * as z from "zod";
 import type { 元素, 阶段 } from "../domain";
-import type { subtype } from "./cards";
-import { numberOf, 数值 } from "./index";
 import type {
   amount,
   checks,
@@ -9,9 +7,11 @@ import type {
   pile,
   Query,
   Test,
-} from "./query-schema";
+} from "../ir/query-schema";
+import type { subtype } from "./cards";
+import { numberOf, 数值 } from "./index";
 
-export { type Query, queries, type Test } from "./query-schema";
+export { type Query, queries, type Test } from "../ir/query-schema";
 export const 本回合已发动 = { kind: "usedThisTurn" } as const;
 export const 自己放置在事件角色牌上张数 = (
   名称: string,

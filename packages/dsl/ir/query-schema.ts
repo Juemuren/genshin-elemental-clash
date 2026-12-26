@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { 元素, 阶段 } from "../domain";
-import { subtype } from "./cards";
 import { condition, type Numeric, numberNode } from "./numeric";
+import { subtype } from "./subtype";
 
 const name = z.string().min(1);
 

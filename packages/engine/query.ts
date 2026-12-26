@@ -1,7 +1,6 @@
 import type { Event } from "@gec/dsl";
 import type { ElementName } from "@gec/dsl/domain";
-import type { Numeric } from "@gec/dsl/language/ast";
-import type { Query, Test } from "@gec/dsl/language/query";
+import type { Numeric, Query, Test } from "@gec/dsl/ir";
 import type { Facts, Local } from "@gec/dsl/runtime/program";
 import { evaluate } from "./interpreter";
 

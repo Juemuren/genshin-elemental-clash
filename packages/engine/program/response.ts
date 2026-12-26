@@ -1,4 +1,8 @@
-import type { JudgmentWait, ResponseWait } from "@gec/dsl/runtime/program";
+import {
+  type JudgmentWait,
+  localSchema,
+  type ResponseWait,
+} from "@gec/dsl/runtime/program";
 import type { Resolution } from "../core";
 import { accepts, cardRestricted, readContext } from "../dsl";
 import { selectCards, withPass } from "../options";
@@ -16,8 +20,32 @@ import { cardId, seatOf } from "../zones";
 
 import { enqueue } from "./queue";
 
-function responses(game: Resolution, wait: ResponseWait) {
-  const { first, op, next } = wait;
+function requestAt(game: Resolution, wait: ResponseWait) {
+  const site = game.rules.requests?.[wait.position];
+  if (
+    !site ||
+    typeof wait.position !== "string" ||
+    wait.version !== site.version ||
+    site.program !== wait.next.program ||
+    site.card !== !!wait.next.card ||
+    site.op.position !== wait.position
+  )
+    throw new Error("打出请求位置或版本无效");
+  const locals = localSchema.array().parse(wait.next.locals);
+  const slots = new Map(locals.map((local) => [local.name, local.kind]));
+  if (
+    slots.size !== locals.length ||
+    site.slots.some(([name, kind]) => slots.get(name) !== kind)
+  )
+    throw new Error("打出请求绑定无效");
+  return site.op;
+}
+function responses(
+  game: Resolution,
+  wait: ResponseWait,
+  op: ReturnType<typeof requestAt>,
+) {
+  const { first, next } = wait;
   const target = seatOf(game, first);
   const event = { 种类: "请求打出手牌", 角色: first, 来源: next.self } as const;
   const context = readContext(game, seatOf(game, next.self), event);
@@ -45,29 +73,32 @@ function responses(game: Resolution, wait: ResponseWait) {
 }
 function stopResponses(
   game: Resolution,
-  { op, first, second, next }: ResponseWait,
+  wait: ResponseWait,
+  op: ReturnType<typeof requestAt>,
 ) {
+  const { first, second, next } = wait;
   enqueue(game, next);
   enqueue(game, {
     ...next,
-    remaining: [op.body],
+    remaining: [structuredClone(op.stop.body)],
     locals: [
       ...next.locals,
-      { kind: "character", name: op.stopped, value: first },
-      { kind: "character", name: op.other, value: second },
+      { kind: "character", name: op.stop.stopped, value: first },
+      { kind: "character", name: op.stop.other, value: second },
     ],
   });
 }
 export function promptResponse(game: Resolution, wait: ResponseWait) {
+  const op = requestAt(game, wait);
   const seat = seatOf(game, wait.first);
-  if (!game.canUseCards(seat)) return stopResponses(game, wait);
-  const { candidates, conversions } = responses(game, wait);
+  if (!game.canUseCards(seat)) return stopResponses(game, wait, op);
+  const { candidates, conversions } = responses(game, wait, op);
   if (
     !candidates.length &&
     !conversions.length &&
     !game.rules.mode.concealResponses
   )
-    return stopResponses(game, wait);
+    return stopResponses(game, wait, op);
   game.waitFor({
     seat,
     title: { kind: "playResponse" },
@@ -93,11 +124,12 @@ export function resumeResponse(
   option: string,
   ids: number[],
 ) {
-  if (option === "pass" && !ids.length) return stopResponses(game, wait);
-  const { op, first, next } = wait;
+  const op = requestAt(game, wait);
+  if (option === "pass" && !ids.length) return stopResponses(game, wait, op);
+  const { first, next } = wait;
   const seat = seatOf(game, first);
   if (!game.canUseCards(seat)) throw new Error("无法打出手牌");
-  const { candidates, conversions } = responses(game, wait);
+  const { candidates, conversions } = responses(game, wait, op);
   const conversion = conversions.find((_, i) => option === `当作:${i}`);
   let face: Card | undefined;
   if (conversion) {
@@ -133,14 +165,9 @@ export function resumeResponse(
       [seat, seatOf(game, next.self)],
     );
   }
-  if (op.once) return enqueue(game, next);
-  enqueue(game, {
-    ...next,
-    remaining: [
-      { ...op, first: op.second, second: op.first },
-      ...next.remaining,
-    ],
-  });
+  if (op.success.kind === "continue") return enqueue(game, next);
+  const [firstArg, secondArg] = op.success.args;
+  game.push({ ...wait, first: wait[firstArg], second: wait[secondArg] });
 }
 
 export function resumeJudgment(

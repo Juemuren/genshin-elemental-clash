@@ -5,7 +5,7 @@ import {
   本回合发动次数,
   本阶段发动次数,
 } from "@gec/dsl";
-import type { Numeric, Predicate, Program } from "@gec/dsl/language/ast";
+import type { Numeric, Predicate, Program } from "@gec/dsl/ir";
 import { evaluate } from "../interpreter";
 import { selectTargets } from "../targets";
 export function listens(timing: Program["时机"], event: Event) {

@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { 花色 } from "../domain";
-import { direct, instruction, type Numeric, validateProgram } from "./ast";
+import { direct, instruction, type Numeric, validateProgram } from "../ir";
 import type { CardTiming } from "./targets";
 
 export const simpleCardStep = z.union([

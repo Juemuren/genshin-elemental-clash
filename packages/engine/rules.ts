@@ -5,6 +5,8 @@ import type {
   SkillTemplate,
   StatusTemplate,
 } from "@gec/dsl";
+import type { Instruction } from "@gec/dsl/ir";
+import type { Local } from "@gec/dsl/runtime/program";
 import type { 初始局面, 已分配座位, 模式定义 } from "@gec/dsl/types/modes";
 import type { 关卡定义 } from "@gec/dsl/types/stories";
 import type { Card, Result } from "./types";
@@ -78,7 +80,15 @@ export interface Mode {
 }
 export type PointRule = Readonly<PointTemplate>;
 
+export interface RequestSite {
+  version: string;
+  program: string;
+  card: boolean;
+  op: Extract<Instruction, { kind: "alternate" }>;
+  slots: readonly (readonly [string, Local["kind"]])[];
+}
 export interface Rulebook {
+  requests?: Readonly<Record<string, RequestSite>>;
   rescueStatus: string;
   points: Readonly<Record<string, PointRule>>;
   cards: Readonly<Record<string, CardRule>>;

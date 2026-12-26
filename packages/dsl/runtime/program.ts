@@ -1,11 +1,24 @@
-import type { Instruction } from "../language/ast";
+import * as z from "zod";
+import type { Instruction } from "../ir";
 import type { Card } from "./game";
-export type Local =
-  | { kind: "characters"; name: string; value: readonly string[] }
-  | { kind: "cards"; name: string; value: readonly string[] }
-  | { kind: "number"; name: string; value: number }
-  | { kind: "character"; name: string; value: string }
-  | { kind: "card"; name: string; value: string };
+
+const name = z.string().min(1);
+export const localSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("characters"),
+    name,
+    value: z.array(z.string()).readonly(),
+  }),
+  z.strictObject({
+    kind: z.literal("cards"),
+    name,
+    value: z.array(z.string()).readonly(),
+  }),
+  z.strictObject({ kind: z.literal("number"), name, value: z.int() }),
+  z.strictObject({ kind: z.literal("character"), name, value: z.string() }),
+  z.strictObject({ kind: z.literal("card"), name, value: z.string() }),
+]);
+export type Local = z.infer<typeof localSchema>;
 
 export interface Facts {
   readonly activated?: readonly string[];
@@ -44,7 +57,8 @@ export type SelectionRequest = Omit<
 };
 export interface ResponseWait {
   readonly kind: "alternate";
-  readonly op: Extract<Instruction, { kind: "alternate" }>;
+  readonly position: string;
+  readonly version: string;
   readonly first: string;
   readonly second: string;
   readonly next: Execution;

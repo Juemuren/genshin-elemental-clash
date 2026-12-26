@@ -1,121 +1,71 @@
 import type { SkillTemplate } from "@gec/dsl";
-import { type Instruction, programSchema } from "@gec/dsl/language/ast";
+import {
+  type Instruction,
+  instruction,
+  type Predicate,
+  programSchema,
+  type SlotKind,
+  validateProgram,
+} from "@gec/dsl/ir";
 import { branches } from "@gec/dsl/language/card-effects";
 import { 持续技能 } from "@gec/dsl/schemas/skills";
-import type { Rulebook } from "./rules";
+import type { RequestSite, Rulebook } from "./rules";
 
-function checkReferences(node: Instruction, rules: Rulebook): void {
-  switch (node.kind) {
-    case "status":
-      if (
-        node.status === rules.rescueStatus ||
-        !Object.hasOwn(rules.statuses, node.status)
-      )
-        throw new Error(`不能直接进入状态：${node.status}`);
-      return;
-    case "attach":
-    case "clearStatuses":
-    case "clearAura":
-    case "skipPhases":
-    case "loseAP":
-    case "shield":
-      return;
-    case "gainPoints":
-      if (!Object.hasOwn(rules.points, node.point))
-        throw new Error(`引用了未知积分：${node.point}`);
-      return;
-    case "trackDamage":
-      checkReferences(node.notDying, rules);
-      return;
-    case "freeCards":
-    case "extraRanges":
-    case "reduceHPLimit":
-    case "restrictOthers":
-    case "blockResponses":
-    case "reduceAPLimit":
-    case "loseHp":
-    case "healTo":
-    case "endPhase":
-      return;
-    case "ifSelf":
-    case "judge":
-      checkReferences(node.yes, rules);
-      checkReferences(node.no, rules);
-      return;
-    case "consume":
-    case "swapEquipment":
-    case "eachCard":
-    case "extraDiscard":
-    case "relay":
-    case "nearby":
-    case "each":
-    case "repeat":
-    case "pickTarget":
-    case "filterSuit":
-    case "splitColor":
-    case "revealTop":
-      checkReferences(node.body, rules);
-      return;
-    case "reveal":
-    case "toDiscard":
-    case "discard":
-      return;
-    case "alternate":
-      if (
-        "名称" in node.requirement &&
-        !Object.hasOwn(rules.cards, node.requirement.名称)
-      )
-        throw new Error("未知的打出牌名");
-      checkReferences(node.body, rules);
-      return;
-    case "duel":
-      checkReferences(node.赢, rules);
-      checkReferences(node.平, rules);
-      checkReferences(node.输, rules);
-      return;
-    case "select":
-      checkReferences(node.body, rules);
-      if (node.otherwise) checkReferences(node.otherwise, rules);
-      return;
-    case "sequence":
-      for (const step of node.steps) checkReferences(step, rules);
-      return;
-    case "ifSource":
-    case "splitDeck":
-    case "defeat":
-      return;
-    case "ifSameRank":
-      checkReferences(node.yes, rules);
-      checkReferences(node.no, rules);
-      return;
-    case "if":
-      checkReferences(node.consequent, rules);
-      if (node.otherwise) checkReferences(node.otherwise, rules);
-      return;
-    case "choose":
-      for (const option of node.options) checkReferences(option.body, rules);
-      return;
-    case "skip":
-    case "move":
-    case "draw":
-    case "heal":
-    case "restoreAP":
-    case "boostAttack":
-    case "infuseAttack":
-    case "replaceJudgment":
-    case "cancel":
-    case "restrict":
-    case "turnDistance":
-    case "damage":
-    case "distribute":
-    case "increaseDamage":
-    case "reduceDamage":
-    case "gain":
-      return;
+// 版本标识用于发现程序变化。外部存档仍须重放并完整核对。
+function revision(root: Parameters<typeof validateProgram>[0]) {
+  const data = JSON.stringify(root, (key, value) =>
+    key === "position" ? undefined : value,
+  );
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++)
+    hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return `1-${(hash >>> 0).toString(16)}`;
+}
+
+function slotKind(kind: SlotKind) {
+  switch (kind) {
+    case "alternative":
+    case "pay":
+    case "spend":
+      return "number";
+    case "paidCard":
+      return "card";
     default:
-      node satisfies never;
+      return kind;
   }
 }
+
+function checkCard(rules: Rulebook, location: string, name: string) {
+  if (!Object.hasOwn(rules.cards, name))
+    throw new Error(`${location}：未知手牌：${name}`);
+}
+function checkPredicate(node: Predicate, rules: Rulebook, path: string) {
+  if (node.kind === "cardName") checkCard(rules, path, node.name);
+  if (node.kind === "exists") checkPredicate(node.body, rules, `${path}.body`);
+  if (node.kind === "all" || node.kind === "any")
+    for (const [i, child] of node.terms.entries())
+      checkPredicate(child, rules, `${path}.terms.${i}`);
+}
+function checkReference(node: Instruction, rules: Rulebook, location: string) {
+  if (
+    node.kind === "status" &&
+    (node.status === rules.rescueStatus ||
+      !Object.hasOwn(rules.statuses, node.status))
+  )
+    throw new Error(`${location}：不能直接进入状态：${node.status}`);
+  if (node.kind === "gainPoints" && !Object.hasOwn(rules.points, node.point))
+    throw new Error(`${location}：引用了未知积分：${node.point}`);
+  if (node.kind === "blockResponses" || node.kind === "restrictOthers") {
+    for (const card of node.cards) checkCard(rules, location, card);
+  }
+  if (
+    node.kind === "alternate" &&
+    "名称" in node.requirement &&
+    !Object.hasOwn(rules.cards, node.requirement.名称)
+  )
+    throw new Error(`${location}：未知的打出牌名：${node.requirement.名称}`);
+}
+
 export function registerSkills(
   rules: Rulebook,
   templates: Iterable<SkillTemplate>,
@@ -153,34 +103,102 @@ export function registerSkills(
       },
     });
   }
-  for (const skill of Object.values(skills))
+  const requests: Record<string, RequestSite> = {};
+  function link(
+    program: string,
+    root: Parameters<typeof validateProgram>[0],
+    prefix: (string | number)[],
+  ) {
+    const card = root.时机 === "用牌";
+    let version: string | undefined;
+    if (typeof root.时机 === "object" && root.时机.事件 === "失去积分") {
+      if (!Object.hasOwn(rules.points, root.时机.名称))
+        throw new Error(`${program}：未知积分：${root.时机.名称}`);
+      if (!Object.hasOwn(skills, root.时机.曾发动))
+        throw new Error(`${program}：未知技能：${root.时机.曾发动}`);
+    }
+    validateProgram(
+      root,
+      (message) => {
+        throw new Error(`${program}：${message}`);
+      },
+      prefix,
+      (node, path, slots) => {
+        checkReference(node, rules, `${program}.${path.join(".")}`);
+        if (
+          node.kind === "if" &&
+          node.test.kind === "activated" &&
+          !Object.hasOwn(skills, node.test.skill)
+        )
+          throw new Error(
+            `${program}.${path.join(".")}：未知技能：${node.test.skill}`,
+          );
+        if (node.kind !== "alternate") return;
+        const position = JSON.stringify([card, program, ...path]);
+        node.position = position;
+        version ??= revision(root);
+        requests[position] = {
+          version,
+          program,
+          card,
+          op: node,
+          slots: Array.from(
+            slots,
+            ([name, kind]) => [name, slotKind(kind)] as const,
+          ),
+        };
+      },
+    );
+  }
+  for (const [name, skill] of Object.entries(skills)) {
+    const template = skill.program ?? skill.template;
+    for (const [i, query] of (template.修正 ?? []).entries()) {
+      for (const [j, term] of query.条件.entries()) {
+        const path = `${name}.修正.${i}.条件.${j}`;
+        if (term.kind === "names")
+          for (const card of term.names) checkCard(rules, path, card);
+        if (term.kind === "response") checkCard(rules, path, term.name);
+      }
+    }
     if (skill.program) {
-      checkReferences(skill.program.效果, rules);
-      for (const entry of skill.program.响应 ?? [])
-        checkReferences(entry.效果, rules);
+      if (skill.program.条件)
+        checkPredicate(skill.program.条件, rules, `${name}.条件`);
+      link(name, skill.program, []);
     } else if (skill.template) {
       for (const conversion of skill.template.当作手牌 ?? []) {
+        const each = conversion.要求?.每张;
+        if (each && "名称" in each) checkCard(rules, name, each.名称);
         if (!Object.hasOwn(rules.cards, conversion.当作))
           throw new Error(`未知的转化牌：${conversion.当作}`);
       }
-      for (const entry of skill.template.响应 ?? [])
-        checkReferences(entry.效果, rules);
     }
+    for (const [index, entry] of (template.响应 ?? []).entries())
+      link(name, entry, ["响应", index]);
+  }
   for (const [name, character] of Object.entries(rules.characters)) {
     for (const skill of character.skills) {
       if (!Object.hasOwn(skills, skill))
         throw new Error(`${name}引用了未知技能：${skill}`);
     }
   }
-  for (const [name, card] of Object.entries(rules.cards)) {
+  const cards = structuredClone(rules.cards);
+  for (const [name, card] of Object.entries(cards)) {
     if (card.template && "费用" in card.template) {
-      for (const action of [card.template.使用, card.template.打出]) {
+      for (const [timing, action] of [
+        card.template.使用,
+        card.template.打出,
+      ].entries()) {
         if (!action) continue;
-        for (const op of action.效果.flatMap(branches)) {
-          if (op.kind === "firstTarget") checkReferences(op.body, rules);
-          else if (op.kind === "bindActor") {
-            for (const step of op.body) checkReferences(step, rules);
-          } else if (op.kind === "status") checkReferences(op, rules);
+        for (const [index, op] of action.效果.flatMap(branches).entries()) {
+          if (op.kind === "firstTarget") {
+            op.body = instruction.parse(op.body);
+            link(name, { 时机: "用牌", 效果: op.body }, [
+              timing === 0 ? "使用" : "打出",
+              index,
+            ]);
+          } else if (op.kind === "bindActor") {
+            for (const step of op.body) checkReference(step, rules, name);
+          } else if (op.kind === "status") checkReference(op, rules, name);
         }
       }
     }
@@ -191,5 +209,5 @@ export function registerSkills(
     }
   }
   // 注册后不保留构建器引用，含函数的运行时规则不能进入解释器。
-  return structuredClone({ ...rules, skills });
+  return structuredClone({ ...rules, skills, cards, requests });
 }

@@ -12,6 +12,7 @@ import type { Fixture } from "./fixture";
 import {
   createEngine,
   fixtureRules,
+  responseCards,
   rules,
   sampleCard,
   takeCard,
@@ -19,6 +20,7 @@ import {
 
 const sword = equipment("黑剑");
 const bull = skill("斗岳");
+const king = skill("鬼王");
 const boom = skill("轰轰");
 const firework = skill("烟花");
 
@@ -121,7 +123,7 @@ test.each([boom, bull, firework])(
             },
           },
         },
-        [skill],
+        n === "斗岳" ? [skill, king] : [skill],
       );
       const start = await engine.start(["a", "b"], 12);
       if (n === "烟花") {
@@ -292,6 +294,7 @@ test.each([windMask, evilEye, karma])(
           ...rules,
           points: { 磨损积分: pointTemplates.磨损积分 },
           cards: {
+            ...responseCards,
             ...rules.cards,
             [basic.名称]: { template: basic },
             [smoked.名称]: { template: smoked },
@@ -335,7 +338,7 @@ test.each([windMask, evilEye, karma])(
             },
           },
         },
-        [skill],
+        n === "业障" ? [skill, windMask] : [skill],
       );
       const start = await engine.start(["a", "b"], 12);
       let state: import("@gec/engine/types").State = start.state;

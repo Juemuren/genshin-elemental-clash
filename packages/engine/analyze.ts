@@ -1,4 +1,4 @@
-import type { Program } from "@gec/dsl/language/ast";
+import type { Program } from "@gec/dsl/ir";
 import type { Rulebook } from "./rules";
 
 export interface AnalysisDiagnostic {

@@ -6,6 +6,7 @@
     ".": "./dsl.ts",
     "./domain": "./domain.ts",
     "./encoding": "./encoding.ts",
+    "./ir": "./ir/index.ts",
     "./language": "./language/index.ts",
     "./language/ast": "./language/ast.ts",
     "./language/card-effects": "./language/card-effects.ts",

@@ -34,6 +34,7 @@ import { offersFor } from "./offers";
 import { dealOpening, prepareGame } from "./opening";
 import { afterPlay, play, playConverted, resolveTrickTargets } from "./play";
 import { advanceProgram, resumeJudgment } from "./program";
+import { promptResponse } from "./program/response";
 import type { Rulebook } from "./rules";
 import { requireCardRule } from "./rules";
 import { registerSkills } from "./skills";
@@ -142,6 +143,9 @@ function resolveFrame(game: Resolution, frame: Frame) {
       break;
     case "discardRelay":
       advanceRelay(game, frame);
+      break;
+    case "alternate":
+      promptResponse(game, frame);
       break;
     case "resolving":
       advanceProgram(game, frame);
