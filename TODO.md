@@ -26,7 +26,6 @@
 
 - [ ] [对局记录设计](docs/proposals/对局记录设计.md)
 - [ ] [纯键盘和纯手柄操作](docs/proposals/纯键盘和纯手柄操作.md)
-- [ ] [舞台缩放补偿](docs/proposals/舞台缩放补偿.md)
 
 ### 工程与维护
 
