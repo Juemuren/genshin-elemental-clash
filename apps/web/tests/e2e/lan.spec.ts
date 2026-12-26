@@ -383,7 +383,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   const first = await picking();
   const second = first === host ? guest : host;
   const aside = first.locator("aside");
-  const confirm = aside.getByRole("button", { name: "确认选角" });
+  const confirm = first.getByRole("button", { name: "确认选角" });
   const cards = first
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
@@ -415,6 +415,11 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   }
   await confirm.tap();
   await expect(heading(second)).toBeVisible();
+  await second
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button")
+    .first()
+    .tap();
   await second.getByRole("button", { name: "确认选角" }).tap();
   await expect(host.getByRole("log")).toBeVisible();
   await expect(guest.getByRole("log")).toBeVisible();

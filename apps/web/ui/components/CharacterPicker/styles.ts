@@ -17,7 +17,7 @@ export const Layout = styled.div({
   display: "grid",
   gridTemplateColumns: `minmax(${pickerColumns.list}px, 1fr) clamp(${pickerColumns.detail}px, 34%, 360px)`,
   gridTemplateRows: "minmax(0, 1fr)",
-  gap: pickerColumns.gap,
+  columnGap: pickerColumns.gap,
   "&[data-paginated=true]": { gridTemplateColumns: "minmax(0, 1fr)" },
 });
 
@@ -69,17 +69,17 @@ const compactTitle = {
 } as const;
 
 export const Actions = styled.div({
-  flexShrink: 0,
-  display: "grid",
-  gridTemplateColumns: "auto minmax(0, 1fr)",
+  gridColumn: "1 / -1",
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
   gap: spacing.sm,
+  marginTop: spacing.sm,
+  paddingTop: spacing.sm,
+  borderTop: "1px solid var(--border)",
+  "> button:last-child": { marginLeft: "auto", minWidth: 128 },
   "@media (pointer: coarse)": { "> button": { minHeight: 44 } },
-});
-
-export const ConfirmBar = styled.div({
-  flexShrink: 0,
-  display: "grid",
-  "@media (pointer: coarse)": { "> button": { minHeight: 44 } },
+  [panelQueries.pickerCompactHeight]: { marginTop: 2, paddingTop: 2 },
 });
 
 export const Detail = styled.aside(panel, {
@@ -92,12 +92,12 @@ export const Detail = styled.aside(panel, {
   flexDirection: "column",
   gap: spacing.regular,
   borderTopColor: "var(--accent)",
-  "> button": { flexShrink: 0 },
+
   "@media (pointer: coarse)": {
     ...compactDetail,
     "> button": { minHeight: 44 },
   },
-  [panelQueries.pickerCompactHeight]: { padding: 6, gap: 2 },
+  [panelQueries.pickerCompactHeight]: { padding: "2px 6px", gap: 2 },
 });
 
 export const DetailTitle = styled.div({
@@ -119,72 +119,62 @@ export const DetailTitle = styled.div({
 
 export const Skills = styled.div(scrollBody);
 
-export const Assignment = styled.div({
-  flexShrink: 0,
-  display: "grid",
-  gap: spacing.compact,
-  justifyItems: "center",
-  paddingBlock: "0.7rem",
-  borderTop: "1px solid var(--border)",
-  [panelQueries.pickerCompactHeight]: { paddingBlock: spacing.xs },
-});
-
 export const Slots = styled.div({
-  width: "100%",
+  flex: "1 1 320px",
+  minWidth: 0,
+  maxWidth: 640,
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 155px), 1fr))",
-  gap: "0.65rem",
-  [panelQueries.pickerCompactHeight]: {
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
-    gap: spacing.compact,
-  },
-});
-
-export const Slot = styled.div({
-  display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) auto",
+  gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)",
   gap: spacing.xs,
 });
-
-export const DropTarget = styled.button({
-  width: "100%",
-  minHeight: 132,
-  display: "grid",
-  placeContent: "center",
-  justifyItems: "center",
-  gap: "0.25rem",
-  padding: spacing.compact,
-  border: "1px dashed var(--control-border)",
+export const Slot = styled.div({
+  display: "flex",
+  minWidth: 0,
   background: "var(--inset)",
-  color: "var(--text-muted)",
-  img: { width: 18, height: 18, pointerEvents: "none" },
-  span: { fontSize: typography.size.label },
+  border: "1px dashed var(--control-border)",
+  borderRadius: 10,
   "&[data-filled=true]": {
-    color: "var(--text)",
     border: "1px solid var(--accent)",
     background: "var(--selection)",
-    cursor: "grab",
-    "> strong:first-of-type": { color: "var(--accent)" },
-  },
-  "@media (pointer: coarse)": {
-    minHeight: 48,
-    display: "flex",
-    flexWrap: "wrap",
-    alignContent: "center",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "0.15rem 0.6rem",
-    padding: spacing.xs,
-    span: { display: "none" },
   },
 });
-
-export const Remove = styled.button({
-  minWidth: 36,
-  minHeight: 36,
-  display: "inline-flex",
+export const DropTarget = styled.button({
+  flex: 1,
+  minWidth: 0,
+  minHeight: 48,
+  display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  flexWrap: "wrap",
+  gap: "0 6px",
+  padding: 2,
+  background: "transparent",
+  borderColor: "transparent",
+  strong: { color: "var(--text-muted)", fontSize: typography.size.label },
+  span: {
+    maxWidth: "100%",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  "&[draggable=true]": { cursor: "grab", strong: { color: "var(--accent)" } },
+});
+export const Swap = styled.button({
+  alignSelf: "center",
+  width: 44,
+  height: 44,
+  display: "grid",
+  placeItems: "center",
   padding: 0,
-  "@media (pointer: coarse)": { minWidth: 44, minHeight: 44 },
+  borderRadius: "50%",
+});
+export const Remove = styled.button({
+  width: 44,
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  padding: 0,
+  background: "transparent",
+  borderColor: "transparent",
+  color: "var(--text-muted)",
 });

@@ -86,6 +86,11 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   expect(flags.filter(Boolean)).toHaveLength(1);
   const choose = async (p: Page) => {
     await expect(pick(p)).toBeVisible();
+    await p
+      .getByRole("region", { name: "选择角色" })
+      .getByRole("button")
+      .first()
+      .click();
     await button(p, "确认选角").click();
   };
   await choose(player(flags.indexOf(true)));

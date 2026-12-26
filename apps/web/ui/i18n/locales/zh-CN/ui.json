@@ -195,6 +195,7 @@
     "deputyGeneral": "副将",
     "generalHelp": "国战选角说明",
     "limits": "{{hp}} HP · {{ap}} AP",
+    "swapGenerals": "交换主副将",
     "mainGeneral": "主将",
     "removeGeneral": "移出{{slot}}"
   },

@@ -41,7 +41,6 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
       <CharacterPicker
         key={index}
         candidates={candidates}
-        initial={seat.paired ? undefined : candidates[0]}
         paired={seat.paired}
         busy={busy}
         confirm={(choice) => {

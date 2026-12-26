@@ -122,7 +122,6 @@ export function RoomPanel({
             key={choosing}
             candidates={choices}
             paired={mode === "国战模式"}
-            initial={mode === "国战模式" ? undefined : choices[0]}
             busy={active < 0}
             confirm={({ character, deputy }) => {
               if (active >= 0)

@@ -307,7 +307,24 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
+  const first = page
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button")
+    .first();
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("aside strong").first()).toHaveText(
+    await first.locator("strong").allTextContents(),
+  );
   await assignGenerals(page);
+  const mainSlot = page.getByRole("button", { name: "主将", exact: true });
+  const deputySlot = page.getByRole("button", { name: "副将", exact: true });
+  const [name] = await mainSlot.locator("span").allTextContents();
+  if (!name) throw new Error("缺少主将名称");
+  await mainSlot.click();
+  await expect(page.locator("aside strong").first()).toHaveText(name);
+  await expect(mainSlot).toContainText(name);
+  await mainSlot.dragTo(deputySlot);
+  await expect(deputySlot).toContainText(name);
   await page.getByRole("button", { name: "确认选角" }).click();
   await expect(
     page.getByRole("heading", { name: "暗将", exact: true }),
@@ -315,6 +332,7 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   const reveal = await waitForAction(page, "亮出双将");
   const halves = page.locator("footer [data-general]");
   const tip = page.getByRole("tooltip");
+  await page.mouse.move(0, 0);
   await halves.first().hover();
   await expect(tip).toContainText("HP");
   const main = (await tip.locator("strong").first().textContent()) ?? "";

@@ -1,7 +1,7 @@
 import { characterInfo } from "@gec/content/characters";
 import { deputiesFor } from "@gec/content/mode-setup";
-import { ChevronLeft, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowLeftRight, ChevronLeft, X } from "lucide-react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommands, useControls } from "../../hooks/controls";
 import { copy, entity } from "../../i18n";
@@ -88,13 +88,21 @@ export function CharacterPicker({
   const cursor = hovered && available.includes(hovered) ? hovered : undefined;
   const current = cursor ?? selected ?? available[0];
   const { back } = useControls();
-  const preview = cursor ?? selected;
+  const preview = current;
   const paginated = usePaginatedLayout(root);
   const [view, setView] = useState<"list" | "detail">("list");
   const backButton = useRef<HTMLButtonElement>(null);
   const cardNodes = useRef(new Map<string, HTMLButtonElement>());
   const restoreFocus = useRef<string | undefined>(undefined);
   const listScroll = useRef(0);
+  function inspect(name: string) {
+    move(undefined);
+    select(name);
+    if (paginated) {
+      listScroll.current = grid.current?.scrollTop ?? 0;
+      setView("detail");
+    }
+  }
   function returnToList() {
     restoreFocus.current = preview ?? selected;
     setView("list");
@@ -211,38 +219,72 @@ export function CharacterPicker({
                   onDragStart={(event) => {
                     event.dataTransfer.setData(dragType, name);
                     event.dataTransfer.effectAllowed = "move";
-                    select(name);
-                  }}
-                  onClick={() => {
                     move(undefined);
                     select(name);
-                    if (paginated) {
-                      listScroll.current = grid.current?.scrollTop ?? 0;
-                      setView("detail");
-                    }
                   }}
+                  onClick={() => inspect(name)}
                 >
                   <CharacterFace name={name} faction={paired} />
                 </S.Card>
               ))}
             </S.Cards>
-            {paired && (
-              <S.Assignment>
-                <S.Slots>
-                  {(Object.keys(slots) as Slot[]).map((slot) => {
-                    const name = assigned[slot];
-                    const label = copy(t, slots[slot]);
-                    return (
-                      <S.Slot key={slot}>
+          </S.Choices>
+        )}
+        {(!paginated || view === "detail") && (
+          <S.Detail data-paginated={paginated}>
+            {preview && (
+              <S.DetailTitle>
+                <CharacterFace name={preview} faction={paired} />
+              </S.DetailTitle>
+            )}
+            {preview && (
+              <S.Skills>
+                <SkillList character={preview} />
+              </S.Skills>
+            )}
+          </S.Detail>
+        )}
+        <S.Actions>
+          {paginated && view === "detail" ? (
+            <Button
+              ref={backButton}
+              type="button"
+              aria-label={copy(t, "character.backToList")}
+              onClick={returnToList}
+            >
+              <ButtonIcon icon={ChevronLeft} />
+              {copy(t, "common.back")}
+            </Button>
+          ) : (
+            paired && (
+              <S.Slots>
+                {(Object.keys(slots) as Slot[]).map((slot) => {
+                  const name = assigned[slot];
+                  const label = copy(t, slots[slot]);
+                  return (
+                    <Fragment key={slot}>
+                      {slot === "deputy" && (
+                        <S.Swap
+                          type="button"
+                          aria-label={copy(t, "character.swapGenerals")}
+                          disabled={!main || !deputy}
+                          onClick={() =>
+                            assign({ character: deputy, deputy: main })
+                          }
+                        >
+                          <ButtonIcon icon={ArrowLeftRight} size="control" />
+                        </S.Swap>
+                      )}
+                      <S.Slot data-filled={Boolean(name)}>
                         <S.DropTarget
                           type="button"
                           aria-label={label}
-                          data-filled={Boolean(name)}
                           draggable={Boolean(name)}
                           onDragStart={(event) => {
                             if (!name) return;
                             event.dataTransfer.setData(dragType, name);
                             event.dataTransfer.effectAllowed = "move";
+                            move(undefined);
                             select(name);
                           }}
                           onDragOver={(event) => {
@@ -256,11 +298,14 @@ export function CharacterPicker({
                             place(slot, event.dataTransfer.getData(dragType));
                           }}
                           onClick={() => {
-                            if (selected) place(slot, selected);
+                            if (name) inspect(name);
+                            else if (selected) place(slot, selected);
                           }}
                         >
                           <strong>{label}</strong>
-                          {name && <CharacterFace name={name} faction />}
+                          {name && (
+                            <span>{entity(t, "characters", name, "name")}</span>
+                          )}
                         </S.DropTarget>
                         {name && (
                           <S.Remove
@@ -276,44 +321,14 @@ export function CharacterPicker({
                           </S.Remove>
                         )}
                       </S.Slot>
-                    );
-                  })}
-                </S.Slots>
-              </S.Assignment>
-            )}
-            {paginated && <S.ConfirmBar>{confirmButton}</S.ConfirmBar>}
-          </S.Choices>
-        )}
-        {(!paginated || view === "detail") && (
-          <S.Detail data-paginated={paginated}>
-            {preview && (
-              <S.DetailTitle>
-                <CharacterFace name={preview} faction={paired} />
-              </S.DetailTitle>
-            )}
-            {preview && (
-              <S.Skills>
-                <SkillList character={preview} />
-              </S.Skills>
-            )}
-            {paginated ? (
-              <S.Actions>
-                <Button
-                  ref={backButton}
-                  type="button"
-                  aria-label={copy(t, "character.backToList")}
-                  onClick={returnToList}
-                >
-                  <ButtonIcon icon={ChevronLeft} />
-                  {copy(t, "common.back")}
-                </Button>
-                {confirmButton}
-              </S.Actions>
-            ) : (
-              confirmButton
-            )}
-          </S.Detail>
-        )}
+                    </Fragment>
+                  );
+                })}
+              </S.Slots>
+            )
+          )}
+          {confirmButton}
+        </S.Actions>
       </S.Layout>
     </S.Picker>
   );

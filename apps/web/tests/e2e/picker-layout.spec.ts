@@ -70,6 +70,16 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
       await backToList.tap();
       await expect(selected).toBeFocused();
     }
+    const main = button("主将");
+    const deputy = button("副将");
+    const [name] = await main.locator("span").allTextContents();
+    if (!name) throw new Error("缺少主将名称");
+    await main.tap();
+    await expect(page.locator("aside")).toContainText(name);
+    await backToList.tap();
+    await expect(main).toContainText(name);
+    await button("交换主副将").tap();
+    await expect(deputy).toContainText(name);
     await button("移出副将").tap();
     await expect(confirm).toBeDisabled();
     await button("副将").tap();
@@ -94,7 +104,7 @@ for (const [width, height] of [
     await dialog.getByRole("searchbox").fill("珊瑚宫心海");
     await dialog.getByRole("button", { name: /珊瑚宫心海/ }).tap();
     const detail = dialog.locator("aside");
-    const confirm = detail.getByRole("button", { name: "确认选角" });
+    const confirm = dialog.getByRole("button", { name: "确认选角" });
     for (const size of [
       { width, height },
       { width: height, height: width },
@@ -163,7 +173,7 @@ test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async
   await expectTouchTarget(cards.first());
   await cards.first().tap();
   const detail = dialog.locator("aside");
-  const confirm = detail.getByRole("button", { name: "确认选角" });
+  const confirm = dialog.getByRole("button", { name: "确认选角" });
   await expectCharacterDetail(page, detail, confirm);
   await dialog.getByRole("combobox", { name: "神之眼属性" }).tap();
   const visions = dialog.getByRole("listbox", { name: "神之眼属性" });
@@ -187,7 +197,7 @@ test("训练选角在紧凑布局切换点前后都保持可读和可确认", as
   await dialog.getByRole("button", { name: /珊瑚宫心海/ }).tap();
   const detail = dialog.locator("aside");
   const picker = detail.locator("xpath=../..");
-  const confirm = detail.getByRole("button", { name: "确认选角" });
+  const confirm = dialog.getByRole("button", { name: "确认选角" });
   await expect(detail).toBeVisible();
   const sample = await picker.evaluate((el) => el.clientHeight);
   const offset = sampleHeight - sample;
@@ -225,7 +235,7 @@ test("选角在并排与分页切换点前后保持一致", async ({ page }) => 
   await cards.first().tap();
   const detail = dialog.locator("aside");
   await expect(detail).toBeVisible();
-  const confirm = detail.getByRole("button", { name: "确认选角" });
+  const confirm = dialog.getByRole("button", { name: "确认选角" });
   await expectCharacterDetail(page, detail, confirm);
   await backToList.tap();
   await expect(cards.first()).toBeFocused();
