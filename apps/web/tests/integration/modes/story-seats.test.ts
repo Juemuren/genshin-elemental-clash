@@ -48,7 +48,7 @@ vi.mock("@gec/data/stories", async () => {
   };
 });
 it("保存所有座位的初始区域与控制类型，第二名玩家击败一名敌人后继续游戏", async () => {
-  const config = storyConfig(requireAt(stories, 0, "关卡"));
+  const config = storyConfig("故事模式", requireAt(stories, 0, "关卡"));
   expect(config.bots).toEqual({ 2: "idleBot", 3: "basicBot" });
   const store = useMatch.getState;
   try {
@@ -86,7 +86,10 @@ it("保存所有座位的初始区域与控制类型，第二名玩家击败一�
   }
 });
 it("多名玩家阵营角色存活时可投降", async () => {
-  const { mode, setup, seed } = storyConfig(requireAt(stories, 0, "关卡"));
+  const { mode, setup, seed } = storyConfig(
+    "故事模式",
+    requireAt(stories, 0, "关卡"),
+  );
   const match = createMatch(mode, setup);
   const { state } = await match.start(seed);
   expect(

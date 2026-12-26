@@ -103,9 +103,13 @@ export async function decodeSave(text: string): Promise<Snapshot> {
   if (!definition) throw new Error("未知模式");
   const { 划分, 控制分配, 人数 } = definition.阵营;
   const count = setup.座位.length;
-  if ("按关卡" in 划分) {
+  const usesLevels = definition.开始.方式 === "关卡";
+  if (usesLevels) {
     const level = stories.find((s) => s.编号 === setup.关卡);
-    if (!level || canonical(record.config) !== canonical(storyConfig(level)))
+    if (
+      !level ||
+      canonical(record.config) !== canonical(storyConfig(mode, level))
+    )
       throw new Error("关卡配置无效");
   }
   const expected =
@@ -115,9 +119,7 @@ export async function decodeSave(text: string): Promise<Snapshot> {
   ).length;
   if (
     count + fixed !== expected ||
-    (!("按关卡" in 划分) &&
-      !控制分配 &&
-      (count < 人数[0] || count > 人数[1])) ||
+    (!usesLevels && !控制分配 && (count < 人数[0] || count > 人数[1])) ||
     Object.keys(bots ?? {}).some((key) => Number(key) >= count)
   )
     throw new Error("座位配置无效");
@@ -363,7 +365,7 @@ export async function trackMatches() {
     const { mode, setup } = snapshot.record.config;
     const id = setup.关卡;
     if (
-      mode === "故事模式" &&
+      modeTemplates.get(mode)?.开始.方式 === "关卡" &&
       id &&
       snapshot.state.result === "victory" &&
       !useSaves.getState().completed.includes(id)

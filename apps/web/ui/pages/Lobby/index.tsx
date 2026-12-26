@@ -1,4 +1,4 @@
-import { lobbyModes } from "@gec/data/modes";
+import { lobbyModes, modeTemplates } from "@gec/data/modes";
 import { useTranslation } from "react-i18next";
 import type { RoomDraft } from "../../../application/room";
 import { copy } from "../../i18n";
@@ -19,13 +19,18 @@ export function Lobby({
 }) {
   const { t } = useTranslation();
   const renderSetup = () => {
-    if (selected === "故事模式") {
-      return <StorySetup />;
+    const definition = modeTemplates.get(selected);
+    if (!definition) return null;
+    const setup = definition.开始;
+    switch (setup.方式) {
+      case "关卡":
+        return <StorySetup key={selected} mode={selected} />;
+      case "自由选角":
+        return <TrainingSetup key={selected} mode={selected} setup={setup} />;
+      case "房间":
+      case undefined:
+        return <ModeSetup key={selected} mode={selected} enter={enter} />;
     }
-    if (selected === "训练模式") {
-      return <TrainingSetup />;
-    }
-    return <ModeSetup key={selected} mode={selected} enter={enter} />;
   };
   return (
     <>

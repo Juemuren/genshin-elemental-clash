@@ -5,14 +5,14 @@ import { Storage } from "../infrastructure/services";
 import type { MatchConfig } from "./record";
 import type { BotType } from "./room";
 
-export function storyConfig(level: 关卡定义): MatchConfig {
+export function storyConfig(mode: string, level: 关卡定义): MatchConfig {
   const bots: Record<number, BotType> = {};
   for (const [i, s] of level.座位.entries()) {
     if (s.控制 !== "玩家")
       bots[i] = s.控制 === "无为人机" ? "idleBot" : "basicBot";
   }
   return {
-    mode: "故事模式",
+    mode,
     seed: level.种子,
     setup: {
       关卡: level.编号,

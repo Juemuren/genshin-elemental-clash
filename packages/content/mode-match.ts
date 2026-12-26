@@ -20,12 +20,12 @@ export function createModeMatch(
 ) {
   const definition = modeTemplates.get(名称);
   if (!definition) throw new Error(`未知模式：${名称}`);
-  const level =
-    名称 === "故事模式"
-      ? stories.find((s) => s.编号 === setup.关卡)
-      : undefined;
+  const usesLevels = definition.开始.方式 === "关卡";
+  const level = usesLevels
+    ? stories.find((s) => s.编号 === setup.关卡)
+    : undefined;
   if (
-    名称 === "故事模式" &&
+    usesLevels &&
     (!level ||
       setup.座位.length !== level.座位.length ||
       level.座位.some(

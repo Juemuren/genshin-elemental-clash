@@ -16,34 +16,35 @@ type 击杀奖惩 = {
   结果: { 摸牌: number | "阵亡前的阵营人数" } | "弃置手牌和装备";
 };
 
-export interface 模式定义 {
+type 自由选角 = Extract<选角, { 牌池: string }> & { 选取数: 1 };
+
+type 开局配置 =
+  | {
+      阵营: { 划分: { 按关卡: true } };
+      开始: { 方式: "关卡"; 初始手牌: "关卡"; 选角: readonly [] };
+    }
+  | {
+      阵营: { 划分: 常规划分 };
+      开始: { 初始手牌: number | readonly number[] } & (
+        | { 方式?: "房间"; 选角: readonly 选角[] }
+        | {
+            方式: "自由选角";
+            选角: readonly [自由选角, 自由选角];
+            默认对手: string;
+          }
+      );
+    };
+
+export type 模式定义 = 开局配置 & {
   交互?: { 允许管理牌堆?: boolean; 显示座次?: boolean; 隐藏响应?: boolean };
   名称: string;
   目标: { 默认: string; 按阵营?: Readonly<Record<string, string>> };
   阵营: {
     座位身份?: readonly string[];
     人数: readonly [number, number];
-    划分:
-      | { 按关卡: true }
-      | { 座次: readonly string[] }
-      | {
-          身份表: Readonly<Record<number, Readonly<Record<string, number>>>>;
-          同阵营: readonly (readonly string[])[];
-        }
-      | { 同势力为同阵营: true; 超过总人数比例成为野心家: number };
     控制分配?: Readonly<Record<number, readonly (readonly number[])[]>>;
   };
-  开始: {
-    选角: readonly 选角[];
-    初始手牌: number | readonly number[] | "关卡";
-    一号位: string;
-    势力数?: number;
-    禁用势力的候选?: "弃置并重摸";
-    预先选定?: readonly ("座位" | "阵营" | "本局势力")[];
-    身份分配?: "随机";
-    初始公开身份?: readonly string[];
-    体力上限加成?: { 角色: string; 增加: number; 最少人数?: number };
-  };
+  开始: 开始配置;
   进行?: {
     轮替?: { 起始轮: number; 交替阵营: readonly [string, string] };
     阵亡补牌?: { 阵营: string; 按阵亡次序: readonly number[] };
@@ -76,8 +77,25 @@ export interface 模式定义 {
       };
     };
   };
-}
+};
 
+type 常规划分 =
+  | { 座次: readonly string[] }
+  | {
+      身份表: Readonly<Record<number, Readonly<Record<string, number>>>>;
+      同阵营: readonly (readonly string[])[];
+    }
+  | { 同势力为同阵营: true; 超过总人数比例成为野心家: number };
+
+type 开始配置 = {
+  一号位: string;
+  势力数?: number;
+  禁用势力的候选?: "弃置并重摸";
+  预先选定?: readonly ("座位" | "阵营" | "本局势力")[];
+  身份分配?: "随机";
+  初始公开身份?: readonly string[];
+  体力上限加成?: { 角色: string; 增加: number; 最少人数?: number };
+};
 export function 定义模式<const T extends 模式定义>(定义: T): T {
   return 定义;
 }

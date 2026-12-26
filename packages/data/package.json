@@ -4,7 +4,6 @@
   "type": "module",
   "exports": {
     "./modes": "./modes.ts",
-    "./modes/训练模式": "./modes/训练模式.ts",
     "./modes/身份模式": "./modes/身份模式.ts",
     "./registry": "./registry.ts",
     "./registry.generated": "./registry.generated.d.ts",

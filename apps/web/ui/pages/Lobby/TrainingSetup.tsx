@@ -1,6 +1,6 @@
 import { characterInfo } from "@gec/content/characters";
 import { characterPool } from "@gec/content/mode-setup";
-import training from "@gec/data/modes/训练模式";
+import type { 模式定义 } from "@gec/dsl/types/modes";
 import { UserRound } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,21 +16,25 @@ import { RoomSeat } from "./RoomSeat";
 import * as Room from "./styles";
 import * as S from "./TrainingSetup.styles";
 
-export function TrainingSetup() {
+export function TrainingSetup({
+  mode,
+  setup,
+}: {
+  mode: string;
+  setup: Extract<模式定义["开始"], { 方式: "自由选角" }>;
+}) {
   const { t } = useTranslation(["translation", "training"]);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [bot, setBot] = useState<BotType>("idleBot");
   const [picks, setPicks] = useState<{ player?: string; bot: string }>({
-    bot: "木桩",
+    bot: setup.默认对手,
   });
   const [seat, setSeat] = useState<"player" | "bot">();
   const start = useMatch((state) => state.start);
   const error = useMatch((state) => state.error);
   const busy = useMatch((state) => state.busy);
-  const candidates = characterPool(
-    training.开始.选角[seat === "player" ? 0 : 1].牌池,
-  );
+  const candidates = characterPool(setup.选角[seat === "player" ? 0 : 1].牌池);
   const heading = seat === "player" ? "choosePlayer" : "chooseBot";
   return (
     <Room.Setup>
@@ -78,7 +82,7 @@ export function TrainingSetup() {
           onClick={() => {
             if (!picks.player) return;
             start({
-              mode: training.名称,
+              mode,
               setup: {
                 座位: [
                   { character: picks.player, local: true },

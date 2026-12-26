@@ -8,7 +8,7 @@ import { Button } from "../../components/Button";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./styles";
 
-export function StorySetup() {
+export function StorySetup({ mode }: { mode: string }) {
   const { t } = useTranslation();
   const completed = useSaves((s) => s.completed);
   const { start, busy, error } = useMatch();
@@ -69,7 +69,7 @@ export function StorySetup() {
               <Button
                 type="button"
                 disabled={busy || locked}
-                onClick={() => start(storyConfig(level))}
+                onClick={() => start(storyConfig(mode, level))}
               >
                 {copy(t, storyAction())}
               </Button>
