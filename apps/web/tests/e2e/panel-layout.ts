@@ -123,12 +123,37 @@ async function expectActionReachable(action: Locator) {
   expect(height, "操作区域高度").toBeGreaterThan(0);
 }
 
+export async function expectRoomSeats(seats: Locator) {
+  await expect(seats).toHaveCount(8);
+  for (const seat of await seats.all()) {
+    await expectInVisibleArea(seat, "八个座位无需滚动");
+    const bounds = await screenBox(seat);
+    for (const button of await seat.getByRole("button").all()) {
+      const box = await screenBox(button);
+      expect(
+        Math.min(
+          box.left - bounds.left,
+          box.top - bounds.top,
+          bounds.right - box.right,
+          bounds.bottom - box.bottom,
+        ),
+        "座位操作不超出边框",
+      ).toBeGreaterThanOrEqual(0);
+    }
+  }
+}
+export const fullscreenViewports = [
+  { width: 798, height: 384 },
+  { width: 384, height: 685 },
+] as const;
+
 export async function renderedTypography(target: Locator) {
   return target.evaluate((el) => {
+    if (!(el instanceof HTMLElement)) throw new Error("字号测量需要 HTML 元素");
     const rect = el.getBoundingClientRect();
     // 面积比不受舞台旋转影响。
     const scale = Math.sqrt(
-      (rect.width * rect.height) / (el.clientWidth * el.clientHeight),
+      (rect.width * rect.height) / (el.offsetWidth * el.offsetHeight),
     );
     const style = getComputedStyle(el);
     return {

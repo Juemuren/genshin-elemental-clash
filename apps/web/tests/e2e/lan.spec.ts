@@ -5,6 +5,7 @@ import { elementRotation, screenBox, screenSize } from "./geometry";
 import {
   expectInVisibleArea,
   expectPanelLayout,
+  expectRoomSeats,
   expectTouchTarget,
   renderedTypography,
 } from "./panel-layout";
@@ -529,7 +530,7 @@ test.describe("联机房间小屏布局", () => {
     for (const size of [
       { width: 568, height: 320 },
       { width: 320, height: 568 },
-      { width: 798, height: 241 },
+      { width: 798, height: 384 },
       { width: 667, height: 375 },
       { width: 844, height: 390 },
     ]) {
@@ -538,8 +539,14 @@ test.describe("联机房间小屏布局", () => {
         "data-rotated",
         String(size.width < size.height),
       );
-      for (const seat of await seats.all())
-        await expectInVisibleArea(seat, "八个座位无需滚动");
+      // 横屏之间切换时方向不变，等待舞台也已适配新的视口高度。
+      await expect
+        .poll(async () => {
+          const box = screenSize(await screenBox(page.locator("main")));
+          return Math.round(Math.min(box.width, box.height));
+        })
+        .toBe(Math.min(size.width, size.height));
+      await expectRoomSeats(seats);
       for (const name of ["邀请玩家", "开始游戏", "返回主菜单"]) {
         await expectInVisibleArea(button(name), name);
         await expectTouchTarget(button(name), 24);

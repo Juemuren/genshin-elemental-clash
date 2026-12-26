@@ -3,8 +3,15 @@ import { choiceButtonContract } from "./contracts";
 import { radius } from "./tokens";
 
 // 仅放大指定尺寸，保留舞台坐标、分栏和留白。
-export function stageSize(base: number, limit: number) {
-  return `clamp(${base}px, ${base}px * sqrt(1 / var(--stage-scale, 1)), ${limit}px)`;
+export function stageSize(base: number, limit: number, screenMin?: number) {
+  const scale = "var(--stage-scale, 1)";
+  const preferred = `${base}px * sqrt(1 / ${scale})`;
+  // 屏幕下限只补偿指定尺寸，极小视口仍由布局上限约束。
+  const size =
+    screenMin === undefined
+      ? preferred
+      : `max(${preferred}, ${screenMin}px / ${scale})`;
+  return `clamp(${base}px, ${size}, ${limit}px)`;
 }
 
 // 密集操作保留至少 24px 的可点击边长，达到三倍补偿上限后随舞台缩放。

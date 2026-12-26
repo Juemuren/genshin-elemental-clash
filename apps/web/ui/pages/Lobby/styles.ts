@@ -16,7 +16,7 @@ export const Modes = styled.nav({
   flexWrap: "wrap",
   gap: "0.55rem",
   marginBottom: "1.25rem",
-  button: { minHeight: stageSize(44, 56), paddingInline: "0.9rem" },
+  button: { minHeight: stageSize(44, 64, 32), paddingInline: "0.9rem" },
   'button[aria-pressed="true"]': {
     borderColor: "var(--accent)",
     color: "var(--accent)",
@@ -28,6 +28,7 @@ export const Setup = styled.section({
   display: "grid",
   gridTemplateRows: "auto minmax(0, 1fr) auto",
   gap: spacing.section,
+  "@media (pointer: coarse)": { gap: 10 },
 });
 
 export const ModeHeading = styled.div({
@@ -35,11 +36,12 @@ export const ModeHeading = styled.div({
   alignItems: "center",
   gap: spacing.regular,
   marginBottom: "1rem",
+  "@media (pointer: coarse)": { marginBottom: 6 },
 });
 
 export const RulesButton = styled.button({
-  width: 40,
-  height: 40,
+  width: stageSize(40, 54, 26),
+  height: stageSize(40, 54, 26),
   padding: 0,
   borderRadius: radius.round,
   color: "var(--accent)",
@@ -88,6 +90,7 @@ export const RoomControls = styled.div({
   gap: spacing.section,
   "&:empty": { display: "none" },
   "label, > div": { display: "flex", alignItems: "center", gap: "0.65rem" },
+  'input[type="checkbox"]': { width: "1em", height: "1em", margin: 0 },
   ...choiceField({
     backgroundColor: "var(--control)",
     color: "var(--text)",
@@ -126,12 +129,13 @@ export const RoomSeat = styled.article({
   justifyItems: "start",
   gap: "0.65rem",
   padding: "0.9rem",
+  "@media (pointer: coarse)": { gap: 5, padding: "8px 10px" },
   border: "1px solid var(--border)",
   borderRadius: radius["2xl"],
   background: "linear-gradient(145deg, var(--arena-glow), var(--panel) 75%)",
-  "& > span": { color: "var(--text-muted)", fontSize: stageSize(14, 18) },
+  "& > span": { color: "var(--text-muted)", fontSize: stageSize(14, 21, 10) },
   strong: {
-    fontSize: stageSize(18, 23),
+    fontSize: stageSize(18, 27, 14),
     overflowWrap: "anywhere",
     minWidth: 0,
   },
@@ -190,8 +194,11 @@ export const BotChoices = styled.div(choiceMenu("stage"), {
 export const LobbyLayout = styled.section({
   minHeight: 0,
   padding: "20px 28px",
-  "@media (pointer: coarse)": { paddingBlock: 14 },
-  fontSize: stageSize(16, 23),
+  "@media (pointer: coarse)": {
+    paddingBlock: 12,
+    "& > nav": { marginBottom: 12 },
+  },
+  fontSize: stageSize(16, 26, 13),
   overflow: "clip",
   "&:not([hidden])": {
     display: "grid",

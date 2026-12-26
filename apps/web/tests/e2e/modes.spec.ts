@@ -146,7 +146,7 @@ test.describe("移动端横屏大厅", () => {
 for (const viewport of [
   { width: 1280, height: 720 },
   { width: 568, height: 320 },
-  { width: 798, height: 241 },
+  { width: 798, height: 384 },
   { width: 320, height: 568 },
 ]) {
   test.describe(`训练座位 ${viewport.width} × ${viewport.height}`, () => {

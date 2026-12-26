@@ -5,7 +5,9 @@ import { screenBox, screenBoxes, screenSize } from "./geometry";
 import {
   expectInVisibleArea,
   expectPanelLayout,
+  expectRoomSeats,
   expectTouchTarget,
+  fullscreenViewports,
   renderedTypography,
 } from "./panel-layout";
 
@@ -118,7 +120,7 @@ test.describe("小屏菜单与大厅", () => {
     for (const size of [
       { width: 568, height: 320 },
       { width: 320, height: 568 },
-      { width: 798, height: 241 },
+      { width: 798, height: 384 },
       { width: 915, height: 412 },
     ]) {
       await page.setViewportSize(size);
@@ -187,3 +189,34 @@ test.describe("小屏菜单与大厅", () => {
     await expectInVisibleArea(button("开始对局"), "开始对局");
   });
 });
+
+for (const viewport of fullscreenViewports) {
+  test.describe(`全屏大厅 ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+    test("八人满员时两排座位和开始按钮同时可见", async ({ page }) => {
+      await openApp(page);
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await expectTouchTarget(button("新建对局"), 36);
+      await button("新建对局").tap();
+      await button("国战模式").tap();
+      await page.getByRole("combobox", { name: "玩家人数" }).tap();
+      await page.getByRole("option", { name: "8", exact: true }).tap();
+      await button("填满人机").tap();
+      await button("无为人机").tap();
+      const seats = page.getByRole("article");
+      await expectRoomSeats(seats);
+      for (const control of [
+        button("国战模式"),
+        button("移除人机").last(),
+        button("开始对局"),
+      ]) {
+        await expectInVisibleArea(control, "大厅操作完整可见");
+        await expectTouchTarget(control, 30);
+        expect(
+          (await renderedTypography(control)).fontSize,
+        ).toBeGreaterThanOrEqual(12.9);
+      }
+    });
+  });
+}

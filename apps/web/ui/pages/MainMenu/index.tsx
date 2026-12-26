@@ -36,7 +36,7 @@ const scene = css({
     small: {
       display: "block",
       margin: "6px 0 0 35px",
-      fontSize: stageSize(13, 18),
+      fontSize: stageSize(13, 21, 10),
       letterSpacing: 0,
     },
     "&[data-secondary]": {
@@ -51,7 +51,7 @@ const scene = css({
     },
     width: 310,
     padding: "16px 24px",
-    fontSize: stageSize(21, 27),
+    fontSize: stageSize(21, 30, 15),
     letterSpacing: ".2em",
     textAlign: "left",
     background: "var(--accent)",
