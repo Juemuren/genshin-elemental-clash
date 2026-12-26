@@ -1,5 +1,16 @@
+import {
+  createReactionDefinition,
+  type ReactionTemplate as Template,
+} from "@gec/dsl/schemas/reactions";
 import { byName } from "../named-templates";
-import { 定义元素反应 } from "../schemas/reactions";
+import { type PointName, pointTemplates } from "./points";
+import { type StatusName, statusTemplates } from "./statuses";
+
+export type ReactionTemplate = Template<StatusName, PointName>;
+export const 定义元素反应 = createReactionDefinition(
+  statusTemplates,
+  pointTemplates,
+);
 
 export const reactionTemplates = byName([
   定义元素反应({

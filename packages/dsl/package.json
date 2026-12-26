@@ -16,6 +16,7 @@
     "./runtime/game": "./runtime/game.ts",
     "./runtime/game-message": "./runtime/game-message.ts",
     "./runtime/program": "./runtime/program.ts",
+    "./schemas/reactions": "./schemas/reactions.ts",
     "./schemas/shared": "./schemas/shared.ts",
     "./schemas/skills": "./schemas/skills.ts",
     "./types/cards": "./types/cards.ts",

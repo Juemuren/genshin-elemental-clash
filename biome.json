@@ -20,11 +20,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "packages/dsl/**/*.ts",
-        "!packages/dsl/tests/**",
-        "packages/data/schemas/**/*.ts"
-      ],
+      "includes": ["packages/dsl/**/*.ts", "!packages/dsl/tests/**"],
       "plugins": ["./scripts/biome/dsl-names.grit"]
     },
     {

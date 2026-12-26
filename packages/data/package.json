@@ -8,7 +8,6 @@
     "./modes/身份模式": "./modes/身份模式.ts",
     "./registry": "./registry.ts",
     "./registry.generated": "./registry.generated.d.ts",
-    "./schemas/reactions": "./schemas/reactions.ts",
     "./stories": "./stories.ts",
     "./templates": "./templates.ts",
     "./templates/points": "./templates/points.ts",
@@ -16,8 +15,7 @@
     "./templates/statuses": "./templates/statuses.ts"
   },
   "dependencies": {
-    "@gec/dsl": "workspace:*",
-    "zod": "^4.6.7"
+    "@gec/dsl": "workspace:*"
   },
   "scripts": {
     "test": "pnpm -w exec vitest run packages/data/tests/"

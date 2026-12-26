@@ -1,9 +1,8 @@
-import type {
-  ReactionElement,
-  ReactionTemplate,
-} from "@gec/data/schemas/reactions";
 import { pointTemplates } from "@gec/data/templates/points";
-import { reactionTemplates } from "@gec/data/templates/reactions";
+import {
+  type ReactionTemplate,
+  reactionTemplates,
+} from "@gec/data/templates/reactions";
 import { statusTemplates } from "@gec/data/templates/statuses";
 import type { ElementName } from "@gec/dsl";
 import { 元素 } from "@gec/dsl/domain";
@@ -13,6 +12,7 @@ import {
   type ReactionRule,
   reactionAt,
 } from "@gec/dsl/language/elements";
+import type { ReactionElement } from "@gec/dsl/schemas/reactions";
 
 export const elements = Object.values(elementCodes);
 export type Element = (typeof elements)[number];

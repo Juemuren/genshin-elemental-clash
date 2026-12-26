@@ -1,7 +1,6 @@
-import { 定义元素反应 } from "@gec/data/schemas/reactions";
-import { reactionTemplates } from "@gec/data/templates/reactions";
+import { reactionTemplates, 定义元素反应 } from "@gec/data/templates/reactions";
 import { reactionAt } from "@gec/dsl/language/elements";
-import { expect, test } from "vitest";
+import { expect, expectTypeOf, test } from "vitest";
 import {
   type Element,
   elements,
@@ -75,6 +74,33 @@ test("模板校验拒绝同元素反应，加载时检查每个组合中的元�
     ],
   });
   expect(() => loadReactions([invalid])).toThrow(/不包含风/);
+});
+
+test("反应名保留字面量，引用必须存在于对应索引", () => {
+  const template = reactionTemplates.冻结反应;
+  const reaction = 定义元素反应({ ...template, 名称: "测试反应" });
+  expectTypeOf(reaction.名称).toEqualTypeOf<"测试反应">();
+  expect(() =>
+    定义元素反应({
+      ...template,
+      效果: {
+        // @ts-expect-error 状态后缀正确但未注册
+        进入状态: "未知状态",
+      },
+    }),
+  ).toThrow();
+  expect(() =>
+    定义元素反应({
+      ...template,
+      效果: {
+        获得积分: {
+          // @ts-expect-error 积分后缀正确但未注册
+          名称: "未知积分",
+          数量: 1,
+        },
+      },
+    }),
+  ).toThrow();
 });
 
 test("反应不能绕过救援流程直接施加濒死状态", () => {

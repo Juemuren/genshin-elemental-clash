@@ -4,7 +4,8 @@
 
 ## 定义与校验
 
-- [`@gec/dsl`](dsl.ts) 提供模板定义函数和公共类型。[模板校验](schemas/) 约束结构，涉及具体状态名和积分名的反应校验由 [数据包](../data/README.md#模板与索引) 负责。
+- [`@gec/dsl`](dsl.ts) 提供模板定义函数和公共类型。[模板校验](schemas/) 约束结构。
+- [`@gec/dsl/schemas/reactions`](schemas/reactions.ts) 的 `createReactionDefinition` 从 [数据包](../data/README.md#模板与索引) 传入的索引键推断合法名称，运行时用同一组索引校验引用。
 - [`@gec/dsl/language`](language/index.ts) 提供技能程序构造器。[`@gec/dsl/language/ast`](language/ast.ts) 校验程序结构、变量作用域和时机权限。[选牌条件](language/cards.ts) 约束可选牌和分组方式。
 - [`@gec/dsl/types/modes`](types/modes.ts) 和 [`@gec/dsl/types/stories`](types/stories.ts) 分别定义模式和关卡。
 
