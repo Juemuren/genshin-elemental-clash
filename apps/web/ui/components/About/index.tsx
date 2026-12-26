@@ -1,9 +1,9 @@
 import { css } from "@emotion/react";
 import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
-import { dialogLayout } from "../../styles/mixins";
+import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../Button";
 import { useInstall, useUpdate } from "./hooks";
@@ -22,14 +22,19 @@ const links = [
 ] as const;
 
 const panel = css({
-  ...dialogLayout({ width: 400, height: "content", scroll: "dialog" }),
+  ...dialogLayout({ width: 400, height: "content", scroll: "body" }),
   background: "var(--panel)",
   color: "var(--text)",
   border: "1px solid var(--border)",
   borderRadius: radius["2xl"],
   padding: 20,
   "&::backdrop": { background: "var(--scrim)" },
-  "&[open]": { display: "grid", gap: spacing.md, textAlign: "center" },
+  "&[open]": {
+    display: "grid",
+    gridTemplateRows: "auto minmax(0, 1fr)",
+    gap: spacing.md,
+    textAlign: "center",
+  },
   "header, a": {
     display: "flex",
     alignItems: "center",
@@ -37,6 +42,10 @@ const panel = css({
   },
   img: { margin: "auto", borderRadius: radius.lg },
   "a[download]": { minHeight: 44 },
+  "@media (pointer: coarse)": {
+    padding: 12,
+    "button, a": { minHeight: 44, minWidth: 44 },
+  },
   "a small": { display: "flex", alignItems: "center", gap: spacing.sm },
   b: { fontSize: typography.size.heading, color: "var(--accent)" },
   p: {
@@ -53,6 +62,36 @@ const panel = css({
     "&:hover": { color: "var(--accent)" },
   },
 });
+
+const body = css(scrollBody, {
+  display: "grid",
+  gap: spacing.md,
+  alignContent: "start",
+  padding: 4,
+});
+function AboutPanel({
+  dialog,
+  title,
+  children,
+}: {
+  dialog: RefObject<HTMLDialogElement | null>;
+  title: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <dialog ref={dialog} css={panel} aria-label={title}>
+      <header>
+        <strong>{title}</strong>
+        <CloseButton
+          label={copy(t, "common.close")}
+          onClick={() => dialog.current?.close()}
+        />
+      </header>
+      <div css={body}>{children}</div>
+    </dialog>
+  );
+}
 
 const messages = {
   pending: "about.pending",
@@ -148,14 +187,7 @@ export function About() {
         <ButtonIcon icon={Info} />
         {title}
       </button>
-      <dialog ref={dialog} css={panel} aria-label={title}>
-        <header>
-          <strong>{title}</strong>
-          <CloseButton
-            label={copy(t, "common.close")}
-            onClick={() => dialog.current?.close()}
-          />
-        </header>
+      <AboutPanel dialog={dialog} title={title}>
         <img src="./icon-192.png" width={64} height={64} alt="" />
         <div>
           <b>{copy(t, "menu.brand")}</b> <small>{update.current}</small>
@@ -191,19 +223,8 @@ export function About() {
             <ButtonIcon icon={ExternalLink} />
           </a>
         ))}
-      </dialog>
-      <dialog
-        ref={resources}
-        css={panel}
-        aria-label={copy(t, "about.downloads")}
-      >
-        <header>
-          <strong>{copy(t, "about.downloads")}</strong>
-          <CloseButton
-            label={copy(t, "common.close")}
-            onClick={() => resources.current?.close()}
-          />
-        </header>
+      </AboutPanel>
+      <AboutPanel dialog={resources} title={copy(t, "about.downloads")}>
         {downloads.map(([key, file]) => {
           const label = copy(t, key);
           const name = `${copy(t, "menu.brand")}-${label}.pdf`;
@@ -219,27 +240,13 @@ export function About() {
             </a>
           );
         })}
-      </dialog>
-      <dialog ref={guide} css={panel} aria-label={copy(t, "about.guide")}>
-        <header>
-          <strong>{copy(t, "about.guide")}</strong>
-          <CloseButton
-            label={copy(t, "common.close")}
-            onClick={() => guide.current?.close()}
-          />
-        </header>
+      </AboutPanel>
+      <AboutPanel dialog={guide} title={copy(t, "about.guide")}>
         <p>{copy(t, "about.manual")}</p>
-      </dialog>
-      <dialog ref={notice} css={panel} aria-label={copy(t, noticeTitle)}>
-        <header>
-          <strong>{copy(t, noticeTitle)}</strong>
-          <CloseButton
-            label={copy(t, "common.close")}
-            onClick={() => notice.current?.close()}
-          />
-        </header>
+      </AboutPanel>
+      <AboutPanel dialog={notice} title={copy(t, noticeTitle)}>
         {updateResult()}
-      </dialog>
+      </AboutPanel>
     </>
   );
 }

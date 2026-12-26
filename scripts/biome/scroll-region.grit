@@ -1,0 +1,5 @@
+JsPropertyObjectMember(name=$key, value=$value) where {
+  $key <: r"['\"]?position['\"]?",
+  $value <: r"(?i)['\"](?:-webkit-)?sticky['\"]",
+  register_diagnostic(span=$value, message="请将固定标题和操作栏放在独立滚动区之外，避免滚动内容从吸顶元素的边缘露出。", severity="error")
+}

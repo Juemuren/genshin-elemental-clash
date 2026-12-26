@@ -36,6 +36,7 @@
       "plugins": [
         "./scripts/biome/emotion-selectors.grit",
         "./scripts/biome/stable-line-height.grit",
+        "./scripts/biome/scroll-region.grit",
         "./scripts/biome/viewport-media.grit"
       ],
       "linter": {

@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 import { font } from "../../../../assets/fonts";
 import { openApp } from "./app";
 import { screenBox, screenBoxes, screenSize } from "./geometry";
-import { expectInVisibleArea, renderedTypography } from "./panel-layout";
+import {
+  expectInVisibleArea,
+  expectPanelLayout,
+  expectTouchTarget,
+  renderedTypography,
+} from "./panel-layout";
 
 test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => {
   await openApp(page);
@@ -108,6 +113,53 @@ test("界面使用自带字体并完成加载", async ({ page }) => {
 
 test.describe("小屏菜单与大厅", () => {
   test.use({ hasTouch: true, viewport: { width: 568, height: 320 } });
+  test("关于面板可滑到末项并直接关闭", async ({ page }) => {
+    await openApp(page);
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 320, height: 568 },
+      { width: 798, height: 241 },
+      { width: 915, height: 412 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(size.width < size.height),
+      );
+      await page.getByRole("button", { name: "关于", exact: true }).tap();
+      const dialog = page.getByRole("dialog", { name: "关于" });
+      const close = dialog.getByRole("button", { name: "关闭" });
+      const last = dialog.getByRole("link").last();
+      await expectTouchTarget(close);
+      await expectTouchTarget(last);
+      const body = dialog.locator("header + div");
+      const header = dialog.locator("header");
+      const initial = await screenBox(header);
+      expect(
+        await body.evaluate((el) => {
+          el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+          return el.scrollTop;
+        }),
+      ).toBeGreaterThan(0);
+      const clip = await screenBox(body);
+      expect(await screenBox(header)).toEqual(initial);
+      if (size.width < size.height)
+        expect(clip.right).toBeLessThanOrEqual(initial.left);
+      else expect(clip.top).toBeGreaterThanOrEqual(initial.bottom);
+      await expectPanelLayout(page, {
+        kind: "reading",
+        body,
+        action: close,
+        text: last,
+        minLines: 4,
+        minFontSize: 14,
+        last,
+      });
+      await expectInVisibleArea(last, "关于面板末项");
+      await close.tap();
+      await expect(dialog).toBeHidden();
+    }
+  });
   test("入口文字放大且模式与四个座位各占一行", async ({ page }) => {
     await openApp(page);
     const button = (name: string) =>
