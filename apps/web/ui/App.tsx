@@ -23,7 +23,12 @@ import { PausePanel } from "./pages/Match/PausePanel";
 import { Records } from "./pages/Records";
 import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
-import { dialogLayout, rotatedDialogViewport } from "./styles/mixins";
+import {
+  dialogLayout,
+  rotatedDialogViewport,
+  stageSize,
+  stageTouchSize,
+} from "./styles/mixins";
 
 const Lan = lazy(() =>
   import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
@@ -110,7 +115,11 @@ const stage = css({
   },
   background: "var(--canvas)",
   display: "grid",
-  gridTemplateRows: "46px minmax(0, 1fr)",
+  "--header-height": "46px",
+  "@media (pointer: coarse)": {
+    "--header-height": `max(${stageSize(46, 58)}, ${stageTouchSize})`,
+  },
+  gridTemplateRows: "var(--header-height) minmax(0, 1fr)",
   overflow: "clip",
 });
 export function App() {

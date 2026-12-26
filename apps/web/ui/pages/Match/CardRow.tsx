@@ -3,9 +3,12 @@ import {
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { observeLayout } from "../../hooks/observeLayout";
+import { stageTouchSize } from "../../styles/mixins";
 import { cardSize } from "../../styles/tokens";
 import { CardFace } from "./CardButton";
 import { localPointer } from "./localPointer";
@@ -37,6 +40,7 @@ type Gesture = {
   y: number;
   grabX: number;
   grabY: number;
+  scrolling?: boolean;
 };
 
 export function CardRow({
@@ -82,11 +86,23 @@ export function CardRow({
     const element = hand.current;
     if (!drag || drag.pointer !== event.pointerId || !element) return;
     const { x, y } = localPointer(event, element);
-    if (!pending.current) {
+    const viewport = element.parentElement;
+    if (!pending.current && !drag.scrolling) {
       if (Math.hypot(x - drag.x, y - drag.y) < 8) return;
+      // 手牌溢出时横滑浏览，先纵向提起再拖动排序。手势方向按舞台坐标判断。
+      drag.scrolling =
+        event.pointerType === "touch" &&
+        !!viewport &&
+        viewport.scrollWidth > viewport.clientWidth &&
+        Math.abs(x - drag.x) > Math.abs(y - drag.y);
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
       onDrag?.();
+    }
+    if (drag.scrolling && viewport) {
+      // x 相对随滚动移动的牌列，差值已经扣除了此前的滚动量。
+      viewport.scrollLeft += drag.x - x;
+      return;
     }
     const step = stepFor(element.offsetWidth, ids.length);
     const left = x - drag.grabX;
@@ -136,6 +152,21 @@ export function CardRow({
         onBrowse?.(current.id);
     }
   }
+  useLayoutEffect(() => {
+    const row = hand.current;
+    const viewport = row?.parentElement;
+    if (!row || !viewport || !reorder || cursor === undefined) return;
+    const slot = row.querySelector<HTMLElement>('[data-cursor="true"]');
+    if (!slot) return;
+    return observeLayout(
+      () => {
+        if (viewport.scrollWidth > viewport.clientWidth)
+          slot.scrollIntoView({ block: "nearest", inline: "nearest" });
+      },
+      row,
+      viewport,
+    );
+  }, [reorder, cursor]);
   const ghost = drop && byId.get(drop.id);
   return (
     <S.CardRow
@@ -145,6 +176,7 @@ export function CardRow({
       style={
         {
           width: reorder ? undefined : rowWidth(cards.length),
+          "--hand-width": `calc(${cardWidth}px + ${Math.max(0, cards.length - 1)} * ${stageTouchSize})`,
           "--card-hit": `min(${cardWidth}px, (100cqw - ${cardWidth}px) / ${Math.max(1, cards.length - 1)})`,
         } as CSSProperties
       }
@@ -182,12 +214,14 @@ export function CardRow({
       onPointerUpCapture={(event) => endSwipe(event, true)}
       onPointerCancelCapture={(event) => endSwipe(event)}
       ref={hand}
-      data-guide={reorder ? "hand" : undefined}
       data-reordering={Boolean(drop)}
       onPointerMove={move}
       onPointerUp={(event) => finish(event, true)}
       onPointerCancel={finish}
-      onLostPointerCapture={finish}
+      onLostPointerCapture={(event) => {
+        // 触摸从卡槽转交牌列捕获时，卡槽的丢失事件也会冒泡到牌列。
+        if (event.target === event.currentTarget) finish(event);
+      }}
       onClickCapture={(event) => {
         if (suppressClick.current && event.detail) {
           event.stopPropagation();

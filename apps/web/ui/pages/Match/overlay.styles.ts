@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { choiceField } from "../../styles/choiceField";
-import { scrollBody } from "../../styles/mixins";
+import { scrollBody, stageZoom } from "../../styles/mixins";
 import {
   cardSize,
   matchLayers,
@@ -13,7 +13,7 @@ import { cardLayout } from "./cards.styles";
 
 export const HelpLayer = styled.div({
   position: "absolute",
-  inset: "-46px 0 0",
+  inset: "calc(-1 * var(--header-height)) 0 0",
   zIndex: matchLayers.help,
   overflow: "hidden",
   outline: "none",
@@ -81,6 +81,33 @@ export const PileLayer = styled(HelpLayer)({
   padding: "5% 8%",
   gridTemplateRows: "minmax(0,1fr)",
   gridTemplateColumns: "minmax(0,1fr)",
+});
+export const CharacterPile = styled(PileLayer)({
+  "@media (pointer: coarse)": {
+    zoom: stageZoom,
+    padding: 4,
+    "& > section": { paddingBlock: 4, gap: 4 },
+    "header button": { minWidth: 44, minHeight: 44 },
+    "& [role=tooltip]": { fontSize: 14, maxHeight: "calc(100% - 16px)" },
+    // 触屏逐张点选，取消叠牌的绝对定位和边缘命中区。
+    "& [data-card-row]": {
+      minHeight: 0,
+      overflowY: "auto",
+      overscrollBehavior: "contain",
+      display: "grid",
+      gridTemplateColumns: `repeat(auto-fit, ${cardSize.width}px)`,
+      gridAutoRows: cardSize.height,
+      justifyContent: "center",
+      gap: spacing.sm,
+      height: "auto",
+      paddingBlock: 3,
+      marginTop: 0,
+      touchAction: "auto",
+      "& > div": { position: "static" },
+      "& > div:not(:last-child)": { pointerEvents: "auto" },
+      "& > div button::after": { display: "none" },
+    },
+  },
 });
 export const PileFilters = styled.div({
   display: "flex",

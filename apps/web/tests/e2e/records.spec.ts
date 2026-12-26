@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import { screenBox, screenPoint } from "./geometry";
-import { expectTouchTarget, renderedTypography } from "./panel-layout";
+import {
+  expectInVisibleArea,
+  expectTouchTarget,
+  renderedTypography,
+} from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("设置写入超出配额时说明原因，当前页面仍使用新设置", async ({ page }) => {
@@ -99,12 +103,24 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("暂停").click();
   await button("自动存档并返回主菜单").click();
   await reloadApp(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  const summary = button("继续对局").locator("small span");
+  await summary.evaluate((el) => {
+    el.textContent = "国战模式 · 第 123456 轮 · 等待其他玩家响应";
+  });
+  await expectInVisibleArea(button("继续对局"), "存档摘要");
+  await expectInVisibleArea(button("对局记录"), "有自动存档时的末项");
   await button("继续对局").click();
   await button("跳过摸牌").click();
   await button("结束出牌").click();
   await button("投降").click();
   await button("确认投降").click();
   await button("查看回放").click();
+  await expectInVisibleArea(button("下一步"), "回放操作");
+  await expectInVisibleArea(
+    page.getByRole("combobox", { name: "播放速度" }),
+    "播放速度",
+  );
   await button("下一步").click();
   const slider = page.getByRole("slider");
   await expect(slider).toHaveValue("1");
@@ -115,6 +131,9 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("播放").click();
   await expect(slider).not.toHaveValue("0");
   await button("暂停").click();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // 等待舞台完成缩放，再读取进度条的拖动坐标。
+  await expect(page.locator("main")).toHaveCSS("--stage-scale", "1");
   const box = await screenBox(slider, "未显示进度条");
   const start = screenPoint(box);
   const end = screenPoint(box, 1);

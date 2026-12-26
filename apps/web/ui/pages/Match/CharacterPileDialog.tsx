@@ -31,7 +31,7 @@ export function CharacterPileDialog({
     };
   }, []);
   return (
-    <S.PileLayer
+    <S.CharacterPile
       {...details.handlers}
       ref={panel}
       role="dialog"
@@ -46,7 +46,7 @@ export function CharacterPileDialog({
         style={{
           width: Math.max(280, rowWidth(cards.length) + 40),
           maxWidth: "98%",
-          gridTemplateRows: "auto auto",
+          gridTemplateRows: "auto minmax(0, 1fr)",
           justifyItems: "center",
         }}
       >
@@ -60,7 +60,7 @@ export function CharacterPileDialog({
             <S.PlayCard
               type="button"
               {...(isKnownCard(card)
-                ? details.bind(cardDetails(t, card.kind, card))
+                ? details.bind(cardDetails(t, card.kind, card), true)
                 : { tabIndex: -1 })}
             >
               <CardFace card={card} />
@@ -69,6 +69,6 @@ export function CharacterPileDialog({
         />
       </D.Panel>
       {details.detail && <FloatingDetails detail={details.detail} />}
-    </S.PileLayer>
+    </S.CharacterPile>
   );
 }

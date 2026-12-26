@@ -16,8 +16,8 @@ export const Selection = styled.section({
   header: { display: "grid", gap: spacing.compact, flexShrink: 0 },
   "> div, > section": { flex: 1, minHeight: 0 },
   "@media (pointer: coarse)": {
-    padding: spacing.regular,
-    gap: spacing.sm,
+    padding: "4px 12px",
+    gap: spacing.xs,
     header: {
       display: "flex",
       alignItems: "center",

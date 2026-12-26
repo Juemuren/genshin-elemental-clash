@@ -267,6 +267,7 @@ export const SkillShelf = styled.div({
 });
 export const SkillViewport = styled.div({
   height: 141,
+  "@media (pointer: coarse)": { height: stageSize(141, 162) },
   overflow: "auto",
   overscrollBehavior: "contain",
   scrollbarWidth: "none",
@@ -292,6 +293,10 @@ export const SkillCue = styled.span({
 export const Skills = styled.div({
   display: "grid",
   gridAutoRows: `minmax(${stageSize(30, 42)}, auto)`,
+  "@media (pointer: coarse)": {
+    gridAutoRows: `minmax(${stageSize(36, 50)}, auto)`,
+    "&& button": { fontSize: stageSize(15, 21), paddingInline: 2 },
+  },
   alignContent: "start",
   gap: spacing.xs,
   padding: "2px 4px 2px 2px",

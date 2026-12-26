@@ -1,6 +1,6 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { stageSize } from "../../styles/mixins";
+import { stageSize, stageTouchSize } from "../../styles/mixins";
 import {
   matchLayers,
   radius,
@@ -60,6 +60,13 @@ export const Controls = styled.section({
   "&:not([data-card-preview=true])": {
     fontSize: stageSize(14, 22),
     button: { minHeight: stageSize(36, 54) },
+    "@media (pointer: coarse)": {
+      fontSize: stageSize(16, 26),
+      button: {
+        minHeight: `max(${stageSize(36, 54)}, ${stageTouchSize})`,
+        minWidth: stageTouchSize,
+      },
+    },
     h2: { fontSize: stageSize(16, 24) },
     p: { fontSize: stageSize(12, 18) },
   },

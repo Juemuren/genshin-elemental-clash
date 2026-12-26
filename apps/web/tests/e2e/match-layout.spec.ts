@@ -122,6 +122,26 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
   expect(opponent(5).bottom).toBeLessThan(opponent(6).top);
   expect(opponent(2).left).toBeGreaterThan(opponent(3).left);
   expect(opponent(3).left).toBeGreaterThan(opponent(4).left);
+  for (const size of [
+    { width: 568, height: 320 },
+    { width: 667, height: 375 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.locator("main")).toBeInViewport({ ratio: 0.99 });
+    const layout = await screenBoxes(seats);
+    for (const seat of await seats.all())
+      await expect(seat).toBeInViewport({ ratio: 0.99 });
+    for (const [i, a] of layout.entries())
+      for (const b of layout.slice(i + 1))
+        expect(
+          a.right <= b.left ||
+            a.left >= b.right ||
+            a.bottom <= b.top ||
+            a.top >= b.bottom,
+          "满装备的相邻座位不能重叠",
+        ).toBe(true);
+  }
 });
 
 test("八人对局的记录可滚动、按座位筛选并发送聊天消息", async ({ page }) => {

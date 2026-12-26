@@ -93,7 +93,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
           inspect={details.bind}
         />
       </S.Equipment>
-      <S.HandArea aria-label={copy(t, "zone.handLabel")}>
+      <S.HandArea data-guide="hand" aria-label={copy(t, "zone.handLabel")}>
         <S.Judgments data-guide="judge" aria-label={copy(t, "zone.judgment")}>
           <FighterPiles
             piles={game.player.fighter.piles}

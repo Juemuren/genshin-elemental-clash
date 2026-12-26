@@ -1,9 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "./app";
-import { screenBoxes } from "./geometry";
+import { screenBox, screenBoxes, screenPoint } from "./geometry";
+import {
+  expectInVisibleArea,
+  expectPanelLayout,
+  expectTouchTarget,
+} from "./panel-layout";
+import { swipeFrom } from "./touch";
 import { selectTrainingCharacters } from "./training-setup";
 
-test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({ page }) => {
+async function preparePile(page: Page) {
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
@@ -38,8 +44,20 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
           }
         : entry,
     );
-    useMatch.setState({ game: { ...game, fighters } });
+    const sample = game.player.hand[0];
+    if (!sample) throw Error("缺少手牌");
+    const hand = Array.from({ length: 18 }, (_, id) => ({
+      ...sample,
+      id: id + 1000,
+    }));
+    useMatch.setState({
+      game: { ...game, fighters, player: { ...game.player, hand } },
+    });
   });
+}
+
+test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({ page }) => {
+  await preparePile(page);
   await page.getByRole("button", { name: "梅[30]" }).click();
   const dialog = page.getByRole("dialog", { name: "梅[30]" });
   const cards = dialog.locator("[data-card-row] button");
@@ -61,4 +79,81 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
   await expect(dialog.getByRole("tooltip")).toContainText("闪避");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+test.describe("触屏角色牌堆", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 568, height: 320 },
+  });
+  test("密集手牌可在两个方向滑动且不挤占技能栏", async ({ page }) => {
+    await preparePile(page);
+    const cards = page.locator("[data-zone=hand] button");
+    await expect(cards).toHaveCount(18);
+    for (const rotated of [false, true]) {
+      await page.setViewportSize(
+        rotated ? { width: 320, height: 568 } : { width: 568, height: 320 },
+      );
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(rotated),
+      );
+      const first = await screenBox(cards.first()),
+        next = await screenBox(cards.nth(1));
+      expect(
+        rotated ? next.top - first.top : next.left - first.left,
+      ).toBeGreaterThanOrEqual(23);
+      const origin = screenPoint(await screenBox(cards.nth(7)));
+      const axis = { dx: rotated ? 0 : 1, dy: rotated ? 1 : 0 };
+      await swipeFrom(page, { ...origin, ...axis }, 190);
+      await expectInVisibleArea(cards.last(), "横滑可见末张手牌");
+      await expectInVisibleArea(
+        page.getByRole("button", { name: "黎明", exact: true }),
+        "技能仍可见",
+      );
+      const back = screenPoint(await screenBox(cards.nth(6)));
+      await swipeFrom(page, { ...back, ...axis }, -190);
+      await expectInVisibleArea(cards.first(), "反向滑回第一张牌");
+    }
+  });
+  test("横屏和模拟横屏下能逐张查看牌堆且不泄露暗牌", async ({ page }) => {
+    await preparePile(page);
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 320, height: 568 },
+      { width: 798, height: 241 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(size.width < size.height),
+      );
+      await page.getByRole("button", { name: "梅[30]" }).tap();
+      const dialog = page.getByRole("dialog", { name: "梅[30]" });
+      const body = dialog.locator("[data-card-row]");
+      const cards = body.getByRole("button");
+      const close = dialog.getByRole("button", { name: "关闭" });
+      await expect(cards).toHaveCount(30);
+      await expectTouchTarget(close);
+      await expectTouchTarget(cards.first());
+      await cards.first().tap();
+      await expect(dialog.getByRole("tooltip")).toHaveCount(0);
+      await cards.nth(1).tap();
+      await expect(dialog.getByRole("tooltip")).toContainText("闪避");
+      await cards.first().tap();
+      await expectPanelLayout(page, {
+        kind: "cards",
+        body,
+        action: close,
+        cards,
+      });
+      await cards.last().tap();
+      const tip = dialog.getByRole("tooltip");
+      await expect(tip).toContainText("闪避");
+      await expectInVisibleArea(tip, "末张牌的详情");
+      await close.tap();
+      await expect(dialog).toBeHidden();
+    }
+  });
 });

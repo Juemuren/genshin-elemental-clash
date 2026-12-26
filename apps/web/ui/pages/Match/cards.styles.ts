@@ -73,7 +73,14 @@ export const FilledSlot = styled.button({
     whiteSpace: "nowrap",
   },
 });
-export const HandArea = styled.section({ minWidth: 0 });
+export const HandArea = styled.section({
+  minWidth: 0,
+  "@media (pointer: coarse)": {
+    overflowX: "auto",
+    scrollbarWidth: "none",
+    "& [data-zone=hand]": { minWidth: "var(--hand-width)" },
+  },
+});
 export const Judgments = styled.div({
   display: "flex",
   alignItems: "center",

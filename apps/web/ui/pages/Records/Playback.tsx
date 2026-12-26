@@ -7,6 +7,7 @@ import { Choice } from "../../components/Choice";
 import { useCommands, useControls } from "../../hooks/controls";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
+import { stageSize } from "../../styles/mixins";
 export function Playback() {
   const { t } = useTranslation();
   const playback = useMatch((s) => s.playback);
@@ -57,7 +58,7 @@ export function Playback() {
         display: "flex",
         gap: 6,
         alignItems: "center",
-        fontSize: 13,
+        fontSize: stageSize(13, 20),
         button: { padding: "4px 8px" },
         ...choiceField({
           backgroundColor: "var(--panel)",

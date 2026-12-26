@@ -24,7 +24,13 @@ import { Settings } from "../Settings";
 
 const header = css({
   position: "relative",
-  fontSize: stageSize(16, 21),
+  fontSize: stageSize(16, 26),
+  "@media (pointer: coarse)": {
+    "& > div > button": {
+      minHeight: "var(--header-height)",
+      minWidth: "var(--header-height)",
+    },
+  },
   display: "flex",
   alignItems: "center",
   gap: spacing.md,
