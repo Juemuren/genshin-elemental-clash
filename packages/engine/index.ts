@@ -1,5 +1,4 @@
 import type { SkillTemplate } from "@gec/dsl";
-import { applyCard } from "./card-program";
 import {
   afterAttachment,
   applyAttachment,
@@ -16,20 +15,12 @@ import {
 } from "./combat";
 import {
   controlOf,
-  excessHand,
   snapshotOf,
   type Transition,
   transitionFor,
 } from "./control";
-import { isLegal, Resolution, wingSlotCards } from "./core";
+import { isLegal, Resolution } from "./core";
 import { advanceRelay } from "./discard-relay";
-import {
-  cardAction,
-  hasTargets,
-  readContext,
-  targetBounds,
-  targetsFor,
-} from "./dsl";
 import {
   activateSkill,
   collectSkillChoices,
@@ -37,215 +28,35 @@ import {
   triggerSkill,
 } from "./dsl-skills";
 import { resolveReaction, statusDamage } from "./elements";
-import { prepareGenerals } from "./generals";
-import { chooseMode, nextTurn, outcome } from "./mode";
+import { chooseMode, outcome } from "./mode";
 import { visionElement } from "./modifiers";
 import { offersFor } from "./offers";
 import { dealOpening, prepareGame } from "./opening";
-import { selectCards, withPass } from "./options";
-import { payMaterials } from "./payments";
+import { afterPlay, play, playConverted, resolveTrickTargets } from "./play";
 import { advanceProgram, resumeJudgment } from "./program";
 import type { Rulebook } from "./rules";
 import { requireCardRule } from "./rules";
-import { convertedCard } from "./skill-offers";
 import { registerSkills } from "./skills";
-import { selectTargets } from "./targets";
 import { queueSkillTriggers } from "./triggers";
 import {
-  type Action,
+  advance,
+  changeTurn,
+  discardForTurn,
+  drawForTurn,
+  finishPlay,
+} from "./turn";
+import {
   actionSchema,
   type Card,
   type Frame,
   fighterAt,
-  requireAt,
   type Seat,
   type State,
 } from "./types";
-import { cardId, characterId as instanceId, locations, seatOf } from "./zones";
+import { cardId, characterId as instanceId } from "./zones";
 
 export { dealOpening, prepareGame } from "./opening";
 export type { Action, Offer, State } from "./types";
-
-function changeTurn(game: Resolution) {
-  const state = game.state;
-  delete state.distances;
-  delete state.restrictions;
-  delete state.endPhaseEffects;
-  delete state.playDamage;
-  delete state.freeCards;
-  delete state.extraRanges;
-  const turn =
-    game
-      .seatsFrom((state.turn + 1) % state.fighters.length)
-      .find((seat) => !fighterAt(state.fighters, seat).dead) ?? state.turn;
-  const next = nextTurn(game) ?? {
-    turn,
-    round: state.round + Number(turn <= state.turn),
-  };
-  if (
-    game.rules.mode.roundLimit !== undefined &&
-    next.round > game.rules.mode.roundLimit
-  ) {
-    game.finish("defeat", { kind: "roundLimit" });
-    return;
-  }
-  state.lastTurn = state.turn;
-  state.turnNumber = game.turnNumber + 1;
-  state.turn = next.turn;
-  state.round = next.round;
-  game.phase("prepare");
-  game.push({ kind: "advance" });
-}
-
-function advance(game: Resolution) {
-  const { state, rules } = game;
-  const seat = state.turn;
-  const player = fighterAt(state.fighters, seat);
-  if (player.dead) {
-    changeTurn(game);
-    return;
-  }
-  switch (state.phase) {
-    case "prepare":
-      state.previous = undefined;
-      state.penultimate = undefined;
-      state.used = [];
-      for (const { id, rule } of game.statuses(seat)) {
-        const effect = rule?.beforeTurn;
-        if (!effect) continue;
-        if (effect !== "跳过回合") {
-          game.push({ kind: "advance" });
-          statusDamage(game, seat, id, effect, true);
-          return;
-        }
-        game.clearStatus(seat, id);
-        game.log({ kind: "skippedTurn", character: game.characterRef(seat) }, [
-          seat,
-        ]);
-        changeTurn(game);
-        return;
-      }
-      if (prepareGenerals(game, seat)) {
-        game.push({ kind: "advance" });
-        return;
-      }
-      player.ap = game.limit(seat, "AP");
-      game.push({ kind: "advance" });
-      if (game.phase("start")) {
-        queueSkillTriggers(
-          game,
-          { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "开始阶段" },
-          game.seatsFrom(seat),
-        );
-      }
-      break;
-    case "start":
-      game.push({ kind: "advance" });
-      if (game.phase("judgment")) {
-        for (const card of [...game.pile(seat, "判定区")].reverse()) {
-          game.push({ kind: "delayed", seat, card });
-        }
-      }
-      break;
-    case "judgment": {
-      if (!game.phase("draw")) beginPlay(game, seat);
-      break;
-    }
-    case "draw":
-      beginPlay(game, seat);
-      break;
-    case "play": {
-      if (!game.phase("discard")) {
-        game.push({ kind: "advance" });
-        break;
-      }
-      if (!excessHand(game)) game.push({ kind: "advance" });
-      break;
-    }
-    case "discard":
-      player.ap = game.limit(seat, "AP");
-      game.push({ kind: "advance" });
-      if (game.phase("end")) {
-        queueSkillTriggers(
-          game,
-          { 种类: "进入阶段", 角色: instanceId(game, seat), 阶段: "结束阶段" },
-          game.seatsFrom(seat),
-        );
-        for (const effect of state.endPhaseEffects ?? []) {
-          const target = seatOf(game, effect.角色);
-          const fighter = fighterAt(state.fighters, target);
-          if (fighter.dead) continue;
-          if ("摸取牌" in effect) game.draw(target, effect.摸取牌);
-          if ("增加生命点数" in effect) game.heal(target, effect.增加生命点数);
-          if ("增加护盾点数" in effect)
-            fighter.sp = Math.min(8, fighter.sp + effect.增加护盾点数);
-        }
-        delete state.endPhaseEffects;
-        for (const [point, { 结束阶段: endPhase }] of Object.entries(
-          rules.points,
-        )) {
-          if (!endPhase || !game.spendPoints(seat, point, endPhase.消耗))
-            continue;
-          const amount = endPhase.流失生命点数;
-          fighterAt(game.state.fighters, seat).hp -= amount;
-          game.log(
-            {
-              kind: "pointHpLost",
-              point,
-              amount,
-              character: game.characterRef(seat),
-            },
-            [seat],
-          );
-          dying(game, seat);
-        }
-      }
-      break;
-    case "end":
-      game.push({ kind: "nextTurn" });
-      for (const target of game.seatsFrom(seat + 1).reverse()) {
-        for (const { id, rule } of game.statuses(target).reverse())
-          if (rule?.afterTurn)
-            game.push({
-              kind: "afterTurnStatus",
-              seat: target,
-              status: id,
-            });
-      }
-      break;
-  }
-}
-
-function beginPlay(game: Resolution, seat: Seat) {
-  if (!game.phase("play")) {
-    game.push({ kind: "advance" });
-    return;
-  }
-  if (fighterAt(game.state.fighters, seat).dead) finishPlay(game);
-  queueSkillTriggers(
-    game,
-    {
-      种类: "进入阶段",
-      角色: instanceId(game, seat),
-      阶段: "出牌阶段",
-    },
-    game.seatsFrom(seat),
-  );
-}
-
-function finishPlay(game: Resolution) {
-  const seat = game.state.turn;
-  game.push({ kind: "advance" });
-  queueSkillTriggers(
-    game,
-    {
-      种类: "结束阶段",
-      角色: instanceId(game, seat),
-      阶段: "出牌阶段",
-    },
-    game.seatsFrom(seat),
-  );
-}
 
 function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
   const [card] = game.take(1);
@@ -433,172 +244,6 @@ export function settle(game: Resolution) {
   }
 }
 
-function play(
-  game: Resolution,
-  seat: Seat,
-  action: Extract<Action, { kind: "play" }>,
-  conversion?: { card: Card; materials: Card[]; skill: string },
-) {
-  const { target, targets = [target], cost } = action;
-  const card =
-    conversion?.card ??
-    fighterAt(game.state.fighters, seat).hand.find(
-      (card) => card.id === action.card,
-    );
-  if (!card) return;
-  const use = cardAction(game, seat, card, "使用");
-  if (conversion) payMaterials(game, seat, conversion.materials);
-  else game.removeForUse(seat, action.card);
-  const template = requireCardRule(game.rules, card.kind).template;
-  if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
-  game.logUse(seat, targets, card, conversion);
-  if (template?.类型 === "装备牌") {
-    game.state.discard.pop();
-    const matching = game
-      .pile(seat, "装备区")
-      .filter(
-        (face) =>
-          requireCardRule(game.rules, face.kind).template?.子类型 ===
-          template.子类型,
-      );
-    const wings = template.子类型 === "翅膀牌";
-    if (matching.length >= (wings ? 2 : 1)) {
-      const preview = wings
-        ? wingSlotCards(
-            matching,
-            fighterAt(game.state.fighters, seat).wingSlots,
-          ).filter((face): face is Card => !!face)
-        : matching;
-      game.push({ kind: "afterPlay", seat, card });
-      game.waitFor({
-        seat,
-        title: { kind: "selectCards" },
-        handler: { kind: "replaceEquipment", card },
-        preview,
-        options: [
-          {
-            id: "replace",
-            label: { kind: "confirmCardSelection" },
-            selection: selectCards(preview, 1),
-          },
-        ],
-      });
-      return;
-    }
-    game.equip(seat, card);
-  } else if (template?.类型 === "锦囊牌" && use) {
-    game.push({
-      kind: "trickTargets",
-      seat,
-      card,
-      targets,
-      cursor: 0,
-    });
-    return;
-  } else if (use) {
-    applyCard(game, seat, use.效果, { card, targets });
-  }
-  afterPlay(game, seat, card);
-}
-
-function resolveTrickTargets(
-  game: Resolution,
-  frame: Extract<Frame, { kind: "trickTargets" }>,
-) {
-  const { state } = game;
-  const { seat, card, targets } = frame;
-  const remaining = targets.filter(
-    (target) => !fighterAt(state.fighters, target).dead,
-  );
-  const event = {
-    种类: "成为锦囊牌目标后",
-    来源: instanceId(game, seat),
-    卡牌: cardId(card),
-    目标: remaining.map((target) => instanceId(game, target)),
-  } as const;
-  if (hasTargets(remaining)) {
-    const seats = game.seatsFrom(seat);
-    for (let index = frame.cursor; index < seats.length; index++) {
-      const responder = requireAt(seats, index, "响应顺序");
-      if (!game.canUseCards(responder)) continue;
-      const choices = fighterAt(state.fighters, responder).hand.flatMap(
-        (face) => {
-          const template = requireCardRule(game.rules, card.kind).template;
-          if (
-            !game.permits(seat, {
-              种类: "检查手牌响应",
-              响应牌: face.kind,
-              卡牌: {
-                名称: card.kind,
-                子类型: template?.子类型,
-                是攻击牌: false,
-              },
-            })
-          )
-            return [];
-          const use = cardAction(game, responder, face, "使用", event);
-          if (
-            !use ||
-            game.cost(responder, face) > fighterAt(state.fighters, responder).ap
-          )
-            return [];
-          const context = readContext(game, responder, event, face);
-          const target = selectTargets(use.目标, context);
-          const { 最少, 最多 } = targetBounds(target);
-          if (最少 > 1 || 最多 < 1) return [];
-          return targetsFor(game, target)
-            .filter((recipient) => game.canBeTargeted(recipient, face.kind))
-            .map((recipient) => ({
-              id: `${face.id}-${recipient}`,
-              card: face.id,
-              responseCard: face.id,
-              target: recipient,
-              label: {
-                kind: "playCardAtTarget",
-                face,
-                character: game.characterId(recipient),
-              } as const,
-            }));
-        },
-      );
-      if (!choices.length && !game.rules.mode.concealResponses) continue;
-      game.push({ ...frame, cursor: index + 1, targets: remaining });
-      game.waitFor({
-        seat: responder,
-        title: { kind: "useTrickResponse" },
-        responseContext: game.played(seat, remaining, card),
-        handler: { kind: "trickResponse", event, options: choices },
-        options: withPass(choices),
-      });
-      return;
-    }
-  }
-  game.push({ kind: "afterPlay", seat, card });
-  if (remaining[0] === undefined) return;
-  if (
-    requireCardRule(game.rules, card.kind).template?.子类型 === "延时锦囊牌"
-  ) {
-    const index = state.discard.findIndex((face) => face.id === card.id);
-    if (index >= 0) state.discard.splice(index, 1);
-    game.placeInPile(remaining[0], "判定区", { ...card, placedBy: seat });
-  } else runCardEffect(game, seat, card, remaining, frame.event);
-}
-
-function afterPlay(game: Resolution, seat: Seat, card: Card) {
-  if (game.state.result) return;
-  if (game.canUseSkills(seat)) {
-    const event = {
-      种类: "使用手牌后",
-      角色: instanceId(game, seat),
-      卡牌: cardId(card),
-      上一张牌: game.state.previous && cardId(game.state.previous),
-    } as const;
-    queueSkillTriggers(game, event, game.seatsFrom(seat));
-  }
-  game.state.penultimate = game.state.previous;
-  game.state.previous = card;
-}
-
 export function createEngine(
   rulebook: Rulebook,
   templates: Iterable<SkillTemplate> = [],
@@ -688,31 +333,14 @@ export function createEngine(
         reply(game, action, seat);
         break;
       case "draw":
-        fighterAt(next.fighters, seat).ap -= action.count;
-        game.draw(seat, action.count);
-        if (!next.result) beginPlay(game, seat);
+        drawForTurn(game, seat, action.count);
         break;
       case "play":
         play(game, seat, action);
         break;
       case "skill":
         if (action.当作 !== undefined) {
-          const available = locations(game).flatMap(({ cards }) => cards);
-          const materials = action.cards
-            .map((id) => available.find((card) => card.id === id))
-            .filter((card): card is Card => !!card);
-          const card = convertedCard(game, materials, action.当作);
-          play(
-            game,
-            seat,
-            {
-              kind: "play",
-              card: card.id,
-              target: action.targets[0],
-              targets: action.targets,
-            },
-            { card, materials, skill: action.skill },
-          );
+          playConverted(game, seat, action);
         } else
           activateSkill(
             game,
@@ -725,16 +353,7 @@ export function createEngine(
           );
         break;
       case "discard":
-        game.log(
-          {
-            kind: "discarded",
-            character: game.characterRef(seat),
-            count: action.cards.length,
-          },
-          [seat],
-          game.remove(seat, action.cards),
-        );
-        game.push({ kind: "advance" });
+        discardForTurn(game, seat, action.cards);
         break;
       case "end":
         finishPlay(game);

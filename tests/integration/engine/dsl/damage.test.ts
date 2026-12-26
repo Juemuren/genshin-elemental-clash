@@ -22,6 +22,47 @@ const bull = skill("斗岳");
 const boom = skill("轰轰");
 const firework = skill("烟花");
 
+test("玉衡的双目标攻击只支付一次并依次结算两个目标", async () => {
+  const extra = skill("玉衡");
+  const attack = card("普通攻击");
+  const engine = createEngine(
+    {
+      ...rules,
+      cards: { [attack.名称]: { template: attack } },
+      characters: {
+        a: { ...rules.characters.a, skills: [extra.名称] },
+        b: rules.characters.a,
+        c: rules.characters.a,
+      },
+      deck: [{ ...sampleCard, kind: attack.名称 }],
+      mode: { ...rules.mode, initialHand: [1, 0, 0] },
+    },
+    [extra],
+  );
+  const start = await engine.start(["a", "b", "c"], 12);
+  const ready = await engine.dispatch(start.state, { kind: "draw", count: 0 });
+  const offer = engine
+    .legalActions(ready.state)
+    .find(
+      ({ action }) => action.kind === "play" && action.targets?.length === 2,
+    );
+  if (!offer) throw new Error("缺少双目标攻击候选");
+  const result = await engine.dispatch(ready.state, offer.action);
+  expect(result.ok).toBe(true);
+  expect(result.state.fighters.map((f) => f.hp)).toEqual([4, 3, 3]);
+  expect(fighterAt(result.state.fighters, 0).ap).toBe(
+    fighterAt(ready.state.fighters, 0).ap - 1,
+  );
+  expect(
+    result.events
+      .filter((e) => e.message.kind === "damaged")
+      .map((e) => e.seats),
+  ).toEqual([
+    [1, 0],
+    [2, 0],
+  ]);
+});
+
 test.each([boom, bull, firework])(
   "移牌响应按来源、同花色和技能历史结算 $名称",
   async (skill) => {
