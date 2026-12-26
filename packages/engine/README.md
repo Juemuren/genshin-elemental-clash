@@ -28,6 +28,8 @@
 
 - [开局](opening.ts) 按种子洗牌、初始化角色和模式配置，再按座位发起起手摸牌。测试需要预设局面时，可在 `prepareGame` 和 `dealOpening` 之间调整草稿。
 - [行动查询](offers.ts) 通过 `GameQuery` 读取局面和规则，不接收移牌、写入事件或推进帧栈的方法。`actionsAt` 和提交校验共用 `offersFor`，添加候选条件时在同一处维护。
+- [选项构造](options.ts) 只依赖数据类型。[属性修正](modifiers.ts) 通过 [牌区查询](zones.ts) 读取实例，[技能候选](skill-offers.ts) 使用 [DSL 上下文](dsl.ts) 和发动条件计算可选目标、费用与转化材料。
+- [触发调度](triggers.ts) 按事件匹配技能并将触发帧压栈。[技能执行](dsl-skills.ts) 负责发动和启动程序。查询模块只通过类型引用草稿，[支付与移牌](payments.ts) 在执行时修改草稿。
 
 ## 回合流程
 

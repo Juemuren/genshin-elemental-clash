@@ -1,8 +1,10 @@
 import type { AnswerHandler } from "@gec/dsl/runtime/game";
 import type { DiscardRelay } from "@gec/dsl/runtime/program";
-import { type Resolution, selectCards, withPass } from "./core";
-import { cardId, characterId, discardInstances, scoped, seatOf } from "./dsl";
+import type { Resolution } from "./core";
+import { selectCards, withPass } from "./options";
+import { discardInstances } from "./payments";
 import { fighterAt, requireAt } from "./types";
+import { cardId, characterId, scoped, seatOf } from "./zones";
 
 function offer(game: Resolution, relay: DiscardRelay) {
   const { previous, next } = relay;

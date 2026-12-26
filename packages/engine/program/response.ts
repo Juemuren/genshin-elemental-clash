@@ -1,15 +1,10 @@
 import type { JudgmentWait, ResponseWait } from "@gec/dsl/runtime/program";
-import { type Resolution, selectCards, withPass } from "../core";
-import {
-  accepts,
-  cardId,
-  cardRestricted,
-  payMaterials,
-  readContext,
-  seatOf,
-} from "../dsl";
-import { cardConversions, convertedCard } from "../dsl-skills";
+import type { Resolution } from "../core";
+import { accepts, cardRestricted, readContext } from "../dsl";
+import { selectCards, withPass } from "../options";
+import { payMaterials } from "../payments";
 import { requireCardRule } from "../rules";
+import { cardConversions, convertedCard } from "../skill-offers";
 import {
   type Card,
   type DuelWait,
@@ -17,6 +12,7 @@ import {
   fighterAt,
   requireAt,
 } from "../types";
+import { cardId, seatOf } from "../zones";
 
 import { enqueue } from "./queue";
 

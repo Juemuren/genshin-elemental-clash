@@ -3,13 +3,14 @@ import { elementCodes } from "@gec/dsl/encoding";
 import type { CardStep } from "@gec/dsl/language/card-effects";
 import { applyAttribute } from "./attributes";
 import type { Resolution } from "./core";
-import { cardId, characterId, readContext, seatOf } from "./dsl";
-import { visionElement } from "./dsl-skills";
+import { readContext } from "./dsl";
 import { directCommand } from "./interpreter";
+import { visionElement } from "./modifiers";
 import { advanceProgram } from "./program";
 import { isAttack, requireCardRule } from "./rules";
 import type { Card, Hit, Seat } from "./types";
 import { fighterAt } from "./types";
+import { cardId, characterId, seatOf } from "./zones";
 
 export function applyCard(
   game: Resolution,

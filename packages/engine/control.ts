@@ -1,6 +1,5 @@
 import type { GameQuery } from "./core";
-import { selectCards } from "./core";
-import { characterId } from "./dsl";
+import { selectCards } from "./options";
 import type {
   Action,
   ActionPrompt,
@@ -10,6 +9,7 @@ import type {
   State,
 } from "./types";
 import { fighterAt } from "./types";
+import { characterId } from "./zones";
 
 type TurnPrompt = Exclude<ActionPrompt, { kind: "answer" }>;
 

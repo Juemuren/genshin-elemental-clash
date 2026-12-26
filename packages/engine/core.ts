@@ -1,8 +1,8 @@
 import type { Event, 规则事件 } from "@gec/dsl";
-import { cardId, characterId as instanceId, phases } from "./dsl";
-import { queueSkillTriggers, ruleEffect } from "./dsl-skills";
+import { phases } from "./dsl";
 import { displayName, mandatorySkill } from "./generals";
 import { objectiveMet, onDeath, outcome } from "./mode";
+import { ruleEffect } from "./modifiers";
 import {
   isAttack,
   isLocked,
@@ -12,10 +12,9 @@ import {
   requireSkillRule,
 } from "./rules";
 import type { TraceEntry, TraceSink } from "./trace";
+import { queueSkillTriggers } from "./triggers";
 import type {
   Action,
-  AnswerOption,
-  AnswerOptions,
   Card,
   CharacterRef,
   Decision,
@@ -29,22 +28,12 @@ import type {
   Judgment,
   Offer,
   Seat,
-  Selection,
   State,
 } from "./types";
 import { fighterAt, requireAt } from "./types";
+import { cardId, characterId as instanceId } from "./zones";
 
-export const pass = { id: "pass", label: { kind: "pass" } } as const;
-export function withPass(
-  [first, ...rest]: readonly AnswerOption[],
-  fallback: AnswerOption = pass,
-): AnswerOptions {
-  return first ? [first, ...rest, fallback] : [fallback];
-}
-
-export function selectCards(cards: readonly Card[], count: number): Selection {
-  return { cards: cards.map((card) => card.id), count };
-}
+export { pass, selectCards, withPass } from "./options";
 
 function selectable(offer: Offer, action: Action) {
   const ids = "cards" in action ? action.cards : [];

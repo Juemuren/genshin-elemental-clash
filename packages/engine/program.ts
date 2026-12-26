@@ -1,19 +1,11 @@
 import type { Event } from "@gec/dsl";
 import type { Program } from "@gec/dsl/language/ast";
 import type { Execution, SplitWait } from "@gec/dsl/runtime/program";
-import { type Resolution, withPass } from "./core";
-import {
-  cardId,
-  characterId,
-  discardInstances,
-  instanceFace,
-  moveCards,
-  readContext,
-  scoped,
-  seatOf,
-  targetSets,
-} from "./dsl";
+import type { Resolution } from "./core";
+import { readContext, targetSets } from "./dsl";
 import { begin, type Command, step, waitForOrder } from "./interpreter";
+import { withPass } from "./options";
+import { discardInstances, moveCards } from "./payments";
 import { zoneCount } from "./program/activation";
 import { promptSplit } from "./program/allocation";
 import { applyEffect } from "./program/effects";
@@ -21,8 +13,8 @@ import { enqueue } from "./program/queue";
 import { promptDuel, promptResponse } from "./program/response";
 import { promptSelection, targetCandidates } from "./program/selection";
 import { type Distribution, fighterAt, requireAt, type Seat } from "./types";
+import { cardId, characterId, instanceFace, scoped, seatOf } from "./zones";
 
-export { activationFor, listens } from "./program/activation";
 export { resumeAllocation, resumeSplit } from "./program/allocation";
 export { resumeDuel, resumeJudgment, resumeResponse } from "./program/response";
 export {

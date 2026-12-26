@@ -1,32 +1,23 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import { reactionAt } from "@gec/dsl/language/elements";
 import { applyCard } from "./card-program";
-import type { GameQuery } from "./core";
-import { pass, type Resolution, withPass } from "./core";
+import type { Resolution } from "./core";
 import { resumeRelay } from "./discard-relay";
 import {
   cardAction,
-  cardId,
-  characterId,
   dodgeEvent,
   guardEvent,
-  locations,
-  payMaterials,
   readContext,
   rescueEvent,
   targetBounds,
   targetsFor,
 } from "./dsl";
-import {
-  activateSkill,
-  cardConversions,
-  convertedCard,
-  modifiedDamageElement,
-  queueSkillTriggers,
-  runCardEffect,
-} from "./dsl-skills";
+import { activateSkill, runCardEffect } from "./dsl-skills";
 import { statusDamage, transferDamage } from "./elements";
 import { chooseMode, recordReaction } from "./mode";
+import { adjustedDamage, modifiedDamageElement } from "./modifiers";
+import { pass, withPass } from "./options";
+import { payMaterials } from "./payments";
 import {
   resumeAllocation,
   resumeChoice,
@@ -38,7 +29,9 @@ import {
   resumeTarget,
 } from "./program";
 import { isAttack, requireCardRule } from "./rules";
+import { cardConversions, convertedCard } from "./skill-offers";
 import { selectTargets } from "./targets";
+import { queueSkillTriggers } from "./triggers";
 import type {
   Answer,
   AnswerHandler,
@@ -49,6 +42,7 @@ import type {
   Seat,
 } from "./types";
 import { fighterAt } from "./types";
+import { cardId, characterId, locations } from "./zones";
 
 type ResponseCard = { card: Card; material?: number; skill?: string };
 
@@ -379,16 +373,6 @@ export function defend(game: Resolution, hit: Hit) {
       hit: { ...hit, source: hit.source },
     });
   } else game.push({ kind: "applyHit", hit });
-}
-
-export function adjustedDamage(game: GameQuery, hit: Hit, amount: number) {
-  const { adjustment, override, sources } = game.modifiers(hit.target, {
-    种类: "计算伤害",
-    角色: characterId(game, hit.target),
-    来源: hit.source === undefined ? undefined : characterId(game, hit.source),
-    点数: amount,
-  });
-  return { amount: Math.max(0, override ?? amount + adjustment), sources };
 }
 
 export function applyHit(game: Resolution, hit: Hit) {

@@ -1,18 +1,17 @@
-import { adjustedDamage } from "./combat";
 import { controlOf } from "./control";
 import type { GameQuery } from "./core";
 import {
   cardAction,
   hasTargets,
-  locations,
   readContext,
   targetBounds,
   targetSets,
   targetsFor,
 } from "./dsl";
-import { skillOffers } from "./dsl-skills";
 import { canSurrender, modeOffers } from "./mode";
+import { adjustedDamage } from "./modifiers";
 import { requireCardRule } from "./rules";
+import { skillOffers } from "./skill-offers";
 import { selectTargets } from "./targets";
 import {
   type ActionPrompt,
@@ -24,6 +23,7 @@ import {
   type PreviewZone,
   type Seat,
 } from "./types";
+import { locations } from "./zones";
 
 function playOffers(game: GameQuery, seat: Seat): Offer[] {
   if (!game.canUseCards(seat)) return [];

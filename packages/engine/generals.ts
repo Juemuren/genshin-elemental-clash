@@ -1,7 +1,7 @@
-import type { GameQuery } from "./core";
-import { pass, type Resolution, withPass } from "./core";
-import { outcome } from "./mode";
+import type { GameQuery, Resolution } from "./core";
+import { pass, withPass } from "./options";
 import { type GeneralPair, isLocked, requireSkillRule } from "./rules";
+import { outcome } from "./teams";
 import type { Offer, Seat, State } from "./types";
 import { fighterAt, requireAt } from "./types";
 

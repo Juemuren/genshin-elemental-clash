@@ -1,25 +1,9 @@
-import type { GameQuery } from "./core";
-import { pass, type Resolution } from "./core";
+import type { GameQuery, Resolution } from "./core";
 import { chooseGeneral, generalOffers } from "./generals";
-import type { TeamRules } from "./rules";
-import type { Offer, Result, Seat, State } from "./types";
+import { pass } from "./options";
+import { living, teamsFor } from "./teams";
+import type { Offer, Seat } from "./types";
 import { fighterAt, requireAt } from "./types";
-export function teamsFor(team: TeamRules, state: Pick<State, "revealedSeats">) {
-  if (!team.generals) return team.teams;
-  const { pairs, limit } = team.generals;
-  const teams = pairs.map((_, index) => `暗置-${index}`);
-  const counts = new Map<string, number>();
-  for (const seat of state.revealedSeats ?? []) {
-    const { faction } = requireAt(pairs, seat, "武将组合");
-    const count = (counts.get(faction) ?? 0) + 1;
-    counts.set(faction, count);
-    teams[seat] = count > limit ? `野心家-${seat}` : faction;
-  }
-  return teams;
-}
-
-const living = (game: GameQuery) =>
-  game.seatsFrom().filter((seat) => !fighterAt(game.state.fighters, seat).dead);
 export function nextTurn(game: Resolution) {
   const team = game.rules.mode.team;
   const rule = team?.play?.轮替;
@@ -42,20 +26,6 @@ export function nextTurn(game: Resolution) {
     : { turn: firstSeat, round: round + Number(next <= turn) };
 }
 
-function keyWinner(game: Resolution, team: TeamRules, defeated: Seat) {
-  const { roles, teams, end: 结束 } = team;
-  const rule = 结束.关键角色落败;
-  if (!rule || roles[defeated] !== rule.角色) return;
-  const opponents = game.state.fighters.filter(
-    ({ dead }, seat) => seat !== defeated && !dead,
-  );
-  const opponent = roles.indexOf(rule.单挑对手);
-  return opponents.length === 1 &&
-    opponent >= 0 &&
-    !fighterAt(game.state.fighters, opponent).dead
-    ? teams[opponent]
-    : rule.其余情况胜方;
-}
 export function onDeath(game: Resolution, seat: Seat, source?: Seat) {
   const team = game.rules.mode.team;
   if (!team) return;
@@ -155,33 +125,6 @@ export function canSurrender(game: GameQuery, seat: Seat) {
     active.filter((team) => team === currentTeams[seat]).length === 1
   );
 }
-export function outcome(game: Resolution, defeated?: Seat): Result | undefined {
-  const team = game.rules.mode.team;
-  if (!team) return;
-  const { seats } = team;
-  const active = living(game).filter((seat) => seat !== defeated);
-  const currentTeams = teamsFor(team, game.state);
-  const remaining = new Set(active.map((seat) => currentTeams[seat]));
-  const winner =
-    (defeated === undefined ? undefined : keyWinner(game, team, defeated)) ??
-    (remaining.size === 1 ? remaining.values().next().value : undefined);
-  if (winner !== undefined) {
-    game.state.winningTeam = winner;
-    return currentTeams.some(
-      (team, seat) =>
-        team === winner && requireAt(seats, seat, "模式座位").local,
-    )
-      ? "victory"
-      : "defeat";
-  }
-  if (team.continueAfterElimination) return;
-  const localTeam = currentTeams[seats.findIndex(({ local }) => local)];
-  if (
-    !active.some((seat) => requireAt(seats, seat, "模式座位").local) &&
-    !remaining.has(localTeam)
-  )
-    return "defeat";
-}
 export function recordReaction(
   game: Resolution,
   source: Seat | undefined,
@@ -208,3 +151,5 @@ export function objectiveMet(game: Resolution) {
     (c) => c.类型 === "击败敌方" || (state.reactions?.[c.反应] ?? 0) >= c.次数,
   );
 }
+
+export { outcome, teamsFor } from "./teams";

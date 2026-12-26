@@ -1,21 +1,14 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import type { Execution } from "@gec/dsl/runtime/program";
-import { applyAttribute } from "../attributes";
+import { applyAttribute, setTurnDistance, skipPhases } from "../attributes";
 import type { Resolution } from "../core";
-import {
-  cardId,
-  discardInstances,
-  instanceFace,
-  moveCards,
-  readContext,
-  seatOf,
-  setTurnDistance,
-  skipPhases,
-} from "../dsl";
-import { visionElement } from "../dsl-skills";
+import { readContext } from "../dsl";
 import type { Command } from "../interpreter";
+import { visionElement } from "../modifiers";
+import { discardInstances, moveCards } from "../payments";
 import { isAttack, requireCardRule } from "../rules";
 import { fighterAt, type Seat } from "../types";
+import { cardId, instanceFace, seatOf } from "../zones";
 import { enqueue } from "./queue";
 
 type EffectCommand = Extract<
