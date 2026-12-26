@@ -6,6 +6,7 @@ import { IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { useCommands, useControls } from "../../hooks/controls";
 import { copy } from "../../i18n";
+import { choiceField } from "../../styles/choiceField";
 export function Playback() {
   const { t } = useTranslation();
   const playback = useMatch((s) => s.playback);
@@ -57,8 +58,11 @@ export function Playback() {
         gap: 6,
         alignItems: "center",
         fontSize: 13,
-        "button,[role=combobox]": { padding: "4px 8px" },
-        "[role=combobox]": { background: "var(--panel)", color: "var(--text)" },
+        button: { padding: "4px 8px" },
+        ...choiceField({
+          backgroundColor: "var(--panel)",
+          color: "var(--text)",
+        }),
         input: { width: 110, accentColor: "var(--accent)" },
       }}
     >

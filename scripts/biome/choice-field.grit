@@ -1,0 +1,4 @@
+JsPropertyObjectMember(name=$key) where {
+  $key <: r"(?is).*combobox.*",
+  register_diagnostic(span=$key, message="下拉框样式请用 choiceField，箭头由 Choice 统一渲染。", severity="error")
+}

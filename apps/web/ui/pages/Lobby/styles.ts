@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { choiceField } from "../../styles/choiceField";
 import { choiceButtonContract as choice } from "../../styles/contracts";
 import {
   choiceMenu,
@@ -85,14 +86,14 @@ export const RoomControls = styled.div({
   gap: spacing.section,
   "&:empty": { display: "none" },
   "label, > div": { display: "flex", alignItems: "center", gap: "0.65rem" },
-  "[role=combobox]": {
-    background: "var(--control)",
+  ...choiceField({
+    backgroundColor: "var(--control)",
     color: "var(--text)",
     border: "1px solid var(--control-border)",
     padding: "0.55rem",
     borderRadius: "0.4rem",
     font: "inherit",
-  },
+  }),
 });
 
 export const RoomSeats = styled.section(panelScrollbar, {

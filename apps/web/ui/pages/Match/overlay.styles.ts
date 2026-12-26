@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { choiceField } from "../../styles/choiceField";
 import { scrollBody } from "../../styles/mixins";
 import {
   cardSize,
@@ -84,14 +85,17 @@ export const PileLayer = styled(HelpLayer)({
 export const PileFilters = styled.div({
   display: "flex",
   gap: spacing.sm,
-  "input, [role=combobox]": {
-    font: "inherit",
-    color: "var(--text)",
-    background: "var(--panel-raised)",
-    border: "1px solid var(--control-border)",
-    borderRadius: radius.md,
-    padding: spacing.sm,
-  },
+  ...choiceField(
+    {
+      font: "inherit",
+      color: "var(--text)",
+      backgroundColor: "var(--panel-raised)",
+      border: "1px solid var(--control-border)",
+      borderRadius: radius.md,
+      padding: spacing.sm,
+    },
+    "input",
+  ),
   input: { width: "12em" },
 });
 export const PileGrid = styled.div(scrollBody, {

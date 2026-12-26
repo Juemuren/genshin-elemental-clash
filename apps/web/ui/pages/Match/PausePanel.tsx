@@ -5,6 +5,7 @@ import { useSaves } from "../../../application/saves";
 import { Button } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
+import { choiceField } from "../../styles/choiceField";
 import { stageZoom } from "../../styles/mixins";
 import { radius, shadow, typography } from "../../styles/tokens";
 
@@ -80,15 +81,18 @@ const panel = css({
     gridTemplateColumns: "minmax(0,1fr)",
     gap: 12,
     paddingTop: 6,
-    "[role=combobox],input": {
-      width: "100%",
-      padding: 12,
-      background: "var(--inset)",
-      border: "1px solid var(--border)",
-      borderRadius: 8,
-      color: "var(--text)",
-      font: "inherit",
-    },
+    ...choiceField(
+      {
+        width: "100%",
+        padding: 12,
+        backgroundColor: "var(--inset)",
+        border: "1px solid var(--border)",
+        borderRadius: 8,
+        color: "var(--text)",
+        font: "inherit",
+      },
+      "input",
+    ),
     div: { display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" },
   },
   footer: {

@@ -8,6 +8,7 @@ import {
   type SettingsState,
 } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
@@ -42,7 +43,7 @@ const compactSettings = {
     "& > label, & > div": { minHeight: 58 },
     small: { fontSize: "1rem" },
   },
-  "[role=combobox]": { minHeight: 44, minWidth: 118 },
+  ...choiceField({ minHeight: 44, minWidth: 118 }),
   "[role=listbox] > button": { minHeight: 50, fontSize: "1.125rem" },
   "[role=tooltip]": { fontSize: "1.0625rem" },
   "input[type=checkbox]": {
@@ -106,20 +107,12 @@ const settings = css({
     alignItems: "center",
     gap: spacing.sm,
   },
-  "[role=combobox]": {
+  ...choiceField({
     minWidth: 112,
     minHeight: 38,
     textAlign: "left",
-    "&::after": { content: "none" },
-    border: "1px solid var(--control-border)",
-    borderRadius: radius.lg,
-    padding: "6px 30px 6px 12px",
-    font: "inherit",
-    color: "var(--text)",
-    background:
-      "linear-gradient(45deg, transparent 50%, var(--text-muted) 50%) right 12px center / 5px 5px no-repeat, linear-gradient(135deg, var(--text-muted) 50%, transparent 50%) right 7px center / 5px 5px no-repeat, var(--control)",
-    cursor: "pointer",
-  },
+    padding: "6px 12px",
+  }),
 
   label: { cursor: "pointer", minHeight: 44 },
   "label[for]": { flexGrow: 1, justifyContent: "flex-start" },

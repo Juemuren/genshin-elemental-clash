@@ -7,6 +7,7 @@ import { decodeSave, type Entry, useSaves } from "../../../application/saves";
 import { Button, ButtonIcon, IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
+import { choiceField } from "../../styles/choiceField";
 
 const categoryLabels = {
   all: "records.all",
@@ -33,17 +34,20 @@ const page = css({
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
-  "button, [role=combobox], input": {
+  "button, input": {
     fontSize: 14,
     padding: "8px 12px",
     whiteSpace: "nowrap",
   },
-  "[role=combobox],input": {
-    background: "var(--inset)",
-    color: "var(--text)",
-    border: "1px solid var(--border)",
-    borderRadius: 8,
-  },
+  ...choiceField(
+    {
+      backgroundColor: "var(--inset)",
+      color: "var(--text)",
+      border: "1px solid var(--border)",
+      borderRadius: 8,
+    },
+    "input",
+  ),
   "nav > div": {
     marginLeft: "auto",
     display: "flex",

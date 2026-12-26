@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { dialogLayout } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
@@ -32,13 +33,16 @@ export const Filters = styled.div({
   display: "grid",
   gridTemplateColumns: "minmax(0,1fr) auto auto",
   gap: spacing.sm,
-  "input, button[role=combobox]": {
-    minWidth: 0,
-    padding: spacing.sm,
-    font: "inherit",
-    color: "var(--text)",
-    background: "var(--panel)",
-    border: "1px solid var(--control-border)",
-    borderRadius: radius.md,
-  },
+  ...choiceField(
+    {
+      minWidth: 0,
+      padding: spacing.sm,
+      font: "inherit",
+      color: "var(--text)",
+      backgroundColor: "var(--panel)",
+      border: "1px solid var(--control-border)",
+      borderRadius: radius.md,
+    },
+    "input",
+  ),
 });

@@ -448,6 +448,8 @@ test.describe("触屏", () => {
     await page.getByRole("button", { name: "设置", exact: true }).tap();
     const choice = page.getByRole("combobox", { name: "宽高比" });
     await expect(choice).toHaveText("自适应");
+    await expect(choice.locator("svg")).toHaveCount(1);
+    await expect(choice).toHaveCSS("background-image", "none");
     await choice.tap();
     await page.getByRole("option", { name: "20:9", exact: true }).tap();
     await page

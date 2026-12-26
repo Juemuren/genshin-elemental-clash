@@ -93,7 +93,8 @@ export function Choice<const T extends string | number>({
     onToggle: (e) => {
       const visible = e.currentTarget.matches(":popover-open");
       setOpen(visible);
-      if (visible)
+      // toggle 异步派发，不能覆盖用户在菜单内已移动的焦点。
+      if (visible && !e.currentTarget.contains(document.activeElement))
         e.currentTarget.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
     },
     onKeyDown: (e) => {
