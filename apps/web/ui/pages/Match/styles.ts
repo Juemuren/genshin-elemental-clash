@@ -1,5 +1,6 @@
 import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
+import { stageSize } from "../../styles/mixins";
 import {
   matchLayers,
   radius,
@@ -56,6 +57,12 @@ export const SeatSlot = styled.div({
   zIndex: matchLayers.content,
 });
 export const Controls = styled.section({
+  "&:not([data-card-preview=true])": {
+    fontSize: stageSize(14, 22),
+    button: { minHeight: stageSize(36, 54) },
+    h2: { fontSize: stageSize(16, 24) },
+    p: { fontSize: stageSize(12, 18) },
+  },
   gridColumn: "1 / 2",
   gridRow: "1 / 2",
   position: "absolute",
@@ -99,7 +106,7 @@ export const Actions = styled.div({
 });
 export const DrawButton = styled.button({
   "&&": {
-    width: 36,
+    width: stageSize(36, 54),
     height: 36,
     padding: 0,
     fontVariantNumeric: typography.numeric,

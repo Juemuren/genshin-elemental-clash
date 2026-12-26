@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { stageSize } from "../../styles/mixins";
 import { cardLayers, radius, spacing, typography } from "../../styles/tokens";
 
 export const FighterPosition = styled.div({
@@ -91,7 +92,7 @@ export const Identity = styled.div({
     textAlign: "center",
     "& img": { width: 27, height: 27 },
     "& h2": {
-      fontSize: typography.size.tiny,
+      fontSize: stageSize(11, 17),
       lineHeight: 1.1,
       overflowWrap: "anywhere",
     },
@@ -290,7 +291,7 @@ export const SkillCue = styled.span({
 });
 export const Skills = styled.div({
   display: "grid",
-  gridAutoRows: "minmax(30px, auto)",
+  gridAutoRows: `minmax(${stageSize(30, 42)}, auto)`,
   alignContent: "start",
   gap: spacing.xs,
   padding: "2px 4px 2px 2px",
@@ -299,7 +300,7 @@ export const Skills = styled.div({
     border: "1px solid var(--hud-border)",
     borderRadius: radius.sm,
     color: "var(--text)",
-    fontSize: typography.size.caption,
+    fontSize: stageSize(12, 18),
     lineHeight: typography.lineHeight.tight,
     overflowWrap: "anywhere",
     boxShadow: "inset 0 1px var(--control-highlight)",

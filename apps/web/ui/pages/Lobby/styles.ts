@@ -6,6 +6,7 @@ import {
   dialogLayout,
   panelScrollbar,
   scrollBody,
+  stageSize,
 } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 
@@ -14,7 +15,7 @@ export const Modes = styled.nav({
   flexWrap: "wrap",
   gap: "0.55rem",
   marginBottom: "1.25rem",
-  button: { minHeight: "2.75rem", paddingInline: "0.9rem" },
+  button: { minHeight: stageSize(44, 56), paddingInline: "0.9rem" },
   'button[aria-pressed="true"]': {
     borderColor: "var(--accent)",
     color: "var(--accent)",
@@ -127,8 +128,8 @@ export const RoomSeat = styled.article({
   border: "1px solid var(--border)",
   borderRadius: radius["2xl"],
   background: "linear-gradient(145deg, var(--arena-glow), var(--panel) 75%)",
-  "& > span": { color: "var(--text-muted)", fontSize: typography.size.detail },
-  strong: { fontSize: typography.size.heading },
+  "& > span": { color: "var(--text-muted)", fontSize: stageSize(14, 18) },
+  strong: { fontSize: stageSize(18, 23) },
   "> button:not([popovertarget])": { padding: "0.4rem 0.65rem" },
   '&[data-occupant="player"]:not([aria-current="false"])': {
     borderColor: "var(--accent)",
@@ -184,6 +185,7 @@ export const BotChoices = styled.div(choiceMenu("stage"), {
 export const LobbyLayout = styled.section({
   minHeight: 0,
   padding: "20px 28px",
+  fontSize: stageSize(16, 20),
   overflow: "clip",
   "&:not([hidden])": {
     display: "grid",

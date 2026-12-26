@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { font } from "../../../../assets/fonts";
 import { openApp } from "./app";
 import { screenBox, screenBoxes, screenSize } from "./geometry";
+import { expectInVisibleArea, renderedTypography } from "./panel-layout";
 
 test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => {
   await openApp(page);
@@ -103,4 +104,34 @@ test("界面使用自带字体并完成加载", async ({ page }) => {
   expect(result.family.replaceAll('"', "")).toContain(font.family);
   expect(result.loaded, "自带字体已加载").toBe(true);
   expect(result.check, "自带字体可用于界面文字").toBe(true);
+});
+
+test.describe("小屏菜单与大厅", () => {
+  test.use({ hasTouch: true, viewport: { width: 568, height: 320 } });
+  test("入口文字放大且模式与四个座位各占一行", async ({ page }) => {
+    await openApp(page);
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const start = button("新建对局");
+    await expectInVisibleArea(button("对局记录"), "主菜单末项");
+    expect((await renderedTypography(start)).fontSize).toBeGreaterThanOrEqual(
+      11,
+    );
+    await start.tap();
+    await button("国战模式").tap();
+    const first = button("训练模式");
+    expect((await renderedTypography(first)).fontSize).toBeGreaterThanOrEqual(
+      8.5,
+    );
+    expect((await screenBox(first)).top).toBeCloseTo(
+      (await screenBox(button("国战模式"))).top,
+      0,
+    );
+    const seats = page.getByRole("article");
+    await expect(seats).toHaveCount(4);
+    const row = await screenBox(seats.first());
+    for (const box of await screenBoxes(seats))
+      expect(box.top).toBeCloseTo(row.top, 0);
+    await expectInVisibleArea(button("开始对局"), "开始对局");
+  });
 });

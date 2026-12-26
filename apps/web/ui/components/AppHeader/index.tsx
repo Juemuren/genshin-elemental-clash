@@ -14,6 +14,7 @@ import type { SettingsState } from "../../hooks/useSettings";
 import { copy, referenceLabels } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";
 import type { Scene } from "../../presentation/scene";
+import { stageSize } from "../../styles/mixins";
 import { spacing } from "../../styles/tokens";
 import { About } from "../About";
 import { ButtonIcon, IconButton } from "../Button";
@@ -23,6 +24,7 @@ import { Settings } from "../Settings";
 
 const header = css({
   position: "relative",
+  fontSize: stageSize(16, 21),
   display: "flex",
   alignItems: "center",
   gap: spacing.md,

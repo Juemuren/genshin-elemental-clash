@@ -8,6 +8,7 @@ import type { Snapshot } from "../../../application/record";
 import { ButtonIcon } from "../../components/Button";
 import { FourPointStar } from "../../components/FourPointStar";
 import { copy } from "../../i18n";
+import { stageSize } from "../../styles/mixins";
 import { Summary } from "../Records";
 
 const scene = css({
@@ -26,7 +27,7 @@ const scene = css({
   p: {
     letterSpacing: ".36em",
     color: "var(--menu-starlight)",
-    fontSize: 14,
+    fontSize: stageSize(14, 18),
     margin: "8px 0 58px 4px",
   },
   button: {
@@ -35,7 +36,7 @@ const scene = css({
     small: {
       display: "block",
       margin: "6px 0 0 35px",
-      fontSize: 13,
+      fontSize: stageSize(13, 18),
       letterSpacing: 0,
     },
     "&[data-secondary]": {
@@ -50,7 +51,7 @@ const scene = css({
     },
     width: 310,
     padding: "16px 24px",
-    fontSize: 21,
+    fontSize: stageSize(21, 27),
     letterSpacing: ".2em",
     textAlign: "left",
     background: "var(--accent)",

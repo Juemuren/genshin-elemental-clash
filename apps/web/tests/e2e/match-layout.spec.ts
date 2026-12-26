@@ -408,6 +408,10 @@ test.describe("触屏", () => {
     const log = page.getByRole("log");
     await expect(log).toContainText("八号位");
     await expect(page.locator('[data-rotated="true"]')).toBeVisible();
+    const seats = page.locator("[data-seat] [data-fighter]");
+    await expect(seats).toHaveCount(7);
+    for (const seat of await seats.all())
+      await expect(seat).toBeInViewport({ ratio: 0.99 });
     await page.getByRole("button", { name: "暂停", exact: true }).tap();
     const resume = page.getByRole("button", { name: "继续对局" });
     const bounds = screenSize(await screenBox(resume));

@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { panelScrollbar, stageZoom } from "../../styles/mixins";
+import { panelScrollbar, stageSize, stageZoom } from "../../styles/mixins";
 import {
   matchLayers,
   radius,
@@ -120,7 +120,7 @@ export const Log = styled.div(panelScrollbar, {
   overscrollBehavior: "contain",
   paddingRight: 5,
   color: "var(--text-muted)",
-  fontSize: typography.size.caption,
+  fontSize: stageSize(12, 17),
   lineHeight: 1.4,
   "& > div": { padding: "4px 0" },
   small: { display: "block", color: "var(--info)" },

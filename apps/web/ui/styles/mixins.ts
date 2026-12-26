@@ -2,6 +2,11 @@ import { css } from "@emotion/react";
 import { choiceButtonContract } from "./contracts";
 import { radius } from "./tokens";
 
+// 仅放大指定尺寸，保留舞台坐标、分栏和留白。
+export function stageSize(base: number, limit: number) {
+  return `clamp(${base}px, ${base}px * sqrt(1 / var(--stage-scale, 1)), ${limit}px)`;
+}
+
 // 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
 export const stageZoom = "clamp(1, calc(1 / var(--stage-scale, 1)), 3)";
 
