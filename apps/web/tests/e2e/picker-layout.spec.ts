@@ -110,6 +110,30 @@ for (const [width, height] of [
   });
 }
 
+test("竖屏训练选角首帧即显示并排详情", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openApp(page);
+  await page.getByRole("button", { name: "新建对局" }).tap();
+  const open = page.getByRole("button", { name: "选择角色" }).first();
+  // 从点击事件开始采样，等待 tap 返回后再查询可能错过第一帧。
+  const sample = await open.evaluateHandle((button) => {
+    const frames: boolean[] = [];
+    function read() {
+      const dialog = document.querySelector("dialog:modal");
+      frames.push(
+        Boolean(dialog?.querySelector("aside")?.getClientRects().length),
+      );
+      if (frames.length < 3) requestAnimationFrame(read);
+    }
+    button.addEventListener("click", () => requestAnimationFrame(read), {
+      once: true,
+    });
+    return frames;
+  });
+  await open.tap();
+  await expect.poll(() => sample.jsonValue()).toEqual([true, true, true]);
+});
+
 test("小屏训练选角展开多级势力筛选后仍可阅读和确认", async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
   await openApp(page);

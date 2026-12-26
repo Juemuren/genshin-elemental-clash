@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
 import { CommandHints, KeyHint } from "../../../components/KeyHint";
 import { useCommands, useControls } from "../../../hooks/controls";
+import { observeLayout } from "../../../hooks/observeLayout";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
 import { CardRow, cardIndex, rowWidth } from "../CardRow";
@@ -81,9 +82,7 @@ export function Distribution({
   useLayoutEffect(() => {
     const row = sourceRow.current;
     if (!row || !navigator.maxTouchPoints) return;
-    const observer = new ResizeObserver(() => setSourceWidth(row.clientWidth));
-    observer.observe(row);
-    return () => observer.disconnect();
+    return observeLayout(() => setSourceWidth(row.clientWidth), row);
   }, []);
   const canBrowse =
     sourceWidth !== undefined && sourceWidth < rowWidth(remaining.length);

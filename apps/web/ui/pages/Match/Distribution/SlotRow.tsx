@@ -1,6 +1,7 @@
 import type { PreviewCard } from "@gec/engine/types";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { observeLayout } from "../../../hooks/observeLayout";
 import { copy } from "../../../i18n";
 import { CardRow, rowWidth } from "../CardRow";
 import * as S from "./styles";
@@ -26,11 +27,7 @@ export function SlotRow({
   useLayoutEffect(() => {
     const node = row.current;
     if (!node) return;
-    const update = () => setWidth(node.clientWidth);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    return () => observer.disconnect();
+    return observeLayout(() => setWidth(node.clientWidth), node);
   }, []);
   const next = cards.length + 1;
   function empty(position?: number) {

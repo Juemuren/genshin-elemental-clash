@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { observeLayout } from "../../hooks/observeLayout";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -23,11 +24,7 @@ export function SkillShelf({ children }: { children: ReactNode }) {
   }, []);
   useLayoutEffect(() => {
     if (!view.current || !content.current) return;
-    const observer = new ResizeObserver(update);
-    observer.observe(view.current);
-    observer.observe(content.current);
-    update();
-    return () => observer.disconnect();
+    return observeLayout(update, view.current, content.current);
   }, [update]);
   return (
     <S.SkillShelf>

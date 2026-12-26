@@ -1,0 +1,4 @@
+JsNewExpression(callee=$name) where {
+  $name <: r"(?:window\.)?ResizeObserver",
+  register_diagnostic(span=$name, message="请用 observeLayout，让首帧和尺寸变化共用同一测量函数。", severity="error")
+}

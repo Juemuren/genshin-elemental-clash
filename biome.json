@@ -24,6 +24,10 @@
       "plugins": ["./scripts/biome/choice-field.grit"]
     },
     {
+      "includes": ["apps/web/ui/**", "!apps/web/ui/hooks/observeLayout.ts"],
+      "plugins": ["./scripts/biome/observe-layout.grit"]
+    },
+    {
       "includes": ["apps/web/ui/**"],
       "plugins": [
         "./scripts/biome/emotion-selectors.grit",

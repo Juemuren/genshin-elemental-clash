@@ -53,7 +53,9 @@ pnpm format # 写入格式化结果
 
 加粗链接后紧跟汉字时，把加粗标记放进链接文字中，例如 `[**界面**](ui.md)用 React 组织组件`。要展示字面星号，请转义或使用行内代码。
 
-界面样式另有三个 Grit 规则：[emotion-selectors](../../scripts/biome/emotion-selectors.grit) 禁止用 `:first-child`、`:nth-child` 等位置选择器，[viewport-media](../../scripts/biome/viewport-media.grit) 禁止按物理视口宽高断点排版，[viewport-sizing](../../scripts/biome/viewport-sizing.grit) 禁止在公共样式外手写弹窗或物理视口尺寸计算。
+界面布局使用 Grit 检查。[emotion-selectors](../../scripts/biome/emotion-selectors.grit) 禁止用 `:first-child`、`:nth-child` 等位置选择器，[viewport-media](../../scripts/biome/viewport-media.grit) 禁止按物理视口宽高断点排版，[viewport-sizing](../../scripts/biome/viewport-sizing.grit) 禁止在公共样式外手写弹窗或物理视口尺寸计算。
+
+[choice-field](../../scripts/biome/choice-field.grit) 要求通过 [choiceField](../../apps/web/ui/styles/choiceField.ts) 设置下拉框样式，避免页面重复绘制箭头。[observe-layout](../../scripts/biome/observe-layout.grit) 要求通过 [observeLayout](../../apps/web/ui/hooks/observeLayout.ts) 监听尺寸变化，首帧与后续更新共用一个测量函数。两者的 [编译期契约](../../apps/web/tests/unit/ui-contract.ts) 由 `pnpm typecheck` 验证。
 
 用 `pnpm exec rumdl fmt .` 格式化 Markdown，可将 `.` 换成文件或目录路径。格式化后仍有错误时，按提示手动修正并复查。rumdl 的规则和排除范围见 [配置](../../.rumdl.toml)。
 

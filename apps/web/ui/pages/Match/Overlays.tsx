@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CloseButton } from "../../components/Button";
+import { observeLayout } from "../../hooks/observeLayout";
 import { copy } from "../../i18n";
 import { localBox } from "./overlay-position";
 import { SuitText } from "./SuitText";
@@ -53,12 +54,12 @@ export function Help({ close }: { close: () => void }) {
       }
       setSpot(box);
     };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(overlay);
-    observer.observe(anchor);
-    if (controls) observer.observe(controls);
-    return () => observer.disconnect();
+    return observeLayout(
+      update,
+      overlay,
+      anchor,
+      ...(controls ? [controls] : []),
+    );
   }, [selected]);
   return (
     <S.HelpLayer
@@ -137,14 +138,10 @@ export function FloatingDetails({ detail }: { detail: Detail }) {
       node.style.top = `${top}px`;
       node.style.visibility = "visible";
     };
-    position();
-    const observer = new ResizeObserver(position);
-    observer.observe(board);
-    observer.observe(anchor);
-    observer.observe(node);
+    const disconnect = observeLayout(position, board, anchor, node);
     board.addEventListener("scroll", position, true);
     return () => {
-      observer.disconnect();
+      disconnect();
       board.removeEventListener("scroll", position, true);
     };
   }, [detail]);
