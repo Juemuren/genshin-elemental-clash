@@ -55,6 +55,10 @@
     {
       "includes": ["apps/web/ui/**", "!apps/web/ui/styles/**"],
       "plugins": ["./scripts/biome/viewport-sizing.grit"]
+    },
+    {
+      "includes": ["apps/web/tests/e2e/**/*.spec.ts"],
+      "plugins": ["./scripts/biome/test-geometry.grit"]
     }
   ],
   "formatter": {

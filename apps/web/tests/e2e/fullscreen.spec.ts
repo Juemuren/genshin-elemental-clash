@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
-import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
+import { screenBox } from "./geometry";
+import {
+  expectPanelLayout,
+  expectTouchTarget,
+  inspectSettingsRows,
+} from "./panel-layout";
 
 for (const touch of [false, true]) {
   test.describe(touch ? "移动端" : "桌面端", () => {
@@ -79,59 +84,7 @@ for (const touch of [false, true]) {
       ).toBeGreaterThanOrEqual(24);
       for (const tab of ["界面", "操作"]) {
         await dialog.getByRole("tab", { name: tab }).click();
-        const report = await panel.evaluate((el) => {
-          const rows = [...el.children];
-          const controlsInRow = (row: Element) => [
-            ...row.querySelectorAll("button, input, [role=combobox]"),
-          ];
-          const textRects = (row: Element) => {
-            const rects: DOMRect[] = [];
-            const controls = controlsInRow(row);
-            const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-              // 控件自身的标签文字不能算作与它重叠。
-              if (
-                node.parentElement &&
-                controls.some((control) => control.contains(node.parentElement))
-              )
-                continue;
-              const range = document.createRange();
-              range.selectNodeContents(node);
-              rects.push(...Array.from(range.getClientRects()));
-            }
-            return rects;
-          };
-          return {
-            overflow: el.scrollWidth - el.clientWidth,
-            rows: rows.map((row) => {
-              const box = row.getBoundingClientRect();
-              const texts = textRects(row);
-              const outside = texts.filter(
-                (rect) =>
-                  rect.right > box.right + 1 || rect.left < box.left - 1,
-              ).length;
-              // 文本与控件不能互相遮挡，换行后各自在自己的位置上。
-              const controls = controlsInRow(row).map((control) =>
-                control.getBoundingClientRect(),
-              );
-              const overlaps = texts.filter((text) =>
-                controls.some(
-                  (control) =>
-                    text.right > control.left + 1 &&
-                    text.left < control.right - 1 &&
-                    text.bottom > control.top + 1 &&
-                    text.top < control.bottom - 1,
-                ),
-              ).length;
-              return {
-                tag: row.tagName,
-                outside,
-                overlaps,
-                fits: row.scrollHeight <= row.clientHeight + 1,
-              };
-            }),
-          };
-        });
+        const report = await inspectSettingsRows(panel);
         expect(report.overflow, `${tab}面板横向溢出`).toBeLessThanOrEqual(1);
         for (const row of report.rows) {
           expect(row.outside, `${tab}${row.tag}文本越界`).toBe(0);
@@ -160,15 +113,15 @@ for (const touch of [false, true]) {
       const action = touch ? "tap" : "click";
       await page.getByRole("button", { name: "设置" })[action]();
       const dialog = page.getByRole("dialog", { name: "设置" });
-      const bounds = await dialog.boundingBox();
+      const bounds = await screenBox(dialog);
       await dialog.getByRole("tab", { name: "操作" })[action]();
       await expect(dialog.getByRole("tabpanel", { name: "界面" })).toBeHidden();
-      expect(await dialog.boundingBox()).toEqual(bounds);
+      expect(await screenBox(dialog)).toEqual(bounds);
       const group = page.getByRole("tabpanel", { name: "操作" });
       const help = group.getByRole("button", { name: "自动选择目标说明" });
       const toggle = group.getByRole("checkbox", { name: "自动选择目标" });
       const hint = group.getByRole("tooltip");
-      const toggleBounds = await toggle.boundingBox();
+      const toggleBounds = await screenBox(toggle);
       await expect(hint).toBeHidden();
       if (!touch) {
         await help.hover();
@@ -184,8 +137,8 @@ for (const touch of [false, true]) {
       await help[action]();
       await expect(hint).toBeInViewport({ ratio: 1 });
       await expect(hint).toContainText("只有一个目标时会自动选择该目标");
-      expect(await toggle.boundingBox()).toEqual(toggleBounds);
-      expect(await dialog.boundingBox()).toEqual(bounds);
+      expect(await screenBox(toggle)).toEqual(toggleBounds);
+      expect(await screenBox(dialog)).toEqual(bounds);
       await expect(toggle).toBeChecked();
       await help[action]();
       await expect(hint).toBeHidden();

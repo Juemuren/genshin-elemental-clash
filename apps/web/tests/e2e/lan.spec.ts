@@ -1,7 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "./app";
 import { controller } from "./controls";
-import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
+import { elementRotation, screenBox, screenSize } from "./geometry";
+import {
+  expectPanelLayout,
+  expectTouchTarget,
+  renderedTypography,
+} from "./panel-layout";
 
 async function toggleHint(page: Page, text: RegExp) {
   const dialog = page.getByRole("dialog");
@@ -402,15 +407,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
     });
     await expectTouchTarget(confirm);
     for (const label of await first.locator("header p, ol span").all()) {
-      const fontSize = await label.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        // 面积比不受舞台旋转影响。
-        const scale = Math.sqrt(
-          (rect.width * rect.height) /
-            (element.clientWidth * element.clientHeight),
-        );
-        return Number.parseFloat(getComputedStyle(element).fontSize) * scale;
-      });
+      const { fontSize } = await renderedTypography(label);
       expect(fontSize, "联机选角信息字号").toBeGreaterThanOrEqual(13);
     }
   }
@@ -495,16 +492,14 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
     await page.setViewportSize(size);
     await expect
       .poll(async () =>
-        video.evaluate((node) => {
-          const rect = node.getBoundingClientRect();
-          const rotation = (el: Element) =>
-            new DOMMatrix(getComputedStyle(el).transform).b;
+        (async () => {
+          const size = screenSize(await screenBox(video));
           return [
-            Math.round(rect.width),
-            Math.round(rect.height),
-            rotation(node) + rotation(node.closest("dialog") ?? document.body),
+            Math.round(size.width),
+            Math.round(size.height),
+            await elementRotation(video),
           ];
-        }),
+        })(),
       )
       .toEqual([size.width, size.height, 0]);
     await expect(button("关闭")).toBeInViewport({ ratio: 0.99 });

@@ -1,7 +1,18 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { choiceButtonContract } from "../../ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
+import {
+  expectButtonBoundary,
+  expectSameLogicalAxis,
+  expectWithin,
+  logicalLength,
+  renderedTextBox,
+  screenBox,
+  screenMaxSide,
+  screenPoint,
+  tolerance,
+} from "./geometry";
 
 async function waitForAction(page: Page, name: string) {
   const action = page.getByRole("button", { name, exact: true });
@@ -33,39 +44,6 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
   }
 });
 
-function renderedTextBox(button: Locator) {
-  return button.evaluate((element) => {
-    const range = document.createRange();
-    const text = Array.from(element.childNodes).find(
-      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
-    );
-    if (!text) throw new Error("按钮缺少文字");
-    range.selectNodeContents(text);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, length: Math.max(width, height) };
-  });
-}
-
-async function expectButtonBoundary(button: Locator) {
-  const matches = await button.evaluate((el) => {
-    const { left, right, top, bottom, width, height } =
-      el.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
-    const hit = (px: number, py: number) =>
-      el.contains(document.elementFromPoint(px, py));
-    return [1, -1].every((d) =>
-      [
-        hit(left + d, y),
-        hit(right - d, y),
-        hit(x, top + d),
-        hit(x, bottom - d),
-      ].every((inside) => inside === d > 0),
-    );
-  });
-  expect(matches, "按钮边界内可点，边界外不可点").toBe(true);
-}
-
 test.describe("移动端横屏大厅", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
@@ -77,62 +55,79 @@ test.describe("移动端横屏大厅", () => {
     const panel = page.getByRole("group", { name: "切换人机" });
     await expect(panel).toBeInViewport({ ratio: 0.99 });
     const choice = panel.getByRole("button", { name: "基础人机" });
-    const box = await choice.boundingBox();
-    expect(box?.height).toBeGreaterThan(box?.width ?? 0);
+    const choiceBox = await screenBox(choice);
+    expect(choiceBox.bottom - choiceBox.top).toBeGreaterThan(
+      choiceBox.right - choiceBox.left,
+    );
     // 两个标签均为四个汉字，比较旋转和缩放后的实际字宽。
     for (const size of [
       { width: 390, height: 844 },
       { width: 844, height: 390 },
     ]) {
       await page.setViewportSize(size);
+      const rotated = size.width < size.height;
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(rotated),
+      );
       await expect
         .poll(async () =>
           Math.abs(
-            (await renderedTextBox(trigger)).length -
-              (await renderedTextBox(choice)).length,
+            screenMaxSide(await renderedTextBox(trigger)) -
+              screenMaxSide(await renderedTextBox(choice)),
           ),
         )
-        .toBeLessThan(2);
-      const rotated = size.width < size.height;
-      const axis = rotated ? "width" : "height";
-      const reference = await trigger.boundingBox();
-      if (!reference) throw new Error("切换人机按钮不可见");
-      const em = (await renderedTextBox(trigger)).length / 4;
-      expect(
-        Math.abs(
-          reference[axis] - em * Number.parseFloat(choiceButtonContract.height),
-        ),
-      ).toBeLessThan(1);
+        .toBeLessThan(tolerance.font);
+      const reference = await screenBox(trigger, "切换人机按钮不可见");
+      const em = screenMaxSide(await renderedTextBox(trigger)) / 4;
+      expectWithin(
+        logicalLength(reference, rotated, "height"),
+        em * Number.parseFloat(choiceButtonContract.height),
+        tolerance.contract,
+      );
       const options = panel.getByRole("button");
-      const start = rotated ? "y" : "x";
+      const start = rotated ? "top" : "left";
       const selected = await renderedTextBox(options.first());
       const other = await renderedTextBox(choice);
-      expect(
-        Math.abs(selected[start] - other[start]),
+      expectWithin(
+        selected[start],
+        other[start],
+        tolerance.contract,
         "勾选标记不改变文字起点",
-      ).toBeLessThan(1);
-      const first = await options.first().boundingBox();
-      const last = await options.last().boundingBox();
-      if (!first || !last) throw new Error("人机选项不可见");
+      );
+      const first = await screenBox(options.first(), "人机选项不可见");
+      const last = await screenBox(options.last(), "人机选项不可见");
       // 舞台顺时针旋转后，纵向列表从右向左排列。
-      const gap = rotated
-        ? first.x - last.x - last.width
-        : last.y - first.y - first.height;
-      expect(
-        Math.abs(gap - em * Number.parseFloat(choiceButtonContract.gap)),
-      ).toBeLessThan(1);
+      const gap = rotated ? first.left - last.right : last.top - first.bottom;
+      expectWithin(
+        gap,
+        em * Number.parseFloat(choiceButtonContract.gap),
+        tolerance.contract,
+      );
       for (const option of await options.all()) {
-        const visible = await option.boundingBox();
-        if (!visible) throw new Error("人机选项不可见");
-        expect(Math.abs(visible.width - reference.width)).toBeLessThan(1);
-        expect(Math.abs(visible.height - reference.height)).toBeLessThan(1);
+        const visible = await screenBox(option, "人机选项不可见");
+        expectSameLogicalAxis(
+          visible,
+          reference,
+          rotated,
+          "height",
+          tolerance.contract,
+        );
+        // 舞台内按逻辑字号排版后缩放，顶层弹出层按实际字号排版，
+        // 字形宽度在不同平台上有舍入误差，与文字长度断言保持同样容差。
+        expectSameLogicalAxis(
+          visible,
+          reference,
+          rotated,
+          "width",
+          tolerance.font,
+        );
         await expectButtonBoundary(option);
       }
       await expectButtonBoundary(trigger);
     }
-    const target = await choice.boundingBox();
-    if (!target) throw new Error("人机选项不可见");
-    await page.touchscreen.tap(target.x + target.width / 2, target.y + 2);
+    const target = await screenBox(choice, "人机选项不可见");
+    await page.touchscreen.tap(screenPoint(target).x, target.top + 2);
     await expect(panel).toBeHidden();
     await expect(page.getByRole("article", { name: "2 号位" })).toContainText(
       "基础人机",
@@ -140,11 +135,11 @@ test.describe("移动端横屏大厅", () => {
     await trigger.tap();
     await expect(choice).toHaveAttribute("aria-current", "true");
     const idle = panel.getByRole("button", { name: "无为人机" });
-    expect(
-      Math.abs(
-        (await renderedTextBox(idle)).x - (await renderedTextBox(choice)).x,
-      ),
-    ).toBeLessThan(1);
+    expectWithin(
+      (await renderedTextBox(idle)).left,
+      (await renderedTextBox(choice)).left,
+      tolerance.contract,
+    );
   });
 });
 

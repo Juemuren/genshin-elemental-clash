@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import { controller } from "./controls";
+import { expectWithin, screenBox, screenBoxes } from "./geometry";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
@@ -71,12 +72,11 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(attack).toContainText(/Cost \d/);
   await attack.hover();
   await expect(page.getByRole("tooltip")).toContainText(/Cost \d/);
-  const cardBox = await attack.boundingBox();
-  const tipBox = await page.getByRole("tooltip").boundingBox();
-  if (!cardBox || !tipBox) throw new Error("手牌或提示不可见");
-  expect(tipBox.x).toBeLessThan(cardBox.x + cardBox.width);
-  expect(tipBox.x + tipBox.width).toBeGreaterThan(cardBox.x);
-  expect(Math.abs(cardBox.y - tipBox.y - tipBox.height)).toBeLessThan(20);
+  const cardBox = await screenBox(attack, "手牌或提示不可见");
+  const tipBox = await screenBox(page.getByRole("tooltip"), "手牌或提示不可见");
+  expect(tipBox.left).toBeLessThan(cardBox.right);
+  expect(tipBox.right).toBeGreaterThan(cardBox.left);
+  expectWithin(cardBox.top, tipBox.bottom, 20);
   await attack.click();
   await expect(attack).toHaveAttribute("aria-pressed", "true");
   await expect(target).toHaveAttribute("aria-pressed", "true");
@@ -274,10 +274,9 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   await expect(hand).toHaveText(placed);
   await expect(source).toHaveCount(3);
   const pause = page.getByRole("button", { name: "暂停", exact: true });
-  const point = await hand.first().boundingBox();
-  if (!point) throw Error("未找到已分配的牌");
+  const point = await screenBox(hand.first(), "未找到已分配的牌");
   await pause.click();
-  await page.mouse.click(point.x + 10, point.y + 10);
+  await page.mouse.click(point.left + 10, point.top + 10);
   await expect(page.getByRole("button", { name: "继续对局" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(hand).toHaveText(placed);
@@ -301,10 +300,12 @@ test("技能消耗预览在手柄、鼠标和原生焦点间保持一致", async
   const tip = page.getByRole("tooltip");
   const one = page.getByRole("button", { name: "1 AP", exact: true });
   await expect(tip).toHaveText("消耗 1 AP，剩余 5 AP");
-  const bounds = await tip.boundingBox();
-  const panel = await page.locator('[data-guide="controls"]').boundingBox();
-  if (!bounds || !panel) throw new Error("未显示预览或操作区");
-  expect(bounds.y + bounds.height).toBeLessThanOrEqual(panel.y);
+  const bounds = await screenBox(tip, "未显示预览或操作区");
+  const panel = await screenBox(
+    page.locator('[data-guide="controls"]'),
+    "未显示预览或操作区",
+  );
+  expect(bounds.bottom).toBeLessThanOrEqual(panel.top);
   await key("ArrowRight", 15);
   await expect(tip).toHaveText("消耗 2 AP，剩余 4 AP");
   await one.hover();
@@ -444,10 +445,7 @@ test.describe("密集牌列", () => {
       .getByRole("button");
     await expect(source).toHaveCount(12);
     expect(
-      await source.evaluateAll(
-        (nodes) =>
-          new Set(nodes.map((n) => n.getBoundingClientRect().top)).size,
-      ),
+      new Set((await screenBoxes(source)).map((box) => box.top)).size,
     ).toBe(1);
     const hand = panel.getByRole("region", { name: "收入手牌" });
     await expect(hand.getByText("···")).toBeVisible();
@@ -463,12 +461,11 @@ test.describe("密集牌列", () => {
       ["touchMove", 3],
       ["touchEnd", 3],
     ] as const) {
-      const rect = await source.nth(index).boundingBox();
-      if (!rect) throw new Error("未找到待分配牌");
+      const rect = await screenBox(source.nth(index), "未找到待分配牌");
       await client.send("Input.dispatchTouchEvent", {
         type,
         touchPoints:
-          type === "touchEnd" ? [] : [{ x: rect.x + 12, y: rect.y + 40 }],
+          type === "touchEnd" ? [] : [{ x: rect.left + 12, y: rect.top + 40 }],
       });
     }
     await expect(hand.locator("[data-position] button")).toHaveText(

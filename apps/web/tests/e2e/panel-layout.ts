@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { screenBox, screenPoint, screenSize } from "./geometry";
 import { gestureScroll, swipeFrom, swipeOrigin } from "./touch";
 
 type PanelContract = {
@@ -18,9 +19,9 @@ type PanelContract = {
 
 export async function expectTouchTarget(target: Locator, min = 44) {
   // 边界框取屏幕上的实际尺寸，旋转时宽高互换，取较小边即可。
-  const box = await target.boundingBox();
+  const { width, height } = screenSize(await screenBox(target));
   expect(
-    Math.round(Math.min(box?.width ?? 0, box?.height ?? 0)),
+    Math.round(Math.min(width, height)),
     "触控尺寸",
   ).toBeGreaterThanOrEqual(min);
 }
@@ -84,13 +85,12 @@ async function scrollByGesture(page: Page, body: Locator) {
     await page.waitForTimeout(120);
     if ((await body.evaluate((el) => el.scrollTop)) > 0) return;
     // 旋转舞台内的嵌套滚动对合成触摸事件不响应，退回浏览器合成的触控手势。
-    const box = await body.boundingBox();
-    if (!box) throw new Error("滚动区域不可见");
+    const point = screenPoint(await screenBox(body, "滚动区域不可见"));
     await gestureScroll(
       page,
       {
-        x: box.x + box.width / 2,
-        y: box.y + box.height / 2,
+        x: point.x,
+        y: point.y,
         dx: origin.dx,
         dy: origin.dy,
       },
@@ -99,9 +99,8 @@ async function scrollByGesture(page: Page, body: Locator) {
     await page.waitForTimeout(120);
     return;
   }
-  const box = await body.boundingBox();
-  if (!box) throw new Error("滚动区域不可见");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const point = screenPoint(await screenBox(body, "滚动区域不可见"));
+  await page.mouse.move(point.x, point.y);
   await page.mouse.wheel(0, 120);
 }
 
@@ -119,9 +118,80 @@ async function expectActionReachable(action: Locator) {
     };
   });
   expect(hit.hit, `操作区域未被遮挡（命中 ${hit.found}）`).toBe(true);
-  const box = await action.boundingBox();
-  expect(box?.width ?? 0, "操作区域宽度").toBeGreaterThan(0);
-  expect(box?.height ?? 0, "操作区域高度").toBeGreaterThan(0);
+  const { width, height } = screenSize(await screenBox(action));
+  expect(width, "操作区域宽度").toBeGreaterThan(0);
+  expect(height, "操作区域高度").toBeGreaterThan(0);
+}
+
+export async function renderedTypography(target: Locator) {
+  return target.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    // 面积比不受舞台旋转影响。
+    const scale = Math.sqrt(
+      (rect.width * rect.height) / (el.clientWidth * el.clientHeight),
+    );
+    const style = getComputedStyle(el);
+    return {
+      lineHeight: Number.parseFloat(style.lineHeight) * scale,
+      fontSize: Number.parseFloat(style.fontSize) * scale,
+    };
+  });
+}
+
+/** 检查设置项中的文本不越界，且不与所在行的控件重叠。 */
+export async function inspectSettingsRows(panel: Locator) {
+  return panel.evaluate((el) => {
+    const rows = [...el.children];
+    const controlsInRow = (row: Element) => [
+      ...row.querySelectorAll("button, input, [role=combobox]"),
+    ];
+    const textRects = (row: Element) => {
+      const rects: DOMRect[] = [];
+      const controls = controlsInRow(row);
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        // 控件自身的标签文字不能算作与它重叠。
+        if (
+          node.parentElement &&
+          controls.some((control) => control.contains(node.parentElement))
+        )
+          continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...Array.from(range.getClientRects()));
+      }
+      return rects;
+    };
+    return {
+      overflow: el.scrollWidth - el.clientWidth,
+      rows: rows.map((row) => {
+        const box = row.getBoundingClientRect();
+        const texts = textRects(row);
+        const outside = texts.filter(
+          (rect) => rect.right > box.right + 1 || rect.left < box.left - 1,
+        ).length;
+        // 文本与控件不能互相遮挡，换行后各自在自己的位置上。
+        const controls = controlsInRow(row).map((control) =>
+          control.getBoundingClientRect(),
+        );
+        const overlaps = texts.filter((text) =>
+          controls.some(
+            (control) =>
+              text.right > control.left + 1 &&
+              text.left < control.right - 1 &&
+              text.bottom > control.top + 1 &&
+              text.top < control.bottom - 1,
+          ),
+        ).length;
+        return {
+          tag: row.tagName,
+          outside,
+          overlaps,
+          fits: row.scrollHeight <= row.clientHeight + 1,
+        };
+      }),
+    };
+  });
 }
 
 export async function expectPanelLayout(page: Page, panel: PanelContract) {
@@ -151,18 +221,7 @@ export async function expectPanelLayout(page: Page, panel: PanelContract) {
     return;
   }
   if (panel.kind === "reading") {
-    const { lineHeight, fontSize } = await panel.text.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      // 面积比不受舞台旋转影响。
-      const scale = Math.sqrt(
-        (rect.width * rect.height) / (el.clientWidth * el.clientHeight),
-      );
-      const style = getComputedStyle(el);
-      return {
-        lineHeight: Number.parseFloat(style.lineHeight),
-        fontSize: Number.parseFloat(style.fontSize) * scale,
-      };
-    });
+    const { lineHeight, fontSize } = await renderedTypography(panel.text);
     if (panel.minFontSize !== undefined)
       expect(fontSize, "缩放后字号").toBeGreaterThanOrEqual(panel.minFontSize);
     if (!fits)

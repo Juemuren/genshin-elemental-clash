@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
-import { expectTouchTarget } from "./panel-layout";
+import { screenBox, screenPoint } from "./geometry";
+import { expectTouchTarget, renderedTypography } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("设置写入超出配额时说明原因，当前页面仍使用新设置", async ({ page }) => {
@@ -114,11 +115,12 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("播放").click();
   await expect(slider).not.toHaveValue("0");
   await button("暂停").click();
-  const box = await slider.boundingBox();
-  if (!box) throw new Error("未显示进度条");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const box = await screenBox(slider, "未显示进度条");
+  const start = screenPoint(box);
+  const end = screenPoint(box, 1);
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width, box.y + box.height / 2, {
+  await page.mouse.move(end.x, end.y, {
     steps: 8,
   });
   await page.mouse.up();
@@ -312,15 +314,7 @@ test.describe("移动端存档保护", () => {
       await page.setViewportSize(size);
       await expect(dialog).toBeInViewport({ ratio: 0.99 });
       const message = dialog.locator("p");
-      const fontSize = await message.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        // 面积比不受舞台旋转影响。
-        const scale = Math.sqrt(
-          (rect.width * rect.height) /
-            (element.clientWidth * element.clientHeight),
-        );
-        return Number.parseFloat(getComputedStyle(element).fontSize) * scale;
-      });
+      const { fontSize } = await renderedTypography(message);
       expect(fontSize, "存档保护提示字号").toBeGreaterThanOrEqual(14);
       for (const control of await dialog.getByRole("button").all()) {
         await expect(control).toBeInViewport({ ratio: 0.99 });

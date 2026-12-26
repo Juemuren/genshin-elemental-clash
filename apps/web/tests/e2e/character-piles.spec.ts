@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
+import { screenBoxes } from "./geometry";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({ page }) => {
@@ -53,15 +54,9 @@ test("角色牌上方的牌按权限展示，多张牌从右侧覆盖", async ({
   await expect(cards.first().locator("img")).toBeVisible();
   await cards.first().hover({ position: { x: 5, y: 15 } });
   await expect(page.getByRole("tooltip")).toHaveCount(0);
-  expect(
-    await cards.evaluateAll(
-      (nodes) =>
-        !!nodes[0] &&
-        !!nodes[1] &&
-        nodes[1].getBoundingClientRect().left <
-          nodes[0].getBoundingClientRect().right,
-    ),
-  ).toBe(true);
+  const [first, second] = await screenBoxes(cards);
+  if (!first || !second) throw new Error("未显示相邻卡牌");
+  expect(second.left).toBeLessThan(first.right);
   await cards.last().hover();
   await expect(dialog.getByRole("tooltip")).toContainText("闪避");
   await page.keyboard.press("Escape");

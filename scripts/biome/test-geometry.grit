@@ -1,0 +1,4 @@
+JsCallExpression(callee=$callee) where {
+  $callee <: r".*\.(?:boundingBox|getBoundingClientRect).*",
+  register_diagnostic(span=$callee, message="端到端测试不要直接测量原始屏幕几何，请通过 tests/e2e/geometry.ts 的辅助函数区分屏幕轴和逻辑轴。", severity="error")
+}

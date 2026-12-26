@@ -1,6 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "./app";
-import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
+import {
+  expectPanelLayout,
+  expectTouchTarget,
+  renderedTypography,
+} from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test.use({
@@ -147,22 +151,12 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
       const reason = result.locator("p");
       await expect(reason).toHaveText("莫娜 | 迪卢克阵亡");
       await expect(reason).toBeInViewport({ ratio: 0.99 });
-      const metrics = await reason.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        // 面积比不受舞台旋转影响。
-        const scale = Math.sqrt(
-          (rect.width * rect.height) /
-            (element.clientWidth * element.clientHeight),
-        );
-        const style = getComputedStyle(element);
-        return {
-          fontSize: Number.parseFloat(style.fontSize) * scale,
-          lineHeight: Number.parseFloat(style.lineHeight) * scale,
-          overflow: element.scrollWidth - element.clientWidth,
-        };
-      });
+      const metrics = await renderedTypography(reason);
+      const overflow = await reason.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      );
       expect(metrics.fontSize, "结算字号").toBeGreaterThanOrEqual(14);
-      expect(metrics.overflow, "结算文案横向溢出").toBeLessThanOrEqual(1);
+      expect(overflow, "结算文案横向溢出").toBeLessThanOrEqual(1);
       await expect(result.locator("h2")).toBeInViewport({ ratio: 0.99 });
     }
   });

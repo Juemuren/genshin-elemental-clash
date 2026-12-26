@@ -2,6 +2,14 @@ import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import { controller } from "./controls";
 import { assignGenerals } from "./general-selection";
+import {
+  expectWithin,
+  screenBox,
+  screenBoxes,
+  screenPoint,
+  screenSize,
+  tolerance,
+} from "./geometry";
 import { selectTrainingCharacters } from "./training-setup";
 
 async function startEightPlayerMatch(page: Page) {
@@ -84,22 +92,19 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
   ).toBe(true);
   const seats = page.locator("[data-seat]");
   await expect(seats).toHaveCount(7);
-  const boxes = await seats.evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const { left, top, bottom } = node.getBoundingClientRect();
-      return {
-        left,
-        top,
-        bottom,
-        seat: Number(node.getAttribute("data-seat")),
-      };
-    }),
+  const seatBoxes = await screenBoxes(seats);
+  const seatIds = await seats.evaluateAll((nodes) =>
+    nodes.map((node) => Number(node.getAttribute("data-seat"))),
   );
-  const counters = await page.locator('[data-guide="counters"]').boundingBox();
-  expect(counters).not.toBeNull();
+  const boxes = seatBoxes.map((box, index) => {
+    const seat = seatIds[index];
+    if (seat === undefined) throw new Error("缺少座位编号");
+    return { left: box.left, top: box.top, bottom: box.bottom, seat };
+  });
+  const counters = await screenBox(page.locator('[data-guide="counters"]'));
   for (const seat of await seats.all()) {
-    const box = await seat.boundingBox();
-    expect(box && box.x + box.width).toBeLessThanOrEqual(counters?.x ?? 0);
+    const box = await screenBox(seat);
+    expect(box.right).toBeLessThanOrEqual(counters.left);
     await expect(seat.locator('[data-zone="equipment"]')).toHaveCount(5);
   }
   const local = Number(
@@ -378,12 +383,11 @@ test("拖动手牌调整顺序", async ({ page }) => {
     .getByRole("button");
   const first = await cards.first().textContent();
   const next = await cards.nth(1).textContent();
-  const from = await cards.first().boundingBox();
-  const to = await cards.nth(1).boundingBox();
-  if (!from || !to) throw new Error("手牌未显示");
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  const from = screenPoint(await screenBox(cards.first(), "手牌未显示"));
+  const to = screenPoint(await screenBox(cards.nth(1), "手牌未显示"));
+  await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+  await page.mouse.move(to.x, to.y, {
     steps: 10,
   });
   await page.mouse.up();
@@ -406,19 +410,17 @@ test.describe("触屏", () => {
     await expect(page.locator('[data-rotated="true"]')).toBeVisible();
     await page.getByRole("button", { name: "暂停", exact: true }).tap();
     const resume = page.getByRole("button", { name: "继续对局" });
-    const bounds = await resume.boundingBox();
-    expect(bounds?.height).toBeGreaterThan(bounds?.width ?? 0);
+    const bounds = screenSize(await screenBox(resume));
+    expect(bounds.height).toBeGreaterThan(bounds.width);
     await resume.tap();
-    const { x, y, top } = await log.evaluate((node) => {
+    const top = await log.evaluate((node) => {
       node.parentElement?.style.setProperty("max-height", "300px");
       node.scrollTop = node.scrollHeight;
-      const rect = node.getBoundingClientRect();
-      return {
-        x: rect.right - 12,
-        y: rect.top + rect.height / 2,
-        top: node.scrollTop,
-      };
+      return node.scrollTop;
     });
+    const logBox = await screenBox(log);
+    const x = logBox.right - 12;
+    const y = (logBox.top + logBox.bottom) / 2;
     expect(top).toBeGreaterThan(0);
     const client = await page.context().newCDPSession(page);
     for (let i = 0; i <= 6; i++) {
@@ -442,9 +444,9 @@ test.describe("触屏", () => {
     await page.setViewportSize({ width: 700, height: 400 });
     await openApp(page);
     const stage = page.locator("main");
-    const auto = await stage.boundingBox();
-    expect(Math.abs((auto?.width ?? 0) - 700)).toBeLessThan(1);
-    expect(Math.abs((auto?.height ?? 0) - 400)).toBeLessThan(1);
+    const auto = screenSize(await screenBox(stage));
+    expectWithin(auto.width, 700, tolerance.contract);
+    expectWithin(auto.height, 400, tolerance.contract);
     await page.getByRole("button", { name: "设置", exact: true }).tap();
     const choice = page.getByRole("combobox", { name: "宽高比" });
     await expect(choice).toHaveText("自适应");
@@ -456,9 +458,9 @@ test.describe("触屏", () => {
       .getByRole("dialog", { name: "设置" })
       .getByRole("button", { name: "关闭" })
       .tap();
-    const preset = await stage.boundingBox();
-    expect(Math.abs((preset?.width ?? 0) - 700)).toBeLessThan(1);
-    expect(preset?.height ?? 0).toBeLessThan(400);
+    const preset = screenSize(await screenBox(stage));
+    expectWithin(preset.width, 700, tolerance.contract);
+    expect(preset.height).toBeLessThan(400);
   });
 
   test("触屏宽高比设置可保存，长按技能可查看说明", async ({ page }) => {
@@ -466,8 +468,8 @@ test.describe("触屏", () => {
     await page.getByRole("button", { name: "设置", exact: true }).tap();
     await page.getByRole("combobox", { name: "宽高比" }).tap();
     const option = page.getByRole("option", { name: "4:3", exact: true });
-    const box = await option.boundingBox();
-    expect(box?.height).toBeGreaterThan(box?.width ?? 0);
+    const optionBox = screenSize(await screenBox(option));
+    expect(optionBox.height).toBeGreaterThan(optionBox.width);
     await option.tap();
     await reloadApp(page);
     await page.getByRole("button", { name: "设置", exact: true }).tap();
@@ -482,14 +484,11 @@ test.describe("触屏", () => {
     await selectTrainingCharacters(page);
     await page.getByRole("button", { name: "开始训练" }).tap();
     const dawn = page.getByRole("button", { name: "黎明", exact: true });
-    const bounds = await dawn.boundingBox();
-    if (!bounds) throw new Error("技能未显示");
+    const point = screenPoint(await screenBox(dawn, "技能未显示"));
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [
-        { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 },
-      ],
+      touchPoints: [{ x: point.x, y: point.y }],
     });
     await expect(page.getByRole("tooltip")).toContainText("黎明");
     await cdp.send("Input.dispatchTouchEvent", {
@@ -583,13 +582,10 @@ test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ pag
     name: /^(跳过摸牌|摸 [1-8] 张)$/,
   });
   await expect(options).toHaveCount(9);
-  const centers = await options.evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const { top, height } = node.getBoundingClientRect();
-      return top + height / 2;
-    }),
+  const centers = (await screenBoxes(options)).map(
+    (box) => (box.top + box.bottom) / 2,
   );
-  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+  expectWithin(Math.max(...centers), Math.min(...centers), tolerance.contract);
   const draw = controls.getByRole("button", { name: "摸 3 张" });
   await expect(draw).toHaveText("3");
   const tip = page.getByRole("tooltip");

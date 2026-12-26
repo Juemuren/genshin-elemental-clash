@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
+import { screenBox, screenSize } from "./geometry";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 import { swipe } from "./touch";
 import { selectTrainingCharacters } from "./training-setup";
@@ -86,8 +87,8 @@ test.describe("移动端横屏弹窗", () => {
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toBeInViewport({ ratio: 0.99 });
-      const header = await dialog.locator("header").first().boundingBox();
-      expect(header?.height).toBeGreaterThan(600);
+      const header = await screenBox(dialog.locator("header").first());
+      expect(screenSize(header).height).toBeGreaterThan(600);
       await dialog.getByRole("button").first().tap();
       await expect(dialog).toBeHidden();
     }

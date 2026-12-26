@@ -57,6 +57,8 @@ pnpm format # 写入格式化结果
 
 [choice-field](../../scripts/biome/choice-field.grit) 要求通过 [choiceField](../../apps/web/ui/styles/choiceField.ts) 设置下拉框样式，避免页面重复绘制箭头。[observe-layout](../../scripts/biome/observe-layout.grit) 要求通过 [observeLayout](../../apps/web/ui/hooks/observeLayout.ts) 监听尺寸变化，首帧与后续更新共用一个测量函数。两者的 [编译期契约](../../apps/web/tests/unit/ui-contract.ts) 由 `pnpm typecheck` 验证。
 
+端到端测试通过 [geometry](../../apps/web/tests/e2e/geometry.ts) 中的类型化辅助函数读取几何信息：屏幕边界框与抵消舞台旋转后的逻辑尺寸是不同类型，原始 `boundingBox()` 或 `getBoundingClientRect()` 不能直接传入逻辑尺寸计算。精确布局契约和受平台字体排版影响的内容宽度使用其中不同的 `tolerance`，避免把字体宽度舍入误差当作尺寸偏差。[test-geometry.grit](../../scripts/biome/test-geometry.grit) 禁止在 `*.spec.ts` 中直接调用这两个原始测量接口，[编译期契约](../../apps/web/tests/unit/geometry-contract.ts) 由 `pnpm typecheck` 验证。
+
 用 `pnpm exec rumdl fmt .` 格式化 Markdown，可将 `.` 换成文件或目录路径。格式化后仍有错误时，按提示手动修正并复查。rumdl 的规则和排除范围见 [配置](../../.rumdl.toml)。
 
 Lefthook 在提交 Markdown 时运行完整文档检查，避免仅检查改动文件时漏掉跨页锚点。CI 运行 `pnpm check` 检查整个项目。

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { panelContracts } from "../../ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
+import { screenBox } from "./geometry";
 import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
 
 test.use({ hasTouch: true });
@@ -229,17 +230,18 @@ test("选角在并排与分页切换点前后保持一致", async ({ page }) => 
   await backToList.tap();
   await expect(cards.first()).toBeFocused();
   // 从列表中部进入详情再返回，保留滚动位置并恢复卡片焦点。
-  const scroll = await region.evaluate((el) => {
+  await region.evaluate((el) => {
     el.scrollTop = 120;
-    const buttons = [...el.querySelectorAll("button")];
-    const target = buttons[4];
-    if (!(target instanceof HTMLButtonElement)) throw new Error("缺少角色卡片");
-    const box = el.getBoundingClientRect();
-    el.scrollTop += target.getBoundingClientRect().top - box.top;
-    target.click();
-    return el.scrollTop;
   });
+  const target = region.getByRole("button").nth(4);
+  const regionBox = await screenBox(region);
+  const targetBox = await screenBox(target, "缺少角色卡片");
+  await region.evaluate((el, delta) => {
+    el.scrollTop += delta;
+  }, targetBox.top - regionBox.top);
+  const scroll = await region.evaluate((el) => el.scrollTop);
   expect(scroll).toBeGreaterThan(0);
+  await target.evaluate((el) => (el as HTMLElement).click());
   await expect(detail).toBeVisible();
   await backToList.tap();
   await expect.poll(() => region.evaluate((el) => el.scrollTop)).toBe(scroll);

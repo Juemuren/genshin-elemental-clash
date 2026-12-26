@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { font } from "../../../../assets/fonts";
 import { openApp } from "./app";
+import { screenBox, screenBoxes, screenSize } from "./geometry";
 
 test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => {
   await openApp(page);
@@ -59,15 +60,14 @@ test("关于弹窗按内容高度显示且按钮不被拉伸", async ({ page }) 
   await page.getByRole("button", { name: "关于" }).click();
   const dialog = page.getByRole("dialog", { name: "关于" });
   await expect(dialog).toBeVisible();
-  const size = await dialog.evaluate((el) => ({
-    height: el.getBoundingClientRect().height,
-    viewport: innerHeight,
-    buttons: [...el.querySelectorAll("button")].map(
-      (button) => button.getBoundingClientRect().height,
-    ),
-  }));
-  expect(size.height, "弹窗不铺满视口").toBeLessThan(size.viewport - 100);
-  expect(Math.max(...size.buttons), "按钮高度").toBeLessThan(60);
+  const dialogSize = screenSize(await screenBox(dialog));
+  const buttons = await screenBoxes(dialog.getByRole("button"));
+  const viewport = await page.evaluate(() => innerHeight);
+  expect(dialogSize.height, "弹窗不铺满视口").toBeLessThan(viewport - 100);
+  expect(
+    Math.max(...buttons.map((button) => screenSize(button).height)),
+    "按钮高度",
+  ).toBeLessThan(60);
 });
 
 test("浏览器中识别到已安装的相关应用时不提供安装按钮", async ({ page }) => {
