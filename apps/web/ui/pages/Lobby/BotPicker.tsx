@@ -29,10 +29,10 @@ export function BotPicker({
   const Icon = label === "fillBots" ? Users : Bot;
   return (
     <>
-      <S.BotButton type="button" disabled={disabled} popoverTarget={id}>
+      <S.SeatButton type="button" disabled={disabled} popoverTarget={id}>
         <Icon aria-hidden="true" />
         {copy(t, actionLabels[label])}
-      </S.BotButton>
+      </S.SeatButton>
       <S.BotChoices
         popover="auto"
         id={id}
@@ -40,7 +40,7 @@ export function BotPicker({
         aria-label={copy(t, actionLabels[label])}
       >
         {botTypes.map((bot) => (
-          <S.BotButton
+          <S.SeatButton
             key={bot}
             aria-current={current === bot || undefined}
             type="button"
@@ -52,7 +52,7 @@ export function BotPicker({
               text={copy(t, botLabels[bot])}
               selected={current === bot}
             />
-          </S.BotButton>
+          </S.SeatButton>
         ))}
       </S.BotChoices>
     </>

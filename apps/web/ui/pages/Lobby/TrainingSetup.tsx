@@ -1,18 +1,16 @@
 import { characterInfo } from "@gec/content/characters";
 import { characterPool } from "@gec/content/mode-setup";
 import type { 模式定义 } from "@gec/dsl/types/modes";
-import { UserRound } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { BotType } from "../../../application/room";
-import { Button, ButtonIcon, CloseButton } from "../../components/Button";
+import { Button, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { factionOrder, groupedOptions } from "../../presentation/filter-order";
-import { BotPicker } from "./BotPicker";
-import { RoomSeat } from "./RoomSeat";
+import { LocalSeat } from "./RoomSeat";
 import * as Room from "./styles";
 import * as S from "./TrainingSetup.styles";
 
@@ -40,7 +38,7 @@ export function TrainingSetup({
     <Room.Setup>
       <Room.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
         {(["player", "bot"] as const).map((occupant, index) => (
-          <RoomSeat
+          <LocalSeat
             key={occupant}
             number={index + 1}
             occupant={occupant}
@@ -55,22 +53,13 @@ export function TrainingSetup({
                 character: entity(t, "characters", picks[occupant], "name"),
               })
             }
-          >
-            {occupant === "bot" && (
-              <BotPicker label="changeBot" current={bot} onPick={setBot} />
-            )}
-            <Button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => {
-                setSeat(occupant);
-                dialog.current?.showModal();
-              }}
-            >
-              <ButtonIcon icon={UserRound} />
-              {copy(t, "character.chooseCharacter")}
-            </Button>
-          </RoomSeat>
+            bot={occupant === "bot" ? bot : undefined}
+            onChangeBot={occupant === "bot" ? setBot : undefined}
+            onChooseCharacter={() => {
+              setSeat(occupant);
+              dialog.current?.showModal();
+            }}
+          />
         ))}
       </Room.RoomSeats>
       <Room.RoomActions>

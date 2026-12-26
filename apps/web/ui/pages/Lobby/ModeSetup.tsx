@@ -1,7 +1,6 @@
 import { availableFactions, draftLocalMatch } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
 import { requireAt } from "@gec/engine/types";
-import { UserRoundMinus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,11 +9,11 @@ import {
   type RoomDraft,
 } from "../../../application/room";
 import { nextSeed } from "../../../infrastructure/services";
-import { Button, ButtonIcon } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
-import { RoomSeat } from "./RoomSeat";
+import { LocalSeat } from "./RoomSeat";
 import { SeatOrder } from "./SeatOrder";
 import * as S from "./styles";
 
@@ -135,7 +134,7 @@ export function ModeSetup({
               : undefined;
           if (position === group)
             return (
-              <RoomSeat
+              <LocalSeat
                 key={seat}
                 number={randomSeats ? undefined : seat}
                 detail={detail}
@@ -149,22 +148,15 @@ export function ModeSetup({
               opponents.map((current, i) => (i === index ? next : current)),
             );
           return (
-            <RoomSeat
+            <LocalSeat
               key={seat}
               number={randomSeats ? undefined : seat}
               detail={detail}
               bot={bot}
               occupant={bot ? "bot" : "empty"}
-            >
-              {bot ? (
-                <Button type="button" onClick={() => change()}>
-                  <ButtonIcon icon={UserRoundMinus} />
-                  {copy(t, "lobby.removeBot")}
-                </Button>
-              ) : (
-                <BotPicker label="addBot" onPick={change} />
-              )}
-            </RoomSeat>
+              onChangeBot={bot ? undefined : change}
+              onRemoveBot={bot ? () => change() : undefined}
+            />
           );
         })}
       </S.RoomSeats>

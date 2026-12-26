@@ -7,6 +7,9 @@ export function stageSize(base: number, limit: number) {
   return `clamp(${base}px, ${base}px * sqrt(1 / var(--stage-scale, 1)), ${limit}px)`;
 }
 
+// 密集操作保留至少 24px 的可点击边长，达到三倍补偿上限后随舞台缩放。
+export const stageTouchSize = "clamp(24px, 24px / var(--stage-scale, 1), 72px)";
+
 // 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
 export const stageZoom = "clamp(1, calc(1 / var(--stage-scale, 1)), 3)";
 

@@ -3,6 +3,7 @@ import { openApp } from "./app";
 import { controller } from "./controls";
 import { elementRotation, screenBox, screenSize } from "./geometry";
 import {
+  expectInVisibleArea,
   expectPanelLayout,
   expectTouchTarget,
   renderedTypography,
@@ -506,4 +507,65 @@ test("手机长信令只需扫一张静态二维码，横屏与模拟横屏的�
   }
   await button("关闭").tap();
   await page.close();
+});
+
+test.describe("联机房间小屏布局", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 568, height: 320 },
+  });
+  test("八个座位、房主操作和连接设置在旋转后可用", async ({ page }) => {
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await openApp(page);
+    await button("局域网联机").tap();
+    await button("创建房间").tap();
+    await button("国战模式").tap();
+    await page.getByRole("combobox", { name: "玩家人数" }).tap();
+    await page.getByRole("option", { name: "8", exact: true }).tap();
+    const seats = page.getByRole("article");
+    await expect(seats).toHaveCount(8);
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 320, height: 568 },
+      { width: 798, height: 241 },
+      { width: 667, height: 375 },
+      { width: 844, height: 390 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(size.width < size.height),
+      );
+      for (const seat of await seats.all())
+        await expectInVisibleArea(seat, "八个座位无需滚动");
+      for (const name of ["邀请玩家", "开始游戏", "返回主菜单"]) {
+        await expectInVisibleArea(button(name), name);
+        await expectTouchTarget(button(name), 24);
+      }
+    }
+    // 联机身份来自固定文案，用长标签检查翻译或昵称加长时的换行。
+    const label = seats.first().locator("strong");
+    await label.evaluate((el) => {
+      el.textContent = "PlayerWithALongUnbrokenName12345678";
+    });
+    expect(
+      await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    await button("返回").tap();
+    await button("加入房间").tap();
+    for (const size of [
+      { width: 568, height: 320 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(size);
+      await button("连接设置").tap();
+      const done = button("完成");
+      await expectInVisibleArea(page.getByLabel(/本机局域网 IPv4/), "地址输入");
+      await expectInVisibleArea(done, "连接设置确认");
+      await expectTouchTarget(done);
+      await done.tap();
+    }
+  });
 });

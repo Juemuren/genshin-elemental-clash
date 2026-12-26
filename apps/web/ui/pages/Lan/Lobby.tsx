@@ -282,16 +282,20 @@ export function RoomPanel({
                 );
               }
               return (
-                <Button
+                <L.SeatButton
                   type="button"
                   data-seat-action=""
                   disabled={player !== null && !!pending}
                   aria-label={`${action} ${number(i)} ${target}`}
                   onClick={() => send({ kind: "move", to: i })}
                 >
-                  <ButtonIcon icon={player === null ? LogIn : ArrowLeftRight} />
+                  {player === null ? (
+                    <LogIn aria-hidden="true" />
+                  ) : (
+                    <ArrowLeftRight aria-hidden="true" />
+                  )}
                   {action}
-                </Button>
+                </L.SeatButton>
               );
             };
             return (

@@ -1,7 +1,9 @@
-import { type ReactNode, useId } from "react";
+import { UserRound, UserRoundMinus } from "lucide-react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { BotType } from "../../../application/room";
 import { botLabels, copy } from "../../i18n";
+import { BotPicker } from "./BotPicker";
 import * as S from "./styles";
 
 export function RoomSeat({
@@ -48,5 +50,48 @@ export function RoomSeat({
       </strong>
       {children}
     </S.RoomSeat>
+  );
+}
+
+// 本地座位只接收操作，统一在这里生成按钮，调用方不能单独改变尺寸。
+type LocalSeatProps = Omit<ComponentProps<typeof RoomSeat>, "children"> & {
+  onChooseCharacter?: () => void;
+  onChangeBot?: (bot: BotType) => void;
+  onRemoveBot?: () => void;
+};
+
+export function LocalSeat({
+  onChooseCharacter,
+  onChangeBot,
+  onRemoveBot,
+  ...seat
+}: LocalSeatProps) {
+  const { t } = useTranslation();
+  return (
+    <RoomSeat {...seat}>
+      {onChangeBot && (
+        <BotPicker
+          label={seat.bot ? "changeBot" : "addBot"}
+          current={seat.bot}
+          onPick={onChangeBot}
+        />
+      )}
+      {onRemoveBot && (
+        <S.SeatButton type="button" onClick={onRemoveBot}>
+          <UserRoundMinus aria-hidden="true" />
+          {copy(t, "lobby.removeBot")}
+        </S.SeatButton>
+      )}
+      {onChooseCharacter && (
+        <S.SeatButton
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onChooseCharacter}
+        >
+          <UserRound aria-hidden="true" />
+          {copy(t, "character.chooseCharacter")}
+        </S.SeatButton>
+      )}
+    </RoomSeat>
   );
 }

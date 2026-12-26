@@ -143,6 +143,43 @@ test.describe("移动端横屏大厅", () => {
   });
 });
 
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 568, height: 320 },
+  { width: 798, height: 241 },
+  { width: 320, height: 568 },
+]) {
+  test.describe(`训练座位 ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true });
+    test("训练座位的切换人机与双方选择角色按钮同宽同高", async ({ page }) => {
+      await openApp(page);
+      await page.getByRole("button", { name: "新建对局" }).click();
+      const choose = page.getByRole("button", {
+        name: "选择角色",
+        exact: true,
+      });
+      const change = page.getByRole("button", {
+        name: "切换人机",
+        exact: true,
+      });
+      await expect(choose).toHaveCount(2);
+
+      const reference = await screenBox(change);
+      for (const button of await choose.all()) {
+        const box = await screenBox(button);
+        for (const axis of ["width", "height"] as const)
+          expectSameLogicalAxis(
+            box,
+            reference,
+            viewport.width < viewport.height,
+            axis,
+            tolerance.contract,
+          );
+      }
+    });
+  });
+}
+
 test("训练可切换人机类型并为双方选择相同角色", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
