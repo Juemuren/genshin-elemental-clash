@@ -1,0 +1,19 @@
+or {
+  TsIdentifierBinding() as $name,
+  JsIdentifierBinding() as $name,
+  JsLiteralMemberName() as $name,
+  TsStringLiteralType() as $name,
+  JsStringLiteralExpression() as $name where {
+    $name <: or {
+      within JsArrayExpression(),
+      within JsCallExpression(callee=$callee) where {
+        $callee <: r"z\.(?:enum|literal)"
+      }
+    }
+  }
+} where {
+  $name <: r".*\p{Han}.*",
+  // 匹配可打印 ASCII，排除字符串两端的单双引号。
+  $name <: r".*[\x20-\x21\x23-\x26\x28-\x7e].*",
+  register_diagnostic(span=$name, message="DSL 接口名称不能混用汉字和 ASCII 字符。", severity="error")
+}

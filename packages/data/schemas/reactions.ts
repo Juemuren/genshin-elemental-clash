@@ -12,14 +12,15 @@ const effectElement = z.union([
   z.literal("原附着元素"),
   z.strictObject({ 除去: element }),
 ]);
+const reactionRange = z.literal("距离为一的所有角色");
 const effect = z.union([
   z.strictObject({
     伤害: z.strictObject({ 元素: effectElement, 点数: z.int().positive() }),
-    范围: z.literal("距离为1的所有角色").optional(),
+    范围: reactionRange.optional(),
   }),
   z.strictObject({
     附着元素: effectElement,
-    范围: z.literal("距离为1的所有角色"),
+    范围: reactionRange,
   }),
   z.strictObject({
     进入状态: z.custom<StatusName>(

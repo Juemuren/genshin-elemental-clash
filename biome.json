@@ -20,6 +20,14 @@
   },
   "overrides": [
     {
+      "includes": [
+        "packages/dsl/**/*.ts",
+        "!packages/dsl/tests/**",
+        "packages/data/schemas/**/*.ts"
+      ],
+      "plugins": ["./scripts/biome/dsl-names.grit"]
+    },
+    {
       "includes": ["apps/web/ui/**", "!apps/web/ui/styles/choiceField.ts"],
       "plugins": ["./scripts/biome/choice-field.grit"]
     },
