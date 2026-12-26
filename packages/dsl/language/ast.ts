@@ -27,6 +27,3 @@ export interface Request {
   other: symbol;
   body: Step;
 }
-
-// 保留旧版校验入口，运行时直接引用 IR。
-export * from "../ir";

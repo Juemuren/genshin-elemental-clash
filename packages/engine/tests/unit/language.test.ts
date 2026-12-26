@@ -1,3 +1,4 @@
+import { programSchema } from "@gec/dsl/ir";
 import {
   任意顺序,
   其它角色,
@@ -24,7 +25,6 @@ import {
   附着元素,
   顺序,
 } from "@gec/dsl/language";
-import { programSchema } from "@gec/dsl/language/ast";
 import { expect, test } from "vitest";
 import { answer, begin, step, waitForOrder } from "../../interpreter";
 

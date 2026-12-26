@@ -8,7 +8,6 @@
     "./encoding": "./encoding.ts",
     "./ir": "./ir/index.ts",
     "./language": "./language/index.ts",
-    "./language/ast": "./language/ast.ts",
     "./language/card-effects": "./language/card-effects.ts",
     "./language/cards": "./language/cards.ts",
     "./language/elements": "./language/elements.ts",
