@@ -2,7 +2,7 @@ import { Bot, Users } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { type BotType, botTypes } from "../../../application/room";
-import { Button, ButtonIcon } from "../../components/Button";
+
 import { ChoiceContent } from "../../components/Choice";
 import { botLabels, copy } from "../../i18n";
 import * as S from "./styles";
@@ -26,12 +26,13 @@ export function BotPicker({
 }) {
   const { t } = useTranslation();
   const id = useId();
+  const Icon = label === "fillBots" ? Users : Bot;
   return (
     <>
-      <Button type="button" disabled={disabled} popoverTarget={id}>
-        <ButtonIcon icon={label === "fillBots" ? Users : Bot} />
+      <S.BotButton type="button" disabled={disabled} popoverTarget={id}>
+        <Icon aria-hidden="true" />
         {copy(t, actionLabels[label])}
-      </Button>
+      </S.BotButton>
       <S.BotChoices
         popover="auto"
         id={id}
@@ -39,7 +40,7 @@ export function BotPicker({
         aria-label={copy(t, actionLabels[label])}
       >
         {botTypes.map((bot) => (
-          <Button
+          <S.BotButton
             key={bot}
             aria-current={current === bot || undefined}
             type="button"
@@ -51,7 +52,7 @@ export function BotPicker({
               text={copy(t, botLabels[bot])}
               selected={current === bot}
             />
-          </Button>
+          </S.BotButton>
         ))}
       </S.BotChoices>
     </>

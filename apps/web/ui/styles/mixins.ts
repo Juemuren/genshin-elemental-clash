@@ -1,4 +1,5 @@
 import { css } from "@emotion/react";
+import { choiceButtonContract } from "./contracts";
 import { radius } from "./tokens";
 
 // 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
@@ -73,35 +74,53 @@ export const scrollBody = css(panelScrollbar, {
   overscrollBehavior: "contain",
 });
 
-export const choiceMenu = css({
-  maxHeight: "calc(var(--dialog-height, 100dvh) - 32px)",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
-  background: "var(--panel)",
-  color: "var(--text)",
-  border: "1px solid var(--control-border)",
-  borderRadius: 12,
-  padding: 8,
-  "& > button": {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    textAlign: "left",
-    border: 0,
-    background: "transparent",
-    outlineOffset: -2,
-    "& svg": { flexShrink: 0 },
-    width: "100%",
-    padding: "12px",
-    minHeight: 44,
-    cursor: "pointer",
-    borderRadius: 6,
-    overflowWrap: "anywhere",
-    "&:hover": { background: "var(--control)" },
-    "&[aria-selected=true], &[aria-current=true]": {
-      background: "var(--selection)",
-      color: "var(--accent)",
+type ChoiceLength = `${number}em`;
+
+// 菜单间距随文字缩放。
+const choiceSize = {
+  inset: "0.5em",
+  gap: "0.75em",
+  padding: "0.75em",
+} satisfies Record<"inset" | "gap" | "padding", ChoiceLength>;
+
+export function choiceMenu(host: "stage" | "viewport") {
+  return css({
+    width: host === "stage" ? "max-content" : floatingWidth(320, 16),
+    fontSize:
+      host === "stage" ? "calc(1em * var(--stage-scale, 1))" : "inherit",
+    maxHeight: "calc(var(--dialog-height, 100dvh) - 32px)",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    background: "var(--panel)",
+    color: "var(--text)",
+    border: "1px solid var(--control-border)",
+    borderRadius: 12,
+    padding: choiceSize.inset,
+    "& > button": host === "viewport" && {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: choiceSize.gap,
+      textAlign: "left",
+      border: 0,
+      background: "transparent",
+      outlineOffset: -2,
+      "& svg": {
+        flexShrink: 0,
+        width: choiceButtonContract.icon,
+        height: choiceButtonContract.icon,
+      },
+      width: "100%",
+      padding: choiceSize.padding,
+      minHeight: 44,
+      cursor: "pointer",
+      borderRadius: 6,
+      overflowWrap: "anywhere",
+      "&:hover": { background: "var(--control)" },
+      "&[aria-selected=true], &[aria-current=true]": {
+        background: "var(--selection)",
+        color: "var(--accent)",
+      },
     },
-  },
-});
+  });
+}

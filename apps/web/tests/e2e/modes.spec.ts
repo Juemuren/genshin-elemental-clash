@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { choiceButtonContract } from "../../ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 
@@ -45,6 +46,26 @@ function renderedTextLength(button: Locator) {
   });
 }
 
+async function expectButtonBoundary(button: Locator) {
+  const matches = await button.evaluate((el) => {
+    const { left, right, top, bottom, width, height } =
+      el.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const hit = (px: number, py: number) =>
+      el.contains(document.elementFromPoint(px, py));
+    return [1, -1].every((d) =>
+      [
+        hit(left + d, y),
+        hit(right - d, y),
+        hit(x, top + d),
+        hit(x, bottom - d),
+      ].every((inside) => inside === d > 0),
+    );
+  });
+  expect(matches, "按钮边界内可点，边界外不可点").toBe(true);
+}
+
 test.describe("移动端横屏大厅", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
@@ -72,8 +93,39 @@ test.describe("移动端横屏大厅", () => {
           ),
         )
         .toBeLessThan(2);
+      const rotated = size.width < size.height;
+      const axis = rotated ? "width" : "height";
+      const reference = await trigger.boundingBox();
+      if (!reference) throw new Error("切换人机按钮不可见");
+      const em = (await renderedTextLength(trigger)) / 4;
+      expect(
+        Math.abs(
+          reference[axis] - em * Number.parseFloat(choiceButtonContract.height),
+        ),
+      ).toBeLessThan(1);
+      const options = panel.getByRole("button");
+      const first = await options.first().boundingBox();
+      const last = await options.last().boundingBox();
+      if (!first || !last) throw new Error("人机选项不可见");
+      // 舞台顺时针旋转后，纵向列表从右向左排列。
+      const gap = rotated
+        ? first.x - last.x - last.width
+        : last.y - first.y - first.height;
+      expect(
+        Math.abs(gap - em * Number.parseFloat(choiceButtonContract.gap)),
+      ).toBeLessThan(1);
+      for (const option of await options.all()) {
+        const visible = await option.boundingBox();
+        if (!visible) throw new Error("人机选项不可见");
+        expect(Math.abs(visible.width - reference.width)).toBeLessThan(1);
+        expect(Math.abs(visible.height - reference.height)).toBeLessThan(1);
+        await expectButtonBoundary(option);
+      }
+      await expectButtonBoundary(trigger);
     }
-    await choice.tap();
+    const target = await choice.boundingBox();
+    if (!target) throw new Error("人机选项不可见");
+    await page.touchscreen.tap(target.x + target.width / 2, target.y + 2);
     await expect(panel).toBeHidden();
     await expect(page.getByRole("article", { name: "2 号位" })).toContainText(
       "基础人机",

@@ -1,5 +1,18 @@
 import { spacing } from "./tokens";
 
+// 按钮边框同时界定可见范围和点击范围，尺寸随舞台字号缩放。
+export const choiceButtonContract = {
+  height: "2.5em",
+  paddingInline: "0.65em",
+  gap: "0.375em",
+  icon: "1.125em",
+} as const satisfies {
+  height: `${number}em`;
+  paddingInline: `${number}em`;
+  gap: `${number}em`;
+  icon: `${number}em`;
+};
+
 type PanelCommon = {
   /** 面板作为尺寸查询容器时使用的名称。 */
   container: string;

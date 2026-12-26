@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { choiceButtonContract as choice } from "../../styles/contracts";
 import {
   choiceMenu,
   dialogLayout,
@@ -127,7 +128,7 @@ export const RoomSeat = styled.article({
   background: "linear-gradient(145deg, var(--arena-glow), var(--panel) 75%)",
   "& > span": { color: "var(--text-muted)", fontSize: typography.size.detail },
   strong: { fontSize: typography.size.heading },
-  button: { padding: "0.4rem 0.65rem" },
+  "> button:not([popovertarget])": { padding: "0.4rem 0.65rem" },
   '&[data-occupant="player"]:not([aria-current="false"])': {
     borderColor: "var(--accent)",
     strong: { color: "var(--accent)" },
@@ -146,14 +147,35 @@ export const RoomActions = styled.div({
   gap: spacing.regular,
 });
 
-export const BotChoices = styled.div(choiceMenu, {
+export const BotButton = styled.button({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: choice.gap,
+  minHeight: choice.height,
+  padding: 0,
+  paddingInline: choice.paddingInline,
+  borderRadius: "0.5em",
+  whiteSpace: "nowrap",
+  "& svg": { width: choice.icon, height: choice.icon },
+});
+
+export const BotChoices = styled.div(choiceMenu("stage"), {
+  "&:popover-open": { display: "grid", gap: choice.gap },
+  "& > button": {
+    border: 0,
+    paddingInline: `calc(${choice.paddingInline} + 0.0625em)`,
+    background: "transparent",
+    outlineOffset: -2,
+    "&:hover:not([aria-current=true])": { background: "var(--control)" },
+    "&[aria-current=true]": {
+      background: "var(--selection)",
+      color: "var(--accent)",
+    },
+  },
   positionArea: "top",
   positionTryFallbacks: "flip-block",
   margin: "0.35rem auto",
-  // 顶层菜单脱离舞台缩放，仅同步文字和图标，保留选项的触控高度。
-  fontSize: "calc(1em * var(--stage-scale, 1))",
-  minWidth: "max(112px, 11.25em)",
-  "& > button > svg": { width: "1.125em", height: "1.125em" },
   boxShadow: "0 6px 22px rgb(0 0 0 / 25%)",
 });
 
