@@ -76,9 +76,10 @@ const recordSchema = z.strictObject({
   ),
 });
 
-function canonical(value: unknown) {
-  return JSON.stringify(value, (_, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
+function canonical(value: unknown, omitActivation = false) {
+  return JSON.stringify(value, (key, v) => {
+    if (omitActivation && key === "activationId") return undefined;
+    return v && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(
           Object.entries(v).sort(([a], [b]) => {
             if (a < b) {
@@ -90,8 +91,8 @@ function canonical(value: unknown) {
             return 0;
           }),
         )
-      : v,
-  );
+      : v;
+  });
 }
 
 export async function decodeSave(text: string): Promise<Snapshot> {
@@ -130,7 +131,11 @@ export async function decodeSave(text: string): Promise<Snapshot> {
     events.push(...step.events);
   }
   if (!state) throw new Error("存档与指令不一致");
-  if (canonical([state, events]) !== canonical([data.state, data.events]))
+  const saved = canonical([data.state, data.events]);
+  if (
+    canonical([state, events]) !== saved &&
+    canonical([state, events], true) !== saved
+  )
     throw new Error("存档与指令不一致");
   return { version: snapshotVersion, record, state, events };
 }

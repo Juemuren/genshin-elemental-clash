@@ -36,6 +36,35 @@ const publicMessages = new Set([
   "restored",
 ]);
 
+export function publicLog() {
+  let sequence = 0;
+  const visible = new Map<number, GameEvent>();
+  return (events: readonly GameEvent[]) => {
+    for (const { id, activationId, cards: _cards, ...event } of events) {
+      if (!publicMessages.has(event.message.kind)) continue;
+      const parent =
+        activationId === undefined ? undefined : visible.get(activationId);
+      visible.set(id, {
+        ...event,
+        id: ++sequence,
+        ...(parent && { activationId: parent.id }),
+      });
+      if (visible.size > 60) {
+        const oldest = visible.keys().next();
+        if (!oldest.done) visible.delete(oldest.value);
+      }
+    }
+    const first = sequence - visible.size + 1;
+    return Array.from(
+      visible.values(),
+      ({ activationId, ...event }): GameEvent =>
+        activationId !== undefined && activationId >= first
+          ? { ...event, activationId }
+          : event,
+    );
+  };
+}
+
 export function draftDuel(seed: number) {
   const definition = modeTemplates.get(mode);
   if (!definition) throw new Error(mode);
@@ -63,7 +92,10 @@ export async function networkMatch(
   const { engine } = createExecution(mode, setup, {
     continueAfterElimination: true,
   });
-  let { state, events } = await engine.start(seed);
+  const project = publicLog();
+  const start = await engine.start(seed);
+  let state = start.state;
+  let events = project(start.events);
   let revision = 0;
   function frame(seat: number) {
     const {
@@ -83,9 +115,7 @@ export async function networkMatch(
       revision,
       game,
       costs,
-      events: events
-        .filter((e) => publicMessages.has(e.message.kind))
-        .map<GameEvent>(({ cards: _cards, ...event }) => event),
+      events,
     };
   }
   async function apply(seat: number, input: unknown) {
@@ -106,7 +136,7 @@ export async function networkMatch(
     )
       revision++;
     state = next.state;
-    events = [...events, ...next.events].slice(-60);
+    events = project(next.events);
     return true;
   }
   let queue = Promise.resolve();

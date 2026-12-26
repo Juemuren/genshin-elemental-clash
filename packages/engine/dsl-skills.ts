@@ -125,7 +125,7 @@ function startSkillRun(
     activation?: Omit<ActivationResult, "目标">;
   },
 ) {
-  game.log(
+  const id = game.log(
     {
       kind: "skillActivated",
       character: game.characterRef(run.seat),
@@ -133,31 +133,33 @@ function startSkillRun(
     },
     [run.seat, ...run.targets],
   );
-  const response = automaticResponse(game, run.seat, run.skill, run.event);
-  if (response)
-    return advanceProgram(game, {
-      kind: "resolving",
-      program: run.skill,
-      self: characterId(game, run.seat),
-      locals: response.locals,
-      ...(run.event?.种类 === "指定攻击牌目标后"
-        ? { attackCard: run.event.卡牌 }
-        : {}),
-      ...(run.event?.种类 === "伤害结算前" ? { source: run.event.来源 } : {}),
-      remaining: [response.效果],
-    });
-  const program = requireSkillRule(game.rules, run.skill).program;
-  if (program) {
-    if (!run.activation) throw new Error("程序缺少发动结果");
-    return launch(
-      game,
-      program,
-      run.seat,
-      run.targets,
-      run.activation,
-      run.event,
-    );
-  }
+  return game.withActivation(id, () => {
+    const response = automaticResponse(game, run.seat, run.skill, run.event);
+    if (response)
+      return advanceProgram(game, {
+        kind: "resolving",
+        program: run.skill,
+        self: characterId(game, run.seat),
+        locals: response.locals,
+        ...(run.event?.种类 === "指定攻击牌目标后"
+          ? { attackCard: run.event.卡牌 }
+          : {}),
+        ...(run.event?.种类 === "伤害结算前" ? { source: run.event.来源 } : {}),
+        remaining: [response.效果],
+      });
+    const program = requireSkillRule(game.rules, run.skill).program;
+    if (program) {
+      if (!run.activation) throw new Error("程序缺少发动结果");
+      return launch(
+        game,
+        program,
+        run.seat,
+        run.targets,
+        run.activation,
+        run.event,
+      );
+    }
+  });
 }
 
 export function runCardEffect(

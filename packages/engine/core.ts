@@ -181,6 +181,23 @@ export type GameQuery = Pick<
 
 export class Resolution {
   private readonly events: GameEvent[] = [];
+  private activationId?: number;
+
+  withActivation<T>(id: number | undefined, run: () => T): T {
+    const previous = this.activationId;
+    this.activationId = id;
+    try {
+      return run();
+    } finally {
+      this.activationId = previous;
+    }
+  }
+
+  private get attribution() {
+    return this.activationId === undefined
+      ? {}
+      : { activationId: this.activationId };
+  }
 
   takeEvents() {
     return this.events.splice(0);
@@ -210,7 +227,10 @@ export class Resolution {
   }
 
   waitFor(decision: Decision) {
-    this.transition({ decision, stack: this.state.stack });
+    this.transition({
+      decision: { ...this.attribution, ...decision },
+      stack: this.state.stack,
+    });
     this.recordTrace({
       kind: "wait",
       seat: decision.seat,
@@ -230,7 +250,16 @@ export class Resolution {
 
   spliceFrames(index: number, count: number, ...frames: Frame[]) {
     const { stack, decision } = this.state;
-    const updated = stack.toSpliced(index, count, ...frames);
+    const updated = stack.toSpliced(
+      index,
+      count,
+      // 跳过当前阶段只结束本阶段，后续阶段不属于该技能。
+      ...frames.map((frame) =>
+        frame.kind === "advance" || this.activationId === undefined
+          ? frame
+          : { ...this.attribution, ...frame },
+      ),
+    );
     this.transition(
       decision ? { decision, stack: updated } : { stack: updated },
     );
@@ -719,12 +748,15 @@ export class Resolution {
   }
 
   log(message: EventMessage, seats?: Seat[], cards?: Card[]) {
+    const id = this.state.nextEvent++;
     this.events.push({
-      id: this.state.nextEvent++,
+      ...this.attribution,
+      id,
       message,
       ...(seats?.length ? { seats: [...seats] } : {}),
       ...(cards?.length ? { cards } : {}),
     });
+    return id;
   }
 
   finish(

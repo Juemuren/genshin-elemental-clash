@@ -88,7 +88,7 @@ export type Judgment =
   | { kind: "delayed"; seat: Seat; skill: string; delayed: Card }
   | { kind: "program"; seat: Seat; skill: string; continuation: JudgmentWait };
 
-export type Frame =
+export type Frame = { activationId?: number } & (
   | ResponseWait
   | DiscardRelay
   | Execution
@@ -143,7 +143,8 @@ export type Frame =
   | { kind: "dying"; seat: Seat }
   | { kind: "nextTurn" }
   | { kind: "afterTurnStatus"; seat: Seat; status: string }
-  | { kind: "advance" };
+  | { kind: "advance" }
+);
 
 export interface DuelWait {
   kind: "duel";
@@ -225,6 +226,7 @@ export type NonEmptyArray<T> = readonly [T, ...T[]];
 export type AnswerOptions = NonEmptyArray<AnswerOption>;
 
 export interface Decision {
+  activationId?: number;
   activationSkill?: string;
   responseContext?: EventMessage;
   seat: Seat;
@@ -300,6 +302,7 @@ export type ActionPrompt =
     };
 
 export interface GameEvent {
+  activationId?: number;
   id: number;
   message: EventMessage;
   /** 用于筛选记录，包含未出现在文案中的关联座位。 */

@@ -1,7 +1,9 @@
+import type { GameEvent } from "@gec/engine/types";
 import { createInstance } from "i18next";
 import { expect, test } from "vitest";
 import { formatMessage } from "../../ui/i18n";
 import { zhCN } from "../../ui/i18n/locales/zh-CN";
+import { logRows } from "../../ui/pages/Match/logRows";
 
 test("记录、提示和选项分组维护模板，句中不用实体分隔符", () => {
   const seen = new Set<string>();
@@ -38,4 +40,75 @@ test("结算原因、操作提示和选项从对应的分组中插值", async ()
       characters: ["琴"],
     }),
   ).toBe("对琴发动黎明");
+});
+
+test("重复发动、插入响应和继续结算按当前回放进度展示", async () => {
+  const character = { seat: 0, id: "珊瑚宫心海" };
+  const opponent = { seat: 1, id: "木桩" };
+  const header: GameEvent = {
+    id: 1,
+    seats: [0],
+    message: { kind: "skillActivated", character, skill: "智谋" },
+  };
+  const gain: GameEvent = {
+    id: 4,
+    activationId: 1,
+    seats: [0, 1],
+    message: {
+      kind: "skillCardsGained",
+      character,
+      opponent,
+      skill: "智谋",
+      count: 1,
+      materials: [{ id: 3, kind: "闪避", rank: 1, suit: "diamond" }],
+    },
+  };
+  const events: GameEvent[] = [
+    header,
+    {
+      id: 2,
+      activationId: 1,
+      message: { kind: "skillActivated", skill: "反击", character: opponent },
+    },
+    {
+      id: 3,
+      activationId: 2,
+      message: { kind: "healed", character: opponent, amount: 1 },
+    },
+    gain,
+    { ...header, id: 5 },
+    { ...gain, id: 6, activationId: 5 },
+  ];
+  for (let end = 1; end <= events.length; end++) {
+    const prefix = events.slice(0, end);
+    expect(logRows(prefix).map((row) => row.event)).toEqual(prefix);
+  }
+  const rows = logRows(events);
+  expect(rows.map((row) => row.continued?.id)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    1,
+    undefined,
+    undefined,
+  ]);
+  expect(rows.filter((row) => row.heading).map((row) => row.id)).toEqual([
+    1, 2, 5,
+  ]);
+  expect(
+    logRows([header, { ...gain, activationId: undefined }]).at(-1)?.child,
+  ).toBe(false);
+  const i18n = createInstance();
+  await i18n.init({
+    lng: "zh-CN",
+    resources: { "zh-CN": { translation: zhCN } },
+  });
+  const t = i18n.t.bind(i18n);
+  const render = (compact = false) =>
+    formatMessage(t, gain.message, undefined, undefined, compact);
+  expect(render(rows.at(-1)?.compact)).toContain("木桩获得 1 张牌");
+  expect(render(rows.at(-1)?.compact)).not.toContain("智谋");
+  expect(render(logRows(events, 1).at(-1)?.compact)).toBe(render());
+  expect(render()).toContain("珊瑚宫心海发动智谋，木桩获得 1 张牌");
+  expect(render()).toContain("闪避");
 });

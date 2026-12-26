@@ -4,7 +4,7 @@ import {
   duelFighters,
   queueSkillTriggers,
 } from "@gec/engine/testing";
-import { fighterAt, requireAt } from "@gec/engine/types";
+import { fighterAt, type GameEvent, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card, skill } from "../../../fixtures/templates";
 import {
@@ -137,7 +137,11 @@ test.each([stargaze, strategy, undead])(
   "牌堆分配、放弃和重复点数的结果可恢复 $名称",
   async (skill) => {
     const n = skill.名称;
-    for (const ok of [true, false]) {
+    for (const branch of n === "智谋"
+      ? ["同色", "给两张", "给一张"]
+      : ["接受", "拒绝"]) {
+      const ok = branch !== "给一张" && branch !== "拒绝";
+      const events: GameEvent[] = [];
       const engine = createEngine(
         {
           ...rules,
@@ -147,7 +151,7 @@ test.each([stargaze, strategy, undead])(
           },
           deck: Array.from({ length: 18 }, (_, i) => ({
             ...sampleCard,
-            suit: i % 3 === 0 ? "heart" : "club",
+            suit: branch === "同色" || i % 3 === 0 ? "heart" : "club",
             id: i + 1,
             instanceId: String(i + 1),
           })),
@@ -156,6 +160,7 @@ test.each([stargaze, strategy, undead])(
             initialHand: [0, 0],
             initialize(game) {
               game.state.deck.sort((a, b) => a.id - b.id);
+              if (branch === "给两张") fighterAt(game.state.fighters, 0).hp--;
               if (n === "僵尸") {
                 fighterAt(game.state.fighters, 0).hp = 0;
                 if (!ok) game.placeInPile(0, "尸", takeCard(game));
@@ -186,6 +191,7 @@ test.each([stargaze, strategy, undead])(
             seat,
           ),
         ).toEqual(result);
+        events.push(...result.events);
         state = result.state;
       }
 
@@ -208,8 +214,31 @@ test.each([stargaze, strategy, undead])(
       }
       expect(state.decision).toBeUndefined();
       if (n === "智谋") {
+        const split = ok ? [1, 2] : [2, 1];
         expect(state.fighters.map((f) => f.hand.length)).toEqual(
-          ok ? [1, 2] : [2, 1],
+          branch === "同色" ? [3, 0] : split,
+        );
+        const header = events.find((e) => e.message.kind === "skillActivated");
+        expect(header).toBeDefined();
+        const results = events
+          .filter((e) => e.activationId === header?.id)
+          .map((e) => e.message);
+        expect(results.map((e) => e.kind)).toEqual([
+          "showCards",
+          "skillCardsGained",
+          ...(branch === "同色" ? [] : ["skillCardsGained"]),
+          ...(branch === "给两张" ? ["healed"] : []),
+        ]);
+        expect(
+          results.flatMap((e) =>
+            e.kind === "skillCardsGained"
+              ? [[e.opponent.seat, e.count, e.materials]]
+              : [],
+          ),
+        ).toEqual(
+          state.fighters.flatMap((f, i) =>
+            f.hand.length ? [[i, f.hand.length, f.hand]] : [],
+          ),
         );
         expect(state.phase).toBe("play");
       } else if (n === "观星")

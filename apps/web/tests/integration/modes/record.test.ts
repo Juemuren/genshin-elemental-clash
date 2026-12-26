@@ -34,6 +34,27 @@ async function checkReplay(snapshot: Snapshot) {
   expect(frames.at(-1)?.state).toEqual(snapshot.state);
   expect(frames.flatMap((frame) => frame.events)).toEqual(snapshot.events);
 }
+test("智谋等待分牌时可读入缺少归属的旧快照，拒绝错误引用", async () => {
+  await store().start({
+    ...config,
+    setup: {
+      ...config.setup,
+      座位: [{ ...player, character: "珊瑚宫心海" }, bot],
+    },
+  });
+  await store().submit({ kind: "skill", skill: "智谋", count: 2, cards: [] });
+  const snapshot = saved();
+  expect(snapshot.state.decision?.activationId).toBeDefined();
+  await checkReplay(snapshot);
+  const legacy = JSON.stringify(snapshot, (key, value) =>
+    key === "activationId" ? undefined : value,
+  );
+  expect(await decodeSave(legacy)).toEqual(snapshot);
+  const invalid = JSON.stringify(snapshot, (key, value) =>
+    key === "activationId" ? 999 : value,
+  );
+  await expect(decodeSave(invalid)).rejects.toThrow("存档与指令不一致");
+});
 test("固定种子与指定初始局面保留牌实例，牌堆操作和双方指令可逐步重放", async () => {
   await store().start(config, { 1: decideIdle });
   const { state, record } = saved();

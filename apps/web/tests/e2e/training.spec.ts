@@ -396,6 +396,9 @@ test("按颜色整组分配后可重新分配并选择目标", async ({ page }) 
     .getByRole("region", { name: "已亮出的牌 · 待分配" })
     .getByRole("button");
   const total = await cards.count();
+  const log = page.getByRole("log");
+  await expect(log).toContainText("发动【智谋】亮出【");
+  await expect(log).not.toContainText("获得");
   const own = panel.getByRole("region", { name: "收入手牌" });
   const other = panel.getByRole("region", { name: /交给其他角色/ });
   const red = await cards.filter({ hasText: /♥|♦/ }).count();
@@ -412,11 +415,34 @@ test("按颜色整组分配后可重新分配并选择目标", async ({ page }) 
     page.getByRole("button", { name: "选择木桩为目标" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "确认目标", exact: true }).click();
-  const log = page.getByRole("log");
   await expect(log).toContainText(
     new RegExp(`珊瑚宫心海】获得 ${total - red} 张牌【[♠♣]`),
   );
   await expect(log).toContainText(new RegExp(`木桩】获得 ${red} 张牌【[♥♦]`));
+  const face = log.getByText("♥ 10", { exact: true }).first();
+  await expect(face).toHaveCSS("white-space", "nowrap");
+  const narrow = await page.addStyleTag({
+    content: '[role="log"] > div {width: 7em;}',
+  });
+  const card = log.getByText("【♥ 10 · 格挡】", { exact: true }).first();
+  const actor = log
+    .getByText("【一号位 · 珊瑚宫心海】", { exact: true })
+    .first();
+  const faceBox = await screenBox(face);
+  for (const entity of [actor, card]) {
+    const box = await screenBox(entity);
+    expect(box.bottom - box.top).toBeGreaterThan(
+      1.5 * (faceBox.bottom - faceBox.top),
+    );
+  }
+  await narrow.evaluate((node) => {
+    node.parentNode?.removeChild(node);
+  });
+  await expect(log.getByText("【智谋】", { exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "2 号位", exact: true }).click();
+  await expect(log).toContainText(
+    `珊瑚宫心海】发动【智谋】，【二号位 · 木桩】获得 ${red} 张牌`,
+  );
 });
 
 test.describe("密集牌列", () => {

@@ -128,7 +128,16 @@ export const Log = styled.div(panelScrollbar, {
 export const EventLog = styled(Log)({
   lineHeight: 1.5,
   overflowWrap: "anywhere",
-  "& > div + div": {
+  "& > [data-heading], & > div > strong": {
+    display: "block",
+    fontWeight: 700,
+    color: "var(--text)",
+  },
+  "& > [data-child]": {
+    padding: "2px 0 2px 1em",
+    borderLeft: "2px solid var(--border)",
+  },
+  "& > div + div:not([data-child])": {
     borderTop: "1px solid color-mix(in srgb, var(--border) 60%, transparent)",
   },
 });
@@ -156,6 +165,8 @@ export const CardDetailHeader = styled.div({
   },
 });
 export const LogEntity = styled.span({
+  whiteSpace: "normal",
+  wordBreak: "break-all",
   color: "var(--text)",
   cursor: "help",
   "&:hover": { color: "var(--accent)", textDecoration: "underline" },

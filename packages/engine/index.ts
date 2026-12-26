@@ -240,7 +240,9 @@ export function settle(game: Resolution) {
         };
       case "resolving":
         game.takeFrame();
-        resolveFrame(game, control.frame);
+        game.withActivation(control.frame.activationId, () =>
+          resolveFrame(game, control.frame),
+        );
         break;
       default:
         control satisfies never;
@@ -334,7 +336,9 @@ export function createEngine(
         chooseMode(game, seat, action.option);
         break;
       case "answer":
-        reply(game, action, seat);
+        game.withActivation(next.decision?.activationId, () =>
+          reply(game, action, seat),
+        );
         break;
       case "draw":
         drawForTurn(game, seat, action.count);

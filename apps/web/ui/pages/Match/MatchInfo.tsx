@@ -15,6 +15,7 @@ import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
 import { localPointer } from "./localPointer";
+import { logRows } from "./logRows";
 import { SuitText } from "./SuitText";
 import * as S from "./styles";
 import type { DetailBinding, DetailContent } from "./useDetails";
@@ -27,12 +28,14 @@ const tabLabels = {
 
 export function EventMessage({
   event,
+  compact,
   inspect,
 }: {
   event: Pick<GameEvent, "cards" | "seats"> & {
     message: GameMessage;
     shown?: number[];
   };
+  compact?: boolean;
   inspect?: DetailBinding;
 }) {
   const { t } = useTranslation();
@@ -44,6 +47,7 @@ export function EventMessage({
     event.message,
     token,
     inspect ? event.cards : undefined,
+    compact,
   );
   const occurrences = new Map<string, number>();
   let position = 0;
@@ -75,9 +79,12 @@ export function EventMessage({
           seat !== undefined &&
           `${seatDigits[seat] ?? seat + 1}号位 · `}
         {face && (
-          <S.EventFace>
-            <SuitText>{cardFace(t, face)}</SuitText> ·{" "}
-          </S.EventFace>
+          <>
+            <S.EventFace>
+              <SuitText>{cardFace(t, face)}</SuitText>
+            </S.EventFace>
+            {" · "}
+          </>
         )}
         {character && shown === 2 && `${hiddenGeneral} | `}
         {character && shown === 0
@@ -171,13 +178,7 @@ export function MatchInfo({
       if (drag.current?.id === event.pointerId) drag.current = null;
     },
   };
-  const shown = useMemo(
-    () =>
-      seat === undefined
-        ? events
-        : events.filter((event) => event.seats?.includes(seat)),
-    [events, seat],
-  );
+  const shown = useMemo(() => logRows(events, seat), [events, seat]);
   const position = useRef({
     seat,
     top: 0,
@@ -245,9 +246,22 @@ export function MatchInfo({
             aria-live="off"
             aria-label={copy(t, "info.log")}
           >
-            {shown.map((event) => (
-              <div key={event.id}>
-                <EventMessage event={event} inspect={inspect} />
+            {shown.map(({ event, heading, child, continued, compact }) => (
+              <div
+                key={event.id}
+                data-heading={heading}
+                data-child={child || undefined}
+              >
+                {continued && (
+                  <strong>
+                    <EventMessage event={continued} inspect={inspect} compact />
+                  </strong>
+                )}
+                <EventMessage
+                  event={event}
+                  inspect={inspect}
+                  compact={compact}
+                />
               </div>
             ))}
           </S.EventLog>

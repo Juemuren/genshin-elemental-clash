@@ -15,7 +15,17 @@ export type NamedGroup =
   | "reactions"
   | "points";
 
-type EventTemplate = (EventMessage["kind"] | "duelWon" | "duelLost") &
+type EventTemplate = (
+  | EventMessage["kind"]
+  | "duelWon"
+  | "duelLost"
+  | "continued"
+  | "gainResult"
+  | "drawResult"
+  | "showResult"
+  | "placedResult"
+  | "hiddenResult"
+) &
   keyof typeof messages.events;
 
 export interface LogLine {
@@ -31,15 +41,27 @@ interface EventRenderer {
   rich: boolean;
 }
 
+const resultTemplates: Partial<Record<EventMessage["kind"], EventTemplate>> = {
+  skillActivated: "continued",
+  skillCardsGained: "gainResult",
+  skillDraw: "drawResult",
+  showCards: "showResult",
+  placedAbove: "placedResult",
+  placedAboveHidden: "hiddenResult",
+};
+
 export function formatEvent(
   t: TFunction,
   event: EventMessage,
   { character, face, named, reason, rich }: EventRenderer,
   cards?: readonly Card[],
+  compact = false,
 ): LogLine {
   const line = (
     values: InterpolationValues,
-    key: EventTemplate = event.kind,
+    key: EventTemplate = compact
+      ? (resultTemplates[event.kind] ?? event.kind)
+      : event.kind,
   ): LogLine => ({ key: `messages.events.${key}`, values });
   const actor: InterpolationValues =
     "character" in event ? { character: character(event.character) } : {};

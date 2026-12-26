@@ -2,7 +2,7 @@ import { fighterAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { duel, present } from "../../../application/lan/duel";
+import { duel, present, publicLog } from "../../../application/lan/duel";
 import {
   Network,
   type PeerHandlers,
@@ -148,6 +148,14 @@ test.each([0, 1] as const)(
       expect(
         fighterAt(next.game.fighters, other).fighter.piles.樱,
       ).toMatchObject([{ id: card }]);
+      const header = next.events.find(
+        (e) =>
+          e.message.kind === "skillActivated" && e.message.skill === "雷樱",
+      );
+      expect(header).toBeDefined();
+      expect(
+        next.events.find((e) => e.message.kind === "placedAbove")?.activationId,
+      ).toBe(header?.id);
       expect(next.events.map((e) => e.message)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ kind: "skillActivated", skill: "雷樱" }),
@@ -285,4 +293,26 @@ test("联机拼点同时提交", async () => {
       first: { rank: expect.any(Number) },
       second: { rank: expect.any(Number) },
     });
+});
+
+test("公开记录先过滤再编号，截断后不保留窗口外引用", () => {
+  const project = publicLog();
+  const character = { seat: 0, id: "珊瑚宫心海" };
+  const message = { kind: "healed", character, amount: 1 } as const;
+  project([
+    { id: 10, message: { kind: "skillActivated", character, skill: "智谋" } },
+  ]);
+  const visible = project([
+    { id: 11, message: { kind: "showCards", character, materials: [] } },
+    { id: 12, activationId: 10, message },
+    { id: 13, activationId: 11, message },
+  ]);
+  expect(visible.map((e) => e.id)).toEqual([1, 2, 3]);
+  expect(visible.at(1)?.activationId).toBe(1);
+  expect(visible.at(2)).not.toHaveProperty("activationId");
+  const recent = project(
+    Array.from({ length: 58 }, (_, i) => ({ id: i + 14, message })),
+  );
+  expect(recent).toHaveLength(60);
+  expect(recent.at(0)).toEqual({ id: 2, message });
 });

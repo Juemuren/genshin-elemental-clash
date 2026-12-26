@@ -34,6 +34,7 @@ export function formatMessage(
   message: GameMessage,
   render?: RenderEntity,
   cards?: readonly Card[],
+  compact = false,
 ): string {
   function characterName(value: string | CharacterRef) {
     const ref = typeof value === "string" ? undefined : value;
@@ -66,6 +67,7 @@ export function formatMessage(
         rich: !!render,
       },
       cards,
+      compact,
     );
     return t(line.key, line.values);
   }
