@@ -158,6 +158,23 @@ test("存储写入失败时保存退出保留当前对局", async ({ page }) => 
   await expect(page.getByRole("button", { name: "跳过摸牌" })).toBeVisible();
 });
 
+test("普通记录被隔离后可从提示直接查看异常记录", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("clash:records:manual", "broken"),
+  );
+  await openApp(page);
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("部分记录无法读取");
+  await alert.getByRole("button", { name: "查看异常记录" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /异常记录/, pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "导出", exact: true }),
+  ).toBeVisible();
+});
+
 test("隔离损坏的自动存档，刷新不再重复报错，保留手动存档及原件", async ({
   page,
 }) => {

@@ -74,19 +74,21 @@ export function ErrorNotice({
         )}
         {copy(t, errorLabels[error.kind])}
       </span>
-      {error.kind === "isolatedAuto" && hasUnreadable && openUnreadable && (
-        <Button
-          css={action}
-          type="button"
-          onClick={() => {
-            dismiss();
-            openUnreadable();
-          }}
-        >
-          {copy(t, "storage.viewUnreadable")}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Button>
-      )}
+      {(error.kind === "isolatedAuto" || error.kind === "isolatedRecords") &&
+        hasUnreadable &&
+        openUnreadable && (
+          <Button
+            css={action}
+            type="button"
+            onClick={() => {
+              dismiss();
+              openUnreadable();
+            }}
+          >
+            {copy(t, "storage.viewUnreadable")}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Button>
+        )}
       {error.backup && (
         <Button
           css={action}
