@@ -10,6 +10,12 @@ import {
   screenSize,
   tolerance,
 } from "./geometry";
+import {
+  expectInVisibleArea,
+  expectTouchTarget,
+  fullscreenViewports,
+  renderedTypography,
+} from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 async function startEightPlayerMatch(page: Page) {
@@ -422,6 +428,28 @@ test.describe("触屏", () => {
     isMobile: true,
   });
 
+  test("全屏八人局保留七名对手和可读手牌", async ({ page }) => {
+    await startEightPlayerMatch(page);
+    const fighters = page.locator("[data-seat] [data-fighter]");
+    await expect(fighters).toHaveCount(7);
+    const hand = page.locator("[data-zone=hand] strong").first();
+    for (const size of fullscreenViewports) {
+      await page.setViewportSize(size);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(size.width < size.height),
+      );
+      await expect
+        .poll(async () => (await renderedTypography(hand)).fontSize)
+        .toBeGreaterThanOrEqual(11.9);
+      for (const fighter of await fighters.all())
+        await expectInVisibleArea(fighter, "对手可见");
+      await expectTouchTarget(
+        page.getByRole("button", { name: "暂停", exact: true }),
+        30,
+      );
+    }
+  });
   test("竖屏旋转后沿对局记录滑动可查看较早消息", async ({ page }) => {
     await startEightPlayerMatch(page);
     await page.setViewportSize({ width: 390, height: 844 });

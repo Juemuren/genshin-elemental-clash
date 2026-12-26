@@ -61,9 +61,9 @@ export const Controls = styled.section({
     fontSize: stageSize(14, 22),
     button: { minHeight: stageSize(36, 54) },
     "@media (pointer: coarse)": {
-      fontSize: stageSize(16, 26),
+      fontSize: stageSize(16, 27, 13),
       button: {
-        minHeight: `max(${stageSize(36, 54)}, ${stageTouchSize})`,
+        minHeight: `max(${stageSize(36, 58, 28)}, ${stageTouchSize})`,
         minWidth: stageTouchSize,
       },
     },

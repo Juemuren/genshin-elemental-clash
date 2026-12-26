@@ -174,7 +174,7 @@ export const PlayCard = styled.button({
   height: "100%",
   position: "relative",
   ...cardLayout,
-  "[data-zone=hand] & strong": { fontSize: stageSize(16, 21) },
+  "[data-zone=hand] & strong": { fontSize: stageSize(16, 24, 12) },
   padding: "6px !important",
   border: "2px solid var(--card-border)",
   borderRadius: radius.xl,

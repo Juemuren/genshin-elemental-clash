@@ -5,6 +5,8 @@ import {
   expectInVisibleArea,
   expectPanelLayout,
   expectTouchTarget,
+  fullscreenViewports,
+  renderedTypography,
 } from "./panel-layout";
 import { swipeFrom } from "./touch";
 import { selectTrainingCharacters } from "./training-setup";
@@ -87,6 +89,25 @@ test.describe("触屏角色牌堆", () => {
     isMobile: true,
     viewport: { width: 568, height: 320 },
   });
+  test("全屏密集手牌不挤压技能和摸牌操作", async ({ page }) => {
+    await preparePile(page);
+    const skill = page.getByRole("button", { name: "黎明", exact: true });
+    for (const size of fullscreenViewports) {
+      await page.setViewportSize(size);
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-rotated",
+        String(size.width < size.height),
+      );
+      await expectInVisibleArea(skill, "技能");
+      await expectTouchTarget(skill, 26);
+      expect((await renderedTypography(skill)).fontSize).toBeGreaterThanOrEqual(
+        11.9,
+      );
+      const skip = page.getByRole("button", { name: "跳过摸牌", exact: true });
+      await expectInVisibleArea(skip, "跳过摸牌");
+      await expectTouchTarget(skip, 28);
+    }
+  });
   test("密集手牌可在两个方向滑动且不挤占技能栏", async ({ page }) => {
     await preparePile(page);
     const cards = page.locator("[data-zone=hand] button");
@@ -122,7 +143,7 @@ test.describe("触屏角色牌堆", () => {
     for (const size of [
       { width: 568, height: 320 },
       { width: 320, height: 568 },
-      { width: 798, height: 241 },
+      { width: 798, height: 384 },
     ]) {
       await page.setViewportSize(size);
       await expect(page.locator("main")).toHaveAttribute(

@@ -294,8 +294,8 @@ export const Skills = styled.div({
   display: "grid",
   gridAutoRows: `minmax(${stageSize(30, 42)}, auto)`,
   "@media (pointer: coarse)": {
-    gridAutoRows: `minmax(${stageSize(36, 50)}, auto)`,
-    "&& button": { fontSize: stageSize(15, 21), paddingInline: 2 },
+    gridAutoRows: `minmax(${stageSize(36, 56, 26)}, auto)`,
+    "&& button": { fontSize: stageSize(15, 24, 12), paddingInline: 2 },
   },
   alignContent: "start",
   gap: spacing.xs,
