@@ -1,4 +1,5 @@
-import { type Resolution, selectCards } from "./core";
+import type { GameQuery } from "./core";
+import { selectCards } from "./core";
 import { characterId } from "./dsl";
 import type {
   Action,
@@ -60,7 +61,7 @@ export function snapshotOf(
   }
 }
 
-export function excessHand(game: Resolution) {
+export function excessHand(game: GameQuery) {
   const { state } = game;
   const { hand, hp, ap } = fighterAt(state.fighters, state.turn);
   const { adjustment, override } = game.modifiers(state.turn, {
@@ -73,7 +74,7 @@ export function excessHand(game: Resolution) {
   );
 }
 
-function turnPrompt(game: Resolution): TurnPrompt | undefined {
+function turnPrompt(game: GameQuery): TurnPrompt | undefined {
   const { state } = game;
   switch (state.phase) {
     case "draw":
@@ -95,7 +96,7 @@ function turnPrompt(game: Resolution): TurnPrompt | undefined {
 }
 
 export function controlOf(
-  game: Resolution,
+  game: GameQuery,
   source: "snapshot" | "settling",
 ): Control {
   const { state } = game;

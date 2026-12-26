@@ -11,7 +11,7 @@ import {
   点数,
 } from "@gec/dsl";
 import { elementName, suitCodes } from "@gec/dsl/encoding";
-import type { Resolution } from "./core";
+import type { CardZones, GameQuery, Resolution } from "./core";
 import { queueSkillTriggers, visionElement } from "./dsl-skills";
 import { requireCardRule } from "./rules";
 import { canAct } from "./targets";
@@ -29,10 +29,10 @@ export const phases: Record<Phase, PhaseName> = {
 };
 const actionEvent: Event = { 种类: "选择行动" };
 export const cardId = (card: Card) => card.instanceId ?? String(card.id);
-export const characterId = (game: Resolution, seat: Seat) =>
+export const characterId = (game: GameQuery, seat: Seat) =>
   fighterAt(game.state.fighters, seat).instanceId ?? String(seat);
 
-export function seatOf(game: Resolution, id: string) {
+export function seatOf(game: GameQuery, id: string) {
   const seat = game.seatsFrom().find((seat) => characterId(game, seat) === id);
   if (seat === undefined) throw new Error(`未知角色实例：${id}`);
   return seat;
@@ -53,7 +53,14 @@ function zone(game: Resolution, name: Zone, seat?: Seat, pile = "角色牌上方
   return fighter.piles[key];
 }
 
-export function locations(game: Resolution) {
+type ZoneSource<Cards extends readonly Card[]> = Pick<
+  GameQuery,
+  "seatsFrom"
+> & { readonly state: CardZones<Cards> };
+
+export function locations<Cards extends readonly Card[]>(
+  game: ZoneSource<Cards>,
+) {
   return [
     { name: "牌堆", cards: game.state.deck },
     { name: "弃牌堆", cards: game.state.discard },
@@ -70,17 +77,20 @@ export function locations(game: Resolution) {
   ];
 }
 
-export function instanceFace(game: Resolution, id: string) {
+export function instanceFace(game: GameQuery, id: string) {
   const face = locate(game, id)?.cards.find((c) => cardId(c) === id);
   if (!face) throw new Error("找不到牌实例");
   return face;
 }
-function locate(game: Resolution, id: string) {
+function locate<Cards extends readonly Card[]>(
+  game: ZoneSource<Cards>,
+  id: string,
+) {
   return locations(game).find(({ cards }) =>
     cards.some((card) => cardId(card) === id),
   );
 }
-export function scoped(game: Resolution, scope: Scope) {
+export function scoped(game: GameQuery, scope: Scope) {
   const seat = seatOf(game, scope.持有者);
   return locations(game).flatMap((entry) => {
     const name =
@@ -132,7 +142,7 @@ export function cardGroups<T>(
 }
 
 export function readContext(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   event: Event = actionEvent,
   card?: Card,
@@ -254,7 +264,7 @@ export function readContext(
   };
 }
 
-export function targetsFor(game: Resolution, condition: Target) {
+export function targetsFor(game: GameQuery, condition: Target) {
   const { 最少, 最多 } = targetBounds(condition);
   if (
     !Number.isSafeInteger(最少) ||
@@ -294,7 +304,7 @@ export function targetSets(candidates: readonly Seat[], maximum: number) {
 
 type PlayableCard = Extract<CardTemplate, { 费用: number | "x" }>;
 export function cardRestricted(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   name: string,
   type: "使用" | "打出",
@@ -310,7 +320,7 @@ export function cardRestricted(
 }
 
 export function cardAction<T extends "使用" | "打出">(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   card: Card,
   type: T,

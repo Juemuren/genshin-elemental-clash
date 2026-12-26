@@ -1,9 +1,10 @@
+import type { GameQuery } from "./core";
 import { pass, type Resolution } from "./core";
 import { chooseGeneral, generalOffers } from "./generals";
 import type { TeamRules } from "./rules";
 import type { Offer, Result, Seat, State } from "./types";
 import { fighterAt, requireAt } from "./types";
-export function teamsFor(team: TeamRules, state: State) {
+export function teamsFor(team: TeamRules, state: Pick<State, "revealedSeats">) {
   if (!team.generals) return team.teams;
   const { pairs, limit } = team.generals;
   const teams = pairs.map((_, index) => `暗置-${index}`);
@@ -17,7 +18,7 @@ export function teamsFor(team: TeamRules, state: State) {
   return teams;
 }
 
-const living = (game: Resolution) =>
+const living = (game: GameQuery) =>
   game.seatsFrom().filter((seat) => !fighterAt(game.state.fighters, seat).dead);
 export function nextTurn(game: Resolution) {
   const team = game.rules.mode.team;
@@ -99,7 +100,7 @@ export function onDeath(game: Resolution, seat: Seat, source?: Seat) {
       effect.摸牌 === "阵亡前的阵营人数" ? allies.length + 1 : effect.摸牌,
     );
 }
-export function modeOffers(game: Resolution, seat: Seat): Offer[] {
+export function modeOffers(game: GameQuery, seat: Seat): Offer[] {
   const team = game.rules.mode.team;
   if (!team) return [];
   const offers = generalOffers(game, seat);
@@ -142,7 +143,7 @@ export function chooseMode(game: Resolution, seat: Seat, option: string) {
     chooseGeneral(game, seat, option);
   }
 }
-export function canSurrender(game: Resolution, seat: Seat) {
+export function canSurrender(game: GameQuery, seat: Seat) {
   const team = game.rules.mode.team;
   if (!team) return true;
   if (team.story)

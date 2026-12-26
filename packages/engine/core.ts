@@ -143,6 +143,53 @@ function ownedSkills(rules: Rulebook, fighter: Fighter) {
   ];
 }
 
+type QueryFighter<Cards> = Readonly<
+  Omit<Fighter, "hand" | "piles" | "points" | "statuses">
+> & {
+  readonly hand: Cards;
+  readonly piles: Readonly<Record<string, Cards>>;
+  readonly points: Readonly<Fighter["points"]>;
+  readonly statuses: readonly string[];
+};
+
+export type CardZones<Cards extends readonly Card[]> = {
+  readonly deck: Cards;
+  readonly discard: Cards;
+  readonly fighters: readonly QueryFighter<Cards>[];
+};
+
+type QueryState = Readonly<
+  Omit<State, "deck" | "discard" | "fighters" | "stack">
+> &
+  CardZones<readonly Card[]> & { readonly stack: readonly Frame[] };
+
+export type GameQuery = Pick<
+  Resolution,
+  | "rules"
+  | "seatsFrom"
+  | "character"
+  | "characterId"
+  | "skillIds"
+  | "activeSkillIds"
+  | "canUseCards"
+  | "canEquip"
+  | "canUseSkills"
+  | "canBeTargeted"
+  | "skillRestricted"
+  | "cost"
+  | "extraTargetDistance"
+  | "extraTargetCount"
+  | "distance"
+  | "range"
+  | "pile"
+  | "modifiers"
+  | "limit"
+  | "phaseId"
+  | "turnNumber"
+  | "livingCount"
+  | "availableCards"
+> & { readonly state: QueryState };
+
 export class Resolution {
   private readonly events: GameEvent[] = [];
 

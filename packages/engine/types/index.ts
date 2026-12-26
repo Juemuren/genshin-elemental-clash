@@ -24,7 +24,13 @@ export function requireAt<T>(
   return item;
 }
 
-export function decisionFor(state: State, seat: Seat): Decision | undefined {
+type DuelState = {
+  readonly fighters: readonly { readonly hand: readonly { id: number }[] }[];
+};
+export function decisionFor(
+  state: DuelState & Pick<State, "decision">,
+  seat: Seat,
+): Decision | undefined {
   const decision = state.decision;
   if (!decision || decision.seat === seat) return decision;
   const { handler } = decision;
@@ -36,7 +42,7 @@ export function decisionFor(state: State, seat: Seat): Decision | undefined {
     return;
   return { ...decision, seat, options: duelOptions(state, seat) };
 }
-export function duelOptions(state: State, seat: Seat): Decision["options"] {
+export function duelOptions(state: DuelState, seat: Seat): Decision["options"] {
   return [
     {
       id: "confirm",

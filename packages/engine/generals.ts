@@ -1,3 +1,4 @@
+import type { GameQuery } from "./core";
 import { pass, type Resolution, withPass } from "./core";
 import { outcome } from "./mode";
 import { type GeneralPair, isLocked, requireSkillRule } from "./rules";
@@ -58,7 +59,7 @@ const option = (id: keyof typeof labels) => ({
   id,
   label: { kind: "modeOption" as const, option: labels[id] },
 });
-function revealOptions(state: State, seat: number) {
+function revealOptions(state: Pick<State, "generals">, seat: number) {
   const shown = state.generals?.[seat]?.shown ?? 0;
   return [
     ...((shown & 1) === 0 ? ["main" as const] : []),
@@ -68,7 +69,7 @@ function revealOptions(state: State, seat: number) {
 }
 function isRevealed(
   pair: GeneralPair,
-  state: State,
+  state: Pick<State, "generals">,
   seat: number,
   skill: string,
 ) {
@@ -126,7 +127,7 @@ export function prepareGenerals(game: Resolution, seat: Seat) {
   });
   return true;
 }
-export function generalOffers(game: Resolution, seat: Seat) {
+export function generalOffers(game: GameQuery, seat: Seat) {
   const pairs = game.rules.mode.team?.generals?.pairs;
   if (!pairs) return [] as Offer[];
   if (game.state.phase !== "play") return [];
@@ -157,7 +158,7 @@ export function chooseGeneral(game: Resolution, seat: Seat, id: string) {
     reveal(game, seat, ({ main: 1, deputy: 2, both: 3 } as const)[id]);
 }
 export function grantsPointOnReveal(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   skill: string,
 ) {

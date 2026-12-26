@@ -3,6 +3,7 @@ import { 花色 } from "@gec/dsl/domain";
 import { elementCodes, suitCodes } from "@gec/dsl/encoding";
 import type { Local } from "@gec/dsl/runtime/program";
 import { applyCard } from "./card-program";
+import type { GameQuery } from "./core";
 import { pass, type Resolution, selectCards, withPass } from "./core";
 import {
   cardGroups,
@@ -34,7 +35,7 @@ import {
 } from "./types";
 
 function readModifier(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   skill: string,
   event: Event,
@@ -98,7 +99,7 @@ function readModifier(
   });
 }
 
-export function visionElement(game: Resolution, seat: Seat) {
+export function visionElement(game: GameQuery, seat: Seat) {
   const event = {
     种类: "确定神之眼属性",
     角色: characterId(game, seat),
@@ -114,7 +115,7 @@ export function visionElement(game: Resolution, seat: Seat) {
 }
 
 export function modifiedDamageElement(
-  game: Resolution,
+  game: GameQuery,
   source: Seat,
   target: Seat,
   element?: string,
@@ -131,7 +132,7 @@ export function modifiedDamageElement(
   return element;
 }
 
-function activation(game: Resolution, seat: Seat, id: string, event?: Event) {
+function activation(game: GameQuery, seat: Seat, id: string, event?: Event) {
   const { program, pointCost: cost } = requireSkillRule(game.rules, id);
   if (!program) return;
   if (
@@ -222,7 +223,7 @@ function 数值范围(数量: number | { 最少: number; 最多: number }, 上�
   );
 }
 
-export function skillOffers(game: Resolution, seat: Seat, id: string): Offer[] {
+export function skillOffers(game: GameQuery, seat: Seat, id: string): Offer[] {
   const converted = conversionOffers(game, seat, id);
   const available = activation(game, seat, id);
   if (!available) return converted;
@@ -249,7 +250,7 @@ export function skillOffers(game: Resolution, seat: Seat, id: string): Offer[] {
 }
 
 function activationLabel(
-  game: Resolution,
+  game: GameQuery,
   skill: string,
   variant: NonNullable<ReturnType<typeof activation>>["variants"][number],
 ): Offer["label"] {
@@ -271,7 +272,7 @@ function activationLabel(
 }
 
 export function cardConversions(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   skill: string,
   方式: "使用" | "打出",
@@ -306,7 +307,7 @@ export function cardConversions(
 }
 
 export function convertedCard(
-  game: Resolution,
+  game: GameQuery,
   materials: readonly Card[],
   as: string,
 ): Card {
@@ -317,11 +318,7 @@ export function convertedCard(
   };
 }
 
-function conversionOffers(
-  game: Resolution,
-  seat: Seat,
-  skill: string,
-): Offer[] {
+function conversionOffers(game: GameQuery, seat: Seat, skill: string): Offer[] {
   if (game.state.phase !== "play" || !game.canUseCards(seat)) return [];
   return cardConversions(game, seat, skill, "使用").flatMap(
     ({ cards, count, as }, index) => {
@@ -361,7 +358,7 @@ function conversionOffers(
 }
 
 export function ruleEffect(
-  game: Resolution,
+  game: GameQuery,
   seat: Seat,
   skill: string,
   event: Event,

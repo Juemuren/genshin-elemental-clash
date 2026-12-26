@@ -96,6 +96,41 @@ test("未执行的选项也要在注册时检查积分引用", () => {
   expect(() => createEngine(registeredRules(), [skill])).toThrow(/未知积分/);
 });
 
+test("固定种子开局和恢复时查询双方行动不改变局面", async () => {
+  const rules = registeredRules();
+  rules.deck = Array.from({ length: 8 }, (_, i) => ({
+    id: i + 1,
+    kind: "pulse",
+    rank: 1,
+    suit: "synthetic",
+  }));
+  const engine = createEngine(rules);
+  const open = () => engine.start(["sender", "receiver"], 12);
+  const start = await open();
+  expect(await open()).toEqual(start);
+  expect(start.state.decision?.seat).toBe(0);
+  const snapshot = structuredClone(start.state);
+  const restored: State = JSON.parse(JSON.stringify(snapshot));
+  for (const seat of [0, 1]) {
+    expect(engine.actionsAt(restored, seat)).toEqual(
+      engine.actionsAt(start.state, seat),
+    );
+  }
+  expect(start.state).toEqual(snapshot);
+  const invalid = await engine.dispatch(
+    restored,
+    { kind: "answer", option: "unknown", cards: [] },
+    0,
+  );
+  expect(invalid.ok).toBe(false);
+  expect(invalid.state).toEqual(snapshot);
+  const answer = { kind: "answer", option: "0", cards: [] };
+  const direct = await engine.dispatch(start.state, answer);
+  expect(direct.ok).toBe(true);
+  expect(await engine.dispatch(restored, answer)).toEqual(direct);
+  expect(direct.state.phase).toBe("draw");
+});
+
 test("引擎可使用外部注册的角色、卡牌和可恢复效果完成对局", async () => {
   const engine = createEngine(registeredRules());
   const { state } = await engine.start(["sender", "receiver"], 12);

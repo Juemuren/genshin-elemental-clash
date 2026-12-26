@@ -1,6 +1,7 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import { reactionAt } from "@gec/dsl/language/elements";
 import { applyCard } from "./card-program";
+import type { GameQuery } from "./core";
 import { pass, type Resolution, withPass } from "./core";
 import { resumeRelay } from "./discard-relay";
 import {
@@ -380,7 +381,7 @@ export function defend(game: Resolution, hit: Hit) {
   } else game.push({ kind: "applyHit", hit });
 }
 
-export function adjustedDamage(game: Resolution, hit: Hit, amount: number) {
+export function adjustedDamage(game: GameQuery, hit: Hit, amount: number) {
   const { adjustment, override, sources } = game.modifiers(hit.target, {
     种类: "计算伤害",
     角色: characterId(game, hit.target),

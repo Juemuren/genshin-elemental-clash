@@ -1,8 +1,15 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import type { 初始局面 } from "@gec/dsl/types/modes";
 import type { 关卡定义 } from "@gec/dsl/types/stories";
-import type { Resolution } from "./core";
-import { requireCardRule } from "./rules";
+import { Resolution, shuffle } from "./core";
+import { initializeGenerals } from "./generals";
+import type { Rulebook } from "./rules";
+import {
+  requireCardRule,
+  requireCharacterRule,
+  requireSkillRule,
+} from "./rules";
+import type { Fighter, State } from "./types";
 import { fighterAt, requireAt } from "./types";
 
 function initializeSeat(
@@ -94,4 +101,76 @@ export function initializeOpening(game: Resolution) {
       initializeSeat(game, seat, config);
   }
   if (team.initial) prepareOpening(game, team.initial, initialHand);
+}
+
+export function prepareGame(
+  rules: Rulebook,
+  characters: readonly string[],
+  seed: number,
+  trace?: import("./trace").TraceSink,
+) {
+  function fighter(character: string, index: number): Fighter {
+    const { hp, ap, skills, template, element } = requireCharacterRule(
+      rules,
+      character,
+    );
+    return {
+      character,
+      instanceId: `${template?.名称 ?? character}-${index}`,
+      element,
+      hp,
+      ap,
+      sp: 0,
+      hand: [],
+      piles: {},
+      statuses: [],
+      points: Object.fromEntries(
+        Object.keys(rules.points).map((point) => [
+          point,
+          skills.filter((id) => requireSkillRule(rules, id).pointCost === point)
+            .length,
+        ]),
+      ),
+      dead: false,
+    };
+  }
+
+  if (
+    characters.length < 2 ||
+    characters.length !== rules.mode.initialHand.length
+  )
+    throw new Error("Invalid match seats");
+  const instances = new Map<string, number>();
+  const fighters = characters.map((character) => {
+    const name = rules.characters[character]?.template?.名称 ?? character;
+    const index = (instances.get(name) ?? 0) + 1;
+    instances.set(name, index);
+    return fighter(character, index);
+  });
+  const state: State = {
+    fighters,
+    seed: seed >>> 0,
+    turn: 0,
+    round: 1,
+    phase: "prepare",
+    deck: rules.deck.map((c) => ({ ...c })),
+    discard: [],
+    stack: [{ kind: "advance" }],
+    used: [],
+    nextEvent: 1,
+  };
+  shuffle(state, state.deck);
+  const game = new Resolution(state, rules, trace);
+  initializeGenerals(game);
+  initializeOpening(game);
+  return game;
+}
+export function dealOpening(game: Resolution) {
+  const { rules, state } = game;
+  game.log({ kind: "started" }, game.seatsFrom());
+  for (const seat of game.seatsFrom()) {
+    if (!state.result)
+      game.draw(seat, requireAt(rules.mode.initialHand, seat, "起手牌数"));
+  }
+  return game;
 }
