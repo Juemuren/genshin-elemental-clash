@@ -52,6 +52,7 @@ export const Card = styled.button({
   span: { fontSize: typography.size.label, color: "var(--text-muted)" },
   "&[draggable=true]": { cursor: "grab" },
   "&[draggable=true]:active": { cursor: "grabbing" },
+  "&:disabled": { opacity: 0.38, filter: "grayscale(1)" },
   "&[data-assigned=true]": { opacity: 0.65 },
   "&[aria-pressed=true]": {
     borderColor: "var(--accent)",
@@ -125,19 +126,7 @@ export const Assignment = styled.div({
   justifyItems: "center",
   paddingBlock: "0.7rem",
   borderTop: "1px solid var(--border)",
-  p: { fontSize: typography.size.detail, textAlign: "center" },
-  [panelQueries.pickerCompactHeight]: {
-    paddingBlock: spacing.xs,
-    p: {
-      fontSize: typography.size.label,
-      // 短容器把说明交给读屏器，给角色列表留出至少一行卡片。
-      position: "absolute",
-      width: 1,
-      height: 1,
-      overflow: "hidden",
-      clipPath: "inset(50%)",
-    },
-  },
+  [panelQueries.pickerCompactHeight]: { paddingBlock: spacing.xs },
 });
 
 export const Slots = styled.div({

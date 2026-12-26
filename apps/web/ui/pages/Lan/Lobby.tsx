@@ -9,7 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { modes, sizes } from "../../../application/lan/table";
 import { Button, ButtonIcon } from "../../components/Button";
-import { CharacterPicker } from "../../components/CharacterPicker";
+import { CharacterPicker, GeneralHelp } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
 import { useCommands, useControls } from "../../hooks/controls";
 import { cardFace, copy, entity } from "../../i18n";
@@ -114,6 +114,7 @@ export function RoomPanel({
                 ? "lanRoom.waitingSelection"
                 : "character.chooseCharacter",
             )}
+            {active >= 0 && mode === "国战模式" && <GeneralHelp />}
           </h1>
         </header>
         {choices ? (

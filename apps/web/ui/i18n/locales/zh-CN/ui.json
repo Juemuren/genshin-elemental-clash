@@ -188,12 +188,12 @@
     "unreachable": "未建立点对点连接。请确认双方在同一局域网，可尝试连接同一个 Wi-Fi 后重新交换代码。详情见联机诊断。"
   },
   "character": {
-    "assignGeneral": "选择同势力的主将和副将。可将角色拖入槽位，或先选角色再选槽位。",
+    "assignGeneral": "主将和副将必须属于同一势力。可将角色拖入槽位，或先选角色再选槽位。",
     "backToList": "返回角色列表",
     "chooseCharacter": "选择角色",
     "confirmCharacter": "确认选角",
     "deputyGeneral": "副将",
-    "generalFactionMismatch": "主将和副将必须属于同一势力。",
+    "generalHelp": "国战选角说明",
     "limits": "{{hp}} HP · {{ap}} AP",
     "mainGeneral": "主将",
     "removeGeneral": "移出{{slot}}"

@@ -13,6 +13,7 @@ export const Selection = styled.section({
   gap: "1.5rem",
   background:
     "radial-gradient(ellipse at top, var(--arena-glow), var(--canvas) 78%)",
+  h1: { display: "flex", alignItems: "center" },
   header: { display: "grid", gap: spacing.compact, flexShrink: 0 },
   "> div, > section": { flex: 1, minHeight: 0 },
   "@media (pointer: coarse)": {

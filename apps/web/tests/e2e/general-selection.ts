@@ -4,6 +4,16 @@ export async function assignGenerals(
   page: Page,
   method: "drag" | "tap" = "drag",
 ) {
+  const help = page.getByRole("button", { name: "国战选角说明" });
+  if (method === "tap") await help.tap();
+  else await help.hover();
+  const tip = page
+    .getByRole("tooltip")
+    .filter({ hasText: "主将和副将必须属于同一势力" });
+  await expect(tip).toBeVisible();
+  if (method === "tap") await help.tap();
+  else await page.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
   const cards = page
     .getByRole("region", { name: "选择角色" })
     .getByRole("button");
@@ -29,6 +39,13 @@ export async function assignGenerals(
       await expect(slot).toBeInViewport({ ratio: 0.99 });
       await slot.tap();
     } else await card.dragTo(slot);
+    if (slot === main) {
+      for (const [index, faction] of factions.entries()) {
+        await expect(cards.nth(index)).toBeEnabled({
+          enabled: faction === factions[first],
+        });
+      }
+    }
   }
   await expect(confirm).toBeEnabled();
 }

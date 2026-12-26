@@ -8,6 +8,7 @@ import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { Button, ButtonIcon } from "../Button";
 import { ElementIcon } from "../ElementIcon";
+import { HelpTip } from "../HelpTip";
 import { KeyHint } from "../KeyHint";
 import { SkillList } from "../SkillList";
 import { usePaginatedLayout } from "./hooks";
@@ -35,6 +36,16 @@ function directionOffset(key: string, columns: number) {
       return 0;
   }
 }
+export function GeneralHelp() {
+  const { t } = useTranslation();
+  return (
+    <HelpTip
+      label={copy(t, "character.generalHelp")}
+      text={copy(t, "character.assignGeneral")}
+    />
+  );
+}
+
 export function CharacterPicker({
   candidates,
   initial,
@@ -53,31 +64,29 @@ export function CharacterPicker({
   const selected =
     selection && candidates.includes(selection) ? selection : undefined;
   const [assigned, assign] = useState<Partial<Choice>>({});
-  const [invalid, setInvalid] = useState(false);
   const main = paired ? assigned.character : selected;
   const deputy = assigned.deputy;
+  const anchor = assigned.character ?? deputy;
+  const available = anchor
+    ? [anchor, ...deputiesFor(anchor, candidates)]
+    : candidates;
   function place(slot: Slot, name: string) {
-    if (!candidates.includes(name)) return;
+    if (!available.includes(name)) return;
     const other = slot === "character" ? "deputy" : "character";
     const partner = assigned[other];
-    if (partner && partner !== name && !deputiesFor(name, [partner]).length) {
-      setInvalid(true);
-      return;
-    }
     assign({
       ...assigned,
       [slot]: name,
       [other]: partner === name ? assigned[slot] : partner,
     });
     select(name);
-    setInvalid(false);
   }
 
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const [hovered, move] = useState<string>();
-  const cursor = hovered && candidates.includes(hovered) ? hovered : undefined;
-  const current = cursor ?? selected ?? candidates[0];
+  const cursor = hovered && available.includes(hovered) ? hovered : undefined;
+  const current = cursor ?? selected ?? available[0];
   const { back } = useControls();
   const preview = cursor ?? selected;
   const paginated = usePaginatedLayout(root);
@@ -126,7 +135,6 @@ export function CharacterPicker({
           returnToList();
           return;
         }
-        setInvalid(false);
         if (deputy) assign({ character: main });
         else if (main) {
           assign({});
@@ -138,7 +146,7 @@ export function CharacterPicker({
       }
       if (paginated && view === "detail") return;
       if (!current || !candidates.includes(current)) {
-        move(candidates[0]);
+        move(available[0]);
         return;
       }
       if (key === "pick") {
@@ -151,9 +159,13 @@ export function CharacterPicker({
         : 1;
       const delta = directionOffset(key, columns);
       if (delta) {
-        const index =
+        let index =
           (candidates.indexOf(current) + delta + candidates.length * columns) %
           candidates.length;
+        while (grid.current?.children[index]?.matches(":disabled")) {
+          index =
+            (index + Math.sign(delta) + candidates.length) % candidates.length;
+        }
         move(candidates[index]);
         grid.current?.children[index]?.scrollIntoView({ block: "nearest" });
       }
@@ -194,17 +206,16 @@ export function CharacterPicker({
                   data-assigned={
                     (main === name && paired) || deputy === name || undefined
                   }
-                  draggable={paired}
+                  disabled={!available.includes(name)}
+                  draggable={paired && available.includes(name)}
                   onDragStart={(event) => {
                     event.dataTransfer.setData(dragType, name);
                     event.dataTransfer.effectAllowed = "move";
                     select(name);
-                    setInvalid(false);
                   }}
                   onClick={() => {
                     move(undefined);
                     select(name);
-                    setInvalid(false);
                     if (paginated) {
                       listScroll.current = grid.current?.scrollTop ?? 0;
                       setView("detail");
@@ -259,7 +270,6 @@ export function CharacterPicker({
                             })}
                             onClick={() => {
                               assign({ ...assigned, [slot]: undefined });
-                              setInvalid(false);
                             }}
                           >
                             <ButtonIcon icon={X} size="control" />
@@ -269,14 +279,6 @@ export function CharacterPicker({
                     );
                   })}
                 </S.Slots>
-                <p aria-live="polite">
-                  {copy(
-                    t,
-                    invalid
-                      ? "character.generalFactionMismatch"
-                      : "character.assignGeneral",
-                  )}
-                </p>
               </S.Assignment>
             )}
             {paginated && <S.ConfirmBar>{confirmButton}</S.ConfirmBar>}

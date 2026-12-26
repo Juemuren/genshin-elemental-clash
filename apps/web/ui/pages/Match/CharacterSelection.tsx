@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { RoomDraft } from "../../../application/room";
-import { CharacterPicker } from "../../components/CharacterPicker";
+import { CharacterPicker, GeneralHelp } from "../../components/CharacterPicker";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./selection.styles";
 
@@ -33,7 +33,10 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
           {draft.mode} · {copy(t, "fighter.seatNumber", { seat: index + 1 })}
           {seat.label && ` · ${seat.label}`}
         </p>
-        <h1>{copy(t, "character.chooseCharacter")}</h1>
+        <h1>
+          {copy(t, "character.chooseCharacter")}
+          {seat.paired && <GeneralHelp />}
+        </h1>
       </header>
       <CharacterPicker
         key={index}
