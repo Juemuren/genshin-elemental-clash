@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../assets/card-back.svg";
 import type { Snapshot } from "../../../application/record";
 import { ButtonIcon } from "../../components/Button";
+import { FourPointStar } from "../../components/FourPointStar";
 import { copy } from "../../i18n";
 import { Summary } from "../Records";
 
@@ -168,7 +169,7 @@ export function MenuScene({ children }: { children: ReactNode }) {
               textAlign: "center",
             }}
           >
-            ★
+            <FourPointStar />
           </span>
         ))}
         <motion.div

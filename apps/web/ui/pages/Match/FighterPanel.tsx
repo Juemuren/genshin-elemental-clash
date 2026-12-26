@@ -1,11 +1,13 @@
 import type { VisibleSeat } from "@gec/controllers/types";
 import type { Phase } from "@gec/engine/types";
+import { Diamond, Heart, Layers, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import apIcon from "../../../../../assets/icons/points/AP.svg";
 import hpIcon from "../../../../../assets/icons/points/HP.svg";
 import spIcon from "../../../../../assets/icons/points/SP.svg";
 import { ElementIcon } from "../../components/ElementIcon";
+import { FourPointStar } from "../../components/FourPointStar";
 import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { fighterBadges } from "../../presentation/fighter-badges";
@@ -125,11 +127,25 @@ export function FighterPanel({
     const value = count(fighter, handCount);
     return hideZero && value === 0
       ? []
-      : [{ label: copy(t, key, { count: value }), icon: `${icon} ${value}` }];
+      : [
+          {
+            label: copy(t, key, { count: value }),
+            icon: (
+              <>
+                {badgeIcons[icon]} {value}
+              </>
+            ),
+          },
+        ];
   });
   const statuses = fighter.statuses.map((status) => ({
     label: entity(t, "statuses", status, "name"),
-    icon: `◆${entity(t, "statuses", status, "name").slice(0, 1)}`,
+    icon: (
+      <>
+        <Diamond size="0.85em" fill="currentColor" aria-hidden="true" />
+        {entity(t, "statuses", status, "name").slice(0, 1)}
+      </>
+    ),
   }));
   const [hand, ...points] = counters;
   if (!hand) throw new Error("缺少手牌计数");
@@ -271,3 +287,19 @@ export function FighterPanel({
     </S.FighterPosition>
   );
 }
+
+const badgeIcons = {
+  hand: <Layers size="1em" aria-hidden="true" />,
+  limited: <FourPointStar />,
+  erosion: <Diamond size="1em" aria-hidden="true" />,
+  life: (
+    <>
+      +<Heart size="1em" fill="currentColor" aria-hidden="true" />
+    </>
+  ),
+  action: (
+    <>
+      +<Zap size="1em" fill="currentColor" aria-hidden="true" />
+    </>
+  ),
+};

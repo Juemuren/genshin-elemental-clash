@@ -17,6 +17,7 @@ import type { Scene } from "../../presentation/scene";
 import { spacing } from "../../styles/tokens";
 import { About } from "../About";
 import { ButtonIcon, IconButton } from "../Button";
+import { FourPointStar } from "../FourPointStar";
 import type { Reference } from "../ReferenceDialog";
 import { Settings } from "../Settings";
 
@@ -33,7 +34,12 @@ const header = css({
     padding: "24px 4%",
     alignSelf: "start",
   },
-  strong: { color: "var(--accent)" },
+  "& > strong": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.3em",
+    color: "var(--accent)",
+  },
   "span:not([popover])": {
     color: "var(--text)",
     borderLeft: "1px solid var(--border)",
@@ -157,7 +163,10 @@ export function AppHeader({
       ) : (
         scene !== "home" && (
           <>
-            <strong>★ {copy(t, "menu.brand")}</strong>
+            <strong>
+              <FourPointStar />
+              {copy(t, "menu.brand")}
+            </strong>
             {renderTitle()}
           </>
         )

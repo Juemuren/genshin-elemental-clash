@@ -9,6 +9,9 @@ test("主菜单进入大厅，返回后保留模式选择", async ({ page }) => 
   await expect(duel).toBeHidden();
   await start.click();
   await duel.click();
+  const brand = page.locator("header[data-home] > strong");
+  await expect(brand).toHaveText("原神杀");
+  await expect(brand.locator("svg")).toBeVisible();
   await page.getByRole("button", { name: "返回主菜单" }).click();
   await expect(duel).toBeHidden();
   await start.click();

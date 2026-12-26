@@ -1,9 +1,10 @@
 import styled from "@emotion/styled";
 import type { GameEvent } from "@gec/engine/types";
 import { motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
+import { FourPointStar } from "../../components/FourPointStar";
 import { copy, entity } from "../../i18n";
 import { matchLayers } from "../../styles/tokens";
 import { localPointer } from "./localPointer";
@@ -13,7 +14,7 @@ type Position = { x: number; y: number };
 type Cue = {
   from: Position;
   to: Position;
-  label: string;
+  label: ReactNode;
   color: string;
   delay: number;
 };
@@ -83,7 +84,7 @@ export function Effects({
         ? (center('[data-zone="hand"]') ?? fighter(seat))
         : fighter(seat);
     const lines = new Map<number, number>();
-    function float(seat: number, label: string, color = gold) {
+    function float(seat: number, label: ReactNode, color = gold) {
       const p = fighter(seat);
       if (!p) return;
       const line = lines.get(seat) ?? 0;
@@ -157,12 +158,22 @@ export function Effects({
           );
           break;
         case "attached":
-          float(seat, `★ ${entity(t, "elements", m.element)}`, "#99eaff");
+          float(
+            seat,
+            <>
+              <FourPointStar /> {entity(t, "elements", m.element)}
+            </>,
+            "#99eaff",
+          );
           break;
         case "reacted":
           float(
             seat,
-            `☆ ${entity(t, "reactions", m.reaction, "name")} ☆`,
+            <>
+              <FourPointStar outline />{" "}
+              {entity(t, "reactions", m.reaction, "name")}{" "}
+              <FourPointStar outline />
+            </>,
             "#ffb779",
           );
           break;
@@ -221,7 +232,7 @@ export function Effects({
               setActive((old) => old.filter((item) => item.id !== id));
             }}
           >
-            {label || "★"}
+            {label || <FourPointStar />}
           </motion.span>
         ))}
     </Layer>

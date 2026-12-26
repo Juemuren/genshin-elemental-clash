@@ -1,7 +1,9 @@
 import { cards } from "@gec/content/cards";
 import { wingSlotCards } from "@gec/engine/core";
 import { type Fighter, isKnownCard, type PreviewCard } from "@gec/engine/types";
+import { Feather, Shield, Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { FourPointStar } from "../../components/FourPointStar";
 import { cardFace, copy, entity } from "../../i18n";
 import { suitAppearance } from "../../presentation/suit-appearance";
 import { cardDetails } from "./CardButton";
@@ -9,11 +11,36 @@ import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
 const slots = [
-  { type: "武器牌", icon: "✚", label: "slot.weapon", index: 0 },
-  { type: "防具牌", icon: "◇", label: "slot.armor", index: 0 },
-  { type: "翅膀牌", icon: "›", label: "slot.wing", index: 0 },
-  { type: "翅膀牌", icon: "›", label: "slot.wing", index: 1 },
-  { type: "宝物牌", icon: "☆", label: "slot.treasure", index: 0 },
+  {
+    type: "武器牌",
+    icon: <Swords size="1em" />,
+    label: "slot.weapon",
+    index: 0,
+  },
+  {
+    type: "防具牌",
+    icon: <Shield size="1em" />,
+    label: "slot.armor",
+    index: 0,
+  },
+  {
+    type: "翅膀牌",
+    icon: <Feather size="1em" />,
+    label: "slot.wing",
+    index: 0,
+  },
+  {
+    type: "翅膀牌",
+    icon: <Feather size="1em" />,
+    label: "slot.wing",
+    index: 1,
+  },
+  {
+    type: "宝物牌",
+    icon: <FourPointStar outline />,
+    label: "slot.treasure",
+    index: 0,
+  },
 ] as const;
 
 export function EquipmentSlots({

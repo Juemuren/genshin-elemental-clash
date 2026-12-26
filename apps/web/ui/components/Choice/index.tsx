@@ -33,7 +33,7 @@ const trigger = css({
   overflow: "hidden",
   whiteSpace: "nowrap",
   textOverflow: "ellipsis",
-  "&::after": { content: '" ▼"' },
+  "& > svg": { verticalAlign: "-0.15em", marginLeft: "0.2em" },
 });
 
 export function ChoiceContent({
@@ -220,6 +220,7 @@ export function Choice<const T extends string | number>({
         }}
       >
         {options[selected]?.[1]}
+        <ChevronDown aria-hidden="true" size="1em" />
       </button>
       {tree ? (
         <span css={[list, hierarchy]} role="tree" {...menu} />

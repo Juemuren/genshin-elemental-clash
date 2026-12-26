@@ -4,37 +4,37 @@ import type { UiKey } from "../i18n/text";
 type PublicFighter = VisibleSeat["fighter"];
 interface FighterBadge {
   key: UiKey;
-  icon: string;
+  icon: "hand" | "limited" | "erosion" | "life" | "action";
   count: (fighter: PublicFighter, handCount: number) => number;
   hideZero?: boolean;
 }
 export const fighterBadges: readonly FighterBadge[] = [
   {
     key: "fighter.handCount",
-    icon: "▤",
+    icon: "hand",
     count: (_fighter, handCount) => handCount,
   },
   {
     key: "fighter.limited",
-    icon: "★",
+    icon: "limited",
     count: (fighter) => fighter.points.限定积分 ?? 0,
     hideZero: true,
   },
   {
     key: "fighter.erosion",
-    icon: "◆",
+    icon: "erosion",
     count: (fighter) => fighter.points.磨损积分 ?? 0,
     hideZero: true,
   },
   {
     key: "fighter.lifePoints",
-    icon: "+♥",
+    icon: "life",
     count: (fighter) => fighter.points.生命积分 ?? 0,
     hideZero: true,
   },
   {
     key: "fighter.actionPoints",
-    icon: "+↑",
+    icon: "action",
     count: (fighter) => fighter.points.行动积分 ?? 0,
     hideZero: true,
   },
