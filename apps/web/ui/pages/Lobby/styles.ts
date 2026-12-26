@@ -165,6 +165,7 @@ export const BotChoices = styled.div(choiceMenu("stage"), {
   "&:popover-open": { display: "grid", gap: choice.gap },
   "& > button": {
     border: 0,
+    justifyContent: "space-between",
     paddingInline: `calc(${choice.paddingInline} + 0.0625em)`,
     background: "transparent",
     outlineOffset: -2,

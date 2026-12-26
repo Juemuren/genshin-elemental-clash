@@ -1,6 +1,12 @@
 import { css } from "@emotion/react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
-import { type ComponentProps, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactElement,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { choiceMenu } from "../../styles/mixins";
 
@@ -41,13 +47,17 @@ export function ChoiceContent({
 }: {
   text: string;
   selected: boolean;
-}) {
-  return (
-    <>
-      {text}
-      {selected && <Check size={18} aria-hidden="true" />}
-    </>
-  );
+}): readonly [label: string, mark: ReactElement] {
+  // 两种状态都保留图标占位，避免选中时文字移动。
+  return [
+    text,
+    <Check
+      key="mark"
+      size={18}
+      aria-hidden="true"
+      visibility={selected ? "visible" : "hidden"}
+    />,
+  ];
 }
 
 export function Choice<const T extends string | number>({

@@ -33,7 +33,7 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
   }
 });
 
-function renderedTextLength(button: Locator) {
+function renderedTextBox(button: Locator) {
   return button.evaluate((element) => {
     const range = document.createRange();
     const text = Array.from(element.childNodes).find(
@@ -41,8 +41,8 @@ function renderedTextLength(button: Locator) {
     );
     if (!text) throw new Error("按钮缺少文字");
     range.selectNodeContents(text);
-    const { width, height } = range.getBoundingClientRect();
-    return Math.max(width, height);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, length: Math.max(width, height) };
   });
 }
 
@@ -88,8 +88,8 @@ test.describe("移动端横屏大厅", () => {
       await expect
         .poll(async () =>
           Math.abs(
-            (await renderedTextLength(trigger)) -
-              (await renderedTextLength(choice)),
+            (await renderedTextBox(trigger)).length -
+              (await renderedTextBox(choice)).length,
           ),
         )
         .toBeLessThan(2);
@@ -97,13 +97,20 @@ test.describe("移动端横屏大厅", () => {
       const axis = rotated ? "width" : "height";
       const reference = await trigger.boundingBox();
       if (!reference) throw new Error("切换人机按钮不可见");
-      const em = (await renderedTextLength(trigger)) / 4;
+      const em = (await renderedTextBox(trigger)).length / 4;
       expect(
         Math.abs(
           reference[axis] - em * Number.parseFloat(choiceButtonContract.height),
         ),
       ).toBeLessThan(1);
       const options = panel.getByRole("button");
+      const start = rotated ? "y" : "x";
+      const selected = await renderedTextBox(options.first());
+      const other = await renderedTextBox(choice);
+      expect(
+        Math.abs(selected[start] - other[start]),
+        "勾选标记不改变文字起点",
+      ).toBeLessThan(1);
       const first = await options.first().boundingBox();
       const last = await options.last().boundingBox();
       if (!first || !last) throw new Error("人机选项不可见");
@@ -130,6 +137,14 @@ test.describe("移动端横屏大厅", () => {
     await expect(page.getByRole("article", { name: "2 号位" })).toContainText(
       "基础人机",
     );
+    await trigger.tap();
+    await expect(choice).toHaveAttribute("aria-current", "true");
+    const idle = panel.getByRole("button", { name: "无为人机" });
+    expect(
+      Math.abs(
+        (await renderedTextBox(idle)).x - (await renderedTextBox(choice)).x,
+      ),
+    ).toBeLessThan(1);
   });
 });
 
