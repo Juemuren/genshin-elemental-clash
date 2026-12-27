@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
 import { controller } from "./controls";
 import { screenBox } from "./geometry";
+import { expectHintRow } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("手柄断线重连不会确认，嵌套弹窗逐层归还焦点", async ({ page }) => {
@@ -200,3 +201,37 @@ test("关闭键位提示后仍可导航", async ({ page }) => {
   await expect(page.getByRole("button", { name: "新建对局" })).toBeFocused();
   await expect(page.locator("[data-command-hints]")).toHaveCount(0);
 });
+
+for (const device of ["keyboard", "gamepad"] as const) {
+  test(`${device} 面板提示保持单行，联机导航不挤压按钮`, async ({ page }) => {
+    await page.addInitScript(
+      (d) => localStorage.setItem("control-hints", d),
+      device,
+    );
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await openApp(page);
+    await button("关于").click();
+    await expectHintRow(page.locator("dialog[open]").last());
+    await button("资源下载").click();
+    await expectHintRow(page.locator("dialog[open]").last());
+    await openApp(page);
+    await button("局域网联机").click();
+    await button("加入房间").click();
+    const nav = page.locator("[data-region=connection]");
+    await expectHintRow(nav);
+    expect(
+      (await screenBox(nav.getByRole("button"))).bottom,
+    ).toBeLessThanOrEqual(
+      (await screenBox(nav.locator("[data-command-hints]"))).top,
+    );
+    await button("手动交换").click();
+    await expectHintRow(page.locator("dialog[open]").last());
+    await openApp(page);
+    await button("新建对局").click();
+    await selectTrainingCharacters(page);
+    await button("开始训练").click();
+    await button("帮助").click();
+    await expectHintRow(page.getByRole("dialog", { name: "帮助" }));
+  });
+}

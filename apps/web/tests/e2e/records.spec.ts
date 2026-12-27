@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import { screenBox, screenPoint } from "./geometry";
 import {
+  expectHintRow,
   expectInVisibleArea,
   expectTouchTarget,
   renderedTypography,
@@ -115,6 +116,8 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("结束出牌").click();
   await button("投降").click();
   await button("确认投降").click();
+  await page.keyboard.press("Tab");
+  await expectHintRow(page.locator("main"));
   await button("查看回放").click();
   await expectInVisibleArea(button("下一步"), "回放操作");
   await expectInVisibleArea(

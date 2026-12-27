@@ -22,7 +22,7 @@ const links = [
 ] as const;
 
 const panel = css({
-  ...dialogLayout({ width: 400, height: "content", scroll: "body" }),
+  ...dialogLayout({ width: 560, height: "content", scroll: "body" }),
   background: "var(--panel)",
   color: "var(--text)",
   border: "1px solid var(--border)",

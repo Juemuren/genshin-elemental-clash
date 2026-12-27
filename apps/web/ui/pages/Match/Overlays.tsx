@@ -76,7 +76,7 @@ export function Help({ close }: { close: () => void }) {
       ) : (
         <S.HelpShade />
       )}
-      <S.HelpNote data-hint-area="">
+      <S.HelpNote data-hint-area="compact">
         <S.PanelHeader>
           <h2>{copy(t, region.title)}</h2>
           <CloseButton

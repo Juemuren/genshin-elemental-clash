@@ -1,6 +1,19 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { screenBox, screenPoint, screenSize } from "./geometry";
+import { screenBox, screenBoxes, screenPoint, screenSize } from "./geometry";
 import { gestureScroll, swipeFrom, swipeOrigin } from "./touch";
+
+export async function expectHintRow(host: Locator) {
+  const hints = host.locator("[data-command-hints]");
+  await expect(hints).toBeInViewport({ ratio: 1 });
+  const caps = await screenBoxes(hints.locator("kbd"));
+  expect(caps.length).toBeGreaterThan(1);
+  expect(new Set(caps.map((cap) => cap.top)).size).toBe(1);
+  const bounds = await screenBox(host);
+  for (const cap of caps) {
+    expect(cap.left).toBeGreaterThanOrEqual(bounds.left - 1);
+    expect(cap.right).toBeLessThanOrEqual(bounds.right + 1);
+  }
+}
 
 type PanelContract = {
   body: Locator;

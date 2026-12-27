@@ -1,5 +1,5 @@
 import { css } from "@emotion/react";
-import { Fragment, type ReactElement } from "react";
+import { Fragment } from "react";
 import { bindings, type Command, useControls } from "../hooks/controls";
 import { palette } from "../styles/theme";
 import { typography } from "../styles/tokens";
@@ -139,64 +139,6 @@ export type HintItem =
   | readonly [readonly Command[], string]
   | false
   | undefined;
-const row = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 4,
-  fontSize: typography.size.small,
-  minHeight: 22,
-  "& > span": {
-    display: "flex",
-    alignItems: "center",
-    gap: "4px clamp(8px, 1.6cqw, 24px)",
-    flexWrap: "wrap",
-  },
-  "& > [data-actions]": { justifyContent: "flex-end" },
-  "& > span > span": {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 4,
-    whiteSpace: "nowrap",
-  },
-  "@container (width < 660px)": {
-    fontSize: 12,
-    "& > span > span": { gap: 2 },
-    "kbd[data-device=keyboard]": { paddingInline: 2 },
-  },
-  "@container (width < 490px)": {
-    flexWrap: "wrap",
-    "& > [data-actions]": { marginLeft: "auto" },
-  },
-});
-export function CommandHints({ items }: { items: HintItem[] }) {
-  const { hints } = useControls();
-  if (hints === "none" || !items.some(Boolean)) return null;
-  const navigation: ReactElement[] = [];
-  const actions: ReactElement[] = [];
-  for (const item of items) {
-    if (!item) continue;
-    const [keys, label] = item;
-    const group = keys.some((key) =>
-      ["left", "right", "up", "down", "prev", "next"].includes(key),
-    )
-      ? navigation
-      : actions;
-    group.push(
-      <span key={keys.join("-")}>
-        <KeyGroup keys={keys} />
-        {label}
-      </span>,
-    );
-  }
-  return (
-    <small css={row}>
-      <span>{navigation}</span>
-      <span data-actions="">{actions}</span>
-    </small>
-  );
-}
-
 export function KeyGroup({ keys }: { keys: readonly Command[] }) {
   return (
     <>
@@ -210,38 +152,72 @@ export function KeyGroup({ keys }: { keys: readonly Command[] }) {
   );
 }
 
-export function InlineHints({ items }: { items: HintItem[] }) {
+const compact = {
+  fontSize: 12,
+  columnGap: 8,
+  "& > span": { gap: 2 },
+  "kbd[data-device=keyboard]": { paddingInline: 2 },
+} as const;
+
+const row = css({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexWrap: "wrap",
+  gap: "3px 12px",
+  fontSize: 13,
+  lineHeight: 1.2,
+  color: "var(--text)",
+  letterSpacing: 0,
+  "& > span": {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 3,
+    whiteSpace: "nowrap",
+  },
+  '[data-hint-area="compact"] > &': compact,
+});
+
+const footerRow = css({
+  minHeight: 22,
+  fontSize: typography.size.small,
+  justifyContent: "flex-start",
+  "& > [data-action]:first-of-type, & > :not([data-action]) + [data-action]": {
+    marginLeft: "auto",
+  },
+  "@container (width < 660px)": compact,
+});
+
+export function CommandHints({
+  items,
+  footer = false,
+}: {
+  items: HintItem[];
+  footer?: boolean;
+}) {
+  const { hints } = useControls();
+  if (hints === "none" || !items.some(Boolean)) return null;
   return (
     <span
       inert
-      data-command-hints=""
-      css={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexWrap: "wrap",
-        gap: "3px 12px",
-        fontSize: 13,
-        lineHeight: 1.2,
-        color: "var(--text)",
-        letterSpacing: 0,
-        "& > span": {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 3,
-          whiteSpace: "nowrap",
-        },
-      }}
+      data-command-hints={footer ? undefined : ""}
+      css={[row, footer && footerRow]}
     >
-      {items.map(
-        (item) =>
-          item && (
-            <span key={item[0].join("-")}>
-              <KeyGroup keys={item[0]} />
-              {item[1]}
-            </span>
-          ),
-      )}
+      {items.map((item) => {
+        if (!item) return null;
+        const [keys, label] = item;
+        const action =
+          footer &&
+          !keys.some((key) =>
+            ["left", "right", "up", "down", "prev", "next"].includes(key),
+          );
+        return (
+          <span key={keys.join("-")} data-action={action || undefined}>
+            <KeyGroup keys={keys} />
+            {label}
+          </span>
+        );
+      })}
     </span>
   );
 }

@@ -34,6 +34,10 @@ export const HelpNote = styled.section({
   position: "absolute",
   top: 60,
   width: 280,
+  "&:has(> [data-command-hints])": {
+    width: 520,
+    "& > [data-command-hints]": { display: "flex", marginTop: 10 },
+  },
   padding: 13,
   background: "var(--control)",
   border: "1px solid var(--control-border)",

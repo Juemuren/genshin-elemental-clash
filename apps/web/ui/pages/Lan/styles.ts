@@ -61,7 +61,9 @@ export const Content = styled.div({
   marginRight: "8%",
   nav: {
     display: "flex",
-    gap: 40,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    "& > [data-command-hints]": { paddingBottom: 10 },
     borderBottom: "1px solid var(--border)",
     marginBottom: 44,
   },
@@ -99,7 +101,7 @@ export const Actions = styled.div({
   display: "grid",
   gridTemplateColumns: "1fr 1fr",
   gap: 16,
-  "& > button:only-child": { gridColumn: "1/-1" },
+  "& > button:only-of-type, & > [data-command-hints]": { gridColumn: "1/-1" },
   button: {
     display: "flex",
     justifyContent: "center",

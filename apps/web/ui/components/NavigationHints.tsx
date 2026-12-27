@@ -5,13 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useControls } from "../hooks/controls";
 import type { createRouter } from "../hooks/scene";
 import { copy } from "../i18n";
-import {
-  CommandHints,
-  type HintItem,
-  InlineHints,
-  KeyGroup,
-  KeyHint,
-} from "./KeyHint";
+import { CommandHints, type HintItem, KeyGroup, KeyHint } from "./KeyHint";
 
 type Router = ReturnType<typeof createRouter>;
 type Context = NonNullable<ReturnType<Router["context"]>>;
@@ -194,7 +188,7 @@ function localHints(
         key,
       );
     if (inlineOnly) return null;
-    return createPortal(<InlineHints items={group} />, slot, key);
+    return createPortal(<CommandHints items={group} />, slot, key);
   });
 }
 
@@ -264,7 +258,7 @@ export function NavigationHints({
           background: "var(--panel)",
         }}
       >
-        <CommandHints items={items} />
+        <CommandHints footer items={items} />
       </div>,
       host,
     );

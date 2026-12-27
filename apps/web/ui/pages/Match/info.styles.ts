@@ -199,7 +199,16 @@ export const Inspector = styled.section(panelScrollbar, {
 });
 export const Result = styled.section({
   // 结算文案在舞台缩放后容易小于可读字号，按屏幕尺寸排版。
-  zoom: stageZoom,
+  "& > div": { zoom: stageZoom },
+  display: "grid",
+  gridTemplateColumns: "minmax(0,1fr)",
+  width: "100%",
+  justifyItems: "center",
+  // 提示可利用结算文案两侧的空白，放大上限保证最窄牌桌仍可容纳整行。
+  "& > [data-command-hints]": {
+    width: "max-content",
+    zoom: "clamp(1, calc(1 / var(--stage-scale, 1)), 1.7)",
+  },
   zIndex: matchLayers.controls,
   padding: "12px 24px",
   textShadow: "0 1px 8px var(--shadow)",
