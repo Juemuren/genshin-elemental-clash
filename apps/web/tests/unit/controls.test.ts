@@ -1,6 +1,13 @@
 import type { Offer } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { pulse, readPad } from "../../ui/hooks/controls";
+import {
+  adjacent,
+  insertCard,
+  locate,
+  orderedRegions,
+  switchRegion,
+} from "../../ui/hooks/regions";
 import { restoreDraft } from "../../ui/pages/Match/hooks";
 
 test("接入时忽略按住的键，只有方向允许重复", () => {
@@ -44,4 +51,65 @@ test("相同决策重新绑定候选，去掉已失效的材料", () => {
     restoreDraft({ offers: [], waitingFor: 1 }, draft.history, false).state
       .kind,
   ).toBe("waiting");
+});
+
+test("区域顺序跳过空组，焦点跟随对象，失效时只定位相邻项", () => {
+  const groups = orderedRegions("lobby", [
+    { name: "header", items: [0] },
+    { name: "seats", items: [1, 2] },
+    { name: "setup", items: [] },
+    { name: "modes", items: [3] },
+  ]);
+  expect(groups.map((group) => group.name)).toEqual([
+    "modes",
+    "seats",
+    "header",
+  ]);
+  expect(adjacent(groups, groups[0], -1)).toBe(groups.at(-1));
+  expect(adjacent([], undefined, 1)).toBeUndefined();
+  const position = { id: 2, index: 1 };
+  expect(locate([2, 1], position)).toEqual({ id: 2, index: 0, stale: false });
+  expect(locate([1], position)).toEqual({ id: 1, index: 0, stale: true });
+  expect(locate([], position).id).toBeUndefined();
+});
+test("插入预览可撤回，来源或落点失效时保留原顺序", () => {
+  const ids = [7, 8, 9];
+  expect(insertCard(ids, 7, 2)).toEqual([8, 9, 7]);
+  expect(ids).toEqual([7, 8, 9]);
+  expect(insertCard(ids, 6, 1)).toEqual(ids);
+  expect(insertCard(ids, 8, 3)).toEqual(ids);
+});
+test("重连后方向和新按键都要等全部松开", () => {
+  const read = pulse();
+  expect(read(new Set(["left"]), 0)).toEqual([]);
+  expect(read(new Set(["left", "accept"]), 600)).toEqual([]);
+  expect(read(new Set(["left"]), 1200)).toEqual([]);
+  read(new Set(), 1300);
+  expect(read(new Set(["accept"]), 1400)).toEqual(["accept"]);
+  expect(read(new Set(["accept"]), 2000)).toEqual([]);
+});
+
+test("切出业务光标后，折返和退出恢复原位，绕回才前进", () => {
+  const groups = [{ name: "filters" }, { name: "header" }];
+  expect(switchRegion(groups, undefined, "next", true)).toEqual({
+    kind: "region",
+    group: groups[0],
+    exit: "next",
+  });
+  expect(switchRegion(groups, groups[0], "prev", true, "next")).toEqual({
+    kind: "scene",
+    advance: false,
+  });
+  expect(switchRegion(groups, groups[1], "back", true, "next")).toEqual({
+    kind: "scene",
+    advance: false,
+  });
+  expect(switchRegion(groups, groups[1], "next", true, "next")).toEqual({
+    kind: "scene",
+    advance: true,
+  });
+  expect(switchRegion(groups, groups[1], "next", false)).toMatchObject({
+    kind: "region",
+    group: groups[0],
+  });
 });

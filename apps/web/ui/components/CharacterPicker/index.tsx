@@ -3,7 +3,8 @@ import { deputiesFor } from "@gec/content/mode-setup";
 import { ArrowLeftRight, ChevronLeft, X } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCommands, useControls } from "../../hooks/controls";
+import { useControls } from "../../hooks/controls";
+import { useCommands } from "../../hooks/scene";
 import { copy, entity } from "../../i18n";
 import { elementAppearance } from "../../presentation/element-appearance";
 import { Button, ButtonIcon } from "../Button";
@@ -87,7 +88,7 @@ export function CharacterPicker({
   const [hovered, move] = useState<string>();
   const cursor = hovered && available.includes(hovered) ? hovered : undefined;
   const current = cursor ?? selected ?? available[0];
-  const { back } = useControls();
+  const { back, navigating } = useControls();
   const preview = current;
   const paginated = usePaginatedLayout(root);
   const [view, setView] = useState<"list" | "detail">("list");
@@ -95,9 +96,9 @@ export function CharacterPicker({
   const cardNodes = useRef(new Map<string, HTMLButtonElement>());
   const restoreFocus = useRef<string | undefined>(undefined);
   const listScroll = useRef(0);
-  function inspect(name: string) {
-    move(undefined);
-    select(name);
+  function inspect(name: string, choose = true) {
+    move(name);
+    if (choose) select(name);
     if (paginated) {
       listScroll.current = grid.current?.scrollTop ?? 0;
       setView("detail");
@@ -130,14 +131,20 @@ export function CharacterPicker({
     )
       confirm({ character: main, deputy });
   }
-  useCommands(
-    true,
-    (key) => {
+  useCommands(true, {
+    scene: "picker",
+    run: (key) => {
       if (busy) {
         if (key === "back") back();
         return;
       }
-      if (key === "accept") return finish();
+      if (key === "accept") {
+        if (!main || (paired && !deputy)) {
+          move(current);
+          return;
+        }
+        return finish();
+      }
       if (key === "back") {
         if (paginated && view === "detail") {
           returnToList();
@@ -152,9 +159,20 @@ export function CharacterPicker({
         else back();
         return;
       }
-      if (paginated && view === "detail") return;
+      if (paginated && view === "detail") {
+        if (key === "details") returnToList();
+        else if (key === "up" || key === "down")
+          root.current
+            ?.querySelector("[data-scroll]")
+            ?.scrollBy(0, key === "up" ? -80 : 80);
+        return;
+      }
       if (!current || !candidates.includes(current)) {
         move(available[0]);
+        return;
+      }
+      if (key === "details") {
+        inspect(current, false);
         return;
       }
       if (key === "pick") {
@@ -178,9 +196,8 @@ export function CharacterPicker({
         grid.current?.children[index]?.scrollIntoView({ block: "nearest" });
       }
     },
-    3,
     root,
-  );
+  });
   const confirmButton = (
     <Button
       type="button"
@@ -198,6 +215,7 @@ export function CharacterPicker({
           <S.Choices>
             <S.Cards
               ref={grid}
+              data-picker-grid=""
               aria-label={copy(t, "character.chooseCharacter")}
             >
               {candidates.map((name) => (
@@ -209,7 +227,7 @@ export function CharacterPicker({
                   }}
                   type="button"
                   style={elementAppearance(characterInfo(name).element).style}
-                  data-cursor={cursor === name}
+                  data-cursor={navigating && current === name}
                   aria-pressed={selected === name}
                   data-assigned={
                     (main === name && paired) || deputy === name || undefined
@@ -238,13 +256,13 @@ export function CharacterPicker({
               </S.DetailTitle>
             )}
             {preview && (
-              <S.Skills>
+              <S.Skills data-region="description" tabIndex={0} data-scroll="">
                 <SkillList character={preview} />
               </S.Skills>
             )}
           </S.Detail>
         )}
-        <S.Actions>
+        <S.Actions data-region="assignment">
           {paginated && view === "detail" ? (
             <Button
               ref={backButton}

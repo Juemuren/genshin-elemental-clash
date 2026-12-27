@@ -76,15 +76,22 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
 
   const distributing = hasPreview && state.kind === "distribution";
   const zones = visible.find((offer) => offer.previewZones)?.previewZones;
-  let rows: { label: string; cards: typeof preview }[];
+  let rows: { area: `row:${string}`; label: string; cards: typeof preview }[];
   if (hasPreview && !distributing) {
     if (zones?.length) {
       rows = zones.map(({ zone, owner, name, cards }) => ({
+        area: `row:${owner}:${zone}:${name ?? ""}`,
         label: zoneLabel(t, game.seat, zone, owner, name),
         cards: preview.filter((card) => cards.includes(card.id)),
       }));
     } else {
-      rows = [{ label: copy(t, "action.preview"), cards: preview }];
+      rows = [
+        {
+          area: "row:preview",
+          label: copy(t, "action.preview"),
+          cards: preview,
+        },
+      ];
     }
   } else {
     rows = [];

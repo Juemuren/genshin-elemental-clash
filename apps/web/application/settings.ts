@@ -12,7 +12,7 @@ export const ratios = {
 
 const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const ratioValues = ["auto", ...ratioKeys] as const;
-const hintValues = ["none", "keyboard", "gamepad"] as const;
+const hintValues = ["auto", "none", "keyboard", "gamepad"] as const;
 
 function spec<S extends z.ZodType>(key: string, schema: S) {
   return { key, schema };
@@ -22,9 +22,9 @@ export const settingSpecs = {
   ratio: spec("display-ratio", z.enum(ratioValues).catch("auto")),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
-  keyboard: spec("control-keyboard", z.stringbool().catch(false)),
-  gamepad: spec("control-gamepad", z.stringbool().catch(false)),
-  hints: spec("control-hints", z.enum(hintValues).catch("none")),
+  keyboard: spec("control-keyboard", z.stringbool().catch(true)),
+  gamepad: spec("control-gamepad", z.stringbool().catch(true)),
+  hints: spec("control-hints", z.enum(hintValues).catch("auto")),
 } as const;
 
 type Specs = typeof settingSpecs;

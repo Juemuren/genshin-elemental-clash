@@ -14,7 +14,7 @@ export function StorySetup({ mode }: { mode: string }) {
   const { start, busy, error } = useMatch();
   return (
     <S.Setup>
-      <S.RoomSeats>
+      <S.RoomSeats data-region="seats">
         {stories.map((level, i) => {
           const done = completed.includes(level.编号);
           const previous = stories[i - 1];

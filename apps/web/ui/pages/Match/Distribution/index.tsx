@@ -4,8 +4,10 @@ import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
 import { CommandHints, KeyHint } from "../../../components/KeyHint";
-import { useCommands, useControls } from "../../../hooks/controls";
+import { useControls } from "../../../hooks/controls";
+import { itemActions } from "../../../hooks/item";
 import { observeLayout } from "../../../hooks/observeLayout";
+import { useCommands } from "../../../hooks/scene";
 import { copy } from "../../../i18n";
 import { CardButton } from "../CardButton";
 import { CardRow, cardIndex, rowWidth } from "../CardRow";
@@ -65,15 +67,32 @@ export function Distribution({
       label: requireAt(labels.labels, i, "分配区域名称"),
     };
   });
-  const [groups, setGroups] = useState<number[][]>(() => lanes.map(() => []));
+  const [draftGroups, setGroups] = useState<number[][]>(() =>
+    lanes.map(() => []),
+  );
   const [active, setActive] = useState(0);
   const [drag, setDrag] = useState<Drag>();
   const start = useRef<{ id: number; pointer: number; x: number; y: number }>(
     null,
   );
   const suppress = useRef(false);
-  const [sourceOrder, setSourceOrder] = useState(() => cards.map((c) => c.id));
+  const [order, setSourceOrder] = useState(() => cards.map((c) => c.id));
   const byId = new Map(cards.map((card) => [card.id, card]));
+  const sourceOrder = [
+    ...order.filter((id) => byId.has(id)),
+    ...cards.map((c) => c.id).filter((id) => !order.includes(id)),
+  ];
+  const refreshed =
+    sourceOrder.length !== order.length ||
+    sourceOrder.some((id, i) => order[i] !== id);
+  if (refreshed) setSourceOrder(sourceOrder);
+  const validGroups = lanes.map(
+    (_, i) => draftGroups[i]?.filter((id) => byId.has(id)) ?? [],
+  );
+  const compatible = plans.some((plan) => accepts(plan, validGroups));
+  const groups = compatible ? validGroups : lanes.map(() => []);
+  if (refreshed || !compatible || groups.length !== draftGroups.length)
+    setGroups(groups);
   const remaining = sourceOrder
     .flatMap((id) => byId.get(id) ?? [])
     .filter((c) => !groups.some((group) => group.includes(c.id)));
@@ -185,7 +204,10 @@ export function Distribution({
   const controls = useControls();
   const [lane, setLane] = useState(-1);
   const [offset, setOffset] = useState(0);
+  const [inspecting, inspectCard] = useState(false);
   const [held, hold] = useState<number>();
+  const [notice, warn] = useState<string>();
+  if (held !== undefined && (!byId.has(held) || !compatible)) hold(undefined);
   const skip = lane === lanes.length;
   const row = lane < 0 ? remaining.map((c) => c.id) : (groups[lane] ?? []);
   const max = Math.max(
@@ -205,15 +227,37 @@ export function Distribution({
   const source = (preview?.source ?? sourceOrder)
     .flatMap((id) => byId.get(id) ?? [])
     .filter((c) => !shown.some((group) => group.includes(c.id)));
+  const laneOrder = [
+    ...(remaining.length || held !== undefined ? [-1] : []),
+    ...lanes.flatMap(({ limit }, i) => (limit ? [i] : [])),
+    ...(pass && held === undefined ? [lanes.length] : []),
+  ];
+  if (!laneOrder.includes(lane) && laneOrder[0] !== undefined)
+    setLane(laneOrder[0]);
   function confirm() {
     if (match?.action.kind === "answer" && held === undefined)
       submit({ ...match.action, cards: groups.flat() });
   }
-  useCommands(
-    true,
-    (key) => {
+  useCommands(true, {
+    scene: "distribution",
+    run: (key) => {
       if (inert || drag) return;
+      warn(undefined);
       clear();
+      if (inspecting) {
+        inspectCard(false);
+        if (key === "back" || key === "details") return;
+      }
+      if (key === "details") {
+        const button = document.querySelector<HTMLElement>(
+          "[data-lane] [data-cursor=true] button",
+        );
+        if (button) {
+          itemActions.get(button)?.details();
+          inspectCard(true);
+        }
+        return;
+      }
       if (key === "back") {
         if (held !== undefined) {
           const origin = groups.findIndex((g) => g.includes(held));
@@ -229,11 +273,7 @@ export function Distribution({
       }
       if (key === "menu") return controls.menu();
       if (key === "up" || key === "down" || key === "next" || key === "prev") {
-        const rows = [
-          -1,
-          ...lanes.flatMap(({ limit }, i) => (limit ? [i] : [])),
-        ];
-        if (pass && held === undefined) rows.push(lanes.length);
+        const rows = laneOrder;
         const next =
           rows[
             (rows.indexOf(lane) +
@@ -252,7 +292,11 @@ export function Distribution({
       }
       if (skip && pass && (key === "accept" || key === "pick"))
         return submit(pass.action);
-      if (key === "accept") return confirm();
+      if (key === "accept") {
+        if (held !== undefined) return warn(copy(t, "control.placeFirst"));
+        if (!match) return warn(copy(t, "control.finishDistribution"));
+        return confirm();
+      }
       if (key !== "pick") return;
       if (held === undefined) hold(row[position]);
       else if (preview) {
@@ -260,8 +304,10 @@ export function Distribution({
         hold(undefined);
       }
     },
-    4,
-  );
+    boundary: (key) =>
+      !inspecting &&
+      lane === (key === "prev" ? laneOrder[0] : laneOrder.at(-1)),
+  });
   const selectedLane = lane;
   function renderCard(card: PreviewCard, lane: number, index: number) {
     const moving = drag?.id === card.id;
@@ -334,6 +380,7 @@ export function Distribution({
   function hint(label: string, text: string) {
     return (
       <S.Hint
+        data-region="instructions"
         type="button"
         aria-label={copy(t, "common.helpLabel", { label })}
         aria-description={text}
@@ -474,7 +521,7 @@ export function Distribution({
           </S.Columns>
         </S.Body>
 
-        <Actions>
+        <Actions data-region="distribution">
           {!inert && (
             <CommandHints
               items={[
@@ -524,6 +571,7 @@ export function Distribution({
             )}
           </Button>
         </Actions>
+        {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{error}</p>}
       </S.Panel>
     </S.Backdrop>

@@ -28,7 +28,7 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const candidates = draft.options(index, used);
   return (
     <S.Selection>
-      <header>
+      <header data-region="instructions">
         <p>
           {draft.mode} · {copy(t, "fighter.seatNumber", { seat: index + 1 })}
           {seat.label && ` · ${seat.label}`}

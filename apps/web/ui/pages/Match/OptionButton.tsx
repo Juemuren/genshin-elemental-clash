@@ -1,5 +1,6 @@
 import { type ComponentProps, useLayoutEffect, useRef } from "react";
 import { Button } from "../../components/Button";
+import { useControls } from "../../hooks/controls";
 import { DrawButton } from "./styles";
 import type { Detail, DetailBinding } from "./useDetails";
 
@@ -18,20 +19,28 @@ export function OptionButton({
   onPreview: (detail?: Detail) => void;
   draw?: boolean;
 }) {
+  const { navigating } = useControls();
   const ref = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (!cursor || !ref.current) return;
+    if (!navigating || !cursor || !ref.current) return;
     onPreview({ anchor: ref.current, text: preview, placement: "controls" });
     return () => onPreview();
-  }, [cursor, preview, onPreview]);
+  }, [navigating, cursor, preview, onPreview]);
+  const { ref: bind, ...handlers } = inspect({
+    text: preview,
+    placement: "controls",
+  });
   const Control = draw ? DrawButton : Button;
   return (
     <Control
       {...props}
-      ref={ref}
+      ref={(node) => {
+        ref.current = node;
+        return bind(node);
+      }}
       data-cursor={cursor}
       aria-description={preview}
-      {...inspect({ text: preview, placement: "controls" })}
+      {...handlers}
     />
   );
 }

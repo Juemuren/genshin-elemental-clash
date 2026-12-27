@@ -302,6 +302,8 @@ test("技能消耗预览在手柄、鼠标和原生焦点间保持一致", async
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "黎明", exact: true }).click();
+  await key("ArrowRight", 15);
+  await key("ArrowLeft", 14);
   const tip = page.getByRole("tooltip");
   const one = page.getByRole("button", { name: "1 AP", exact: true });
   await expect(tip).toHaveText("消耗 1 AP，剩余 5 AP");
@@ -612,12 +614,14 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   const keyboard = page.getByRole("checkbox", { name: "键盘控制" });
   const gamepad = page.getByRole("checkbox", { name: "手柄控制" });
   const hints = page.getByRole("combobox", { name: "键位提示" });
-  await expect(keyboard).not.toBeChecked();
-  await expect(gamepad).not.toBeChecked();
-  await expect(hints).toHaveText("无");
+  await expect(keyboard).toBeChecked();
+  await expect(gamepad).toBeChecked();
+  await expect(hints).toHaveText("自动");
+  await keyboard.uncheck();
   await hints.click();
   await page.getByRole("option", { name: "手柄", exact: true }).click();
-  await expect(gamepad).not.toBeChecked();
+  await expect(gamepad).toBeChecked();
+  await expect(keyboard).not.toBeChecked();
   await keyboard.check();
   await gamepad.check();
   await page.getByRole("checkbox", { name: "自动选择目标" }).uncheck();
@@ -692,80 +696,209 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   ).not.toHaveAccessibleName("木桩 HP 100 / 100");
 });
 
-for (const device of ["keyboard", "gamepad"] as const) {
-  test(`${device} 单设备从训练开始阶段到结算并控制回放`, async ({ page }) => {
-    await setSeed(page, 422);
-    const key = await controller(page, device);
-    await openApp(page);
-    await page.getByRole("button", { name: "新建对局" }).click();
-    await selectTrainingCharacters(page, "莫娜");
-    await page.getByRole("button", { name: "开始训练" }).click();
-    const pick = () => key("Space", 0);
-    const accept = () => key("Enter", 3);
-    const down = () => key("ArrowDown", 13);
-    await expect(
-      page.getByRole("heading", { name: "观星", exact: true }),
-    ).toBeVisible();
-    await pick();
-    await expect(page.getByRole("heading", { name: "发动观星" })).toBeVisible();
-    await accept();
-    const distribution = page.getByRole("region", { name: "展示牌" });
-    await expect(distribution).toBeVisible();
-    await pick();
-    await down();
-    await pick();
-    await key("ArrowUp", 12);
-    await pick();
-    await down();
-    await pick();
-    await accept();
-    await expect(page.getByRole("button", { name: "跳过摸牌" })).toBeVisible();
-    await pick();
-    await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
-    await key("q", 2);
-    await expect(page.getByRole("tooltip")).toBeVisible();
-    await key("Escape", 1);
-    await expect(page.getByRole("tooltip")).toBeHidden();
-    await pick();
-    await expect(
-      page.getByRole("button", { name: "选择木桩为目标" }),
-    ).toBeVisible();
-    await pick();
-    await expect(
-      page.getByRole("img", { name: /^木桩 HP/ }),
-    ).not.toHaveAccessibleName("木桩 HP 100 / 100");
-    await key("e", 7);
-    await accept();
-    await expect(
-      page.getByRole("heading", { name: "观星", exact: true }),
-    ).toBeVisible();
-    await down();
-    await pick();
-    await expect(page.getByRole("button", { name: "跳过摸牌" })).toBeVisible();
-    await pick();
-    await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
-    await key("e", 7);
-    await accept();
-    await expect(
-      page.getByRole("button", { name: "投降", exact: true }),
-    ).toBeVisible();
-    await key("Shift+Tab", 4);
-    await pick();
-    await expect(page.getByRole("button", { name: "确认投降" })).toBeVisible();
-    await accept();
-    await expect(page.getByText("失败", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "查看回放" }).click();
-    const slider = page.getByRole("slider");
-    await expect(slider).toHaveValue("0");
-    await key("ArrowRight", 15);
-    await expect(slider).toHaveValue("1");
-    await key("ArrowLeft", 14);
-    await expect(slider).toHaveValue("0");
-    await key("Escape", 1);
-    await expect(slider).toHaveCount(0);
-  });
-}
-
+test("单设备从主菜单到结算并返回大厅，两种输入产生相同指令", async ({
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const records = [];
+  for (const device of ["keyboard", "gamepad"] as const) {
+    const page = await browser.newPage();
+    try {
+      await setSeed(page, 422);
+      const key = await controller(page, device);
+      await openApp(page);
+      const pick = () => key("Space", 0);
+      const accept = () => key("Enter", 3);
+      const down = () => key("ArrowDown", 13);
+      const tab = () => key("Tab", 5);
+      await tab();
+      await expect(
+        page.getByRole("button", { name: "新建对局" }),
+      ).toBeFocused();
+      await pick();
+      const player = page
+        .getByRole("article", { name: "1 号位" })
+        .getByRole("button", { name: "选择角色" });
+      await expect(player).toBeVisible();
+      for (
+        let n = 0;
+        n < 6 &&
+        !(await player.evaluate((el) => el === document.activeElement));
+        n++
+      )
+        await tab();
+      await expect(player).toBeFocused();
+      await pick();
+      const grid = page.locator("[data-picker-grid]");
+      await expect(grid).toBeVisible();
+      const index = await grid
+        .locator("button")
+        .evaluateAll((nodes) =>
+          nodes.findIndex((el) => el.textContent?.includes("莫娜")),
+        );
+      expect(index).toBeGreaterThanOrEqual(0);
+      for (let i = 0; i < index; i++) await key("ArrowRight", 15);
+      await pick();
+      await accept();
+      await expect(player).toBeFocused();
+      await tab();
+      await expect(
+        page.getByRole("button", { name: "开始训练" }),
+      ).toBeFocused();
+      await pick();
+      await expect(
+        page.getByRole("heading", { name: "观星", exact: true }),
+      ).toBeVisible();
+      await pick();
+      await expect(
+        page.getByRole("heading", { name: "发动观星" }),
+      ).toBeVisible();
+      await accept();
+      const distribution = page.getByRole("region", { name: "展示牌" });
+      await expect(distribution).toBeVisible();
+      await pick();
+      await down();
+      await pick();
+      await key("ArrowUp", 12);
+      await pick();
+      await down();
+      await pick();
+      await accept();
+      await expect(
+        page.getByRole("button", { name: "跳过摸牌" }),
+      ).toBeVisible();
+      await pick();
+      await expect(
+        page.getByRole("button", { name: "结束出牌" }),
+      ).toBeVisible();
+      const hand = page.locator("[data-zone=hand] [data-nav-id]");
+      const order = () =>
+        hand.evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute("data-nav-id")),
+        );
+      const original = await order();
+      expect(original.length).toBeGreaterThan(1);
+      await key("r", 8);
+      await key("ArrowRight", 15);
+      await key("Escape", 1);
+      expect(await order()).toEqual(original);
+      await expect(hand.first().locator("..")).toHaveAttribute(
+        "data-cursor",
+        "true",
+      );
+      await key("r", 8);
+      await key("ArrowRight", 15);
+      await pick();
+      expect(await order()).toEqual([
+        original[1],
+        original[0],
+        ...original.slice(2),
+      ]);
+      await key("r", 8);
+      await key("ArrowLeft", 14);
+      await accept();
+      expect(await order()).toEqual(original);
+      await key("q", 2);
+      await expect(page.getByRole("tooltip")).toBeVisible();
+      await key("Escape", 1);
+      await expect(page.getByRole("tooltip")).toBeHidden();
+      await pick();
+      await expect(
+        page.getByRole("button", { name: "选择木桩为目标" }),
+      ).toBeVisible();
+      await pick();
+      await expect(
+        page.getByRole("img", { name: /^木桩 HP/ }),
+      ).not.toHaveAccessibleName("木桩 HP 100 / 100");
+      await key("e", 7);
+      await accept();
+      await expect(
+        page.getByRole("heading", { name: "观星", exact: true }),
+      ).toBeVisible();
+      await down();
+      await pick();
+      await expect(
+        page.getByRole("button", { name: "跳过摸牌" }),
+      ).toBeVisible();
+      await pick();
+      await expect(
+        page.getByRole("button", { name: "结束出牌" }),
+      ).toBeVisible();
+      await key("e", 7);
+      await accept();
+      await expect(
+        page.getByRole("button", { name: "投降", exact: true }),
+      ).toBeVisible();
+      const surrender = page
+        .locator("[data-cursor=true]")
+        .filter({ hasText: "投降" });
+      for (let i = 0; i < 15 && !(await surrender.count()); i++) await tab();
+      await expect(surrender).toBeVisible();
+      await pick();
+      await expect(
+        page.getByRole("button", { name: "确认投降" }),
+      ).toBeVisible();
+      await accept();
+      await expect(page.getByText("失败", { exact: true })).toBeVisible();
+      await key("Escape", 1);
+      await expect(
+        page.getByRole("button", { name: "开始训练" }),
+      ).toBeVisible();
+      const commands = await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((key) =>
+          key.startsWith("clash:records:"),
+        );
+        if (!key) throw new Error("没有已完成的对局");
+        return JSON.parse(localStorage.getItem(key) ?? "").snapshot.record
+          .commands;
+      });
+      expect(
+        commands.filter(
+          (command: { action?: { kind: string } }) =>
+            command.action?.kind === "play",
+        ),
+      ).toHaveLength(1);
+      expect(
+        commands.filter(
+          (command: { action?: { kind: string } }) =>
+            command.action?.kind === "surrender",
+        ),
+      ).toHaveLength(1);
+      records.push(commands);
+      await key("Escape", 1);
+      await expect(
+        page.getByRole("button", { name: "新建对局" }),
+      ).toBeVisible();
+      await tab();
+      await key("ArrowLeft", 14);
+      await expect(
+        page.getByRole("button", { name: "对局记录" }),
+      ).toBeFocused();
+      await pick();
+      const watch = page.getByRole("button", { name: /回放/ }).last();
+      await expect(watch).toBeVisible();
+      for (
+        let n = 0;
+        n < 5 && !(await watch.evaluate((el) => el === document.activeElement));
+        n++
+      )
+        await tab();
+      await expect(watch).toBeFocused();
+      await pick();
+      const slider = page.getByRole("slider");
+      await expect(slider).toHaveValue("0");
+      await key("ArrowRight", 15);
+      await expect(slider).toHaveValue("1");
+      await key("ArrowLeft", 14);
+      await expect(slider).toHaveValue("0");
+      await key("Escape", 1);
+      await expect(slider).toHaveCount(0);
+    } finally {
+      await page.close();
+    }
+  }
+  expect(records[0]).toEqual(records[1]);
+});
 test.describe("全屏触摸出牌", () => {
   test.use({
     hasTouch: true,

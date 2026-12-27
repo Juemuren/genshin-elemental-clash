@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { useControls } from "../../hooks/controls";
 import { observeLayout } from "../../hooks/observeLayout";
+import { insertCard } from "../../hooks/regions";
 import { stageTouchSize } from "../../styles/mixins";
 import { cardSize } from "../../styles/tokens";
 import { CardFace } from "./CardButton";
@@ -47,40 +49,33 @@ export function CardRow({
   onBrowse,
   cards,
   reorder,
+  moving,
   cursor,
   onOrder,
   render,
   onDrag,
 }: {
   cards: readonly PreviewCard[];
-  reorder?: boolean;
+  reorder?: number[];
+  moving?: number;
   cursor?: number;
   onOrder?: (ids: number[]) => void;
   onBrowse?: (id: number) => void;
   render: (card: PreviewCard, index: number) => ReactNode;
   onDrag?: () => void;
 }) {
-  const [order, setOrder] = useState<number[]>([]);
+  const { navigating } = useControls();
   const [drop, setDrop] = useState<Drop>();
   const hand = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture>(null);
   const pending = useRef<Drop>(undefined);
   const suppressClick = useRef(false);
   const byId = new Map(cards.map((card) => [card.id, card]));
-  const ids = reorder
-    ? [
-        ...order.filter((id) => byId.has(id)),
-        ...cards.map(({ id }) => id).filter((id) => !order.includes(id)),
-      ]
-    : cards.map(({ id }) => id);
+  const ids = reorder ?? cards.map((card) => card.id);
   const arranged = drop ? place(drop) : ids;
-
   function place(target: Drop) {
-    const updated = ids.filter((id) => id !== target.id);
-    updated.splice(target.index, 0, target.id);
-    return updated;
+    return insertCard(ids, target.id, target.index);
   }
-
   function move(event: PointerEvent) {
     const drag = gesture.current;
     const element = hand.current;
@@ -119,7 +114,7 @@ export function CardRow({
     if (gesture.current?.pointer !== event.pointerId) return;
     if (commit && pending.current) {
       const next = place(pending.current);
-      setOrder(next);
+
       onOrder?.(next);
     }
     gesture.current = null;
@@ -236,8 +231,11 @@ export function CardRow({
         const placeholder = drop?.id === id;
         return (
           <S.CardSlot
+            data-moving={moving !== undefined && moving === id}
             data-cursor={cursor === id}
-            data-browsing={browsing === id || cursor === id || undefined}
+            data-browsing={
+              browsing === id || (navigating && cursor === id) || undefined
+            }
             key={id}
             data-drop-slot={placeholder || undefined}
             style={{

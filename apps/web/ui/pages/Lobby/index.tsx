@@ -34,10 +34,11 @@ export function Lobby({
   };
   return (
     <>
-      <S.Modes aria-label={copy(t, "lobby.chooseMode")}>
+      <S.Modes data-region="modes" aria-label={copy(t, "lobby.chooseMode")}>
         {lobbyModes.map((名称) => (
           <button
             key={名称}
+            data-nav-id={名称}
             type="button"
             aria-pressed={selected === 名称}
             onClick={() => select(名称)}

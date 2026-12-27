@@ -359,7 +359,7 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
   ).toHaveLength(3);
 });
 
-test("预览行删掉当前牌后不会选中替代牌，清空后仍可切区和返回", async ({
+test("顺手牵羊跨区查看暗牌，预览行删掉当前牌后不会选中替代牌，清空后仍可切区和返回", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -388,7 +388,7 @@ test("预览行删掉当前牌后不会选中替代牌，清空后仍可切区�
         game: {
           ...game,
           activationSkill: undefined,
-          decision: { kind: "selectCards", skill: "血梅" },
+          decision: { kind: "selectCards", card: "顺手牵羊" },
           preview: ids.map((id) => ({ id, faceDown: true as const })),
           offers: [
             ...(ids.length
@@ -420,6 +420,20 @@ test("预览行删掉当前牌后不会选中替代牌，清空后仍可切区�
   await update([1000, 1001]);
   const row = page.locator("[data-card-row]:not([data-zone=hand])");
   await expect(row.locator("[data-cursor=true]")).toHaveCount(1);
+  await page.keyboard.press("q");
+  await expect(page.getByRole("tooltip")).toHaveText("背面朝上的牌");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(row.locator("button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(row.locator("[data-cursor=true] button")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await update([1001]);
   await page.keyboard.press("Space");
   await expect(row.locator("button")).toHaveAttribute("aria-pressed", "false");

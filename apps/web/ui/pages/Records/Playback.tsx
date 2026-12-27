@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import { IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
-import { useCommands, useControls } from "../../hooks/controls";
+import { useControls } from "../../hooks/controls";
+import { useCommands } from "../../hooks/scene";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { stageSize } from "../../styles/mixins";
@@ -26,9 +27,9 @@ export function Playback() {
   }, [playing, playback, seek, speed]);
   const { back } = useControls();
   const speeds = [0.5, 1, 2, 4];
-  useCommands(
-    !!playback,
-    (key) => {
+  useCommands(!!playback, {
+    scene: "playback",
+    run: (key) => {
       if (!playback) return;
       if (key === "back") back();
       if (key === "pick") setPlaying(!playing);
@@ -44,8 +45,7 @@ export function Playback() {
           speeds[speeds.indexOf(speed) + (key === "up" ? 1 : -1)] ?? speed,
         );
     },
-    5,
-  );
+  });
   if (!playback) return null;
   const { index, total } = playback;
   function step(position: number) {

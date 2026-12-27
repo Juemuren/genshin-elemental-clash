@@ -149,6 +149,7 @@ export default function ReferenceDialog({
 }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const [query, setQuery] = useState("");
   const [archiveSection, setArchiveSection] = useState<string>();
   const dialog = useRef<HTMLDialogElement>(null);
   const [{ headings, markup }] = useState(() => renderReference(reference));
@@ -203,19 +204,37 @@ export default function ReferenceDialog({
         </header>
         <div css={layout}>
           <nav
+            data-region="contents"
             css={[scrollArea, contents]}
             aria-label={copy(t, "menu.contents")}
           >
             <strong>{copy(t, "menu.contents")}</strong>
+            <input
+              type="search"
+              data-region="search"
+              css={{ width: "100%", marginBlock: 8, padding: 6 }}
+              aria-label={copy(t, "menu.searchContents")}
+              placeholder={copy(t, "menu.searchContents")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
             <ol>
-              {headings.map(({ id, title, level }) => (
-                <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>
-                  <a href={`#${id}`}>{title}</a>
-                </li>
-              ))}
+              {headings
+                .filter(({ title }) =>
+                  title.toLowerCase().includes(query.trim().toLowerCase()),
+                )
+                .map(({ id, title, level }) => (
+                  <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>
+                    <a data-nav-id={id} href={`#${id}`}>
+                      {title}
+                    </a>
+                  </li>
+                ))}
             </ol>
           </nav>
           <article
+            data-region="article"
+            data-scroll=""
             css={[scrollArea, article]}
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled.
             dangerouslySetInnerHTML={markup}

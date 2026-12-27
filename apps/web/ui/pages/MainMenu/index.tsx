@@ -153,7 +153,7 @@ export function MainMenu({
 export function MenuScene({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   return (
-    <section css={scene}>
+    <section data-region="menu" css={scene}>
       <motion.div
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}

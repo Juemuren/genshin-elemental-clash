@@ -83,6 +83,7 @@ export function EquipmentSlots({
             <S.EmptySlot
               key={key}
               aria-label={copy(t, "slot.empty", { slot })}
+              data-region="equipment"
               title={slot}
             >
               <span aria-hidden="true">{icon}</span>
@@ -93,6 +94,8 @@ export function EquipmentSlots({
 
         return (
           <S.FilledSlot
+            data-region="equipment"
+            data-nav-id={card.id}
             data-equipped={card.id}
             data-zone={compact ? "equipment" : undefined}
             data-half={

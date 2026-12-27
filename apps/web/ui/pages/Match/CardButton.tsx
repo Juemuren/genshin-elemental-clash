@@ -87,6 +87,7 @@ export function CardButton({
   index,
   enabled,
   selected,
+  insert,
   showDetails,
 }: {
   card: PreviewCard;
@@ -95,6 +96,7 @@ export function CardButton({
   index: number;
   enabled: boolean;
   selected: boolean;
+  insert?: () => void;
   showDetails: DetailBinding;
 }) {
   const { t } = useTranslation();
@@ -103,10 +105,11 @@ export function CardButton({
     : copy(t, "card.faceDownCard");
   return (
     <S.PlayCard
+      data-nav-id={card.id}
       type="button"
       aria-disabled={!enabled}
       aria-pressed={selected || index >= 0}
-      {...showDetails(details)}
+      {...showDetails(details, false, insert)}
       onClick={enabled ? onClick : undefined}
     >
       <CardFace card={card} cost={cost} />

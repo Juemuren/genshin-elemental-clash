@@ -93,7 +93,11 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
           inspect={details.bind}
         />
       </S.Equipment>
-      <S.HandArea data-guide="hand" aria-label={copy(t, "zone.handLabel")}>
+      <S.HandArea
+        data-review=""
+        data-guide="hand"
+        aria-label={copy(t, "zone.handLabel")}
+      >
         <S.Judgments data-guide="judge" aria-label={copy(t, "zone.judgment")}>
           <FighterPiles
             piles={game.player.fighter.piles}
@@ -103,7 +107,8 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
         {hand.length === 0 && <p>{copy(t, "zone.emptyHand")}</p>}
         <CardRow
           cards={hand}
-          reorder
+          reorder={nav.order}
+          moving={nav.moving}
           onOrder={nav.onOrder}
           cursor={nav.at("hand") ? nav.cursor : undefined}
           onDrag={details.clear}
@@ -159,6 +164,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
               return (
                 <button
                   key={skill}
+                  data-region="skills"
                   data-cursor={nav.at("skill", skill)}
                   type="button"
                   aria-disabled={!available.includes(skill)}

@@ -78,6 +78,8 @@ function KeyboardKey({ command }: { command: Command }) {
   else label = code.replace(/^(Key|Digit)/, "");
   return (
     <kbd
+      tabIndex={-1}
+      aria-hidden="true"
       css={keyboard}
       data-arrow={code.startsWith("Arrow")}
       data-device="keyboard"
@@ -98,6 +100,7 @@ function buttonShape(command: Command) {
     case "next":
     case "prev":
       return "shoulder";
+    case "sort":
     case "menu":
       return "menu";
     default:
@@ -110,6 +113,8 @@ function GamepadButton({ command }: { command: Command }) {
   const shape = buttonShape(command);
   return (
     <kbd
+      tabIndex={-1}
+      aria-hidden="true"
       css={pad}
       data-device="gamepad"
       data-shape={shape}

@@ -233,6 +233,7 @@ export function MatchInfo({
             ))}
           </S.SeatFilters>
           <S.EventLog
+            data-region="events"
             {...scrollHandlers}
             ref={log}
             onScroll={({ currentTarget: node }) => {
@@ -319,7 +320,7 @@ export function MatchInfo({
       );
     }
     return (
-      <section>
+      <section data-scroll="">
         <h2>{game.mode}</h2>
         {typeof game.objective === "string" ? (
           <p>{game.objective}</p>
@@ -360,7 +361,12 @@ export function MatchInfo({
     );
   };
   return (
-    <S.Sidebar data-cursor={browsing} data-guide="log" inert={inert}>
+    <S.Sidebar
+      data-region="information"
+      data-cursor={browsing}
+      data-guide="log"
+      inert={inert}
+    >
       {counters}
       <S.Tabs>
         {(["objective", "matchLog", "chat"] as const).map((item) => (

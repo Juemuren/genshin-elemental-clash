@@ -3,7 +3,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { HintItem } from "../../components/KeyHint";
-import { type Command, useCommands, useControls } from "../../hooks/controls";
+import { type Command, useControls } from "../../hooks/controls";
+import {
+  adjacent,
+  insertCard,
+  locate,
+  type Position,
+} from "../../hooks/regions";
+import { useCommands } from "../../hooks/scene";
 import { copy, type UiKey } from "../../i18n";
 import { cardDetails } from "./CardButton";
 import { characterDetails, ruleDetails } from "./EntityDetails";
@@ -22,22 +29,16 @@ type Area =
   | "pile"
   | "other"
   | "public"
-  | `row${number}`;
+  | `row:${string}`;
 type Item = string | number;
 type Group = { area: Area; items: [Item, ...Item[]] };
-type Position = { id: Item; index: number };
-function locate(items: Item[], position?: Position) {
-  const found = position ? items.indexOf(position.id) : -1;
-  const index =
-    found < 0 ? Math.min(position?.index ?? 0, items.length - 1) : found;
-  return { id: items[index], index };
-}
+
 export function useNavigation(
   game: Game,
   view: ReturnType<typeof useInteraction>,
   details: ReturnType<typeof useDetails>,
   hand: PreviewCard[],
-  rows: { cards: PreviewCard[] }[],
+  rows: { area: `row:${string}`; cards: PreviewCard[] }[],
   locked: boolean,
   identity: unknown,
   openPile: () => void,
@@ -60,14 +61,18 @@ export function useNavigation(
     apOptions,
     selectedAp,
   } = view;
+  const [moving, carry] = useState<number>();
   const [order, onOrder] = useState<number[]>([]);
-  const [memory, remember] = useState<Partial<Record<Area, Position>>>({});
+  const [memory, remember] = useState<Partial<Record<Area, Position<Item>>>>(
+    {},
+  );
   const [focus, setFocus] = useState<Area>();
   const [previous, change] = useState(identity);
   const [ending, end] = useState(false);
   const [inspect, inspectObject] = useState(false);
   if (identity !== previous) {
     change(identity);
+    carry(undefined);
     setFocus(undefined);
     remember({ hand: memory.hand });
     end(false);
@@ -93,6 +98,7 @@ export function useNavigation(
     ...order.filter((id) => ids.includes(id)),
     ...ids.filter((id) => !order.includes(id)),
   ];
+  if (moving !== undefined && !sorted.includes(moving)) carry(undefined);
   const groups: Group[] = [];
   function add(area: Area, [first, ...rest]: Item[]) {
     if (first !== undefined) groups.push({ area, items: [first, ...rest] });
@@ -116,9 +122,9 @@ export function useNavigation(
   if (free || waiting) add("hand", sorted);
   else if (!playing && selectable) {
     if (rows.length)
-      rows.forEach(({ cards }, i) => {
+      rows.forEach(({ area, cards }) => {
         add(
-          `row${i}`,
+          area,
           cards.map((c) => c.id).filter((id) => materials.includes(id)),
         );
       });
@@ -169,7 +175,7 @@ export function useNavigation(
     setFocus(area);
   const items: Item[] = group?.items ?? [];
   const position = area ? memory[area] : undefined;
-  const { id, index } = locate(items, position);
+  const { id, index, stale } = locate(items, position);
   // 同一决策刷新候选时，首次高亮的项也可能消失。确认前先让玩家看到新的焦点。
   if (area && id !== undefined && !position && previous === identity)
     remember({ ...memory, [area]: { id, index } });
@@ -190,8 +196,9 @@ export function useNavigation(
     }));
   }
   function selectCard(value: number, source: Area = "hand") {
+    carry(undefined);
     point(source, value);
-    setFocus(undefined);
+    setFocus(source.startsWith("row") && !targets.length ? source : undefined);
     details.clear();
     if (selectable) view.toggle(value);
     else if (
@@ -251,145 +258,191 @@ export function useNavigation(
   } else {
     content = undefined;
   }
+  function explain() {
+    const anchor =
+      document.querySelector<HTMLElement>("[data-cursor=true]") ??
+      document.querySelector<HTMLElement>("[data-guide=controls]");
+    if (!anchor) return;
+    if (selectable && !view.counts.includes(picked.length)) {
+      details.show(
+        copy(t, "control.needCards", { counts: view.counts.join(" / ") }),
+        anchor,
+      );
+    } else if (targets.length) details.show(copy(t, "action.pickSeat"), anchor);
+    else details.show(copy(t, "control.unavailable"), anchor);
+  }
   const confirm = () => (playing ? cardPlay.confirm() : view.confirm());
   const canSubmit = playing
     ? cardPlay.ready
     : view.confirmation.kind === "ready";
-  useCommands(!game.result && state.kind !== "distribution", (key) => {
-    if (locked) return;
-    if ((inspect && details.detail) || (details.detail && key === "back")) {
+  useCommands(!game.result && state.kind !== "distribution", {
+    scene: "match",
+    boundary: (key) =>
+      !ending &&
+      moving === undefined &&
+      !leaving &&
+      !inspect &&
+      (key === "next" ? group === groups.at(-1) : group === groups[0]),
+    run: (key) => {
+      if (locked) return;
+      if ((inspect && details.detail) || (details.detail && key === "back")) {
+        details.clear();
+        inspectObject(false);
+        return;
+      }
       details.clear();
       inspectObject(false);
-      return;
-    }
-    details.clear();
-    inspectObject(false);
-    if (key === "menu") return menu();
-    if (leaving && view.surrender) {
-      if (key === "back") requestLeave(false);
-      if (key === "accept" || key === "pick") choose(view.surrender);
-      return;
-    }
-    if (ending) {
-      if (key === "back") end(false);
-      if ((key === "accept" || key === "pick") && finish) {
-        end(false);
-        view.choose(finish);
+      if (moving !== undefined) {
+        if (key === "back" || key === "next" || key === "prev") {
+          carry(undefined);
+          point("hand", moving);
+          if (key === "back") return;
+        } else if (key === "pick" || key === "accept" || key === "sort") {
+          if (
+            area === "hand" &&
+            typeof id === "number" &&
+            position?.id === id &&
+            sorted.includes(moving)
+          ) {
+            onOrder(insertCard(sorted, moving, sorted.indexOf(id)));
+            point("hand", moving);
+          }
+          carry(undefined);
+          return;
+        } else if (key !== "left" && key !== "right") return;
       }
-      return;
-    }
-    if (key === "back") {
-      if (focus && groups.slice(primary).some((g) => g.area === focus)) {
+      if (key === "sort" && area === "hand" && typeof id === "number") {
+        carry(id);
+        return;
+      }
+      if (key === "menu") return menu();
+      if (leaving && view.surrender) {
+        if (key === "back") requestLeave(false);
+        if (key === "accept" || key === "pick") choose(view.surrender);
+        return;
+      }
+      if (ending) {
+        if (key === "back") end(false);
+        if ((key === "accept" || key === "pick") && finish) {
+          end(false);
+          view.choose(finish);
+        }
+        return;
+      }
+      if (key === "back") {
+        if (focus && groups.slice(primary).some((g) => g.area === focus)) {
+          setFocus(undefined);
+          return;
+        }
         setFocus(undefined);
+        if (playing) cardPlay.cancel();
+        else if (
+          area === "seat" &&
+          picked.length &&
+          !("targets" in state && state.targets?.length)
+        )
+          setFocus(
+            groups.find((g) => g.area === "hand" || g.area.startsWith("row"))
+              ?.area,
+          );
+        else if (!view.undo()) menu();
         return;
       }
-      setFocus(undefined);
-      if (playing) cardPlay.cancel();
-      else if (
-        area === "seat" &&
-        picked.length &&
-        !("targets" in state && state.targets?.length)
-      )
-        setFocus(
-          groups.find((g) => g.area === "hand" || g.area.startsWith("row"))
-            ?.area,
-        );
-      else if (!view.undo()) menu();
-      return;
-    }
-    if (key === "end" && free) return end(true);
-    if (
-      !waiting &&
-      !playing &&
-      !selectedSkill &&
-      ["first", "second", "third"].includes(key)
-    )
-      return skill(
-        game.player.skills[["first", "second", "third"].indexOf(key)],
-      );
-    if (key === "details" && content) {
-      const anchor = document.querySelector<HTMLElement>(
-        '[data-cursor="true"]',
-      );
-      if (anchor) {
-        inspectObject(true);
-        details.show(content, anchor);
-      }
-      return;
-    }
-    if (key === "next" || key === "prev" || key === "up" || key === "down") {
-      if (area === "log" && (key === "up" || key === "down")) {
-        document
-          .querySelector('[data-guide="log"] [role=log]')
-          ?.scrollBy(0, key === "up" ? -80 : 80);
-        return;
-      }
-      const count = key === "next" || key === "prev" ? groups.length : primary;
-      if (count)
-        setFocus(
-          groups[
-            ((group ? groups.indexOf(group) : -1) +
-              (key === "next" || key === "down" ? 1 : -1) +
-              count) %
-              count
-          ]?.area,
-        );
-      return;
-    }
-    if (key === "left" || key === "right") {
-      if (area && items.length)
-        point(
-          area,
-          items[
-            (index + (key === "right" ? 1 : -1) + items.length) % items.length
-          ],
-        );
-      return;
-    }
-    if (key !== "pick" && key !== "accept") return;
-    if (focus && focus !== area) {
-      setFocus(area);
-      return;
-    }
-    if (area && position && id !== undefined && !items.includes(position.id)) {
-      point(area, id);
-      return;
-    }
-    if (area === "other") {
-      if (id === view.surrender?.key) requestLeave(true);
-      else if (truce && id === truce.key) choose(truce);
-      return;
-    }
-    if (area === "pile") return openPile();
-    if (area === "public" || area === "log" || waiting) return;
-    if (area === "seat" && typeof id === "number") {
-      if (!multi) return view.confirmTarget(id);
-      if (key === "pick") return target(id);
-    }
-    if (key === "accept" && canSubmit && area !== "choice") return confirm();
-    if (area === "action" && option) return choose(option);
-    if (area === "choice" && choice) {
+      if (key === "end" && free) return end(true);
       if (
-        view.confirmation.kind === "ready" &&
-        view.confirmation.offer === choice
+        !waiting &&
+        !playing &&
+        !selectedSkill &&
+        ["first", "second", "third"].includes(key)
       )
-        return confirm();
-      view.selectChoice(choice.key);
-      return;
-    }
-    if (area === "ap" && typeof id === "number") {
-      setFocus(undefined);
-      view.selectAp(id);
-      return;
-    }
-    if (area === "skill") return skill(String(id));
-    if (
-      key === "pick" &&
-      typeof id === "number" &&
-      (area === "hand" || area?.startsWith("row"))
-    )
-      return selectCard(id, area);
-    if (!area) confirm();
+        return skill(
+          game.player.skills[["first", "second", "third"].indexOf(key)],
+        );
+      if (key === "details" && content) {
+        const anchor = document.querySelector<HTMLElement>(
+          '[data-cursor="true"]',
+        );
+        if (anchor) {
+          inspectObject(true);
+          details.show(content, anchor);
+        }
+        return;
+      }
+      if (key === "next" || key === "prev" || key === "up" || key === "down") {
+        if (area === "log" && (key === "up" || key === "down")) {
+          document
+            .querySelector('[data-guide="log"] [role=log]')
+            ?.scrollBy(0, key === "up" ? -80 : 80);
+          return;
+        }
+        const cycle =
+          key === "next" || key === "prev" ? groups : groups.slice(0, primary);
+        const next = adjacent(
+          cycle,
+          group,
+          key === "next" || key === "down" ? 1 : -1,
+        );
+        if (next) setFocus(next.area);
+        return;
+      }
+      if (key === "left" || key === "right") {
+        if (area) point(area, adjacent(items, id, key === "right" ? 1 : -1));
+        return;
+      }
+      if (key !== "pick" && key !== "accept") return;
+      if (focus && focus !== area) {
+        setFocus(area);
+        return;
+      }
+      if (area && id !== undefined && stale) {
+        point(area, id);
+        return;
+      }
+      if (area === "other") {
+        if (id === view.surrender?.key) requestLeave(true);
+        else if (truce && id === truce.key) choose(truce);
+        return;
+      }
+      if (area === "pile") return openPile();
+      if (area === "public" || area === "log" || waiting) return;
+      if (area === "seat" && typeof id === "number") {
+        if (!multi) return view.confirmTarget(id);
+        if (key === "pick") return target(id);
+      }
+      if (key === "accept" && canSubmit && area !== "choice") return confirm();
+      if (area === "action" && option) return choose(option);
+      if (area === "choice" && choice) {
+        if (
+          view.confirmation.kind === "ready" &&
+          view.confirmation.offer === choice
+        )
+          return confirm();
+        view.selectChoice(choice.key);
+        return;
+      }
+      if (area === "ap" && typeof id === "number") {
+        setFocus(undefined);
+        view.selectAp(id);
+        return;
+      }
+      if (area === "skill") return skill(String(id));
+      if (
+        key === "pick" &&
+        typeof id === "number" &&
+        (area === "hand" || area?.startsWith("row"))
+      ) {
+        if (
+          !materials.includes(id) &&
+          !actions.some(
+            (offer) => offer.action.kind === "play" && offer.action.card === id,
+          )
+        )
+          return explain();
+        return selectCard(id, area);
+      }
+      if (key === "accept" && !canSubmit) return explain();
+      if (!area) confirm();
+    },
   });
   const canPick =
     area === "hand"
@@ -422,6 +475,11 @@ export function useNavigation(
     locked || waiting || game.result
       ? []
       : [
+          area === "hand" &&
+            sorted.length > 1 && [
+              ["sort"],
+              copy(t, moving === undefined ? "control.take" : "control.drop"),
+            ],
           items.length > 1 && [["left", "right"], copy(t, "control.switch")],
           canPick
             ? [sameAction ? ["pick", "accept"] : ["pick"], copy(t, action)]
@@ -436,7 +494,12 @@ export function useNavigation(
   return {
     at,
     point,
-    onOrder,
+    order: sorted,
+    moving,
+    onOrder: (ids: number[]) => {
+      carry(undefined);
+      onOrder(ids);
+    },
     selectCard,
     skill,
     target,

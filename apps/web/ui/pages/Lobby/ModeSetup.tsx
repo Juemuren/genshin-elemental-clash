@@ -44,7 +44,7 @@ export function ModeSetup({
   const full = opponents.every((bot) => bot !== undefined);
   return (
     <S.Setup>
-      <S.RoomControls>
+      <S.RoomControls data-region="setup">
         {factionCount > 0 &&
           availableFactions.map((faction) => (
             <label key={faction}>
@@ -123,7 +123,7 @@ export function ModeSetup({
           </div>
         )}
       </S.RoomControls>
-      <S.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+      <S.RoomSeats data-region="seats" aria-label={copy(t, "lobby.roomSeats")}>
         {Array.from({ length: count }, (_, position) => {
           const seat = position + 1;
           const detail =
@@ -160,7 +160,7 @@ export function ModeSetup({
           );
         })}
       </S.RoomSeats>
-      <S.RoomActions>
+      <S.RoomActions data-region="start">
         <BotPicker
           label="fillBots"
           disabled={full}

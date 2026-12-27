@@ -57,9 +57,13 @@ export function TrainingPiles({
     select(undefined);
   }
   const disabled = busy || locked;
-  const drag = usePileDrag(clearSelection, (id, index) =>
-    move(zone, id, { kind: "insert", index }),
-  );
+  function insert(source: number, index: number) {
+    if (disabled || !cards.some((card) => card.id === source) || !cards[index])
+      return;
+    move(zone, source, { kind: "insert", index });
+    clearSelection();
+  }
+  const drag = usePileDrag(clearSelection, insert);
   const title = copy(t, "pile.management");
   const hint =
     copy(t, zone === "deck" ? "pile.deckOrderHint" : "pile.discardOrderHint") +
@@ -81,7 +85,10 @@ export function TrainingPiles({
       aria-label={title}
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape") close();
+        if (event.key === "Escape") {
+          if (id !== undefined) clearSelection();
+          else close();
+        }
       }}
     >
       <D.Panel style={{ height: "100%" }}>
@@ -143,6 +150,8 @@ export function TrainingPiles({
           <S.PileGrid
             key={`${zone}:${category}:${keyword}`}
             data-pile-grid=""
+            data-grid=""
+            data-region="cards"
             onScroll={details.clear}
           >
             {matches.map(({ card, index: i }) => (
@@ -159,6 +168,7 @@ export function TrainingPiles({
                   }}
                 >
                   <CardButton
+                    insert={id !== undefined ? () => insert(id, i) : undefined}
                     card={card}
                     enabled={!disabled}
                     selected={id === card.id}
@@ -183,7 +193,7 @@ export function TrainingPiles({
         ) : (
           <p>{copy(t, cards.length ? "pile.noMatches" : "pile.empty")}</p>
         )}
-        <S.Actions>
+        <S.Actions data-region="take">
           {disabled ? (
             copy(t, "pile.locked")
           ) : (

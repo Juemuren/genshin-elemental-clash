@@ -1,14 +1,18 @@
 import type { Page } from "@playwright/test";
 export async function controller(page: Page, device: "keyboard" | "gamepad") {
-  await page.addInitScript((device) => {
-    localStorage.setItem(`control-${device}`, "true");
+  await page.addInitScript(() => {
+    let connected = true;
+    window.addEventListener("connection", (event) => {
+      connected = (event as CustomEvent).detail;
+      if (!connected) window.dispatchEvent(new Event("gamepaddisconnected"));
+    });
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
     Object.defineProperty(navigator, "getGamepads", {
       value: () => [
         {
           mapping: "standard",
           index: 0,
-          connected: true,
+          connected,
           buttons,
           axes: [0, 0],
         },
@@ -20,10 +24,20 @@ export async function controller(page: Page, device: "keyboard" | "gamepad") {
       if (!button) throw new Error(`无效手柄按键 ${index}`);
       button.pressed = pressed;
     });
-  }, device);
+  });
 
+  let ready = false;
   async function key(code: string, index: number) {
     if (device === "keyboard") return page.keyboard.press(code);
+    if (!ready) {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      ready = true;
+    }
     for (const pressed of [true, false])
       await page.evaluate(
         async (detail) => {

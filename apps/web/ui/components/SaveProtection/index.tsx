@@ -51,7 +51,7 @@ export function SaveProtection({
           {copy(t, "save.replace")}
         </Button>
 
-        <Button type="button" onClick={cancel}>
+        <Button type="button" data-cancel="" onClick={cancel}>
           {copy(t, "common.cancel")}
         </Button>
       </div>

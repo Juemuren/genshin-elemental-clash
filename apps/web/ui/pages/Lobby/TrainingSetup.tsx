@@ -36,7 +36,10 @@ export function TrainingSetup({
   const heading = seat === "player" ? "choosePlayer" : "chooseBot";
   return (
     <Room.Setup>
-      <Room.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+      <Room.RoomSeats
+        data-region="seats"
+        aria-label={copy(t, "lobby.roomSeats")}
+      >
         {(["player", "bot"] as const).map((occupant, index) => (
           <LocalSeat
             key={occupant}
@@ -62,7 +65,7 @@ export function TrainingSetup({
           />
         ))}
       </Room.RoomSeats>
-      <Room.RoomActions>
+      <Room.RoomActions data-region="start">
         {error && <p role="alert">{formatMessage(t, error)}</p>}
         <Button
           type="button"
@@ -149,7 +152,7 @@ function TrainingPicker({
   const label = t("search", { ns: "training" });
   return (
     <>
-      <S.Filters>
+      <S.Filters data-region="filters">
         <input
           type="search"
           aria-label={label}

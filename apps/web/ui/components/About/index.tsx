@@ -88,7 +88,9 @@ function AboutPanel({
           onClick={() => dialog.current?.close()}
         />
       </header>
-      <div css={body}>{children}</div>
+      <div data-scroll="" data-region="about" css={body}>
+        {children}
+      </div>
     </dialog>
   );
 }

@@ -55,7 +55,7 @@ export function ModeHeading({
                 onClick={() => dialog.current?.close()}
               />
             </S.RulesHeader>
-            <S.RulesBody>
+            <S.RulesBody data-scroll="" data-region="rules">
               {blocks.map((block) =>
                 block.startsWith("### ") ? (
                   <h3 key={block}>{block.slice(4)}</h3>

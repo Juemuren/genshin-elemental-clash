@@ -20,6 +20,7 @@ const tabLabels = {
 } as const;
 
 const hintLabels = {
+  auto: "settings.hint_auto",
   none: "settings.hint_none",
   keyboard: "settings.hint_keyboard",
   gamepad: "settings.hint_gamepad",
@@ -232,7 +233,7 @@ export function Settings({
               onClick={() => dialog.current?.close()}
             />
           </header>
-          <div role="tablist" aria-label={title}>
+          <div data-region="tabs" role="tablist" aria-label={title}>
             {tabs.map((tab) => (
               <button
                 key={tab}
@@ -262,6 +263,7 @@ export function Settings({
         </div>
         <div
           css={scrollBody}
+          data-region="preferences"
           role="tabpanel"
           id={`${id}-interfaceSettings-panel`}
           aria-labelledby={`${id}-interfaceSettings`}
@@ -302,6 +304,7 @@ export function Settings({
         </div>
         <div
           css={scrollBody}
+          data-region="preferences"
           role="tabpanel"
           id={`${id}-controlSettings-panel`}
           aria-labelledby={`${id}-controlSettings`}

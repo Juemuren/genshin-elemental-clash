@@ -221,7 +221,7 @@ export function Records({
           <small>{copy(t, "records.tip")}</small>
         )}
       </header>
-      <nav aria-label={copy(t, "records.filter")}>
+      <nav data-region="filters" aria-label={copy(t, "records.filter")}>
         {filters.map((key) =>
           key !== "unreadable" || unreadable.length > 0 ? (
             <Button
@@ -280,7 +280,7 @@ export function Records({
           <p>{copy(t, "records.empty")}</p>
         )}
         {damaged.map(({ key, raw, auto }, i) => (
-          <article key={key}>
+          <article data-region={key} key={key}>
             <b>{copy(t, auto ? "records.auto" : "records.unreadable")}</b>
             <div>
               {copy(t, "records.unavailable")} ·{" "}
@@ -307,7 +307,7 @@ export function Records({
           const { id, snapshot, time } = entry;
           const kind = category(entry);
           return (
-            <article key={id}>
+            <article data-region={id} key={id}>
               <b>{copy(t, categoryLabels[kind])}</b>
               <div>
                 {entry.name && <strong title={entry.name}>{entry.name}</strong>}

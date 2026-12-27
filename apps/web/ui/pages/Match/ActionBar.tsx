@@ -190,8 +190,8 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
       }}
       onScroll={details.clear}
     >
-      {rows.map(({ label, cards }, i) => (
-        <S.PreviewZone key={label} aria-label={label}>
+      {rows.map(({ area, label, cards }) => (
+        <S.PreviewZone data-review="" key={area} aria-label={label}>
           <strong>
             {copy(t, "action.previewZone", {
               label,
@@ -200,11 +200,11 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
           </strong>
           <CardRow
             cards={cards}
-            cursor={nav.at(`row${i}`) ? nav.cursor : undefined}
+            cursor={nav.at(area) ? nav.cursor : undefined}
             onDrag={details.clear}
             onBrowse={(id) => {
               if (selectable?.selection?.cards.includes(id))
-                nav.selectCard(id, `row${i}`);
+                nav.selectCard(id, area);
             }}
             render={(card) => (
               <CardButton
@@ -216,7 +216,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
                 selected={picked.includes(card.id)}
                 showDetails={details.bind}
                 onClick={() => {
-                  nav.selectCard(card.id, `row${i}`);
+                  nav.selectCard(card.id, area);
                 }}
               />
             )}
@@ -237,7 +237,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
         </h2>
         {previewRows}
         {perspectives && (
-          <S.Actions>
+          <S.Actions data-region="perspective">
             {perspectives.seats.map((seat) => (
               <Button
                 key={seat}

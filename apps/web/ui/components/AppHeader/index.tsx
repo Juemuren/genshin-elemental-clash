@@ -95,7 +95,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
       return (
         <>
           {scene === "lan" && busy && copy(t, "lan.pending")}
-          <button type="button" onClick={onHome}>
+          <button data-home-link="" type="button" onClick={onHome}>
             <ButtonIcon icon={House} />
             {copy(t, "menu.mainMenu")}
           </button>
@@ -162,6 +162,7 @@ export function AppHeader({
   };
   return (
     <header
+      data-region="header"
       css={header}
       data-home={scene === "home"}
       inert={protecting || paused}
@@ -189,7 +190,7 @@ export function AppHeader({
             <button type="button" onClick={onWatch}>
               {copy(t, "records.watch")}
             </button>
-            <button type="button" onClick={onHome}>
+            <button data-home-link="" type="button" onClick={onHome}>
               <ButtonIcon icon={House} />
               {copy(t, "match.home")}
             </button>

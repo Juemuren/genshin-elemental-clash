@@ -1,5 +1,6 @@
 import type { FocusEvent, MouseEvent, PointerEvent, ReactElement } from "react";
 import { useEffect, useRef, useState } from "react";
+import { registerItem } from "../../hooks/item";
 
 export type DetailContent = {
   text: string | ReactElement;
@@ -33,10 +34,23 @@ export function useDetails() {
     [],
   );
 
-  function bind(content: string | DetailContent, tap = false) {
-    const detailContent =
+  function bind(
+    content: string | DetailContent,
+    tap = false,
+    accept?: () => void,
+  ) {
+    const detailContent: DetailContent =
       typeof content === "string" ? { text: content } : content;
     return {
+      "data-inspect": "",
+      ref(node: HTMLElement | null) {
+        if (!node) return;
+        return registerItem(node, {
+          details: () => setDetail({ ...detailContent, anchor: node }),
+          close: clear,
+          accept,
+        });
+      },
       onPointerEnter(event: PointerEvent<HTMLElement>) {
         if (event.pointerType === "mouse")
           setDetail({ ...detailContent, anchor: event.currentTarget });
@@ -45,7 +59,7 @@ export function useDetails() {
         if (event.pointerType === "mouse") setDetail(undefined);
       },
       onFocus(event: FocusEvent<HTMLElement>) {
-        if (event.currentTarget.matches(":focus-visible"))
+        if (event.currentTarget.matches(":focus-visible:not([data-nav-focus])"))
           setDetail({ ...detailContent, anchor: event.currentTarget });
       },
       onPointerUp(event: PointerEvent<HTMLElement>) {

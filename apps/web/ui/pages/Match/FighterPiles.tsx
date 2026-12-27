@@ -19,7 +19,7 @@ export function FighterPiles({
   const judgments = piles.判定区 ?? [];
   if (!judgments.length) return null;
   return (
-    <S.Zone aria-label={copy(t, "zone.judgment")}>
+    <S.Zone data-region="piles" aria-label={copy(t, "zone.judgment")}>
       {judgments.map((card) => {
         const name = isKnownCard(card)
           ? entity(t, "cards", card.kind, "name")
@@ -55,7 +55,7 @@ export function CharacterPiles({
   const entries = Object.entries(above).filter(([, cards]) => cards.length);
   if (!entries.length) return null;
   return (
-    <S.Zone aria-label={copy(t, "zone.aboveCharacter")}>
+    <S.Zone data-region="piles" aria-label={copy(t, "zone.aboveCharacter")}>
       {entries.map(([name, cards]) => (
         <S.ZoneCard
           type="button"

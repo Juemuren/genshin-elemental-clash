@@ -34,7 +34,13 @@ function Points({
   const total = Math.max(current, max ?? 0);
   const compact = total > 8;
   return (
-    <S.Points data-point={type} role="img" aria-label={label} title={label}>
+    <S.Points
+      data-region="stats"
+      data-point={type}
+      role="img"
+      aria-label={label}
+      title={label}
+    >
       {Array.from(
         { length: compact ? 1 : Math.max(1, total) },
         (_, index) => index + 1,
@@ -115,6 +121,7 @@ export function FighterPanel({
       {pair.map(({ id, label }) => (
         <span
           key={label}
+          data-region="generals"
           data-general={label}
           {...inspect(id ? characterDetails(t, id) : dark)}
         />
@@ -185,12 +192,15 @@ export function FighterPanel({
             {seatLabel}
             <S.Points
               data-point="SP"
+              data-region="stats"
               title={copy(t, "fighter.sp", { count: fighter.sp })}
             >
               <img src={spIcon} alt="SP" />
               {fighter.sp}
             </S.Points>
-            <span title={hand.label}>{hand.icon}</span>
+            <span data-region="stats" title={hand.label}>
+              {hand.icon}
+            </span>
           </S.SeatHeader>
         )}
         {!focused && !pair && character && (
@@ -269,6 +279,7 @@ export function FighterPanel({
         )}
         {(focused || badges.length > 0 || fighter.aura) && (
           <S.Badges
+            data-region="status"
             type="button"
             aria-label={statusText}
             {...inspect(statusText)}

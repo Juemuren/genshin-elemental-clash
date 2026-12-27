@@ -11,7 +11,8 @@ import { modes, sizes } from "../../../application/lan/table";
 import { Button, ButtonIcon } from "../../components/Button";
 import { CharacterPicker, GeneralHelp } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
-import { useCommands, useControls } from "../../hooks/controls";
+import { useControls } from "../../hooks/controls";
+import { useCommands } from "../../hooks/scene";
 import { cardFace, copy, entity } from "../../i18n";
 import { ModeHeading } from "../Lobby/ModeHeading";
 import { RoomSeat } from "../Lobby/RoomSeat";
@@ -40,8 +41,11 @@ export function RoomPanel({
   const { t } = useTranslation();
   const { state, send, invite } = room;
   const controls = useControls();
-  useCommands(!!state?.draft, (key) => {
-    if (key === "back") controls.back();
+  useCommands(!!state?.draft, {
+    scene: "room",
+    run: (key) => {
+      if (key === "back") controls.back();
+    },
   });
   if (!state) return null;
   const { mode, id, seats, draft, frames, paused, available, blocked, swaps } =
@@ -55,7 +59,7 @@ export function RoomPanel({
   if (frames[0]) {
     const done = frames[0].game.result;
     return (
-      <S.Tools>
+      <S.Tools data-region="room">
         {paused && <strong role="status">{copy(t, "lanRoom.pause")}</strong>}
         {(paused || done) && host && (
           <Button
@@ -129,7 +133,10 @@ export function RoomPanel({
             }}
           />
         ) : (
-          <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+          <L.RoomSeats
+            data-region="seats"
+            aria-label={copy(t, "lobby.roomSeats")}
+          >
             {draft.map((seat, i) => (
               <RoomSeat
                 key={number(i)}
@@ -168,7 +175,7 @@ export function RoomPanel({
   const pending = swaps.find((s) => s.from === own);
   return (
     <L.LobbyLayout>
-      <L.Modes aria-label={copy(t, "lobby.chooseMode")}>
+      <L.Modes data-region="modes" aria-label={copy(t, "lobby.chooseMode")}>
         {host && count === 1 && (
           <Button type="button" onClick={back}>
             <ButtonIcon icon={ArrowLeft} />
@@ -206,7 +213,7 @@ export function RoomPanel({
         </S.Count>
       </ModeHeading>
       <L.Setup>
-        <L.RoomControls>
+        <L.RoomControls data-region="setup">
           {host && sizes(mode).length > 1 && (
             <div>
               {copy(t, "lobby.playerCount")}
@@ -229,7 +236,10 @@ export function RoomPanel({
             }
           />
         </L.RoomControls>
-        <L.RoomSeats aria-label={copy(t, "lobby.roomSeats")}>
+        <L.RoomSeats
+          data-region="seats"
+          aria-label={copy(t, "lobby.roomSeats")}
+        >
           {seats.map(({ player, roles, offline }, i) => {
             const request = swaps.find((s) => s.from === i && s.to === own);
             const target =
@@ -326,7 +336,7 @@ export function RoomPanel({
             );
           })}
         </L.RoomSeats>
-        <L.RoomActions>
+        <L.RoomActions data-region="start">
           {!host && !blocked && (
             <span role="status">{copy(t, "lanRoom.waitingStart")}</span>
           )}
