@@ -1,9 +1,4 @@
-import {
-  type BotController,
-  type DecisionRequest,
-  decideIdle,
-  human,
-} from "@gec/controllers";
+import { type BotController, decideIdle, human } from "@gec/controllers";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
 import type { Action, GameEvent, State } from "@gec/engine/types";
@@ -14,7 +9,6 @@ import {
   liveDecisions,
   runController,
 } from "./thinking-time";
-import { playerState } from "./view";
 
 export type Step = { state: SettledState; events: GameEvent[] };
 export const decisionPaused = Symbol("decisionPaused");
@@ -33,17 +27,8 @@ export function createMatch(
   bots: Readonly<Record<number, BotController>> = {},
   services = liveDecisions,
 ) {
-  const { engine, actionsAt, movePileCard, act } = createExecution(mode, setup);
+  const { engine, request, movePileCard, act } = createExecution(mode, setup);
   const { isLocal } = engine;
-  function request(state: State, seat: number): DecisionRequest | undefined {
-    const { prompt, offers } = actionsAt(state, seat);
-    if (!prompt) return;
-    return structuredClone({
-      prompt,
-      offers,
-      state: playerState(mode, engine, state, { kind: "private", seat: seat }),
-    });
-  }
 
   function next(state: State) {
     const wait = state.decision?.handler;
