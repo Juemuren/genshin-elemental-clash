@@ -7,11 +7,11 @@ import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
-import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { Choice } from "../Choice";
 import { HelpTip } from "../HelpTip";
+import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { useFullscreen } from "./hooks";
 
 const tabLabels = {
@@ -51,25 +51,7 @@ const compactSettings = {
 } as const;
 
 const settings = css({
-  ...dialogLayout({ width: 560, height: 448, scroll: "body" }),
   container: "settings / size",
-  color: "var(--text)",
-  background: "var(--panel)",
-  border: "1px solid var(--border)",
-  borderRadius: radius["2xl"],
-  padding: 20,
-  "&[open]": {
-    display: "grid",
-    gridTemplateRows: "auto minmax(0, 1fr)",
-    gap: spacing.md,
-  },
-  "&::backdrop": { background: "var(--scrim)" },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    fontSize: typography.size.heading,
-  },
   '[role="tablist"]': {
     display: "flex",
     borderBottom: "1px solid var(--border)",
@@ -161,8 +143,6 @@ const settings = css({
   "@media (pointer: coarse)": {
     // 用 rem 跟随系统和浏览器的字体大小设置。
     fontSize: "1.125rem",
-    padding: "6px 16px",
-    "&[open]": { gap: 6 },
     header: { fontSize: "1.375rem" },
     ...compactSettings,
   },
@@ -176,7 +156,7 @@ const settings = css({
     },
     "[role=tab]": { minHeight: 44, padding: "6px 8px", whiteSpace: "nowrap" },
     "[role=tabpanel]": {
-      "& > label, & > div": { minHeight: 56 },
+      "& > label, & > div": { minHeight: 52 },
     },
   },
 });
@@ -217,7 +197,8 @@ export function Settings({
         <ButtonIcon icon={SettingsIcon} />
         {title}
       </button>
-      <dialog
+      <Panel
+        layout={{ width: 560, height: 448, scroll: "body" }}
         ref={dialog}
         css={settings}
         aria-label={title}
@@ -226,13 +207,13 @@ export function Settings({
         }}
       >
         <div css={{ display: "grid", gap: "inherit" }}>
-          <header>
+          <PanelHeader>
             <strong>{title}</strong>
             <CloseButton
               label={copy(t, "common.close")}
               onClick={() => dialog.current?.close()}
             />
-          </header>
+          </PanelHeader>
           <div data-region="tabs" role="tablist" aria-label={title}>
             {tabs.map((tab) => (
               <button
@@ -261,8 +242,7 @@ export function Settings({
             ))}
           </div>
         </div>
-        <div
-          css={scrollBody}
+        <PanelScrollBody
           data-region="preferences"
           role="tabpanel"
           id={`${id}-interfaceSettings-panel`}
@@ -301,9 +281,8 @@ export function Settings({
               onChange={(event) => setLandscape(event.target.checked)}
             />
           </label>
-        </div>
-        <div
-          css={scrollBody}
+        </PanelScrollBody>
+        <PanelScrollBody
           data-region="preferences"
           role="tabpanel"
           id={`${id}-controlSettings-panel`}
@@ -353,8 +332,8 @@ export function Settings({
               onChange={changeHints}
             />
           </div>
-        </div>
-      </dialog>
+        </PanelScrollBody>
+      </Panel>
     </>
   );
 }

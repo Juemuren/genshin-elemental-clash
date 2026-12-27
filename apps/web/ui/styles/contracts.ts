@@ -63,7 +63,8 @@ export const panelContracts = {
   training: definePanel({
     container: "training",
     minWidth: pickerMinWidth,
-    minHeight: 440,
+    // 容器查询以扣除公共面板上下留白后的内容框为准。
+    minHeight: 440 - 2 * spacing.md,
     bodyLines: 4,
     actions: "fixed",
     fallback: "compress",

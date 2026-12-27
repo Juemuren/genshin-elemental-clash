@@ -19,13 +19,25 @@ import { validAddress } from "../../../application/lan/peer";
 import { useMatch } from "../../../application/match";
 import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { HelpTip } from "../../components/HelpTip";
+import {
+  PanelFooter,
+  PanelHeader,
+  PanelScrollBody,
+} from "../../components/Panel";
 import { copy } from "../../i18n";
-import { scrollBody } from "../../styles/mixins";
+
 import { LanCode } from "../LanCode";
 import { MenuScene } from "../MainMenu";
 import { useRoom } from "./hooks";
 import { RoomPanel } from "./Lobby";
 import * as S from "./styles";
+
+const exchangeLayout = {
+  width: 760,
+  height: "content",
+  inlineInset: 24,
+  scroll: "body",
+} as const;
 
 const failureLabels = {
   timeout: "lanError.timeout",
@@ -49,7 +61,7 @@ function DialogHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <header>
+    <PanelHeader>
       <strong>{title}</strong>
       {hint && (
         <HelpTip
@@ -58,7 +70,7 @@ function DialogHeader({
         />
       )}
       <CloseButton label={copy(t, "common.close")} onClick={close} />
-    </header>
+    </PanelHeader>
   );
 }
 
@@ -114,11 +126,12 @@ function Diagnostics({
   }
   return (
     <S.Dialog
+      layout={exchangeLayout}
       ref={dialog}
       onCancel={close}
       aria-label={copy(t, "lanDiagnostics.title")}
     >
-      <div css={scrollBody}>
+      <PanelScrollBody>
         <DialogHeader
           title={copy(t, "lanDiagnostics.title")}
           hint={allowConnect ? copy(t, "lanHelp.connectHint") : undefined}
@@ -140,7 +153,7 @@ function Diagnostics({
             )}
           </p>
         )}
-        <footer data-hint-area="compact">
+        <PanelFooter data-hint-area="compact">
           {allowConnect && (
             <Button
               type="button"
@@ -155,8 +168,8 @@ function Diagnostics({
           <Button type="button" onClick={copyLog}>
             {copy(t, "lanDiagnostics.copyLog")}
           </Button>
-        </footer>
-      </div>
+        </PanelFooter>
+      </PanelScrollBody>
     </S.Dialog>
   );
 }
@@ -246,11 +259,16 @@ function Details({ room, host }: { room: Session; host: boolean }) {
     );
   };
   return (
-    <S.Dialog ref={dialog} aria-label={title} onCancel={close}>
-      <div css={scrollBody}>
+    <S.Dialog
+      layout={exchangeLayout}
+      ref={dialog}
+      aria-label={title}
+      onCancel={close}
+    >
+      <PanelScrollBody>
         <DialogHeader title={title} close={close} hint={hint} />
         {renderDialog()}
-      </div>
+      </PanelScrollBody>
     </S.Dialog>
   );
 }
@@ -289,7 +307,7 @@ function Settings({
           )}
         </>
       )}
-      <footer data-hint-area="compact">
+      <PanelFooter data-hint-area="compact">
         <Button
           type="button"
           variant="primary"
@@ -301,7 +319,7 @@ function Settings({
         >
           {copy(t, "common.done")}
         </Button>
-      </footer>
+      </PanelFooter>
     </>
   );
 }

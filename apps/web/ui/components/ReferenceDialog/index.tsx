@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import archives from "../../../../../docs/user/archives.md?raw";
 import rules from "../../../../../docs/user/rules.md?raw";
 import { copy, referenceLabels } from "../../i18n";
-import { dialogLayout, scrollBody } from "../../styles/mixins";
+import { scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { CloseButton } from "../Button";
+import { Panel, PanelBody, PanelHeader } from "../Panel";
 
 const sources = { rules, archives };
 // 示例图大小跨越 Vite 的 assetsInlineLimit，用 no-inline 让全部图都外置成文件。
@@ -71,25 +72,7 @@ function renderReference(reference: Reference) {
 }
 
 const dialogStyle = css({
-  ...dialogLayout({ width: 960, height: 720, scroll: "body" }),
   containerType: "inline-size",
-  padding: 0,
-  color: "var(--text)",
-  background: "var(--panel)",
-  border: "1px solid var(--border)",
-  borderRadius: radius["3xl"],
-  "&[open]": {
-    display: "grid",
-    gridTemplateRows: "auto minmax(0, 1fr)",
-  },
-  "&::backdrop": { background: "var(--scrim)" },
-});
-const header = css({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  padding: spacing.md,
-  borderBottom: "1px solid var(--border)",
 });
 const layout = css({
   display: "grid",
@@ -102,7 +85,7 @@ const scrollArea = css(scrollBody, {
   a: { color: "var(--accent)" },
 });
 const contents = css({
-  borderRight: "1px solid var(--border)",
+  borderRadius: radius.lg,
   background: "var(--inset)",
   fontSize: typography.size.compact,
   ol: { listStyle: "none", padding: 0, margin: "8px 0" },
@@ -190,20 +173,22 @@ export default function ReferenceDialog({
 
   return (
     <>
-      <dialog
+      <Panel
+        layout={{ width: 960, height: 720, scroll: "body" }}
+        density="compact"
         ref={dialog}
         css={dialogStyle}
         aria-labelledby={titleId}
         onClose={onClose}
       >
-        <header css={header}>
+        <PanelHeader>
           <h2 id={titleId}>{copy(t, referenceLabels[reference])}</h2>
           <CloseButton
             label={copy(t, "common.close")}
             onClick={() => dialog.current?.close()}
           />
-        </header>
-        <div css={layout}>
+        </PanelHeader>
+        <PanelBody css={layout}>
           <nav
             data-region="contents"
             css={[scrollArea, contents]}
@@ -240,8 +225,8 @@ export default function ReferenceDialog({
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled.
             dangerouslySetInnerHTML={markup}
           />
-        </div>
-      </dialog>
+        </PanelBody>
+      </Panel>
       {archiveSection && (
         <ReferenceDialog
           reference="archives"

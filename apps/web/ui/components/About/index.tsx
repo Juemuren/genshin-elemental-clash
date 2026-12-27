@@ -3,9 +3,9 @@ import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
-import { dialogLayout, scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../Button";
+import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { useInstall, useUpdate } from "./hooks";
 import { buildLabel } from "./update";
 
@@ -22,28 +22,10 @@ const links = [
 ] as const;
 
 const panel = css({
-  ...dialogLayout({ width: 400, height: "content", scroll: "body" }),
-  background: "var(--panel)",
-  color: "var(--text)",
-  border: "1px solid var(--border)",
-  borderRadius: radius["2xl"],
-  padding: 20,
-  "&::backdrop": { background: "var(--scrim)" },
-  "&[open]": {
-    display: "grid",
-    gridTemplateRows: "auto minmax(0, 1fr)",
-    gap: spacing.md,
-    textAlign: "center",
-  },
-  "header, a": {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
+  textAlign: "center",
   img: { margin: "auto", borderRadius: radius.lg },
   "a[download]": { minHeight: 44 },
   "@media (pointer: coarse)": {
-    padding: 12,
     "button, a": { minHeight: 44, minWidth: 44 },
   },
   "a small": { display: "flex", alignItems: "center", gap: spacing.sm },
@@ -55,15 +37,16 @@ const panel = css({
     fontSize: typography.size.compact,
   },
   a: {
-    borderTop: "1px solid var(--border)",
-    paddingTop: spacing.md,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
     color: "inherit",
     textDecoration: "none",
     "&:hover": { color: "var(--accent)" },
   },
 });
 
-const body = css(scrollBody, {
+const body = css({
   display: "grid",
   gap: spacing.md,
   alignContent: "start",
@@ -80,18 +63,23 @@ function AboutPanel({
 }) {
   const { t } = useTranslation();
   return (
-    <dialog ref={dialog} css={panel} aria-label={title}>
-      <header>
+    <Panel
+      layout={{ width: 400, height: "content", scroll: "body" }}
+      ref={dialog}
+      css={panel}
+      aria-label={title}
+    >
+      <PanelHeader>
         <strong>{title}</strong>
         <CloseButton
           label={copy(t, "common.close")}
           onClick={() => dialog.current?.close()}
         />
-      </header>
-      <div data-scroll="" data-region="about" css={body}>
+      </PanelHeader>
+      <PanelScrollBody data-scroll="" data-region="about" css={body}>
         {children}
-      </div>
-    </dialog>
+      </PanelScrollBody>
+    </Panel>
   );
 }
 

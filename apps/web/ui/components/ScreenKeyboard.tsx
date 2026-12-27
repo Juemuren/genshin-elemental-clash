@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TextField } from "../hooks/controls";
 import { copy } from "../i18n";
-import { dialogLayout, scrollBody } from "../styles/mixins";
+import { Panel, PanelScrollBody } from "./Panel";
 
 const alphabet =
   "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .:/+-_=,;!?@#$%&*()[]{}<>|~^'\"\\\u0060";
@@ -48,17 +48,12 @@ export function ScreenKeyboard({
     close();
   }
   return (
-    <dialog
+    <Panel
+      layout={{ width: 600, height: "content", scroll: "body" }}
       ref={dialog}
       aria-label={field.ariaLabel ?? field.placeholder}
       onCancel={close}
       css={{
-        "&[open]": { display: "grid", gridTemplateRows: "minmax(0,1fr) auto" },
-        ...dialogLayout({ width: 600, height: "content", scroll: "body" }),
-        padding: 16,
-        background: "var(--panel)",
-        color: "var(--text)",
-        borderRadius: 12,
         button: { minHeight: 34 },
         output: {
           display: "block",
@@ -69,7 +64,7 @@ export function ScreenKeyboard({
         },
       }}
     >
-      <div css={scrollBody}>
+      <PanelScrollBody>
         <output data-scroll="" data-region="text">
           {text}
           {hex !== undefined && ` U+${hex}`}
@@ -133,11 +128,11 @@ export function ScreenKeyboard({
             {copy(t, "common.cancel")}
           </button>
         </div>
-      </div>
+      </PanelScrollBody>
       <div
         data-hint-area=""
         css={{ textAlign: "center", "&:empty": { display: "none" } }}
       />
-    </dialog>
+    </Panel>
   );
 }

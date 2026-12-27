@@ -239,6 +239,10 @@ export async function expectDialogFieldSpacing(page: Page) {
 
 async function checkDialogFieldSpacing(page: Page) {
   for (const dialog of await page.getByRole("dialog").all()) {
+    const titles = dialog.locator(":scope > header:visible");
+    for (const title of await titles.all()) {
+      await expect(title).toHaveCSS("border-bottom-width", "0px");
+    }
     const fields = await dialog
       .locator(
         "input:visible, textarea:visible, select:visible, [role=combobox]:visible",
@@ -246,9 +250,7 @@ async function checkDialogFieldSpacing(page: Page) {
       .all();
     if (!fields.length) continue;
     const frame = await screenBox(dialog);
-    const headers = await screenBoxes(
-      dialog.locator(":scope > header:visible"),
-    );
+    const headers = await screenBoxes(titles);
     for (const control of fields) {
       // 滚动区之外的控件不参与当前可见布局。
       if ((await visibleRatio(control)) < 0.99) continue;

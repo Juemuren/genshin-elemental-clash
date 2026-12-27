@@ -8,6 +8,7 @@ import type { BotType } from "../../../application/room";
 import { Button, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
+import { PanelHeader } from "../../components/Panel";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { factionOrder, groupedOptions } from "../../presentation/filter-order";
 import { LocalSeat } from "./RoomSeat";
@@ -91,19 +92,21 @@ export function TrainingSetup({
         </Button>
       </Room.RoomActions>
       <S.Picker
+        layout={{ width: 1050, height: 560, inset: 6, scroll: "body" }}
+        density="compact"
         ref={dialog}
         aria-labelledby={title}
         onClose={(event) => {
           if (!event.currentTarget.open) setSeat(undefined);
         }}
       >
-        <Room.RulesHeader>
+        <PanelHeader>
           <h2 id={title}>{t(heading, { ns: "training" })}</h2>
           <CloseButton
             label={copy(t, "action.cancel")}
             onClick={() => dialog.current?.close()}
           />
-        </Room.RulesHeader>
+        </PanelHeader>
         <S.PickerBody>
           {seat && (
             <TrainingPicker

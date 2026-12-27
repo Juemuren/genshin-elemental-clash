@@ -10,6 +10,7 @@ import { autoSave, type Entry, useSaves } from "../application/saves";
 import { AppHeader } from "./components/AppHeader";
 import { ErrorNotice } from "./components/ErrorNotice";
 import { NavigationHints } from "./components/NavigationHints";
+import { Panel, PanelScrollBody } from "./components/Panel";
 import type { Reference } from "./components/ReferenceDialog";
 import { SaveProtection } from "./components/SaveProtection";
 import { ScreenKeyboard } from "./components/ScreenKeyboard";
@@ -28,9 +29,7 @@ import { Records } from "./pages/Records";
 import { currentScene, type Page } from "./presentation/scene";
 import { GlobalStyles } from "./styles/global";
 import {
-  dialogLayout,
   rotatedDialogViewport,
-  scrollBody,
   stageSize,
   stageTouchSize,
 } from "./styles/mixins";
@@ -56,18 +55,11 @@ function LocalMenu({
     dialog.current?.showModal();
   }, []);
   return (
-    <dialog
+    <Panel
+      layout={{ width: 360, height: "content", scroll: "body" }}
       ref={dialog}
       onClose={resume}
       css={{
-        ...dialogLayout({ width: 360, height: "content", scroll: "body" }),
-        background: "var(--panel)",
-        color: "var(--text)",
-        border: "1px solid var(--border)",
-        borderRadius: 14,
-        padding: 20,
-        display: "grid",
-        gap: 12,
         button: {
           position: "relative",
           padding: 12,
@@ -75,7 +67,7 @@ function LocalMenu({
         },
       }}
     >
-      <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
+      <PanelScrollBody css={{ display: "grid", gap: "inherit" }}>
         {confirm && (
           <p>
             {copy(t, selection ? "lan.confirmLeaveDraft" : "lan.confirmLeave")}
@@ -99,8 +91,8 @@ function LocalMenu({
           {copy(t, "menu.mainMenu")}
           <span data-key-slot="" />
         </button>
-      </div>
-    </dialog>
+      </PanelScrollBody>
+    </Panel>
   );
 }
 

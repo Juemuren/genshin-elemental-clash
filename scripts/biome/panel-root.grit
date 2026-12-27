@@ -1,0 +1,8 @@
+or {
+  JsxOpeningElement(name=$root),
+  JsxSelfClosingElement(name=$root),
+  JsCallExpression(callee=$root)
+} where {
+  $root <: r"(?:dialog|styled\.dialog|dialogLayout)",
+  register_diagnostic(span=$root, message="顶层弹窗请使用公共 Panel，通过 layout 和 density 配置尺寸与留白。", severity="error")
+}

@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import rules from "../../../../../docs/user/rules.md?raw";
 import { CloseButton } from "../../components/Button";
+import { Panel, PanelHeader } from "../../components/Panel";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -47,14 +48,24 @@ export function ModeHeading({
           >
             ?
           </S.RulesButton>
-          <S.RulesDialog ref={dialog} aria-labelledby={titleId} key={mode}>
-            <S.RulesHeader>
+          <Panel
+            layout={{
+              width: 680,
+              height: "content",
+              maxHeight: 560,
+              scroll: "body",
+            }}
+            ref={dialog}
+            aria-labelledby={titleId}
+            key={mode}
+          >
+            <PanelHeader>
               <h2 id={titleId}>{mode}</h2>
               <CloseButton
                 label={copy(t, "lobby.closeModeRules")}
                 onClick={() => dialog.current?.close()}
               />
-            </S.RulesHeader>
+            </PanelHeader>
             <S.RulesBody data-scroll="" data-region="rules">
               {blocks.map((block) =>
                 block.startsWith("### ") ? (
@@ -64,7 +75,7 @@ export function ModeHeading({
                 ),
               )}
             </S.RulesBody>
-          </S.RulesDialog>
+          </Panel>
         </>
       )}
       <div

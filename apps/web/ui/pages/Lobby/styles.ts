@@ -1,11 +1,10 @@
 import styled from "@emotion/styled";
+import { PanelScrollBody } from "../../components/Panel";
 import { choiceField } from "../../styles/choiceField";
 import { choiceButtonContract as choice } from "../../styles/contracts";
 import {
   choiceMenu,
-  dialogLayout,
   panelScrollbar,
-  scrollBody,
   stageSize,
   stageTouchSize,
 } from "../../styles/mixins";
@@ -48,37 +47,7 @@ export const RulesButton = styled.button({
   fontWeight: typography.weight.bold,
 });
 
-export const LobbyDialog = styled.dialog({
-  padding: 0,
-  color: "var(--text)",
-  background: "var(--panel)",
-  border: "1px solid var(--border)",
-  borderRadius: radius["3xl"],
-  "&[open]": { display: "flex", flexDirection: "column" },
-  "&::backdrop": { background: "var(--scrim)" },
-});
-
-export const RulesDialog = styled(LobbyDialog)(
-  dialogLayout({
-    width: 680,
-    height: "content",
-    maxHeight: 560,
-    scroll: "body",
-  }),
-);
-
-export const RulesHeader = styled.header({
-  flexShrink: 0,
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: "1rem",
-  padding: "0.75rem 1.25rem",
-  borderBottom: "1px solid var(--border)",
-});
-
-export const RulesBody = styled.div(scrollBody, {
-  padding: "0 1.25rem 1.25rem",
+export const RulesBody = styled(PanelScrollBody)({
   h3: { margin: "1.15rem 0 0.5rem", color: "var(--accent)" },
   "p + p": { marginTop: "0.5rem" },
 });

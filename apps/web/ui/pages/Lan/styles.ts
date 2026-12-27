@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
-import { dialogBoundHeight, dialogLayout } from "../../styles/mixins";
+import { Panel } from "../../components/Panel";
+import { dialogBoundHeight } from "../../styles/mixins";
 
 export const Scene = styled.section({
   display: "grid",
@@ -185,32 +186,15 @@ export const Tools = styled.aside({
   summary: { cursor: "pointer" },
   details: { maxWidth: 580 },
 });
-export const Dialog = styled.dialog({
+export const Dialog = styled(Panel)({
   position: "fixed",
   inset: "50% auto auto 50%",
   transform: "translate(-50%, -50%)",
   margin: 0,
-  "&[open]": { display: "grid", gridTemplateRows: "minmax(0,1fr) auto" },
-  ...dialogLayout({
-    width: 760,
-    height: "content",
-    inlineInset: 24,
-    scroll: "body",
-  }),
-  padding: "clamp(18px,4vmin,36px)",
-  background: "var(--panel)",
-  color: "var(--text)",
-  border: "1px solid var(--border)",
-  borderRadius: 12,
-  "::backdrop": { background: "rgba(0,0,0,.68)" },
   header: {
-    display: "flex",
-    alignItems: "center",
-    gap: 8,
+    justifyContent: "flex-start",
     "button:last-of-type": { marginLeft: "auto" },
     marginBottom: 12,
-    fontSize: 24,
-    color: "var(--accent)",
   },
   "input,textarea": {
     display: "block",
@@ -232,11 +216,5 @@ export const Dialog = styled.dialog({
   p: { fontSize: 17, lineHeight: 1.55, marginBlock: 14 },
   "p[id]": { padding: 12, background: "var(--inset)", borderRadius: 6 },
   "[role=alert]": { color: "var(--danger)" },
-  footer: {
-    display: "flex",
-    justifyContent: "flex-end",
-    flexWrap: "wrap",
-    gap: 12,
-    marginTop: 20,
-  },
+  footer: { marginTop: 20 },
 });

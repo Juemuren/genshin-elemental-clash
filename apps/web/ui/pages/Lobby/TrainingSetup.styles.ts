@@ -1,28 +1,17 @@
 import styled from "@emotion/styled";
+import { Panel, PanelBody } from "../../components/Panel";
 import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
-import { dialogLayout } from "../../styles/mixins";
-import { radius, spacing, typography } from "../../styles/tokens";
-import { LobbyDialog } from "./styles";
+import { radius, spacing } from "../../styles/tokens";
 
-export const Picker = styled(LobbyDialog)({
-  ...dialogLayout({ width: 1050, height: 560, inset: 6, scroll: "body" }),
+export const Picker = styled(Panel)({
   container: "training / size",
-  [panelQueries.trainingCompactHeight]: {
-    "> header": {
-      padding: "4px 12px",
-      h2: { fontSize: typography.size.heading },
-    },
-  },
 });
 
-export const PickerBody = styled.div({
-  minHeight: 0,
-  flex: 1,
+export const PickerBody = styled(PanelBody)({
   display: "grid",
   gap: spacing.sm,
   gridTemplateRows: "auto minmax(0, 1fr)",
-  padding: spacing.md,
   [panelQueries.trainingCompactHeight]: {
     gap: spacing.xs,
   },
