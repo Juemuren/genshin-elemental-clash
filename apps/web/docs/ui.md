@@ -107,7 +107,7 @@ ui/
 
 文件按用途拆分为：
 
-- `ui.json`：界面文本和无障碍名称。按功能分组，组内按键名升序排列。使用完整键名，动态选择时通过常量映射取值，方便查找引用和检查未使用的键。通用按钮放在 `common`，联机相关文案按房间、信令交换、设置、诊断、帮助和错误分别放在 `lanRoom`、`lanExchange`、`lanSettings`、`lanDiagnostics`、`lanHelp` 和 `lanError`。
+- `ui.json`：界面文本和无障碍名称。按功能分组，组内按键名升序排列。使用完整键名。动态选择时，可使用 TypeScript 能推导出全部完整键名的模板字符串，或通过常量映射取值，便于检查未使用的键。通用按钮放在 `common`，联机相关文案按房间、信令交换、设置、诊断、帮助和错误分别放在 `lanRoom`、`lanExchange`、`lanSettings`、`lanDiagnostics`、`lanHelp` 和 `lanError`。
 - [messages.json](../ui/i18n/locales/zh-CN/messages.json)：引擎消息，按用途分组。
   - `events`：对局记录及结算原因。用陈述句说明发生了什么。
   - `prompts`：操作提示。说明当前处境、可选响应或下一步操作。

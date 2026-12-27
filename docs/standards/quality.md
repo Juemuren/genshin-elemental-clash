@@ -44,10 +44,12 @@
 使用 Biome 检查和格式化源码，使用 rumdl 检查和格式化 Markdown。
 
 ```sh
-pnpm check  # 检查规则、格式和工作区边界，不写入文件
+pnpm check  # 检查规则、格式、工作区边界和界面文案引用，不写入文件
 pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
+
+运行 `pnpm check:ui-keys` 可单独检查未使用的 [界面文案](../../apps/web/docs/ui.md#文案)。[检查脚本](../../scripts/check-ui-keys.ts) 从字符串字面量和 TypeScript 能静态推导出完整键名的模板字符串中收集引用。
 
 仅修改 Markdown 时运行 `pnpm check:markdown`。rumdl 一次读取仓库和工作区文档，使用 MD057 检查相对文件、目录和图片链接，使用 MD051 检查本页和跨页标题锚点。检查和格式化都包含生成的图鉴。如果格式化改变了图鉴，请修正源数据或生成逻辑，再运行 `pnpm generate:docs` 重新生成。[markdown-it 脚本](../../scripts/check-markdown.ts) 另行查找正文中未解析的 `**`，以及段内未闭合、多余或错配的 `（）`、`【】`、`《》`、`「」`、`『』` 和 `“”`。代码、链接目标和 HTML 中的括号不参与检查。
 
