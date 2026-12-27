@@ -20,8 +20,8 @@ const tabLabels = {
 } as const;
 
 const hintLabels = {
-  auto: "settings.hint_auto",
   none: "settings.hint_none",
+  auto: "settings.hint_auto",
   keyboard: "settings.hint_keyboard",
   gamepad: "settings.hint_gamepad",
 } as const satisfies { [K in SettingsState["hints"]]: `settings.hint_${K}` };

@@ -12,7 +12,7 @@ export const ratios = {
 
 const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const ratioValues = ["auto", ...ratioKeys] as const;
-const hintValues = ["auto", "none", "keyboard", "gamepad"] as const;
+const hintValues = ["none", "auto", "keyboard", "gamepad"] as const;
 
 function spec<S extends z.ZodType>(key: string, schema: S) {
   return { key, schema };
