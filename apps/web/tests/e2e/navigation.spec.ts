@@ -168,6 +168,9 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   await pad("Space", 0);
   const dialog = page.getByRole("dialog", { name: "设置" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-command-hints]")).toContainText(
+    "切换区域",
+  );
   await expect(dialog.locator("[data-command-hints]")).toContainText("B返回");
   const footer = await screenBox(hints);
   expect(footer.top).toBeGreaterThan(
@@ -211,10 +214,21 @@ for (const device of ["keyboard", "gamepad"] as const) {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await openApp(page);
+    const menu = page.locator("[data-command-hints]");
+    await expect(menu.locator("[data-directions='up down']")).toHaveAttribute(
+      "data-device",
+      device,
+    );
     await button("关于").click();
+    const panel = page.locator("dialog[open]").last();
+    await expect(
+      panel.locator("[data-directions='left right'] svg"),
+    ).toBeVisible();
+    await expect(panel).not.toContainText("切换区域");
     await expectHintRow(page.locator("dialog[open]").last());
     await button("资源下载").click();
     await expectHintRow(page.locator("dialog[open]").last());
+    await expect(panel).not.toContainText("切换区域");
     await openApp(page);
     await button("局域网联机").click();
     await button("加入房间").click();
@@ -233,5 +247,8 @@ for (const device of ["keyboard", "gamepad"] as const) {
     await button("开始训练").click();
     await button("帮助").click();
     await expectHintRow(page.getByRole("dialog", { name: "帮助" }));
+    await expect(page.getByRole("dialog", { name: "帮助" })).not.toContainText(
+      "切换区域",
+    );
   });
 }

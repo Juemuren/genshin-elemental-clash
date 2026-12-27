@@ -118,6 +118,9 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("确认投降").click();
   await page.keyboard.press("Tab");
   await expectHintRow(page.locator("main"));
+  await expect(page.locator("[data-command-hints]")).not.toContainText(
+    "切换区域",
+  );
   await button("查看回放").click();
   await expectInVisibleArea(button("下一步"), "回放操作");
   await expectInVisibleArea(

@@ -139,12 +139,83 @@ export type HintItem =
   | readonly [readonly Command[], string]
   | false
   | undefined;
+const directions = [
+  ["up", 17, 5, 0],
+  ["left", 5, 15, -90],
+  ["down", 17, 15, 180],
+  ["right", 29, 15, 90],
+] as const;
+
+function DirectionKeys({ keys }: { keys: readonly Command[] }) {
+  const { hints } = useControls();
+  if (hints === "none") return null;
+  const pad = hints === "gamepad";
+  return (
+    <kbd
+      data-device={hints}
+      data-directions={keys.join(" ")}
+      css={{ display: "inline-flex", flex: "none", color: palette.text }}
+    >
+      <svg
+        aria-hidden="true"
+        width={pad ? 21 : 34}
+        height={pad ? 21 : 20}
+        viewBox={pad ? "-10.5 -10.5 21 21" : "0 0 34 20"}
+        fill={palette.surface0}
+        stroke={palette.overlay1}
+      >
+        {pad && (
+          <path
+            strokeLinejoin="round"
+            d="M-3.5 -10H3.5V-3.5H10V3.5H3.5V10H-3.5V3.5H-10V-3.5H-3.5Z"
+          />
+        )}
+        {directions.map(([key, x, y, angle]) => (
+          <g
+            key={key}
+            opacity={keys.includes(key) ? 1 : 0.32}
+            transform={pad ? `rotate(${angle})` : `translate(${x} ${y})`}
+          >
+            {pad ? (
+              <path d="M0 -9L2.5 -5H-2.5Z" stroke="none" fill="currentColor" />
+            ) : (
+              <>
+                <rect
+                  x="-5"
+                  y="-4.5"
+                  width="10"
+                  height="9"
+                  rx="1.75"
+                  fill={palette.surface1}
+                />
+                <path
+                  transform={`rotate(${angle})`}
+                  d="M0 2.5V-2.5M-2.3 0L0 -2.5L2.3 0"
+                  stroke="currentColor"
+                  strokeWidth="1.25"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </>
+            )}
+          </g>
+        ))}
+      </svg>
+    </kbd>
+  );
+}
+
 export function KeyGroup({ keys }: { keys: readonly Command[] }) {
+  if (
+    keys.length > 1 &&
+    keys.every((key) => directions.some(([name]) => name === key))
+  )
+    return <DirectionKeys keys={keys} />;
   return (
     <>
       {keys.map((key, i) => (
         <Fragment key={key}>
-          {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
+          {i > 0 && "/"}
           <KeyHint command={key} />
         </Fragment>
       ))}
@@ -156,7 +227,7 @@ const compact = {
   fontSize: 12,
   columnGap: 8,
   "& > span": { gap: 2 },
-  "kbd[data-device=keyboard]": { paddingInline: 2 },
+  "kbd[data-device=keyboard]:not([data-directions])": { paddingInline: 2 },
 } as const;
 
 const row = css({

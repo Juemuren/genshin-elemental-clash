@@ -758,6 +758,12 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await pick();
       const confirmKey = device === "keyboard" ? "Enter" : "Y";
       await expect(
+        grid.locator("..").locator("[data-directions='left right up down']"),
+      ).toHaveAttribute("data-device", device);
+      await expect(
+        page.getByRole("dialog").filter({ has: grid }),
+      ).toContainText("切换区域");
+      await expect(
         grid.locator("..").locator("[data-command-hints]"),
       ).toContainText("选择");
       await expect(

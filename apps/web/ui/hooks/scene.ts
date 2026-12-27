@@ -482,18 +482,21 @@ export function createRouter(
     const state = memory.get(root);
     const custom =
       input?.hints && !(state?.scene === input.scene && state.exit);
+    const areas = modal && !custom ? regions(root, input?.scene) : undefined;
     let node =
       last?.matches(":disabled") && root.contains(last)
         ? last
         : document.activeElement;
     if (custom) node = root.querySelector("[data-cursor=true]");
     else if (!node || !root.contains(node) || node === root)
-      node = regions(root, input?.scene)[0]?.items[0] ?? null;
+      node = (areas ?? regions(root, input?.scene))[0]?.items[0] ?? null;
     return {
       modal,
       node,
       root,
       scene: input?.scene,
+      // 未分区的关闭按钮不单独算作一个操作区域。
+      regionCount: areas?.filter((area) => area.name !== "content").length,
       hints: custom ? input?.hints : undefined,
       start: !modal && !input ? startButton(root) : undefined,
       pickerConfirm:

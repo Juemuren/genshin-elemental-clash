@@ -10,11 +10,19 @@ import { CommandHints, type HintItem, KeyGroup, KeyHint } from "./KeyHint";
 type Router = ReturnType<typeof createRouter>;
 type Context = NonNullable<ReturnType<Router["context"]>>;
 
+function showRegionHint(state: Context) {
+  if (state.modal) return (state.regionCount ?? 0) > 1;
+  return state.root.dataset.scene !== "result";
+}
+
 function commands(t: TFunction, state: Context, pad: boolean): HintItem[] {
   const { node, modal, hints, text, editing, inspecting, inserting, back } =
     state;
   const cancel: HintItem = [["back"], copy(t, "common.back")];
-  const regions: HintItem = [["prev", "next"], copy(t, "control.region")];
+  const regions: HintItem = showRegionHint(state) && [
+    ["prev", "next"],
+    copy(t, "control.region"),
+  ];
   if (inspecting) return [[["back"], copy(t, "common.close")]];
   if (hints) return hints;
   if (editing && !pad)
@@ -95,10 +103,9 @@ function MenuHints({ state, menu }: { state: Context; menu: HTMLElement }) {
             letterSpacing: 0,
           }}
         >
-          <KeyHint command={pick ? "up" : "left"} />
-          <KeyHint command={pick ? "down" : "right"} />
+          <KeyGroup keys={pick ? ["up", "down"] : ["left", "right"]} />
           {copy(t, "control.move")}
-          {!cancel && (
+          {!cancel && showRegionHint(state) && (
             <>
               <KeyHint command="prev" />/<KeyHint command="next" />
               {copy(t, "control.region")}
