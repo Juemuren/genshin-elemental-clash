@@ -20,6 +20,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/ui/i18n/**/*.ts"],
+      "plugins": ["./scripts/biome/message-branches.grit"]
+    },
+    {
       "includes": [
         "apps/web/ui/components/Settings/**",
         "!apps/web/ui/components/Settings/SettingChoice.tsx"

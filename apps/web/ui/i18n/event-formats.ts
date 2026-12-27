@@ -20,11 +20,9 @@ type EventTemplate = (
   | "duelWon"
   | "duelLost"
   | "continued"
-  | "gainResult"
-  | "drawResult"
+  | "skillSummary"
+  | "judgmentResult"
   | "showResult"
-  | "placedResult"
-  | "hiddenResult"
 ) &
   keyof typeof messages.events;
 
@@ -43,12 +41,15 @@ interface EventRenderer {
 
 const resultTemplates: Partial<Record<EventMessage["kind"], EventTemplate>> = {
   skillActivated: "continued",
-  skillCardsGained: "gainResult",
-  skillDraw: "drawResult",
+  judged: "judgmentResult",
   showCards: "showResult",
-  placedAbove: "placedResult",
-  placedAboveHidden: "hiddenResult",
 };
+
+function duelTemplate(first: Card, second: Card): EventTemplate {
+  if (first.rank > second.rank) return "duelWon";
+  if (first.rank < second.rank) return "duelLost";
+  return "duel";
+}
 
 export function formatEvent(
   t: TFunction,
@@ -63,6 +64,17 @@ export function formatEvent(
       ? (resultTemplates[event.kind] ?? event.kind)
       : event.kind,
   ): LogLine => ({ key: `messages.events.${key}`, values });
+  const skillResult = (values: InterpolationValues): LogLine => {
+    const result = line(values);
+    if (compact) return result;
+    return {
+      key: "messages.events.skillSummary",
+      values: {
+        heading: t("messages.events.skillActivated", values),
+        result: t(result.key, values),
+      },
+    };
+  };
   const actor: InterpolationValues =
     "character" in event ? { character: character(event.character) } : {};
   const pair =
@@ -77,20 +89,21 @@ export function formatEvent(
     case "died":
       return line(actor);
     case "played":
-    case "convertedUse":
       return line({
         ...actor,
         characters: event.characters.map(character).join(rich ? "" : "、"),
         face: face(event.face),
-        ...(event.kind === "convertedUse"
-          ? {
-              skill: named("skills", event.skill),
-              materials: event.materials.map(face).join("、"),
-            }
-          : {}),
+      });
+    case "convertedUse":
+      return skillResult({
+        ...actor,
+        characters: event.characters.map(character).join(rich ? "" : "、"),
+        face: face(event.face),
+        skill: named("skills", event.skill),
+        materials: event.materials.map(face).join("、"),
       });
     case "convertedResponse":
-      return line({
+      return skillResult({
         ...actor,
         skill: named("skills", event.skill),
         materials: event.materials.map(face).join("、"),
@@ -102,13 +115,17 @@ export function formatEvent(
     case "gainedCardsFrom":
       return line({ ...pair, count: event.count });
     case "judged":
-    case "judgmentReplaced":
       return line({
         ...actor,
-        skill:
-          event.kind === "judged" && event.delayed
-            ? face(event.delayed)
-            : named("skills", event.skill),
+        skill: event.delayed
+          ? face(event.delayed)
+          : named("skills", event.skill),
+        face: face(event.face),
+      });
+    case "judgmentReplaced":
+      return skillResult({
+        ...actor,
+        skill: named("skills", event.skill),
         face: face(event.face),
       });
     case "drew":
@@ -139,35 +156,36 @@ export function formatEvent(
         count: event.count,
       });
     case "skillCardsGained":
-      return line({
+      return skillResult({
         ...pair,
         skill: named("skills", event.skill),
         count: event.count,
         materials: event.materials?.map(face).join("、") ?? "",
       });
     case "skillDraw":
-      return line({
+      return skillResult({
         ...pair,
         skill: named("skills", event.skill),
         count: event.count,
       });
     case "placedAbove":
-      return line({
+      return skillResult({
         ...pair,
         skill: named("skills", event.skill),
         materials: event.materials.map(face).join("、"),
         pile: event.pile,
       });
     case "placedAboveHidden":
-      return line({
+      return skillResult({
         ...pair,
         skill: named("skills", event.skill),
         count: event.count,
         pile: event.pile,
       });
     case "skillActivated":
-    case "damagePrevented":
       return line({ ...actor, skill: named("skills", event.skill) });
+    case "damagePrevented":
+      return skillResult({ ...actor, skill: named("skills", event.skill) });
     case "discarded":
     case "autoDiscard":
       return line({
@@ -175,13 +193,11 @@ export function formatEvent(
         count: event.count,
         cards: cards?.map(face).join("") ?? "",
       });
-    case "duel": {
-      const { first, second } = event;
-      const values = { ...pair, first: face(first), second: face(second) };
-      if (first.rank > second.rank) return line(values, "duelWon");
-      if (first.rank < second.rank) return line(values, "duelLost");
-      return line(values);
-    }
+    case "duel":
+      return line(
+        { ...pair, first: face(event.first), second: face(event.second) },
+        duelTemplate(event.first, event.second),
+      );
     case "phase":
       return line({ ...actor, phase: entity(t, "phases", event.phase) });
     case "finished":

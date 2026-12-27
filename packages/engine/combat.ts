@@ -561,7 +561,7 @@ export function reply(
   function takePlayedResponse() {
     const { card, conversion } = takeResponseCard();
     if (conversion)
-      game.log(
+      game.logConversion(
         {
           kind: "convertedResponse",
           character: game.characterRef(seat),

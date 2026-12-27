@@ -1,0 +1,4 @@
+JsIfStatement() as $branch where {
+  $branch <: within JsSwitchStatement(),
+  register_diagnostic(span=$branch, message="消息格式化的 switch 分支应直接返回，请将条件判断提取为独立函数。", severity="error")
+}

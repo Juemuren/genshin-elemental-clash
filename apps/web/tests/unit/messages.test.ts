@@ -112,3 +112,46 @@ test("重复发动、插入响应和继续结算按当前回放进度展示", as
   expect(render()).toContain("珊瑚宫心海发动智谋，木桩获得 1 张牌");
   expect(render()).toContain("闪避");
 });
+
+test("转化打出仅在发动标题下省略来源", async () => {
+  const character = { seat: 0, id: "神里凝华" };
+  const skill = "茶艺";
+  const material = {
+    id: 1,
+    kind: "北地烟熏鸡",
+    rank: 1,
+    suit: "diamond",
+  } as const;
+  const header: GameEvent = {
+    id: 1,
+    message: { kind: "skillActivated", character, skill },
+  };
+  const response: GameEvent = {
+    id: 2,
+    activationId: 1,
+    message: {
+      kind: "convertedResponse",
+      character,
+      skill,
+      materials: [material],
+      face: { ...material, kind: "甜甜花酿鸡" },
+    },
+  };
+  const i18n = createInstance();
+  await i18n.init({
+    lng: "zh-CN",
+    resources: { "zh-CN": { translation: zhCN } },
+  });
+  const render = (events: GameEvent[]) =>
+    formatMessage(
+      i18n.t.bind(i18n),
+      response.message,
+      undefined,
+      undefined,
+      logRows(events).at(-1)?.compact,
+    );
+  expect(render([header, response])).toMatch(
+    /^将.*北地烟熏鸡.*当作.*甜甜花酿鸡.*打出$/,
+  );
+  expect(render([response])).toContain("发动茶艺");
+});

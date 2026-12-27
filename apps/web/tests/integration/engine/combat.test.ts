@@ -63,6 +63,14 @@ describe("防御与救援", () => {
     });
     expect(result.ok).toBe(true);
     expect(result.state.discard).toContainEqual(material);
+    const header = result.events.find(
+      (e) => e.message.kind === "skillActivated" && e.message.skill === "茶艺",
+    );
+    expect(header).toBeDefined();
+    expect(
+      result.events.find((e) => e.message.kind === "convertedResponse")
+        ?.activationId,
+    ).toBe(header?.id);
     expect(
       result.events
         .filter((e) =>

@@ -741,10 +741,22 @@ export class Resolution {
     face: Card,
     conversion?: { skill: string; materials: Card[] },
   ) {
-    this.log(this.played(source, targets, face, conversion), [
-      source,
-      ...targets,
-    ]);
+    const message = this.played(source, targets, face, conversion);
+    const seats = [source, ...targets];
+    if (message.kind === "convertedUse") this.logConversion(message, seats);
+    else this.log(message, seats);
+  }
+
+  logConversion(
+    message: Extract<
+      EventMessage,
+      { kind: "convertedUse" | "convertedResponse" }
+    >,
+    seats: Seat[],
+  ) {
+    const { character, skill } = message;
+    const id = this.log({ kind: "skillActivated", character, skill }, seats);
+    this.withActivation(id, () => this.log(message, seats));
   }
 
   log(message: EventMessage, seats?: Seat[], cards?: Card[]) {

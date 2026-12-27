@@ -7,6 +7,25 @@ import {
 } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
 
+const { events }: { events: Record<string, string> } = JSON.parse(
+  readFileSync("apps/web/ui/i18n/locales/zh-CN/messages.json", "utf8"),
+);
+for (const [key, template] of Object.entries(events)) {
+  if (key === "skillActivated") {
+    if (template !== "{{character}}发动{{skill}}")
+      throw new Error("events.skillActivated 只能包含技能发动标题");
+    continue;
+  }
+  if (
+    template.includes("发动") ||
+    (/\{\{\s*skill\s*\}\}/.test(template) &&
+      !["continued", "distanceSet", "judged"].includes(key))
+  ) {
+    console.error(`events.${key} 不得重复技能发动信息，请单独编写结果文案`);
+    process.exitCode = 1;
+  }
+}
+
 const ui: Record<string, Record<string, string>> = JSON.parse(
   readFileSync("apps/web/ui/i18n/locales/zh-CN/ui.json", "utf8"),
 );

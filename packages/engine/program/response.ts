@@ -146,7 +146,7 @@ export function resumeResponse(
     });
     payMaterials(game, seat, materials);
     face = convertedCard(game, materials, conversion.virtual.kind);
-    game.log(
+    game.logConversion(
       {
         kind: "convertedResponse",
         character: game.characterRef(seat),
