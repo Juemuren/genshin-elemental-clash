@@ -10,10 +10,14 @@ if (process.env.NO_COLOR !== undefined) {
 
 const port = process.env.CI ? 4173 : 5173;
 const baseURL = `http://localhost:${port}`;
+export const testResultsDir = resolve(
+  import.meta.dirname,
+  "../../test-results",
+);
 
 export default defineConfig({
   reporter: "dot",
-  outputDir: "../../test-results",
+  outputDir: resolve(testResultsDir, "e2e"),
   testDir: "tests/e2e",
   use: { baseURL },
   webServer: {

@@ -22,7 +22,6 @@
 
 - [ ] 我认为 CI 环境里，playwright 的 `reporter` 可以改回那种更详细的模式
 - [ ] `pnpm capture:ui` 目前只有包含手柄键位提示和键盘键位提示的 UI，建议把不含键位提示的 UI 也包含进去
-- [ ] `.gitignore` 里排除了两个目录 `playwright-report/` 和 `test-results/`，但实际只用了后者；`pnpm capture:ui` 产物目录也怪怪的，被放到了 artifacts 里而不是测试产物目录里，这显然有问题
 
 ### 重构
 

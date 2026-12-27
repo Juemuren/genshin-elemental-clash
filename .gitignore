@@ -14,5 +14,4 @@ dist/
 /assets/resources/
 
 # Test
-playwright-report/
-test-results/
+/test-results/
