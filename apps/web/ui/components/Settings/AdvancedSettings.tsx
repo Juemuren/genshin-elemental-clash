@@ -1,22 +1,49 @@
 import { css } from "@emotion/react";
+import { SlidersHorizontal } from "lucide-react";
 import { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
+import { verificationRequest } from "../../../application/ai/language";
 import { advanced, configureModel } from "../../../application/ai/runtime";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
-import { spacing, typography } from "../../styles/tokens";
-import { CloseButton } from "../Button";
+import { choiceField } from "../../styles/choiceField";
+import { radius, spacing, typography } from "../../styles/tokens";
+import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
-import { Panel, PanelFooter, PanelHeader, PanelScrollBody } from "../Panel";
+import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { SettingChoice } from "./SettingChoice";
 
+const workspace = css({
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 250px),1fr))",
+  gap: spacing.section,
+  alignContent: "start",
+  section: {
+    display: "grid",
+    alignContent: "start",
+    gap: spacing.sm,
+    minWidth: 0,
+  },
+  "section > span": { color: "var(--text-muted)" },
+  ...choiceField({ width: "100%" }),
+});
 const instructions = css({
+  padding: spacing.md,
+  background: "var(--inset)",
+  borderRadius: radius.lg,
+  summary: { cursor: "pointer" },
+  details: { minWidth: 0 },
+  pre: {
+    marginBlock: spacing.sm,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+    userSelect: "text",
+  },
   lineHeight: typography.lineHeight.relaxed,
   strong: { color: "var(--accent)" },
   p: {
     margin: 0,
-    marginTop: spacing.sm,
     whiteSpace: "pre-line",
     overflowWrap: "anywhere",
     textWrap: "pretty",
@@ -25,6 +52,7 @@ const instructions = css({
 });
 
 const guidance = {
+  off: "ai.selectProvider",
   insecure: "ai.securePage",
   missingApi: "ai.edgeSetup",
   unavailable: "ai.diagnostics",
@@ -36,14 +64,18 @@ const guidance = {
   cancelled: "ai.resume",
   failed: "ai.loadError",
   verificationFailed: "ai.testError",
-  incompatible: "ai.wrongAnswer",
   invalidResponse: "ai.formatError",
   ready: "ai.start",
 } as const;
 
 type Props = Pick<
   SettingsState,
-  "advancedBot" | "botProvider" | "setAdvancedBot" | "setBotProvider"
+  | "advancedBot"
+  | "botProvider"
+  | "setAdvancedBot"
+  | "setBotProvider"
+  | "botTimeout"
+  | "setBotTimeout"
 >;
 
 export function AdvancedSettings({
@@ -51,16 +83,17 @@ export function AdvancedSettings({
   botProvider,
   setAdvancedBot,
   setBotProvider,
+  botTimeout,
+  setBotTimeout,
 }: Props) {
   const { t } = useTranslation();
   const id = useId();
-  const guide = useRef<HTMLDialogElement>(null);
+  const workbench = useRef<HTMLDialogElement>(null);
   const status = useStore(advanced.state);
   const provider = copy(t, "ai.provider");
   function action() {
     switch (status.kind) {
       case "off":
-      case "ready":
       case "checking":
         return null;
       case "loading":
@@ -70,6 +103,7 @@ export function AdvancedSettings({
             {copy(t, "common.cancel")}
           </button>
         );
+      case "ready":
       case "missingApi":
       case "insecure":
       case "unavailable":
@@ -87,7 +121,6 @@ export function AdvancedSettings({
 
           verificationFailed: "ai.retry",
 
-          incompatible: "ai.retry",
           invalidResponse: "ai.retry",
         } as const;
         return (
@@ -120,83 +153,84 @@ export function AdvancedSettings({
       {advancedBot && (
         <>
           <div>
-            {provider}
-            <SettingChoice
-              label={provider}
-              name="botProvider"
-              value={botProvider}
-              format={(key) => copy(t, `ai.${key}`)}
-              onChange={setBotProvider}
-            />
+            {copy(t, `ai.${botProvider}`)}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => workbench.current?.showModal()}
+            >
+              <ButtonIcon icon={SlidersHorizontal} size="inline" />
+              {copy(t, "ai.title")}
+            </button>
           </div>
-          {botProvider === "browser" && status.kind !== "off" && (
-            <>
-              <div>
-                <span role="status">
+          <Panel
+            ref={workbench}
+            layout={{ width: 680, height: "content", scroll: "body" }}
+            aria-label={copy(t, "ai.title")}
+          >
+            <PanelHeader>
+              <strong>{copy(t, "ai.title")}</strong>
+              <CloseButton
+                label={copy(t, "common.close")}
+                onClick={() => workbench.current?.close()}
+              />
+            </PanelHeader>
+            <PanelScrollBody css={workspace}>
+              <section>
+                <span>{provider}</span>
+                <SettingChoice
+                  label={provider}
+                  name="botProvider"
+                  value={botProvider}
+                  format={(key) => copy(t, `ai.${key}`)}
+                  onChange={setBotProvider}
+                />
+                <span>{copy(t, "ai.timeout")}</span>
+                <SettingChoice
+                  label={copy(t, "ai.timeout")}
+                  name="botTimeout"
+                  value={botTimeout}
+                  format={(seconds) => copy(t, "ai.seconds", { seconds })}
+                  onChange={setBotTimeout}
+                />
+              </section>
+              <section css={instructions}>
+                <strong role="status">
                   {copy(t, `ai.${status.kind}`)}
                   {status.kind === "loading" &&
                     status.progress !== undefined &&
                     ` ${status.progress}%`}
-                </span>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => guide.current?.showModal()}
-                >
-                  {copy(t, "ai.guide")}
-                </button>
-              </div>
-              <Panel
-                ref={guide}
-                layout={{ width: 540, height: "content", scroll: "body" }}
-                aria-label={copy(t, "ai.title")}
-              >
-                <PanelHeader>
-                  <strong>{copy(t, "ai.title")}</strong>
-                  <CloseButton
-                    label={copy(t, "common.close")}
-                    onClick={() => guide.current?.close()}
+                </strong>
+                <p>{copy(t, guidance[status.kind])}</p>
+                {("text" in status ||
+                  status.kind === "verificationFailed" ||
+                  status.kind === "verifying") && (
+                  <details>
+                    <summary>{copy(t, "ai.verificationRequest")}</summary>
+                    <pre>{verificationRequest.prompt}</pre>
+                    <strong>{copy(t, "ai.constraint")}</strong>
+                    <pre>
+                      {JSON.stringify(verificationRequest.schema, null, 2)}
+                    </pre>
+                  </details>
+                )}
+                {"text" in status && (
+                  <details>
+                    <summary>{copy(t, "ai.rawResponse")}</summary>
+                    <pre>{status.text || copy(t, "ai.emptyResponse")}</pre>
+                  </details>
+                )}
+                {status.kind === "loading" && (
+                  <progress
+                    aria-label={copy(t, "ai.progress")}
+                    max={100}
+                    value={status.progress}
                   />
-                </PanelHeader>
-                <PanelScrollBody css={instructions}>
-                  <strong role="status">
-                    {copy(t, `ai.${status.kind}`)}
-                    {status.kind === "loading" &&
-                      status.progress !== undefined &&
-                      ` ${status.progress}%`}
-                  </strong>
-                  <p>{copy(t, guidance[status.kind])}</p>
-                  {"text" in status && (
-                    <details>
-                      <summary>{copy(t, "ai.rawResponse")}</summary>
-                      <p>
-                        <code>{JSON.stringify(status.text)}</code>
-                      </p>
-                    </details>
-                  )}
-                  {status.kind === "loading" && (
-                    <progress
-                      aria-label={copy(t, "ai.progress")}
-                      max={100}
-                      value={status.progress}
-                    />
-                  )}
-                </PanelScrollBody>
-                <PanelFooter>
-                  {status.kind === "ready" ? (
-                    <button
-                      type="button"
-                      onClick={() => guide.current?.close()}
-                    >
-                      {copy(t, "ai.done")}
-                    </button>
-                  ) : (
-                    action()
-                  )}
-                </PanelFooter>
-              </Panel>
-            </>
-          )}
+                )}
+                {action()}
+              </section>
+            </PanelScrollBody>
+          </Panel>
         </>
       )}
     </>

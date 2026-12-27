@@ -18,19 +18,21 @@ type Status =
         | "failed"
         | "cancelled";
     }
-  | { kind: "invalidResponse" | "incompatible"; text: string }
+  | { kind: "invalidResponse"; text: string }
   | { kind: "loading"; progress?: number }
-  | { kind: "ready"; fallback?: FallbackReason };
+  | { kind: "ready"; text: string; fallback?: FallbackReason };
 
 type ProviderId = Exclude<Settings["botProvider"], "none">;
 const providers: Record<ProviderId, ModelProvider> = { browser: promptApi };
 
 export function createRuntime() {
   const state = createStore<Status>(() => ({ kind: "off" }));
+  let timeoutMs = 30000;
+  function setTimeoutSeconds(seconds: Settings["botTimeout"]) {
+    timeoutMs = Number(seconds) * 1000;
+  }
   let lifetime: AbortController | undefined;
-  let active:
-    | { model: TextModel; controller: BotController; signal: AbortSignal }
-    | undefined;
+  let active: { model: TextModel; signal: AbortSignal } | undefined;
   function stop() {
     lifetime?.abort();
     lifetime = undefined;
@@ -76,12 +78,9 @@ export function createRuntime() {
         state.setState(verification, true);
         return;
       }
-      const controller = languageBot(session, (fallback) => {
-        if (!signal.aborted) state.setState({ fallback });
-      });
-      active = { model: session, controller, signal };
+      active = { model: session, signal };
       model = undefined;
-      state.setState({ kind: "ready" }, true);
+      state.setState({ kind: "ready", text: verification.text }, true);
     } catch (error) {
       if (!signal.aborted) {
         console.warn("高级人机准备失败", error);
@@ -98,23 +97,49 @@ export function createRuntime() {
   const decide: BotController = async (request, signal) => {
     signal?.throwIfAborted();
     const current = active;
-    if (!current) return decideBasic(request);
+    const started = performance.now();
+    function report(action: ReturnType<typeof decideBasic>, source: string) {
+      if (import.meta.env.DEV)
+        console.info(
+          `[高级人机] ${request.state.seat + 1} 号位 · ${source} · ${action.kind === "draw" ? `摸 ${action.count} 张` : action.kind} · ${Math.round(performance.now() - started)} ms`,
+        );
+      return action;
+    }
+    if (!current)
+      return report(decideBasic(request), "基础人机回退（模型未就绪）");
     const combined = signal
       ? AbortSignal.any([signal, current.signal])
       : current.signal;
     try {
-      const action = await current.controller(request, combined);
+      let source = "LLM";
+      const controller = languageBot(
+        current.model,
+        (fallback) => {
+          if (!combined.aborted) state.setState({ fallback });
+          const reasons = {
+            timeout: "超时",
+            invalid: "无效操作",
+            failed: "调用失败",
+          };
+          source = `基础人机回退（${reasons[fallback]}）`;
+        },
+        timeoutMs,
+        () => {
+          source = "唯一操作";
+        },
+      );
+      const action = await controller(request, combined);
       combined.throwIfAborted();
-      return action;
+      return report(action, source);
     } catch (error) {
       // 暂停和退出由会话处理。仅当玩家关闭或切换模型时，当前请求改由基础人机完成。
       signal?.throwIfAborted();
       if (current.signal.aborted && error === current.signal.reason)
-        return decideBasic(request);
+        return report(decideBasic(request), "基础人机回退（模型已关闭）");
       throw error;
     }
   };
-  return { state, stop, cancel, prepare, decide };
+  return { state, stop, cancel, prepare, decide, setTimeoutSeconds };
 }
 
 export const advanced = createRuntime();

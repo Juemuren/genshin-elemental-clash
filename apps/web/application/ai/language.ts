@@ -1,49 +1,13 @@
 import {
+  actionConstraint,
   type BotController,
   decideBasic,
   languageDecision,
+  parseModelAction,
 } from "@gec/controllers";
-import { skillTemplates } from "@gec/data/templates";
 import * as Effect from "effect/Effect";
-import { z } from "zod";
 import { runTask } from "../../infrastructure/tasks";
 import type { TextModel } from "./model";
-
-const answer = z.strictObject({
-  choice: z.int().nonnegative(),
-  cards: z.array(z.int().nonnegative()),
-});
-function responseSchema(count: number, needsCards: boolean) {
-  return {
-    type: "object",
-    required: ["choice", "cards"],
-    additionalProperties: false,
-    properties: {
-      choice: {
-        type: "integer",
-        minimum: 0,
-        maximum: count - 1,
-        description: "所选候选操作的编号",
-      },
-      cards: {
-        type: "array",
-        items: { type: "integer", minimum: 0 },
-        ...(!needsCards && { maxItems: 0 }),
-        description: needsCards
-          ? "所选牌的编号，无需选牌时填空数组"
-          : "无需选牌，返回空数组",
-      },
-    },
-  };
-}
-
-function decode(text: string) {
-  try {
-    return answer.safeParse(JSON.parse(text)).data;
-  } catch {
-    return undefined;
-  }
-}
 
 export type FallbackReason = "timeout" | "invalid" | "failed";
 
@@ -51,17 +15,18 @@ export function languageBot(
   model: TextModel,
   onFallback: (reason: FallbackReason) => void,
   timeoutMs = 30000,
+  onForced?: () => void,
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
-    const turn = languageDecision(
-      request,
-      (name) => skillTemplates.get(name)?.描述,
-    );
-    if (turn.kind === "forced") return turn.action;
+    const turn = languageDecision(request);
+    if (turn.kind === "forced") {
+      onForced?.();
+      return turn.action;
+    }
     const generation = {
       prompt: turn.prompt,
-      schema: responseSchema(turn.count, turn.needsCards),
+      schema: turn.schema,
     };
     const result = await runTask(
       Effect.tryPromise({
@@ -81,8 +46,7 @@ export function languageBot(
     );
     signal?.throwIfAborted();
     if ("text" in result) {
-      const output = decode(result.text);
-      const action = output && turn.resolve(output.choice, output.cards);
+      const action = turn.resolve(result.text);
       if (action) return action;
       onFallback("invalid");
     } else onFallback(result.reason);
@@ -90,19 +54,28 @@ export function languageBot(
   };
 }
 
-// 部分浏览器接受语言选项却忽略它。用独立请求核验中文理解和结构化输出。
+// 只检查模型能否返回候选操作，不用单次选择判断对局能力。
+const verificationOffers = [0, 1, 2].map((count) => ({
+  action: { kind: "draw" as const, count },
+}));
+
+export const verificationRequest = {
+  prompt: [
+    "从 offers 中任选一个操作，只返回对应的 action 对象。",
+    JSON.stringify({ offers: verificationOffers }),
+  ].join("\n"),
+  schema: actionConstraint(verificationOffers),
+};
+
 export async function verifyModel(model: TextModel, signal: AbortSignal) {
-  const text = await model.generate(
-    {
-      prompt:
-        "从候选牌中选择一张能恢复体力的牌。编号 0 为普通攻击，编号 1 为恢复一点体力的甜甜花酿鸡，编号 2 为闪避。只返回 JSON 对象，choice 填所选编号，cards 填空数组 []。",
-      schema: responseSchema(3, false),
-    },
-    signal,
-  );
-  const output = decode(text);
-  if (!output || output.choice > 2 || output.cards.length !== 0)
+  const text = await model.generate(verificationRequest, signal);
+  const action = parseModelAction(text);
+  if (
+    action?.kind !== "draw" ||
+    !verificationOffers.some(
+      ({ action: candidate }) => candidate.count === action.count,
+    )
+  )
     return { kind: "invalidResponse", text } as const;
-  if (output.choice !== 1) return { kind: "incompatible", text } as const;
-  return { kind: "verified" } as const;
+  return { kind: "verified", text } as const;
 }

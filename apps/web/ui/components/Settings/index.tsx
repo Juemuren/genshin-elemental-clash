@@ -165,6 +165,8 @@ export function Settings({
   botProvider,
   setAdvancedBot,
   setBotProvider,
+  botTimeout,
+  setBotTimeout,
 }: SettingsState) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
@@ -190,7 +192,8 @@ export function Settings({
         ref={dialog}
         css={settings}
         aria-label={title}
-        onClose={() => {
+        onClose={(event) => {
+          if (event.target !== event.currentTarget) return;
           setActive("interfaceSettings");
         }}
       >
@@ -334,7 +337,14 @@ export function Settings({
           hidden={active !== "aiSettings"}
         >
           <AdvancedSettings
-            {...{ advancedBot, botProvider, setAdvancedBot, setBotProvider }}
+            {...{
+              advancedBot,
+              botProvider,
+              setAdvancedBot,
+              setBotProvider,
+              botTimeout,
+              setBotTimeout,
+            }}
           />
         </PanelScrollBody>
       </Panel>

@@ -1,195 +1,122 @@
-import { cardText } from "@gec/content/cards";
-import {
-  type GameMessage,
-  isKnownCard,
-  type Offer,
-  type PreviewCard,
-} from "@gec/engine/types";
-import { human } from "../human";
+import { isLegal } from "@gec/engine/core";
+import { type Action, actionSchema, type Offer } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
 
-function face(card: PreviewCard) {
-  return isKnownCard(card)
-    ? [card.id, card.kind, card.suit, card.rank]
-    : [card.id, "暗牌"];
+type Candidate = Pick<Offer, "action" | "selection">;
+
+function fields(action: Action) {
+  return Object.entries(action).filter(([, value]) => value !== undefined);
 }
 
-function question(title: GameMessage) {
-  switch (title.kind) {
-    case "guardPrompt":
-      return `受到 ${title.amount} 点伤害，是否抵御？`;
-    case "dodgePrompt":
-      return "是否闪避？";
-    case "rescuePrompt":
-      return `是否救援${title.character}？`;
-    case "modePrompt":
-      return title.prompt;
-    case "chooseSkillTarget":
-      return `为${title.skill}选择目标`;
-    case "deckOrderPrompt":
-      return `为${title.skill}排列牌序`;
-    default:
-      return title;
-  }
-}
-
-function operation(action: Offer["action"], label: GameMessage) {
-  switch (action.kind) {
-    case "draw":
-      return `摸 ${action.count} 张`;
-    case "end":
-      return "结束出牌";
-    case "discard":
-      return "弃牌";
-    case "play":
-      return {
-        使用牌: action.card,
-        目标: action.targets ?? [action.target],
-        费用: action.cost,
-      };
-    case "skill":
-      return {
-        发动技能: action.skill,
-        目标: action.targets,
-        当作: action.当作,
-        数量: action.count,
-      };
-    case "point":
-      return { 消耗点数: action.point };
-    case "answer":
-      if (action.option === "pass") return "放弃";
-      if ("face" in label) return { 打出: face(label.face) };
-      return label;
-    case "mode":
-      return label;
-    case "surrender":
-      return "投降";
-  }
-}
-
-function describe(
-  {
-    action,
-    selection,
-    targets,
-    activationSkill,
-    responseCard,
-    preview,
-    label,
-    apChoice,
-  }: Offer,
-  index: number,
+function branch(
+  { action, selection }: Candidate,
+  varying?: { key: string; values: unknown[] },
 ) {
+  const properties = Object.fromEntries(
+    fields(action).map(([key, value]): [string, object] => {
+      if (key === "cards" && selection?.count) {
+        return [
+          key,
+          {
+            type: "array",
+            minItems: selection.count,
+            maxItems: selection.count,
+            uniqueItems: true,
+            items: { type: "integer", enum: selection.cards },
+          },
+        ];
+      }
+      if (varying?.key === key) return [key, { enum: varying.values }];
+      return [key, { const: value }];
+    }),
+  );
   return {
-    编号: index,
-    操作: operation(action, label),
-    目标: targets,
-    技能: activationSkill,
-    响应牌: responseCard,
-    行动点: apChoice,
-    展示牌: preview?.map(face),
-    选牌: selection && {
-      必选张数: selection.count,
-      可选牌编号: selection.cards,
-      分配: selection.distribution,
-    },
+    type: "object",
+    properties,
+    required: Object.keys(properties),
+    additionalProperties: false,
   };
 }
 
-function promptFor(
-  { state, prompt }: DecisionRequest,
-  offers: Offer[],
-  skillText: (name: string) => string | undefined,
-) {
-  const { player } = state;
-  const rules = new Map<string, string>();
-  for (const card of player.hand) {
-    const text = cardText[card.kind]?.description;
-    if (text) rules.set(card.kind, text);
-  }
-  for (const name of player.skills) {
-    const text = skillText(name);
-    if (text) rules.set(name, text);
-  }
-  const seats = state.fighters.map(
-    ({ fighter, role, team, character, deputy, hp, ap, handCount }, seat) => ({
-      座位: seat,
-      角色: character,
-      副将: deputy,
-      身份: role,
-      阵营: team,
-      阵亡: fighter.dead,
-      HP: [fighter.hp, hp],
-      AP: [fighter.ap, ap],
-      SP: fighter.sp,
-      点数: fighter.points,
-      附着: fighter.aura,
-      状态: fighter.statuses,
-      手牌数: handCount,
-      牌区: Object.fromEntries(
-        Object.entries(fighter.piles)
-          .filter(([, cards]) => cards.length)
-          .map(([zone, cards]) => [zone, cards.map(face)]),
-      ),
-    }),
+// 只有一个字段变化时才可合并，避免生成候选中不存在的牌与目标组合。
+function branches(group: Candidate[]) {
+  const first = group[0];
+  if (!first) throw new Error("缺少候选操作");
+  const rows = group.map(({ action }) => new Map(fields(action)));
+  const changed = fields(first.action).filter(([key, value]) =>
+    rows.some((row) => JSON.stringify(row.get(key)) !== JSON.stringify(value)),
   );
-  const response =
-    prompt.kind === "answer"
-      ? {
-          询问: question(prompt.title),
-          展示牌: prompt.preview.map(face),
-          减伤后伤害: prompt.damageByReduction,
-        }
-      : undefined;
-  return [
-    "你是卡牌游戏玩家。根据胜利目标选择一个合法操作，优先确保生存、击败敌人并保护队友。未知身份和暗牌不能当作已知信息。",
-    "座位和候选编号从 0 开始。HP 与 AP 为[当前值,上限]，伤害优先扣 SP。每摸一张牌消耗 1 AP，留足出牌费用。持牌上限为当前 HP 加剩余 AP，结束阶段 AP 回满。",
-    "牌为[牌编号,牌名,花色,点数]。choice 填候选编号。无选牌要求时 cards 返回空数组；需要选牌时，从可选牌编号中取足规定张数，不重复，按分配中的 lanes 顺序排列，有 groupBy 时只在各组内排序。",
-    JSON.stringify({
-      模式: state.mode,
-      目标: state.objective,
-      自己: state.seat,
-      身份: player.role,
-      阵营: player.team,
-      当前回合: state.turn,
-      轮数: state.round,
-      阶段: state.phase,
-      牌堆剩余: state.deckCount,
-      角色: seats,
-      手牌: player.hand.map(face),
-      说明: Object.fromEntries(rules),
-      ...response,
-      候选: offers.map(describe),
-    }),
-  ].join("\n");
+  const [field] = changed;
+  if (!field) return [branch(first)];
+  if (changed.length > 1) return group.map((offer) => branch(offer));
+  const [key] = field;
+  const values = new Map(
+    rows.map((row) => [JSON.stringify(row.get(key)), row.get(key)]),
+  );
+  return [branch(first, { key, values: [...values.values()] })];
 }
 
-// 只允许选择当前请求中的模板。编号仅在本次调用有效，模型不能构造任意引擎指令。
-export function languageDecision(
-  request: DecisionRequest,
-  skillText: (name: string) => string | undefined,
-) {
-  const offers = request.offers.filter(
+export function actionConstraint(offers: readonly Candidate[]) {
+  const groups = new Map<string, Candidate[]>();
+  for (const offer of offers) {
+    const keys = fields(offer.action)
+      .map(([key]) => key)
+      .sort();
+    const signature = JSON.stringify([
+      offer.action.kind,
+      keys,
+      offer.selection,
+    ]);
+    const group = groups.get(signature);
+    if (group) group.push(offer);
+    else groups.set(signature, [offer]);
+  }
+  const alternatives = Array.from(groups.values()).flatMap(branches);
+  const [first] = alternatives;
+  if (!first) throw new Error("缺少候选操作");
+  return alternatives.length === 1 ? first : { anyOf: alternatives };
+}
+
+export function parseModelAction(text: string) {
+  try {
+    const input: unknown = JSON.parse(text);
+    const result = actionSchema.safeParse(input);
+    // Zod 默认移除额外字段。模型必须严格返回一个操作。
+    if (
+      result.success &&
+      input &&
+      typeof input === "object" &&
+      Object.keys(input).length === Object.keys(result.data).length
+    )
+      return result.data;
+  } catch {
+    return undefined;
+  }
+}
+
+export function languageDecision({ state, prompt, offers }: DecisionRequest) {
+  const candidates = offers.filter(
     ({ action }) =>
       action.kind !== "surrender" &&
       !(action.kind === "mode" && action.option === "offerTruce"),
   );
-  const first = offers[0];
+  const [first] = candidates;
   if (!first) throw new Error("缺少可执行的候选操作");
-  if (offers.length === 1 && !first.selection)
+  if (candidates.length === 1 && !first.selection)
     return { kind: "forced" as const, action: first.action };
   return {
     kind: "choice" as const,
-    prompt: promptFor(request, offers, skillText),
-    count: offers.length,
-    needsCards: offers.some((offer) => offer.selection !== undefined),
-    resolve(choice: number, cards: number[]) {
-      const offer = offers[choice];
-      if (!offer || (!offer.selection && cards.length)) return;
-      const action = offer.selection
-        ? { ...offer.action, cards }
-        : offer.action;
-      return human({ ...request, offers: [offer] })(action);
+    prompt: [
+      "你控制 state.seat。根据 state.objective 和当前决策 prompt，从 offers 中选择一个合法操作。",
+      "只返回所选候选的 action 对象。若有 selection，从 selection.cards 选出 count 个不同编号填入 action.cards，按 distribution.lanes 顺序排列，分组时只在组内排序。",
+      JSON.stringify({ state, prompt, offers: candidates }, (key, value) =>
+        key === "instanceId" ? undefined : value,
+      ),
+    ].join("\n"),
+    schema: actionConstraint(candidates),
+    resolve(text: string) {
+      const action = parseModelAction(text);
+      return action && isLegal(candidates, action) ? action : undefined;
     },
   };
 }

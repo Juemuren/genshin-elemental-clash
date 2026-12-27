@@ -28,6 +28,7 @@ function enumSpec<const V extends readonly string[]>(
 
 export const settingSpecs = {
   advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
+  botTimeout: enumSpec("bot-timeout", ["10", "30", "60", "120"], "30"),
   botProvider: enumSpec("bot-provider", ["none", "browser"], "none"),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
@@ -57,6 +58,10 @@ export function parseSettings(read: (key: string) => string | null): Settings {
     advancedBot: parseSetting(
       settingSpecs.advancedBot,
       read(settingSpecs.advancedBot.key),
+    ),
+    botTimeout: parseSetting(
+      settingSpecs.botTimeout,
+      read(settingSpecs.botTimeout.key),
     ),
     botProvider: parseSetting(
       settingSpecs.botProvider,

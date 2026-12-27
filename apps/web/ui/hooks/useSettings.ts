@@ -49,6 +49,11 @@ export function useSettings() {
     return advanced.stop;
   }, [settings.advancedBot, settings.botProvider]);
 
+  useEffect(
+    () => advanced.setTimeoutSeconds(settings.botTimeout),
+    [settings.botTimeout],
+  );
+
   function update<K extends SettingName>(name: K, value: Settings[K]) {
     setSettings((current) => ({ ...current, [name]: value }));
     writeSetting(name, value);
@@ -58,6 +63,9 @@ export function useSettings() {
     ...settings,
     setAdvancedBot(value: boolean) {
       update("advancedBot", value);
+    },
+    setBotTimeout(value: Settings["botTimeout"]) {
+      update("botTimeout", value);
     },
     setBotProvider(value: Settings["botProvider"]) {
       update("botProvider", value);

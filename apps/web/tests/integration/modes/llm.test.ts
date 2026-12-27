@@ -1,9 +1,10 @@
 import {
+  actionConstraint,
   type DecisionRequest,
   decideBasic,
-  human,
   languageDecision,
 } from "@gec/controllers";
+import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
 import { languageBot, verifyModel } from "../../../application/ai/language";
 import type { TextModel } from "../../../application/ai/model";
@@ -12,6 +13,7 @@ import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
 import { playTrial } from "../../fixtures/evaluation";
 
+const validator = new Ajv();
 const setup = {
   座位: [
     { character: "琴", local: true },
@@ -29,16 +31,30 @@ async function draw() {
 function model(generate: TextModel["generate"]) {
   return { generate, close: vi.fn() };
 }
-const valid = '{"choice":1,"cards":[]}';
+const valid = '{"kind":"draw","count":1}';
 
-test("模型收到本座位中文局面且只能选本次候选，唯一操作无需推理", async () => {
+test("模型收到本座位可见局面且只能选本次候选，唯一操作无需推理", async () => {
   const request = await draw();
   const fallback = vi.fn();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   const decide = languageBot(model(generate), fallback);
-  expect(await decide(request)).toEqual(request.offers[1]?.action);
+  expect(await decide(request)).toEqual({ kind: "draw", count: 1 });
   const prompt = generate.mock.calls[0]?.[0].prompt;
-  expect(prompt).toContain("手牌");
+  const serialized = JSON.parse(prompt?.split("\n").at(-1) ?? "null");
+  expect(serialized.prompt).toEqual(request.prompt);
+  expect(serialized.state.player.hand).toEqual(
+    request.state.player.hand.map(({ instanceId: _, ...card }) => card),
+  );
+  expect(serialized.state.fighters[1].fighter).not.toHaveProperty("hand");
+  expect(
+    serialized.offers.map((offer: { action: unknown }) => offer.action),
+  ).toEqual(
+    request.offers
+      .filter(
+        ({ action }) => action.kind !== "surrender" && action.kind !== "mode",
+      )
+      .map((offer) => offer.action),
+  );
   expect(prompt).toContain(request.state.player.hand[0]?.kind);
   expect(prompt).not.toContain("instanceId");
   expect(prompt).not.toContain("seed");
@@ -66,25 +82,26 @@ test("选牌不能跨分配组、重复、缺失或伪造非候选牌", async ()
       },
     },
   } satisfies DecisionRequest["offers"][number];
-  const turn = languageDecision(
-    { ...request, offers: [offer] },
-    () => undefined,
-  );
+  const turn = languageDecision({ ...request, offers: [offer] });
   if (turn.kind !== "choice") throw new Error("需要分配选牌");
-  expect(turn.resolve(0, [2, 1, 4, 3])).toEqual({
+  expect(
+    turn.resolve(JSON.stringify({ ...offer.action, cards: [2, 1, 4, 3] })),
+  ).toEqual({
     ...offer.action,
     cards: [2, 1, 4, 3],
   });
   for (const ids of [[3, 2, 1, 4], [1, 1, 3, 4], [1], [1, 2, 3, 9]])
-    expect(turn.resolve(0, ids)).toBeUndefined();
+    expect(
+      turn.resolve(JSON.stringify({ ...offer.action, cards: ids })),
+    ).toBeUndefined();
 });
 
 test.each([
   "无效",
   "{}",
-  '{"choice":-1,"cards":[]}',
-  '{"choice":987,"cards":[]}',
-  '{"choice":0,"cards":[1]}',
+  '{"kind":"draw","count":-1}',
+  '{"kind":"draw","count":987}',
+  '{"kind":"draw","count":1,"cards":[1]}',
 ])("非法输出回退基础策略 %s", async (text) => {
   const request = await draw();
   const fallback = vi.fn();
@@ -179,18 +196,14 @@ test("模拟提供方通过结构化接口完成整局，不依赖浏览器", as
     maxDecisions: 500,
     candidate: () => (request) => {
       const expected = decideBasic(request);
-      const offers = request.offers.filter(
-        ({ action }) => action.kind !== "surrender" && action.kind !== "mode",
-      );
-      const choice = offers.findIndex((offer) =>
-        human({ ...request, offers: [offer] })(expected),
-      );
-      const text = JSON.stringify({
-        choice,
-        cards: "cards" in expected ? expected.cards : [],
-      });
       return languageBot(
-        model(async () => text),
+        model(async ({ schema }) => {
+          expect(
+            validator.validate(schema, expected),
+            validator.errorsText(),
+          ).toBe(true);
+          return JSON.stringify(expected);
+        }),
         fallback,
       )(request);
     },
@@ -223,14 +236,14 @@ test("下载需要主动确认，取消后忽略晚到的进度并关闭模型",
   expect(loaded.close).toHaveBeenCalledOnce();
 });
 
-test("中文验证失败释放模型，禁止将不兼容的模型标记为就绪", async () => {
+test("验证回复超出候选范围时释放模型", async () => {
   const runtime = createRuntime();
-  const incompatible = model(async () => '{"choice":0,"cards":[]}');
+  const incompatible = model(async () => '{"kind":"draw","count":3}');
   await runtime.prepare({
     availability: async () => "available",
     open: async () => incompatible,
   });
-  expect(runtime.state.getState().kind).toBe("incompatible");
+  expect(runtime.state.getState().kind).toBe("invalidResponse");
   expect(incompatible.close).toHaveBeenCalledOnce();
 });
 
@@ -260,16 +273,153 @@ test("在推理时关闭功能会中断副本并由基础人机接替", async ()
 });
 
 test.each([
-  ['{"choice":0,"cards":[]}', "incompatible"],
-  ['{"choice":1,"cards":[1]}', "invalidResponse"],
-  ['{"choice":3,"cards":[]}', "invalidResponse"],
+  ['{"kind":"draw","count":0}', "verified"],
+  ['{"kind":"draw","count":1}', "verified"],
+  ['{"kind":"draw","count":2}', "verified"],
+  ['{"kind":"end"}', "invalidResponse"],
+  ['{"kind":"draw","count":1,"cards":[1]}', "invalidResponse"],
+  ['{"kind":"draw","count":3}', "invalidResponse"],
   ["不是 JSON", "invalidResponse"],
-])("验证阶段保留原始回复并区分失败原因 %s", async (text, kind) => {
+])("初始校验仅接受候选操作并保留原始回复 %s", async (text, kind) => {
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(text);
   expect(
     await verifyModel(model(generate), new AbortController().signal),
   ).toEqual({ kind, text });
   expect(generate.mock.calls[0]?.[0].schema).toMatchObject({
-    properties: { choice: { minimum: 0, maximum: 2 }, cards: { maxItems: 0 } },
+    properties: { kind: { const: "draw" }, count: { enum: [0, 1, 2] } },
+  });
+});
+
+test("开发日志区分唯一操作、模型决策与无效操作回退", async () => {
+  const runtime = createRuntime();
+  const request = await draw();
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockResolvedValueOnce(valid)
+    .mockResolvedValueOnce(valid)
+    .mockResolvedValue("invalid");
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    await runtime.prepare({
+      availability: async () => "available",
+      open: async () => model(generate),
+    });
+    await runtime.decide({ ...request, offers: [request.offers[0]] });
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining("唯一操作"));
+    await runtime.decide(request);
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining("· LLM ·"));
+    expect(await runtime.decide(request)).toEqual(decideBasic(request));
+    expect(log).toHaveBeenLastCalledWith(
+      expect.stringContaining("基础人机回退（无效操作）"),
+    );
+  } finally {
+    log.mockRestore();
+    runtime.stop();
+  }
+});
+
+test("摸牌按实际张数生成约束，保留跳过，不依赖候选顺序", async () => {
+  const request = await draw();
+  const offers = request.offers
+    .filter((offer) => offer.action.kind === "draw")
+    .reverse();
+  const [first, ...rest] = offers;
+  if (!first) throw new Error("缺少摸牌操作");
+  const turn = languageDecision({ ...request, offers: [first, ...rest] });
+  if (turn.kind !== "choice") throw new Error("需要摸牌候选");
+  expect(turn.schema).toEqual({
+    type: "object",
+    additionalProperties: false,
+    required: ["kind", "count"],
+    properties: {
+      kind: { const: "draw" },
+      count: {
+        enum: offers.map(
+          ({ action }) => action.kind === "draw" && action.count,
+        ),
+      },
+    },
+  });
+  for (const { action } of offers)
+    expect(turn.resolve(JSON.stringify(action))).toEqual(action);
+  expect(turn.resolve('{"choice":0,"cards":[]}')).toBeUndefined();
+});
+
+test("不同牌与目标不能交叉组合", () => {
+  const actions = [
+    { kind: "play", card: 2, target: 0 },
+    { kind: "play", card: 5, target: 1 },
+  ] as const;
+  const matches = validator.compile(
+    actionConstraint(actions.map((action) => ({ action }))),
+  );
+  for (const action of actions) expect(matches(action)).toBe(true);
+  expect(matches({ kind: "play", card: 2, target: 1 })).toBe(false);
+  expect(matches({ kind: "play", card: 5, target: 0 })).toBe(false);
+});
+
+test("按候选生成选牌约束，保留原始消息和展示区域", async () => {
+  const request = await draw();
+  const choose = {
+    key: "confirm",
+    action: { kind: "answer", option: "confirm", cards: [] },
+    label: { kind: "confirmCardSelection" },
+    prompt: { kind: "dodgePrompt" },
+    previewZones: [{ zone: "牌堆", cards: [7, 12, 23] }],
+    selection: { count: 2, cards: [7, 12, 23] },
+  } satisfies DecisionRequest["offers"][number];
+  const pass = {
+    key: "pass",
+    action: { kind: "answer", option: "pass", cards: [] },
+    label: { kind: "pass" },
+  } satisfies DecisionRequest["offers"][number];
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockResolvedValue('{"kind":"answer","option":"confirm","cards":[7,23]}');
+  const fallback = vi.fn();
+  const action = await languageBot(
+    model(generate),
+    fallback,
+  )({
+    ...request,
+    prompt: {
+      kind: "answer",
+      title: { kind: "guardPrompt", amount: 2 },
+      preview: [],
+      options: [
+        { id: "confirm", label: choose.label },
+        { id: "pass", label: pass.label },
+      ],
+    },
+    offers: [choose, pass],
+  });
+  expect(action).toEqual({ ...choose.action, cards: [7, 23] });
+  expect(fallback).not.toHaveBeenCalled();
+  const generation = generate.mock.calls[0]?.[0];
+  expect(generation?.prompt).toContain("previewZones");
+  for (const kind of ["dodgePrompt", "guardPrompt", "confirmCardSelection"])
+    expect(generation?.prompt).toContain(kind);
+  if (!generation) throw new Error("缺少模型请求");
+  const matches = validator.compile(generation.schema);
+  expect(matches(action)).toBe(true);
+  expect(matches(pass.action)).toBe(true);
+  expect(matches({ ...pass.action, cards: [7, 23] })).toBe(false);
+  for (const cards of [[7], [7, 7], [7, 8]])
+    expect(matches({ ...choose.action, cards })).toBe(false);
+  expect(generation.schema).toMatchObject({
+    anyOf: [
+      {
+        properties: {
+          option: { const: "confirm" },
+          cards: {
+            minItems: 2,
+            maxItems: 2,
+            uniqueItems: true,
+            items: { enum: [7, 12, 23] },
+          },
+        },
+      },
+      { properties: { option: { const: "pass" }, cards: { const: [] } } },
+    ],
   });
 });
