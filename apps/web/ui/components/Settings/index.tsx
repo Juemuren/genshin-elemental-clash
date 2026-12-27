@@ -2,30 +2,17 @@ import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type Ratio, ratios } from "../../../application/settings";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
-import { Choice } from "../Choice";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { useFullscreen } from "./hooks";
+import { SettingChoice } from "./SettingChoice";
 
-const tabLabels = {
-  interfaceSettings: "settings.interfaceSettings",
-  controlSettings: "settings.controlSettings",
-} as const;
-
-const hintLabels = {
-  none: "settings.hint_none",
-  auto: "settings.hint_auto",
-  keyboard: "settings.hint_keyboard",
-  gamepad: "settings.hint_gamepad",
-} as const satisfies { [K in SettingsState["hints"]]: `settings.hint_${K}` };
-const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const tabs = ["interfaceSettings", "controlSettings"] as const;
 
 const compactSettings = {
@@ -183,10 +170,6 @@ export function Settings({
   const targetId = useId();
   const hintId = useId();
   const title = copy(t, "menu.settings");
-  const ratioOptions: readonly (readonly [Ratio, string])[] = [
-    ["auto", copy(t, "settings.aspectRatioAuto")],
-    ...ratioKeys.map((key) => [key, key] as const),
-  ];
   return (
     <>
       <button
@@ -237,7 +220,7 @@ export function Settings({
                   button?.click();
                 }}
               >
-                {copy(t, tabLabels[tab])}
+                {copy(t, `settings.${tab}`)}
               </button>
             ))}
           </div>
@@ -251,10 +234,13 @@ export function Settings({
         >
           <div>
             {copy(t, "settings.aspectRatio")}
-            <Choice
+            <SettingChoice
               label={copy(t, "settings.aspectRatio")}
               value={ratio}
-              options={ratioOptions}
+              name="ratio"
+              format={(key) =>
+                key === "auto" ? copy(t, "settings.aspectRatioAuto") : key
+              }
               onChange={setRatio}
             />
           </div>
@@ -323,12 +309,11 @@ export function Settings({
           ))}
           <div>
             {copy(t, "settings.hints")}
-            <Choice
+            <SettingChoice
               label={copy(t, "settings.hints")}
               value={hints}
-              options={(
-                Object.keys(hintLabels) as (keyof typeof hintLabels)[]
-              ).map((key) => [key, copy(t, hintLabels[key])] as const)}
+              name="hints"
+              format={(key) => copy(t, `settings.hint_${key}`)}
               onChange={changeHints}
             />
           </div>

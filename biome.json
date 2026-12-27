@@ -20,6 +20,13 @@
   },
   "overrides": [
     {
+      "includes": [
+        "apps/web/ui/components/Settings/**",
+        "!apps/web/ui/components/Settings/SettingChoice.tsx"
+      ],
+      "plugins": ["./scripts/biome/setting-choice.grit"]
+    },
+    {
       "includes": ["packages/dsl/**/*.ts", "!packages/dsl/tests/**"],
       "plugins": ["./scripts/biome/dsl-names.grit"]
     },

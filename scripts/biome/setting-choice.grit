@@ -1,0 +1,7 @@
+or {
+  JsxOpeningElement(name=$name),
+  JsxSelfClosingElement(name=$name)
+} where {
+  $name <: r"^Choice$",
+  register_diagnostic(span=$name, message="设置下拉框请用 SettingChoice，选项及顺序由设置定义提供。", severity="error")
+}

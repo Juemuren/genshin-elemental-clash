@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { settingSpecs } from "../../application/settings";
+import ui from "../../ui/i18n/locales/zh-CN/ui.json" with { type: "json" };
 import { openApp, reloadApp } from "./app";
 import { controller, enableControls } from "./controls";
 import { expectWithin, screenBox, screenBoxes } from "./geometry";
@@ -627,6 +629,9 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await keyboard.check();
   await gamepad.check();
   await hints.click();
+  await expect(page.getByRole("option")).toHaveText(
+    settingSpecs.hints.values.map((key) => ui.settings[`hint_${key}`]),
+  );
   await page.getByRole("option", { name: "自动", exact: true }).click();
   await page.keyboard.press("Tab");
   const footer = page.getByRole("dialog").locator("[data-command-hints]");

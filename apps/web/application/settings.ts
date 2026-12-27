@@ -18,13 +18,21 @@ function spec<S extends z.ZodType>(key: string, schema: S) {
   return { key, schema };
 }
 
+function enumSpec<const V extends readonly string[]>(
+  key: string,
+  values: V,
+  fallback: NoInfer<V[number]>,
+) {
+  return { ...spec(key, z.enum(values).catch(fallback)), values };
+}
+
 export const settingSpecs = {
-  ratio: spec("display-ratio", z.enum(ratioValues).catch("auto")),
+  ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
   keyboard: spec("control-keyboard", z.stringbool().catch(false)),
   gamepad: spec("control-gamepad", z.stringbool().catch(false)),
-  hints: spec("control-hints", z.enum(hintValues).catch("none")),
+  hints: enumSpec("control-hints", hintValues, "none"),
 } as const;
 
 type Specs = typeof settingSpecs;
