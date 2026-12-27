@@ -364,7 +364,7 @@ export function MatchInfo({
       inert={inert}
     >
       {counters}
-      <S.Tabs>
+      <S.InfoTabs>
         {(["objective", "matchLog", "chat"] as const).map((item) => (
           <button
             type="button"
@@ -375,7 +375,7 @@ export function MatchInfo({
             {copy(t, tabLabels[item])}
           </button>
         ))}
-      </S.Tabs>
+      </S.InfoTabs>
       {renderTab()}
     </S.Sidebar>
   );

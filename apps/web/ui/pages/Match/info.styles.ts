@@ -89,12 +89,28 @@ export const Tabs = styled.div({
     boxShadow: "inset 0 -1px var(--accent)",
   },
 });
-export const SeatFilters = styled(Tabs)({
+export const InfoTabs = styled(Tabs)({
+  display: "grid",
+  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+  gap: 0,
+  button: { paddingInline: 0 },
+});
+export const SeatFilters = styled.div({
   display: "grid",
   gridAutoFlow: "column",
   gridAutoColumns: "minmax(0, 1fr)",
-  gap: 0,
-  button: { paddingInline: 0 },
+  gap: 2,
+  button: {
+    paddingInline: 0,
+    borderRadius: radius.md,
+    background: "var(--inset)",
+    color: "var(--text-muted)",
+  },
+  'button[aria-pressed="true"]': {
+    background: "var(--accent)",
+    borderColor: "var(--accent)",
+    color: "var(--canvas)",
+  },
 });
 export const ChatForm = styled.form({
   display: "flex",

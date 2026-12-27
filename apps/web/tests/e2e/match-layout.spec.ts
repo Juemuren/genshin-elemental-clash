@@ -154,6 +154,11 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
   await startEightPlayerMatch(page);
   const log = page.getByRole("log");
   await expect(log).toContainText("八号位");
+  const tabs = page.getByRole("button", { name: /^(目标|对局|聊天)$/ });
+  await expect(tabs).toHaveCount(3);
+  const row = screenSize(await screenBox(tabs.first().locator("..")));
+  for (const tab of await screenBoxes(tabs))
+    expectWithin(screenSize(tab).width, row.width / 3, tolerance.contract);
   await log.evaluate((node) => {
     node.parentElement?.style.setProperty("max-height", "210px");
     node.scrollTop = node.scrollHeight;
