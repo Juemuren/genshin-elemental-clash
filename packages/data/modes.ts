@@ -1,9 +1,17 @@
 import type { 模式定义 } from "@gec/dsl/types/modes";
-import { 大厅顺序 } from "./modes/大厅顺序";
 import { indexTemplates } from "./templates";
 
+const 大厅顺序 = [
+  "训练模式",
+  "故事模式",
+  "单挑模式",
+  "弑神模式",
+  "身份模式",
+  "国战模式",
+] as const;
+
 export const modeTemplates = indexTemplates(
-  import.meta.glob<模式定义>(["./modes/**/*.ts", "!./modes/大厅顺序.ts"], {
+  import.meta.glob<模式定义>("./modes/**/*.ts", {
     eager: true,
     import: "default",
   }),
