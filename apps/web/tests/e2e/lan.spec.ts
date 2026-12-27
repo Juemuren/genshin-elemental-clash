@@ -129,8 +129,12 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     host.getByRole("heading", { name: "等待其他玩家选角" }),
   ).toBeVisible();
   await host.keyboard.press("Escape");
-  await expect(host.getByRole("dialog")).toContainText("来宾退出会取消本局");
+  const warning = "退出将取消本局，房主退出还会解散房间。确定退出？";
+  await expect(host.getByRole("dialog")).toContainText(warning);
   await host.keyboard.press("Escape");
+  await host.getByRole("button", { name: "返回主菜单" }).click();
+  await expect(host.getByRole("dialog")).toContainText(warning);
+  await host.getByRole("dialog").getByRole("button", { name: /取消/ }).click();
   await expect(
     host.getByRole("heading", { name: "等待其他玩家选角" }),
   ).toBeVisible();
@@ -209,8 +213,10 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   }
   await guest.getByText("查看所控座位").click();
   await expect(guest.locator("details[open] p")).toHaveCount(3);
-  guest.once("dialog", (dialog) => dialog.accept());
   await guest.getByRole("button", { name: "返回主菜单" }).click();
+  const leave = guest.getByRole("dialog");
+  await expect(leave).toContainText(warning);
+  await leave.getByRole("button", { name: /返回主菜单/ }).click();
   await expect(guest.getByRole("button", { name: "新建对局" })).toBeVisible();
   await expect(guest.getByRole("button", { name: "继续对局" })).toHaveCount(0);
   await guest.close();

@@ -42,14 +42,15 @@ const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 function LocalMenu({
   resume,
   leave,
-  selection,
+  confirm,
+  requestLeave,
 }: {
   resume: () => void;
   leave: () => void;
-  selection: boolean;
+  confirm: boolean;
+  requestLeave: () => void;
 }) {
   const { t } = useTranslation();
-  const [confirm, ask] = useState(selection);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -68,11 +69,7 @@ function LocalMenu({
       }}
     >
       <PanelScrollBody css={{ display: "grid", gap: "inherit" }}>
-        {confirm && (
-          <p>
-            {copy(t, selection ? "lan.confirmLeaveDraft" : "lan.confirmLeave")}
-          </p>
-        )}
+        {confirm && <p>{copy(t, "lan.confirmLeave")}</p>}
         <div data-menu-hints="" css={{ textAlign: "center" }} />
         <button type="button" data-cancel="" onClick={resume}>
           {copy(t, confirm ? "common.cancel" : "match.continue")}
@@ -83,7 +80,7 @@ function LocalMenu({
           onClick={() => {
             if (confirm) leave();
             else {
-              ask(true);
+              requestLeave();
               dialog.current?.querySelector("button")?.focus();
             }
           }}
@@ -151,14 +148,20 @@ export function App() {
   const settings = useSettings();
   const input = useDevices(settings);
   const hints = settings.hints === "auto" ? input.device : settings.hints;
-  const [localMenu, showMenu] = useState(false);
+  const [lanDraft, setLanDraft] = useState(false);
+  const [localMenu, showMenu] = useState<"menu" | "confirm">();
   function exitLan() {
-    showMenu(false);
+    showMenu(undefined);
     setLan(undefined);
   }
+  function requestLanExit() {
+    if (lanDraft || (game && !game.result)) showMenu("confirm");
+    else exitLan();
+  }
   function menu() {
-    if (lan) showMenu(true);
-    else setPaused(true);
+    if (!lan) return setPaused(true);
+    if (game && !game.result) showMenu("menu");
+    else requestLanExit();
   }
   const viewportProps = useViewport(settings);
   const game = useMatch((state) => state.game);
@@ -314,18 +317,7 @@ export function App() {
                 onReference={setReference}
                 onRestart={restart}
                 onWatch={watchResult}
-                onHome={
-                  lan
-                    ? () => {
-                        if (
-                          !game ||
-                          game.result ||
-                          window.confirm(copy(t, "lan.confirmLeave"))
-                        )
-                          setLan(undefined);
-                      }
-                    : goHome
-                }
+                onHome={lan ? requestLanExit : goHome}
                 onBack={leaveScene}
                 onPause={() => {
                   setHelp(false);
@@ -335,13 +327,18 @@ export function App() {
               />
               {lan && (
                 <Suspense fallback={null}>
-                  <Lan screen={lan} change={setLan} />
+                  <Lan
+                    screen={lan}
+                    change={setLan}
+                    onDraftChange={setLanDraft}
+                  />
                 </Suspense>
               )}
               {lan && localMenu && (
                 <LocalMenu
-                  selection={!game}
-                  resume={() => showMenu(false)}
+                  confirm={localMenu === "confirm"}
+                  requestLeave={requestLanExit}
+                  resume={() => showMenu(undefined)}
                   leave={exitLan}
                 />
               )}

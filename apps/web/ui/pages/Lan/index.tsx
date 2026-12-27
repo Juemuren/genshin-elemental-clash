@@ -421,7 +421,9 @@ type Screen = "entry" | "host" | "guest";
 export function Lan({
   screen,
   change,
+  onDraftChange,
 }: {
+  onDraftChange: (active: boolean) => void;
   screen: Screen;
   change: (s: Screen) => void;
 }) {
@@ -457,6 +459,7 @@ export function Lan({
   return (
     <Room
       key={screen + attempt}
+      onDraftChange={onDraftChange}
       host={screen === "host"}
       back={() => change("entry")}
       retry={() => setAttempt((n) => n + 1)}
@@ -467,7 +470,9 @@ function Room({
   host,
   back,
   retry,
+  onDraftChange,
 }: {
+  onDraftChange: (active: boolean) => void;
   host: boolean;
   back: () => void;
   retry: () => void;
@@ -478,6 +483,11 @@ function Room({
   const room = useRoom(host);
   const [diagnose, setDiagnose] = useState(false);
   const { state, inviting, modal, setModal, output } = room;
+  const drafting = !!state?.draft;
+  useEffect(() => {
+    onDraftChange(drafting);
+    return () => onDraftChange(false);
+  }, [drafting, onDraftChange]);
   const panel = state && !inviting;
   const lobby = (
     <RoomPanel room={room} back={back} diagnose={() => setDiagnose(true)} />
