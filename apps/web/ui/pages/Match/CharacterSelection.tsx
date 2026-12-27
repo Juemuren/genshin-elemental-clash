@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
 import type { RoomDraft } from "../../../application/room";
 import { CharacterPicker, GeneralHelp } from "../../components/CharacterPicker";
+import { useBotConfirmation } from "../../components/ConfirmBasic";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./selection.styles";
 
@@ -13,6 +14,7 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const { t } = useTranslation();
   const [picks, setPicks] = useState<Pick[]>([]);
   const start = useMatch((state) => state.start);
+  const { confirmBots, confirmation } = useBotConfirmation();
   const busy = useMatch((state) => state.busy);
   const error = useMatch((state) => state.error);
   const localSeats = draft.seats.flatMap(({ local }, index) =>
@@ -28,6 +30,7 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const candidates = draft.options(index, used);
   return (
     <S.Selection>
+      {confirmation}
       <header data-region="instructions">
         <p>
           {draft.mode} · {copy(t, "fighter.seatNumber", { seat: index + 1 })}
@@ -46,10 +49,12 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
         confirm={(choice) => {
           const next = [...picks, choice];
           if (next.length === localSeats.length) {
-            start({
-              mode: draft.mode,
-              setup: draft.finish(next),
-              bots: draft.bots,
+            confirmBots(draft.bots, (bots) => {
+              void start({
+                mode: draft.mode,
+                setup: draft.finish(next),
+                bots,
+              });
             });
           } else {
             setPicks(next);

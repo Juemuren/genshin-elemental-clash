@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import { parseSettings } from "../../application/settings";
 
 const defaults = {
+  advancedBot: false,
+  botProvider: "none",
   ratio: "auto",
   landscape: true,
   autoSelectTarget: true,
@@ -16,6 +18,8 @@ test("设置缺失时使用默认值", () => {
 
 test("按存储键读取并解析已保存的设置", () => {
   const stored: Record<string, string> = {
+    "advanced-bot": "true",
+    "bot-provider": "browser",
     "display-ratio": "20:9",
     "display-landscape": "false",
     "auto-select-target": "false",
@@ -24,6 +28,8 @@ test("按存储键读取并解析已保存的设置", () => {
     "control-hints": "gamepad",
   };
   expect(parseSettings((key) => stored[key] ?? null)).toEqual({
+    advancedBot: true,
+    botProvider: "browser",
     ratio: "20:9",
     landscape: false,
     autoSelectTarget: false,

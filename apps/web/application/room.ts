@@ -1,14 +1,27 @@
 import type { LocalMatchDraft } from "@gec/content/mode-setup";
 import type { BotController } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
+import { advanced } from "./ai/runtime";
 import { basic, idle } from "./thinking-time";
 
-export const botTypes = ["idleBot", "basicBot"] as const;
+export const botTypes = ["idleBot", "basicBot", "advancedBot"] as const;
 export type BotType = (typeof botTypes)[number];
 export const controllers: Record<BotType, BotController> = {
   idleBot: idle,
   basicBot: basic,
+  advancedBot: advanced.decide,
 };
+
+export function replaceAdvanced(
+  bots: Readonly<Record<number, BotType>>,
+): Record<number, BotType> {
+  return Object.fromEntries(
+    Object.entries(bots).map(([seat, type]) => [
+      seat,
+      type === "advancedBot" ? "basicBot" : type,
+    ]),
+  );
+}
 
 export type RoomDraft = LocalMatchDraft & {
   bots: Readonly<Record<number, BotType>>;

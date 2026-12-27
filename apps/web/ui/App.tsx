@@ -8,6 +8,7 @@ import { useMatch } from "../application/match";
 import type { RoomDraft } from "../application/room";
 import { autoSave, type Entry, useSaves } from "../application/saves";
 import { AppHeader } from "./components/AppHeader";
+import { useBotConfirmation } from "./components/ConfirmBasic";
 import { ErrorNotice } from "./components/ErrorNotice";
 import { NavigationHints } from "./components/NavigationHints";
 import { Panel, PanelScrollBody } from "./components/Panel";
@@ -180,19 +181,29 @@ export function App() {
     if (auto) setReplace({ proceed });
     else proceed();
   }
-  function openEntry(entry: Entry) {
-    const { snapshot } = entry;
-    const watch = !!snapshot.state.result;
-    function open() {
-      setPage(watch ? "records" : "lobby");
-      if (watch) useMatch.getState().watch(snapshot);
-      else {
-        selectMode(snapshot.record.config.mode);
-        useMatch.getState().restore(snapshot);
-      }
+  const { confirmBots, confirmation } = useBotConfirmation();
+  function openEntry({ id, snapshot }: Entry) {
+    if (snapshot.state.result) {
+      setPage("records");
+      void useMatch.getState().watch(snapshot);
+      return;
     }
-    if (entry.id === "auto" || watch) open();
-    else protect(open);
+    const { record } = snapshot;
+    confirmBots(record.config.bots ?? {}, (bots) => {
+      function open() {
+        setPage("lobby");
+        selectMode(record.config.mode);
+        const config =
+          bots === record.config.bots || !record.config.bots
+            ? record.config
+            : { ...record.config, bots };
+        useMatch
+          .getState()
+          .restore({ ...snapshot, record: { ...record, config } });
+      }
+      if (id === "auto") open();
+      else protect(open);
+    });
   }
   function saveProgress(exit: boolean, id?: string, name?: string) {
     const current = useMatch.getState().snapshot();
@@ -223,8 +234,11 @@ export function App() {
   function restart() {
     const current = useMatch.getState().snapshot();
     if (!current) return;
-    leaveScene();
-    void useMatch.getState().start(current.record.config);
+    const { config } = current.record;
+    confirmBots(config.bots ?? {}, (bots) => {
+      leaveScene();
+      void useMatch.getState().start({ ...config, bots });
+    });
   }
   function watchResult() {
     const current = useMatch.getState().snapshot();
@@ -373,6 +387,7 @@ export function App() {
                   open={openEntry}
                 />
               )}
+              {confirmation}
               {replace && (
                 <SaveProtection
                   cancel={() => setReplace(undefined)}

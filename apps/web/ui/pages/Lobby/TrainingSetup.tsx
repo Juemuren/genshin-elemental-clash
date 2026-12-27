@@ -8,6 +8,7 @@ import type { BotType } from "../../../application/room";
 import { Button, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
+import { useBotConfirmation } from "../../components/ConfirmBasic";
 import { PanelHeader } from "../../components/Panel";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { factionOrder, groupedOptions } from "../../presentation/filter-order";
@@ -31,12 +32,14 @@ export function TrainingSetup({
   });
   const [seat, setSeat] = useState<"player" | "bot">();
   const start = useMatch((state) => state.start);
+  const { confirmBots, confirmation } = useBotConfirmation();
   const error = useMatch((state) => state.error);
   const busy = useMatch((state) => state.busy);
   const candidates = characterPool(setup.选角[seat === "player" ? 0 : 1].牌池);
   const heading = seat === "player" ? "choosePlayer" : "chooseBot";
   return (
     <Room.Setup>
+      {confirmation}
       <Room.RoomSeats
         data-region="seats"
         aria-label={copy(t, "lobby.roomSeats")}
@@ -74,16 +77,19 @@ export function TrainingSetup({
           variant="primary"
           disabled={busy || !picks.player}
           onClick={() => {
-            if (!picks.player) return;
-            start({
-              mode,
-              setup: {
-                座位: [
-                  { character: picks.player, local: true },
-                  { character: picks.bot, local: false },
-                ],
-              },
-              bots: { 1: bot },
+            const player = picks.player;
+            if (!player) return;
+            confirmBots({ 1: bot }, (bots) => {
+              void start({
+                mode,
+                setup: {
+                  座位: [
+                    { character: player, local: true },
+                    { character: picks.bot, local: false },
+                  ],
+                },
+                bots,
+              });
             });
           }}
         >

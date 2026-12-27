@@ -27,6 +27,8 @@ function enumSpec<const V extends readonly string[]>(
 }
 
 export const settingSpecs = {
+  advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
+  botProvider: enumSpec("bot-provider", ["none", "browser"], "none"),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
@@ -52,6 +54,14 @@ function parseSetting<S extends z.ZodType>(
 
 export function parseSettings(read: (key: string) => string | null): Settings {
   return {
+    advancedBot: parseSetting(
+      settingSpecs.advancedBot,
+      read(settingSpecs.advancedBot.key),
+    ),
+    botProvider: parseSetting(
+      settingSpecs.botProvider,
+      read(settingSpecs.botProvider.key),
+    ),
     ratio: parseSetting(settingSpecs.ratio, read(settingSpecs.ratio.key)),
     landscape: parseSetting(
       settingSpecs.landscape,

@@ -10,10 +10,11 @@ import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
+import { AdvancedSettings } from "./AdvancedSettings";
 import { useFullscreen } from "./hooks";
 import { SettingChoice } from "./SettingChoice";
 
-const tabs = ["interfaceSettings", "controlSettings"] as const;
+const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
 
 const compactSettings = {
   "header button,button[aria-describedby]": {
@@ -139,7 +140,7 @@ const settings = css({
     "header, [role=tablist]": { gridArea: "1/1" },
     "[role=tablist]": {
       justifySelf: "center",
-      width: "min(240px, calc(100% - 112px))",
+      width: "min(320px, calc(100% - 112px))",
     },
     "[role=tab]": { minHeight: 44, padding: "6px 8px", whiteSpace: "nowrap" },
     "[role=tabpanel]": {
@@ -160,6 +161,10 @@ export function Settings({
   setRatio,
   setLandscape,
   setAutoSelectTarget,
+  advancedBot,
+  botProvider,
+  setAdvancedBot,
+  setBotProvider,
 }: SettingsState) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
@@ -214,7 +219,10 @@ export function Settings({
                   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
                     return;
                   event.preventDefault();
-                  const next = tabs[0] === tab ? tabs[1] : tabs[0];
+                  const direction = event.key === "ArrowRight" ? 1 : -1;
+                  const next = tabs.at(
+                    (tabs.indexOf(tab) + direction) % tabs.length,
+                  );
                   const button = document.getElementById(`${id}-${next}`);
                   button?.focus();
                   button?.click();
@@ -317,6 +325,17 @@ export function Settings({
               onChange={changeHints}
             />
           </div>
+        </PanelScrollBody>
+        <PanelScrollBody
+          data-region="preferences"
+          role="tabpanel"
+          id={`${id}-aiSettings-panel`}
+          aria-labelledby={`${id}-aiSettings`}
+          hidden={active !== "aiSettings"}
+        >
+          <AdvancedSettings
+            {...{ advancedBot, botProvider, setAdvancedBot, setBotProvider }}
+          />
         </PanelScrollBody>
       </Panel>
     </>

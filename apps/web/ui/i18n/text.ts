@@ -33,6 +33,7 @@ export function cardFace(t: TFunction, card: Card, compact = false) {
 }
 
 export const botLabels = {
+  advancedBot: "lobby.advancedBot",
   basicBot: "lobby.basicBot",
   idleBot: "lobby.idleBot",
 } as const;

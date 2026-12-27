@@ -1,5 +1,6 @@
 import * as Effect from "effect/Effect";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { advanced, configureModel } from "../../application/ai/runtime";
 import { storageIssue, useSaves } from "../../application/saves";
 import {
   type Hints,
@@ -43,6 +44,10 @@ function writeSetting<K extends SettingName>(name: K, value: Settings[K]) {
 
 export function useSettings() {
   const [settings, setSettings] = useState(() => parseSettings(readSetting));
+  useEffect(() => {
+    if (settings.advancedBot) configureModel(settings.botProvider);
+    return advanced.stop;
+  }, [settings.advancedBot, settings.botProvider]);
 
   function update<K extends SettingName>(name: K, value: Settings[K]) {
     setSettings((current) => ({ ...current, [name]: value }));
@@ -51,6 +56,12 @@ export function useSettings() {
 
   return {
     ...settings,
+    setAdvancedBot(value: boolean) {
+      update("advancedBot", value);
+    },
+    setBotProvider(value: Settings["botProvider"]) {
+      update("botProvider", value);
+    },
     setRatio(value: Ratio) {
       update("ratio", value);
     },

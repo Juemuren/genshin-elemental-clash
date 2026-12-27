@@ -1,6 +1,8 @@
 import { Bot, Users } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { useStore } from "zustand";
+import { advanced } from "../../../application/ai/runtime";
 import { type BotType, botTypes } from "../../../application/room";
 
 import { ChoiceContent } from "../../components/Choice";
@@ -25,6 +27,7 @@ export function BotPicker({
   onPick: (bot: BotType) => void;
 }) {
   const { t } = useTranslation();
+  const ready = useStore(advanced.state, (s) => s.kind === "ready");
   const id = useId();
   const Icon = label === "fillBots" ? Users : Bot;
   return (
@@ -40,21 +43,23 @@ export function BotPicker({
         role="group"
         aria-label={copy(t, actionLabels[label])}
       >
-        {botTypes.map((bot) => (
-          <S.SeatButton
-            key={bot}
-            aria-current={current === bot || undefined}
-            type="button"
-            popoverTarget={id}
-            popoverTargetAction="hide"
-            onClick={() => onPick(bot)}
-          >
-            <ChoiceContent
-              text={copy(t, botLabels[bot])}
-              selected={current === bot}
-            />
-          </S.SeatButton>
-        ))}
+        {botTypes
+          .filter((bot) => bot !== "advancedBot" || ready)
+          .map((bot) => (
+            <S.SeatButton
+              key={bot}
+              aria-current={current === bot || undefined}
+              type="button"
+              popoverTarget={id}
+              popoverTargetAction="hide"
+              onClick={() => onPick(bot)}
+            >
+              <ChoiceContent
+                text={copy(t, botLabels[bot])}
+                selected={current === bot}
+              />
+            </S.SeatButton>
+          ))}
       </S.BotChoices>
     </>
   );

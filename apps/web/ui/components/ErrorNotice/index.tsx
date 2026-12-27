@@ -1,6 +1,8 @@
 import { css } from "@emotion/react";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useStore } from "zustand";
+import { advanced } from "../../../application/ai/runtime";
 import { useSaves } from "../../../application/saves";
 import { copy } from "../../i18n";
 import { downloadSnapshot } from "../../pages/Records";
@@ -63,7 +65,19 @@ export function ErrorNotice({
   const error = useSaves((s) => s.error);
   const dismiss = useSaves((s) => s.dismiss);
   const hasUnreadable = useSaves((s) => s.unreadable.length > 0);
-  if (!error) return null;
+  const fallback = useStore(advanced.state, (state) =>
+    state.kind === "ready" ? state.fallback : undefined,
+  );
+  if (!error)
+    return fallback ? (
+      <div role="alert" css={notice}>
+        <span>{copy(t, `ai.${fallback}Fallback`)}</span>
+        <CloseButton
+          label={copy(t, "common.close")}
+          onClick={() => advanced.state.setState({ fallback: undefined })}
+        />
+      </div>
+    ) : null;
   return (
     <div role="alert" css={notice}>
       <span>
