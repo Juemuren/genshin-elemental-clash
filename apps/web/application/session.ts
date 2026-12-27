@@ -17,6 +17,7 @@ import {
 import { playerState } from "./view";
 
 export type Step = { state: SettledState; events: GameEvent[] };
+export const decisionPaused = Symbol("decisionPaused");
 export interface BotProgress {
   signal?: AbortSignal;
   onDuel?: (answer?: (action: Action) => void) => void;
@@ -91,12 +92,18 @@ export function createMatch(
       const before = progress?.waitWhilePaused?.();
       if (before) await before;
       if (progress && !progress.isActive()) break;
+      // 每次恢复都使用新的信号。即使暂停和恢复发生在同一次等待中，也不能提交旧结果。
+      const signal = progress?.signal;
       const thinking = runController(
         turn.controller,
         turn.current,
-        progress?.signal,
+        signal,
         services,
-      );
+      ).catch((error: unknown): typeof decisionPaused => {
+        if (error === decisionPaused && signal?.reason === decisionPaused)
+          return decisionPaused;
+        throw error;
+      });
       const wait = step.state.decision?.handler;
       const local =
         wait?.kind === "duel" && !wait.chosen
@@ -112,8 +119,7 @@ export function createMatch(
         const first = await Promise.race([
           thinking.then(() => undefined),
           answer,
-        ]);
-        progress.onDuel();
+        ]).finally(() => progress.onDuel?.());
         if (first && progress.isActive()) {
           step = append(
             step,
@@ -127,6 +133,9 @@ export function createMatch(
       const after = progress?.waitWhilePaused?.();
       if (after) await after;
       if (progress && !progress.isActive()) break;
+      if (action === decisionPaused || signal?.reason === decisionPaused)
+        continue;
+      signal?.throwIfAborted();
       const result = await recordAction(
         step.state,
         turn.seat,

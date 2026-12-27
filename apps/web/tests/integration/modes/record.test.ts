@@ -145,6 +145,39 @@ test("导入时拒绝篡改的状态、非法指令及未知版本", async () =>
   await expect(parse()).rejects.toThrow();
 });
 
+test("暂停取消在途决策，恢复后重新请求，旧结果不能进入存档", async () => {
+  const started = Promise.withResolvers<AbortSignal>();
+  const delayed = Promise.withResolvers<void>();
+  let draws = 0;
+  const task = store().start(
+    { mode: "单挑模式", setup: { 座位: [bot, player] }, seed: 42 },
+    {
+      0: async (request, signal) => {
+        if (request.prompt.kind === "draw" && ++draws === 1) {
+          if (!signal) throw new Error("缺少取消信号");
+          started.resolve(signal);
+          await delayed.promise;
+          return { kind: "draw", count: 1 };
+        }
+        return decideIdle(request);
+      },
+    },
+  );
+  const first = await started.promise;
+  store().pause(true);
+  store().pause(false);
+  await task;
+  delayed.resolve();
+  await Promise.resolve();
+  expect(first.aborted).toBe(true);
+  expect(draws).toBe(2);
+  expect(
+    saved().record.commands.map(
+      (command) => command.kind === "action" && command.action,
+    ),
+  ).toEqual([{ kind: "draw", count: 0 }, { kind: "end" }]);
+});
+
 test("暂停期间不提交人机决策，恢复后仅执行一次，回放期间不能操作", async () => {
   vi.useFakeTimers();
   try {

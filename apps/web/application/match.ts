@@ -13,7 +13,7 @@ import {
   snapshotVersion,
 } from "./record";
 import { controllers } from "./room";
-import { createMatch, type Step } from "./session";
+import { createMatch, decisionPaused, type Step } from "./session";
 import { ControllerFailure } from "./thinking-time";
 import {
   controlledSeats,
@@ -195,7 +195,9 @@ export const useMatch = create<Match>((set, get) => {
       };
     }
     const progress = {
-      signal: task.cancel.signal,
+      get signal() {
+        return task.cancel.signal;
+      },
       onDuel(answer?: (action: Action) => void) {
         task.answerDuel = answer;
       },
@@ -284,7 +286,11 @@ export const useMatch = create<Match>((set, get) => {
 
     paused: false,
     pause(value) {
-      if (get().playback) return;
+      if (get().playback || get().paused === value) return;
+      if (session.kind === "executing") {
+        if (value) session.cancel.abort(decisionPaused);
+        else session.cancel = new AbortController();
+      }
       set({ paused: value });
       if (!value && session.kind === "executing") {
         session.unblock?.();
