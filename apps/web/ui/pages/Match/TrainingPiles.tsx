@@ -91,7 +91,7 @@ export function TrainingPiles({
         }
       }}
     >
-      <D.Panel data-hint-host="" style={{ height: "100%" }}>
+      <D.Panel style={{ height: "100%" }}>
         <S.PanelHeader>
           <D.Heading>
             <h2>{title}</h2>
@@ -193,7 +193,7 @@ export function TrainingPiles({
         ) : (
           <p>{copy(t, cards.length ? "pile.noMatches" : "pile.empty")}</p>
         )}
-        <S.Actions data-region="take">
+        <S.Actions data-region="take" data-hint-area="">
           {disabled ? (
             copy(t, "pile.locked")
           ) : (

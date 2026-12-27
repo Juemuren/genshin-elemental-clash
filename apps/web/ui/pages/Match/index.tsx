@@ -33,7 +33,7 @@ export function MatchScreen(props: MatchProps) {
       <S.Center data-guide="center">
         <DuelPanel slots={game.duel} events={liveEvents} />
         {game.result ? (
-          <S.Result role="status">
+          <S.Result role="status" data-hint-area="">
             <h2>{entity(t, "results", game.result)}</h2>
             {lastEvent?.message.kind === "finished" && (
               <p>{formatMessage(t, lastEvent.message.reason)}</p>

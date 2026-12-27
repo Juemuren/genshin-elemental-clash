@@ -74,6 +74,7 @@ export function IconButton({
       }}
     >
       <ButtonIcon icon={icon} size="control" />
+      <span data-key-slot="" />
     </Button>
   );
 }

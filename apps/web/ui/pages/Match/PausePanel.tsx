@@ -159,6 +159,7 @@ export function PausePanel({
           </p>
           {editing ? (
             <form
+              data-hint-area=""
               onSubmit={(e) => {
                 e.preventDefault();
                 if (save(false, id || undefined, name)) setEditing(false);
@@ -217,6 +218,7 @@ export function PausePanel({
                 onClick={resume}
               >
                 {copy(t, "match.continue")}
+                <span data-key-slot="" />
               </Button>
               <Button
                 type="button"
@@ -224,9 +226,11 @@ export function PausePanel({
                 disabled={saved}
               >
                 {copy(t, saved ? "save.saved" : "records.manual")}
+                <span data-key-slot="" />
               </Button>
               <Button type="button" onClick={() => save(true)}>
                 {copy(t, "save.exit")}
+                <span data-key-slot="" />
               </Button>
               <footer>
                 <span id={warning}>{copy(t, "match.leaveWarning")}</span>
@@ -237,6 +241,7 @@ export function PausePanel({
                   onClick={abandon}
                 >
                   {copy(t, "match.abandon")}
+                  <span data-key-slot="" />
                 </Button>
               </footer>
             </>

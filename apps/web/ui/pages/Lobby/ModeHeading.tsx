@@ -67,6 +67,14 @@ export function ModeHeading({
           </S.RulesDialog>
         </>
       )}
+      <div
+        data-hint-area=""
+        css={{
+          display: "flex",
+          marginLeft: "auto",
+          "&:empty": { display: "none" },
+        }}
+      />
     </S.ModeHeading>
   );
 }

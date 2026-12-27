@@ -31,7 +31,8 @@ export function Playback() {
     scene: "playback",
     hints: [
       [["prev", "next"], copy(t, "control.region")],
-      [["left", "right"], copy(t, "control.step")],
+      [["left"], copy(t, "playback.prev")],
+      [["right"], copy(t, "playback.next")],
       [["up", "down"], copy(t, "control.speed")],
       [["pick"], copy(t, playing ? "match.pause" : "playback.play")],
       [["back"], copy(t, "common.back")],
@@ -63,15 +64,16 @@ export function Playback() {
     <div
       css={{
         display: "flex",
-        gap: 6,
+        gap: 5,
         alignItems: "center",
         fontSize: stageSize(13, 20),
-        button: { padding: "4px 8px" },
+        button: { padding: "4px 6px" },
         ...choiceField({
           backgroundColor: "var(--panel)",
           color: "var(--text)",
         }),
-        input: { width: 110, accentColor: "var(--accent)" },
+        "& [data-command-hints]": { whiteSpace: "nowrap" },
+        input: { width: 86, accentColor: "var(--accent)" },
       }}
     >
       {playback.failedAt !== undefined && (
@@ -89,6 +91,7 @@ export function Playback() {
         }}
       />
       <IconButton
+        data-hint-keys="left"
         icon={StepBack}
         label={copy(t, "playback.prev")}
         type="button"
@@ -96,6 +99,7 @@ export function Playback() {
         onClick={() => step(index - 1)}
       />
       <IconButton
+        data-hint-keys="pick"
         icon={playing ? Pause : Play}
         label={copy(t, playing ? "match.pause" : "playback.play")}
         type="button"
@@ -104,6 +108,7 @@ export function Playback() {
         onClick={() => setPlaying(!playing)}
       />
       <IconButton
+        data-hint-keys="right"
         icon={StepForward}
         label={copy(t, "playback.next")}
         type="button"
@@ -121,11 +126,20 @@ export function Playback() {
       <span>
         {index} / {total}
       </span>
+      <span
+        data-keys-only=""
+        data-hint-keys="up"
+        css={{ "&:empty": { display: "none" } }}
+      />
       <Choice
         label={copy(t, "playback.speed")}
         value={speed}
         options={speeds.map((n) => [n, `${n}×`] as const)}
         onChange={setSpeed}
+      />
+      <span
+        data-hint-area=""
+        css={{ display: "flex", "&:empty": { display: "none" } }}
       />
     </div>
   );

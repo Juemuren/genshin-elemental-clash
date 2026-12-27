@@ -80,6 +80,7 @@ export function LocalSeat({
         <S.SeatButton type="button" onClick={onRemoveBot}>
           <UserRoundMinus aria-hidden="true" />
           {copy(t, "lobby.removeBot")}
+          <span data-key-slot="" />
         </S.SeatButton>
       )}
       {onChooseCharacter && (
@@ -90,6 +91,7 @@ export function LocalSeat({
         >
           <UserRound aria-hidden="true" />
           {copy(t, "character.chooseCharacter")}
+          <span data-key-slot="" />
         </S.SeatButton>
       )}
     </RoomSeat>

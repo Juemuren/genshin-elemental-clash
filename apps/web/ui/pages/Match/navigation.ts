@@ -307,7 +307,7 @@ export function useNavigation(
     if (inspect && details.detail) return [[["back"], copy(t, "common.close")]];
     if (ending || leaving)
       return [
-        [["pick", "accept"], copy(t, "common.confirm")],
+        [ending ? ["accept"] : ["pick", "accept"], copy(t, "common.confirm")],
         [["back"], copy(t, "common.cancel")],
       ];
     if (moving !== undefined)

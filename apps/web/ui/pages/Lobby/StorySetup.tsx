@@ -72,6 +72,7 @@ export function StorySetup({ mode }: { mode: string }) {
                 onClick={() => start(storyConfig(mode, level))}
               >
                 {copy(t, storyAction())}
+                <span data-key-slot="" />
               </Button>
             </S.RoomSeat>
           );

@@ -120,6 +120,7 @@ export function RoomPanel({
             )}
             {active >= 0 && mode === "国战模式" && <GeneralHelp />}
           </h1>
+          {!choices && <div data-hint-area="" />}
         </header>
         {choices ? (
           <CharacterPicker
@@ -279,6 +280,7 @@ export function RoomPanel({
                       }
                     >
                       {copy(t, "lanRoom.accept")}
+                      <span data-key-slot="" />
                     </Button>
                     <Button
                       type="button"
@@ -287,6 +289,7 @@ export function RoomPanel({
                       }
                     >
                       {copy(t, "lanRoom.reject")}
+                      <span data-key-slot="" />
                     </Button>
                   </S.Reply>
                 );
@@ -305,6 +308,7 @@ export function RoomPanel({
                     <ArrowLeftRight aria-hidden="true" />
                   )}
                   {action}
+                  <span data-key-slot="" />
                 </L.SeatButton>
               );
             };
@@ -344,6 +348,7 @@ export function RoomPanel({
             <Button type="button" onClick={invite}>
               <ButtonIcon icon={UserRoundPlus} />
               {copy(t, "lanRoom.invitePlayer")}
+              <span data-key-slot="" />
             </Button>
           )}
           {host && (
@@ -356,6 +361,7 @@ export function RoomPanel({
               onClick={() => send({ kind: "start" })}
             >
               {copy(t, "lanRoom.start")}
+              <span data-key-slot="" />
             </Button>
           )}
         </L.RoomActions>

@@ -623,6 +623,12 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await expect(keyboard).toBeChecked();
   await expect(gamepad).toBeChecked();
   await expect(hints).toHaveText("自动");
+  await page.keyboard.press("Tab");
+  const footer = page.getByRole("dialog").locator("[data-command-hints]");
+  await expect(footer).toBeVisible();
+  await expect(hints).toBeInViewport({ ratio: 1 });
+  const keys = await screenBoxes(footer.locator("kbd"));
+  expect(new Set(keys.map((box) => box.top)).size).toBe(1);
   await keyboard.uncheck();
   await hints.click();
   await page.getByRole("option", { name: "手柄", exact: true }).click();
@@ -708,7 +714,9 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
   test.setTimeout(90000);
   const records = [];
   for (const device of ["keyboard", "gamepad"] as const) {
-    const page = await browser.newPage();
+    const page = await browser.newPage({
+      viewport: { width: 960, height: 720 },
+    });
     try {
       await setSeed(page, 422);
       const key = await controller(page, device);
@@ -734,6 +742,9 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       )
         await tab();
       await expect(player).toBeFocused();
+      await expect(player.locator("kbd")).toHaveText(
+        device === "keyboard" ? "Space" : "A",
+      );
       await pick();
       const grid = page.locator("[data-picker-grid]");
       await expect(grid).toBeVisible();
@@ -746,6 +757,9 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       for (let i = 0; i < index; i++) await key("ArrowRight", 15);
       await pick();
       const confirmKey = device === "keyboard" ? "Enter" : "Y";
+      await expect(
+        grid.locator("..").locator("[data-command-hints]"),
+      ).toContainText("选择");
       await expect(
         page.getByRole("button", { name: "确认选角" }).locator("kbd"),
       ).toHaveText(confirmKey);
@@ -765,6 +779,11 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await accept();
       const distribution = page.getByRole("region", { name: "展示牌" });
       await expect(distribution).toBeVisible();
+      await expect(
+        page
+          .locator("[data-region=distribution] [data-command-hints]")
+          .filter({ hasText: "拿起" }),
+      ).toBeVisible();
       await pick();
       await down();
       await pick();
@@ -786,6 +805,17 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
           nodes.map((node) => node.getAttribute("data-nav-id")),
         );
       const original = await order();
+      await expect(
+        page.locator(
+          "main > header [data-command-hints], [data-guide=hand] [data-command-hints], [data-guide=log] [data-command-hints]",
+        ),
+      ).toHaveCount(0);
+      const hints = page.locator(
+        "[data-guide=controls] > [data-command-hints]",
+      );
+      await expect(hints).toContainText("拿起");
+      const caps = await screenBoxes(hints.locator("kbd"));
+      expect(new Set(caps.map((box) => box.top)).size).toBe(1);
       expect(original.length).toBeGreaterThan(1);
       await key("r", 8);
       await key("ArrowRight", 15);
@@ -815,21 +845,22 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await expect(
         page.getByRole("button", { name: "选择木桩为目标" }),
       ).toBeVisible();
-      const hints = page.locator("[data-command-hints]");
-      await expect(hints).toContainText("确认目标");
-      const footer = await screenBox(hints);
+      await expect(hints.filter({ hasText: "确认目标" })).toBeVisible();
+      await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
       await tab();
-      await expect(hints).toContainText("详情");
+      await expect(hints.filter({ hasText: "详情" })).toBeVisible();
       await tab();
       await expect(hints).toContainText("滚动");
-      expect(await screenBox(hints)).toEqual(footer);
       await key("Shift+Tab", 4);
       await key("Shift+Tab", 4);
-      await expect(hints).toContainText("确认目标");
+      await expect(hints.filter({ hasText: "确认目标" })).toBeVisible();
       await pick();
       await expect(
         page.getByRole("img", { name: /^木桩 HP/ }),
       ).not.toHaveAccessibleName("木桩 HP 100 / 100");
+      await expect(
+        page.getByRole("button", { name: "结束出牌" }).locator("kbd"),
+      ).toHaveText(device === "keyboard" ? "E" : "RT");
       await key("e", 7);
       await accept();
       await expect(
@@ -844,6 +875,9 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await expect(
         page.getByRole("button", { name: "结束出牌" }),
       ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "结束出牌" }).locator("kbd"),
+      ).toHaveText(device === "keyboard" ? "E" : "RT");
       await key("e", 7);
       await accept();
       await expect(
@@ -907,7 +941,12 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await pick();
       const slider = page.getByRole("slider");
       await expect(slider).toHaveValue("0");
-      await expect(hints).toContainText("逐步回放");
+      await expect(
+        page
+          .getByRole("button", { name: "下一步", exact: true })
+          .locator("kbd"),
+      ).toHaveText("→");
+      await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
       await key("ArrowRight", 15);
       await expect(slider).toHaveValue("1");
       await key("ArrowLeft", 14);

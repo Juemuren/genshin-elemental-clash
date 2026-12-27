@@ -87,6 +87,7 @@ export function TrainingSetup({
           }}
         >
           {t("start", { ns: "training" })}
+          <span data-key-slot="" />
         </Button>
       </Room.RoomActions>
       <S.Picker

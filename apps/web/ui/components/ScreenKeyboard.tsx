@@ -122,16 +122,22 @@ export function ScreenKeyboard({
           <button
             type="button"
             disabled={field.maxLength >= 0 && text.length > field.maxLength}
+            data-hint-keys="accept"
             data-confirm=""
             onClick={apply}
           >
             {copy(t, "common.confirm")}
+            <span data-key-slot="" />
           </button>
           <button type="button" onClick={close}>
             {copy(t, "common.cancel")}
           </button>
         </div>
       </div>
+      <div
+        data-hint-area=""
+        css={{ textAlign: "center", "&:empty": { display: "none" } }}
+      />
     </dialog>
   );
 }

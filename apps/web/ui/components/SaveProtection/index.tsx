@@ -24,6 +24,7 @@ const dialog = css({
   background: "var(--panel)",
   display: "grid",
   gap: 16,
+  button: { position: "relative" },
   "@media (pointer: coarse)": {
     padding: 16,
     gap: 10,
@@ -44,17 +45,24 @@ export function SaveProtection({
       <div role="dialog" aria-label={copy(t, "save.backup")} css={dialog}>
         <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
           <p>{copy(t, "save.backup")}</p>
+          <div
+            data-menu-hints=""
+            css={{ textAlign: "center", "&:empty": { display: "none" } }}
+          />
           <Button type="button" variant="primary" onClick={() => confirm(true)}>
             {copy(t, "save.keep")}
+            <span data-key-slot="" />
           </Button>
           <Button type="button" onClick={() => confirm(false)}>
             {copy(t, "save.replace")}
+            <span data-key-slot="" />
           </Button>
 
           <Button type="button" data-cancel="" onClick={cancel}>
             {copy(t, "common.cancel")}
+            <span data-key-slot="" />
           </Button>
-        </div>{" "}
+        </div>
       </div>
     </div>
   );

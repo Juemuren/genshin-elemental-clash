@@ -187,6 +187,7 @@ export function ModeSetup({
           }}
         >
           {copy(t, "lobby.startMatch")}
+          <span data-key-slot="" />
         </Button>
       </S.RoomActions>
     </S.Setup>

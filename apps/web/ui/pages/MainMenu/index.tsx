@@ -124,6 +124,7 @@ export function MainMenu({
           <small>
             <Summary snapshot={auto} />
           </small>
+          <span data-key-slot="" />
         </motion.button>
       )}
       <motion.button
@@ -134,10 +135,12 @@ export function MainMenu({
       >
         <ButtonIcon icon={Swords} size="menu" />
         {copy(t, "menu.newMatch")}
+        <span data-key-slot="" />
       </motion.button>
       <motion.button data-secondary type="button" onClick={onLan}>
         <ButtonIcon icon={Network} size="menu" />
         {copy(t, "lan.title")}
+        <span data-key-slot="" />
       </motion.button>
       <motion.button
         data-secondary
@@ -147,6 +150,7 @@ export function MainMenu({
       >
         <ButtonIcon icon={History} size="menu" />
         {copy(t, "records.title")}
+        <span data-key-slot="" />
       </motion.button>
     </MenuScene>
   );

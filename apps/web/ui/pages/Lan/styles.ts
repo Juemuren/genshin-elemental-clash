@@ -233,6 +233,7 @@ export const Dialog = styled.dialog({
   footer: {
     display: "flex",
     justifyContent: "flex-end",
+    flexWrap: "wrap",
     gap: 12,
     marginTop: 20,
   },

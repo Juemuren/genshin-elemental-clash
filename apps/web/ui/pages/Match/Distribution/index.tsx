@@ -541,6 +541,10 @@ export function Distribution({
         </S.Body>
 
         <Actions data-region="distribution">
+          <span
+            data-hint-area=""
+            css={{ display: "flex", "&:empty": { display: "none" } }}
+          />
           {pass && (
             <button
               data-cursor={controls.enabled && !inert && skip}
@@ -571,9 +575,11 @@ export function Distribution({
             type="button"
             disabled={!match || held !== undefined}
             variant={match ? "primary" : undefined}
+            data-hint-keys="accept"
             onClick={confirm}
           >
             {copy(t, "distribution.confirm")}
+            <span data-key-slot="" />
           </Button>
         </Actions>
         {notice && <p role="status">{notice}</p>}

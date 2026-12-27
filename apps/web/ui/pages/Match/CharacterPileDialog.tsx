@@ -43,7 +43,7 @@ export function CharacterPileDialog({
       }}
     >
       <D.Panel
-        data-hint-host=""
+        data-hint-area=""
         style={{
           width: Math.max(280, rowWidth(cards.length) + 40),
           maxWidth: "98%",

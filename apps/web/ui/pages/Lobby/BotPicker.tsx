@@ -32,6 +32,7 @@ export function BotPicker({
       <S.SeatButton type="button" disabled={disabled} popoverTarget={id}>
         <Icon aria-hidden="true" />
         {copy(t, actionLabels[label])}
+        <span data-key-slot="" />
       </S.SeatButton>
       <S.BotChoices
         popover="auto"

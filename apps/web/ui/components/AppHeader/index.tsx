@@ -119,6 +119,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
           icon={ArrowLeft}
           label={copy(t, "common.back")}
           type="button"
+          data-hint-keys={scene === "playback" ? "back" : undefined}
           data-return
           onClick={onBack}
         />

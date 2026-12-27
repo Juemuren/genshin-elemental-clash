@@ -218,6 +218,7 @@ export function CharacterPicker({
       onClick={finish}
     >
       {copy(t, "character.confirmCharacter")}
+      <span data-key-slot="" />
     </Button>
   );
   return (
@@ -258,6 +259,10 @@ export function CharacterPicker({
                 </S.Card>
               ))}
             </S.Cards>
+            <div
+              data-hint-area=""
+              css={{ textAlign: "center", "&:empty": { display: "none" } }}
+            />
           </S.Choices>
         )}
         {(!paginated || view === "detail") && (
@@ -271,6 +276,9 @@ export function CharacterPicker({
               <S.Skills data-region="description" tabIndex={0} data-scroll="">
                 <SkillList character={preview} />
               </S.Skills>
+            )}
+            {paginated && (
+              <div data-hint-area="" css={{ "&:empty": { display: "none" } }} />
             )}
           </S.Detail>
         )}
@@ -357,6 +365,10 @@ export function CharacterPicker({
               </S.Slots>
             )
           )}
+          <span
+            data-hint-keys="prev back"
+            css={{ display: "flex", "&:empty": { display: "none" } }}
+          />
           {confirmButton}
         </S.Actions>
       </S.Layout>

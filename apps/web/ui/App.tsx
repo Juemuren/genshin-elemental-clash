@@ -84,6 +84,7 @@ function LocalMenu({
         <div data-menu-hints="" css={{ textAlign: "center" }} />
         <button type="button" data-cancel="" onClick={resume}>
           {copy(t, confirm ? "common.cancel" : "match.continue")}
+          <span data-key-slot="" />
         </button>
         <button
           type="button"
@@ -96,6 +97,7 @@ function LocalMenu({
           }}
         >
           {copy(t, "menu.mainMenu")}
+          <span data-key-slot="" />
         </button>
       </div>
     </dialog>
@@ -110,6 +112,9 @@ const viewport = css({
     "radial-gradient(ellipse at center, var(--canvas-glow), var(--canvas-edge) 75%)",
 });
 const stage = css({
+  "&:has(:is([role=listbox],[role=tree],[role=group]):popover-open) [data-command-hints]":
+    { visibility: "hidden" },
+  "& [data-key-slot]": { display: "contents" },
   "& [data-moving=true]": { boxShadow: "inset 0 0 0 4px var(--accent)" },
   "& [data-nav-focus]:is(:focus,:disabled), &[data-navigating=true]:not(:has([data-nav-focus]:is(:focus,:disabled))) [data-cursor=true]":
     { outline: "3px solid #ffcf55 !important", outlineOffset: -3, zIndex: 4 },
@@ -135,27 +140,7 @@ const stage = css({
   "@media (pointer: coarse)": {
     "--header-height": `max(${stageSize(46, 58)}, ${stageTouchSize})`,
   },
-  gridTemplateRows:
-    "var(--header-height) minmax(0, 1fr) var(--hint-height, 0px)",
-  "--hint-size": "40px",
-  "&:is([data-scene=match],[data-scene=playback],[data-scene=result])": {
-    "--hint-size": "34px",
-    "& > [data-command-hints]": {
-      background: "var(--header)",
-      paddingInline: 12,
-    },
-  },
-  "&[data-hints=visible]": { "--hint-height": "var(--hint-size)" },
-  // 桌面端自动模式下，鼠标与键盘交替输入时不移动牌桌或按钮。
-  "@media (pointer: fine)": {
-    "&[data-hints=auto]": { "--hint-height": "var(--hint-size)" },
-  },
-  "& > [data-command-hints]": {
-    gridRow: 3,
-    gridColumn: 1,
-    zIndex: 1,
-    paddingInline: 24,
-  },
+  gridTemplateRows: "var(--header-height) minmax(0, 1fr)",
   overflow: "clip",
 });
 export function App() {
@@ -296,7 +281,6 @@ export function App() {
             <main
               data-navigating={input.navigating}
               data-scene={headerScene()}
-              data-hints={hints === "none" ? settings.hints : "visible"}
               css={stage}
               {...viewportProps}
             >
@@ -312,7 +296,7 @@ export function App() {
                     role="tooltip"
                     css={{
                       position: "absolute",
-                      bottom: "calc(12px + var(--hint-height, 0px))",
+                      bottom: 12,
                       left: "50%",
                       transform: "translateX(-50%)",
                       zIndex: 100,

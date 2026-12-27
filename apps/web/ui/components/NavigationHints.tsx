@@ -5,7 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useControls } from "../hooks/controls";
 import type { createRouter } from "../hooks/scene";
 import { copy } from "../i18n";
-import { CommandHints, type HintItem, KeyHint } from "./KeyHint";
+import {
+  CommandHints,
+  type HintItem,
+  InlineHints,
+  KeyGroup,
+  KeyHint,
+} from "./KeyHint";
 
 type Router = ReturnType<typeof createRouter>;
 type Context = NonNullable<ReturnType<Router["context"]>>;
@@ -17,16 +23,6 @@ function commands(t: TFunction, state: Context, pad: boolean): HintItem[] {
   const regions: HintItem = [["prev", "next"], copy(t, "control.region")];
   if (inspecting) return [[["back"], copy(t, "common.close")]];
   if (hints) return hints;
-  if (modal?.matches(":popover-open"))
-    return [
-      [["up", "down"], copy(t, "control.move")],
-      modal.matches("[role=tree]") && [
-        ["left", "right"],
-        copy(t, "control.expand"),
-      ],
-      [["pick"], copy(t, "control.select")],
-      cancel,
-    ];
   if (editing && !pad)
     return [[["back"], copy(t, "control.exitEdit")], regions];
   const scroll = node?.matches("[data-scroll],[role=log],textarea[readonly]");
@@ -59,7 +55,13 @@ function commands(t: TFunction, state: Context, pad: boolean): HintItem[] {
   ];
 }
 
+// 按钮文案会随决策变化，键帽使用独立的空节点，避免文案更新清除 Portal。
+function keySlot(button: Element) {
+  return button.querySelector<HTMLElement>(":scope > [data-key-slot]");
+}
 function menuKey(button: Element, command: "pick" | "back") {
+  const slot = keySlot(button);
+  if (!slot) return null;
   return createPortal(
     <span
       inert
@@ -73,7 +75,7 @@ function menuKey(button: Element, command: "pick" | "back") {
     >
       <KeyHint command={command} />
     </span>,
-    button,
+    slot,
   );
 }
 
@@ -129,6 +131,73 @@ function MenuHints({ state, menu }: { state: Context; menu: HTMLElement }) {
   );
 }
 
+// 场景声明按键所在的控件，未单独指定的命令留在该场景的操作区。
+function placement(state: Context) {
+  const { root, scene } = state;
+  // 大厅在对局中仍挂载，隐藏页面和下层弹窗不能接收提示。
+  const targets = [
+    ...root.querySelectorAll<HTMLElement>("[data-hint-area],[data-hint-keys]"),
+  ].filter((node) => !node.closest("[hidden],[inert],dialog:not([open])"));
+  const fallback = targets.find((node) => node.hasAttribute("data-hint-area"));
+
+  if (!fallback) return;
+  const slots = new Map<string, HTMLElement>();
+  for (const node of targets) {
+    if (scene === "playback" && !state.hints) continue;
+    if (node.matches(":disabled") && scene !== "playback") continue;
+    for (const key of node.dataset.hintKeys?.split(" ") ?? [])
+      slots.set(key, node);
+  }
+  if (
+    state.node instanceof HTMLButtonElement &&
+    state.node.matches(":enabled") &&
+    state.node.closest("[data-region=seats],[data-region=start]") &&
+    state.node !== state.start
+  ) {
+    slots.set("pick", state.node);
+  }
+  return { fallback, slots };
+}
+
+function localHints(
+  layout: NonNullable<ReturnType<typeof placement>>,
+  items: HintItem[],
+  inlineOnly: boolean,
+) {
+  const groups = new Map<HTMLElement, HintItem[]>();
+  for (const item of items) {
+    if (!item) continue;
+    const slot = layout.slots.get(item[0][0] ?? "") ?? layout.fallback;
+    const group = groups.get(slot) ?? [];
+    group.push(item);
+    groups.set(slot, group);
+  }
+  return Array.from(groups, ([slot, group]) => {
+    const key =
+      slot === layout.fallback ? "default" : (slot.dataset.hintKeys ?? "pick");
+    const target = slot.matches("button") ? keySlot(slot) : slot;
+    if (!target) return null;
+    if (slot.matches("button,[data-keys-only]"))
+      return createPortal(
+        <span
+          data-command-hints=""
+          aria-hidden="true"
+          inert
+          css={{ marginLeft: 6, letterSpacing: 0, whiteSpace: "nowrap" }}
+        >
+          {group.map(
+            (item) =>
+              item && <KeyGroup key={item[0].join("-")} keys={item[0]} />,
+          )}
+        </span>,
+        target,
+        key,
+      );
+    if (inlineOnly) return null;
+    return createPortal(<InlineHints items={group} />, slot, key);
+  });
+}
+
 export function NavigationHints({
   router,
   inlineOnly,
@@ -138,7 +207,10 @@ export function NavigationHints({
 }) {
   const { hints } = useControls();
   const { t } = useTranslation();
-  const [view, setView] = useState<{ state: Context; host?: HTMLElement }>();
+  const [view, setView] = useState<{
+    state: Context;
+    layout: ReturnType<typeof placement>;
+  }>();
   useLayoutEffect(() => {
     let frame = 0;
     function refresh() {
@@ -147,17 +219,9 @@ export function NavigationHints({
         frame = 0;
         const state = router.context();
         if (!state) return;
-        // 下拉菜单只接管命令，沿用所在面板的提示区。
-        const dialog = state.modal?.closest<HTMLElement>(
-          "dialog[open],[role=dialog],[role=alertdialog]",
-        );
-        setView({
-          state,
-          host:
-            dialog?.querySelector<HTMLElement>("[data-hint-host]") ??
-            dialog ??
-            undefined,
-        });
+        // 下拉菜单用高亮项导航，保持宿主尺寸，避免展开时移动触发按钮。
+        if (state.modal?.matches(":popover-open")) return;
+        setView({ state, layout: placement(state) });
       });
     }
     const unsubscribe = router.subscribe(refresh);
@@ -170,37 +234,43 @@ export function NavigationHints({
   if (!view) return null;
   const { state } = view;
   if (state.menu) return <MenuHints state={state} menu={state.menu} />;
-  const confirm =
+  const button =
     !state.editing && !state.inspecting && (state.pickerConfirm || state.start);
-  const host = view.host;
-  const bar = (
-    <div
-      data-command-hints=""
-      inert
-      css={{
-        containerType: "inline-size",
-        minWidth: 0,
-        alignSelf: "stretch",
-        justifySelf: "stretch",
-        display: "grid",
-        alignItems: "center",
-        pointerEvents: "none",
-        color: "var(--text)",
-        ...(host && {
+  const confirm = button && keySlot(button);
+  const items = commands(t, state, hints === "gamepad");
+
+  const host = state.modal;
+  const bar =
+    !view.layout &&
+    host &&
+    !inlineOnly &&
+    createPortal(
+      <div
+        data-command-hints=""
+        inert
+        css={{
+          containerType: "inline-size",
+          minWidth: 0,
+          alignSelf: "stretch",
+          justifySelf: "stretch",
+          display: "grid",
+          alignItems: "center",
+          pointerEvents: "none",
+          color: "var(--text)",
           flexShrink: 0,
           borderTop: "1px solid var(--border)",
           padding: "6px 8px",
           position: "relative",
           background: "var(--panel)",
-        }),
-      }}
-    >
-      <CommandHints items={commands(t, state, hints === "gamepad")} />
-    </div>
-  );
+        }}
+      >
+        <CommandHints items={items} />
+      </div>,
+      host,
+    );
   return (
     <>
-      {!inlineOnly && (host ? createPortal(bar, host) : bar)}
+      {view.layout ? localHints(view.layout, items, inlineOnly) : bar}
       {confirm &&
         createPortal(
           <span inert css={{ marginLeft: 8, letterSpacing: 0 }}>

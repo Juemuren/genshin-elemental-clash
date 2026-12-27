@@ -140,7 +140,7 @@ function Diagnostics({
             )}
           </p>
         )}
-        <footer>
+        <footer data-hint-area="">
           {allowConnect && (
             <Button
               type="button"
@@ -205,7 +205,7 @@ function Details({ room, host }: { room: Session; host: boolean }) {
       return (
         <>
           <p>{copy(t, "lanExchange.privacy")}</p>
-          <S.Actions data-region="actions">
+          <S.Actions data-region="actions" data-hint-area="">
             {room.output && (
               <Button type="button" onClick={() => room.setModal("text")}>
                 <Copy />
@@ -289,7 +289,7 @@ function Settings({
           )}
         </>
       )}
-      <footer>
+      <footer data-hint-area="">
         <Button
           type="button"
           variant="primary"
@@ -324,7 +324,7 @@ function Exchange({
       <>
         <h1>{copy(t, "lan.failure")}</h1>
         <p role="alert">{copy(t, failureLabels[reason])}</p>
-        <S.Actions data-region="actions">
+        <S.Actions data-region="actions" data-hint-area="">
           <Button type="button" variant="primary" onClick={retry}>
             {copy(t, "lan.retry")}
           </Button>
@@ -364,7 +364,7 @@ function Exchange({
     >
       <h1>{copy(t, exchangeTitle())}</h1>
       {output && (
-        <S.Actions data-region="actions">
+        <S.Actions data-region="actions" data-hint-area="">
           <Button type="button" variant="primary" onClick={room.copyCode}>
             {copied ? <Check /> : <Copy />}
             {copy(t, copyLabel())}
@@ -377,7 +377,7 @@ function Exchange({
       )}
       {host && <h2>{copy(t, "lanExchange.receiveAnswer")}</h2>}
       {ready && (
-        <S.Actions data-region="actions">
+        <S.Actions data-region="actions" data-hint-area="">
           <Button
             type="button"
             variant={host ? undefined : "primary"}
@@ -421,6 +421,7 @@ export function Lan({
           >
             <ButtonIcon icon={Plus} size="menu" />
             {copy(t, "lan.create")}
+            <span data-key-slot="" />
           </motion.button>
           <motion.button
             data-secondary
@@ -430,6 +431,7 @@ export function Lan({
           >
             <ButtonIcon icon={LogIn} size="menu" />
             {copy(t, "lan.join")}
+            <span data-key-slot="" />
           </motion.button>
         </S.Entry>
       </MenuScene>
@@ -473,7 +475,7 @@ function Room({
                 <img src={cardBack} alt="" />
               </S.Art>
               <S.Content>
-                <nav data-region="connection">
+                <nav data-region="connection" data-hint-area="">
                   <Button type="button" onClick={inviting ? room.cancel : back}>
                     <ButtonIcon icon={ArrowLeft} />
                     {copy(t, inviting ? "lanRoom.cancelInvite" : "common.back")}

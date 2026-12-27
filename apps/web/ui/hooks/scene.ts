@@ -492,6 +492,8 @@ export function createRouter(
     return {
       modal,
       node,
+      root,
+      scene: input?.scene,
       hints: custom ? input?.hints : undefined,
       start: !modal && !input ? startButton(root) : undefined,
       pickerConfirm:

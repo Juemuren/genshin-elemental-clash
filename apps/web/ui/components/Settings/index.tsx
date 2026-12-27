@@ -51,7 +51,7 @@ const compactSettings = {
 } as const;
 
 const settings = css({
-  ...dialogLayout({ width: 560, height: 408, scroll: "body" }),
+  ...dialogLayout({ width: 560, height: 448, scroll: "body" }),
   container: "settings / size",
   color: "var(--text)",
   background: "var(--panel)",

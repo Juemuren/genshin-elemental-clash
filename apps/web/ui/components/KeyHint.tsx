@@ -146,11 +146,6 @@ const row = css({
   gap: 4,
   fontSize: typography.size.small,
   minHeight: 22,
-  "@container (width >= 1120px)": {
-    "main > [data-command-hints] > &": {
-      zoom: "clamp(1, calc(1 / var(--stage-scale, 1)), 1.25)",
-    },
-  },
   "& > span": {
     display: "flex",
     alignItems: "center",
@@ -165,12 +160,13 @@ const row = css({
     whiteSpace: "nowrap",
   },
   "@container (width < 660px)": {
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr)",
-    gridTemplateRows: "repeat(2, minmax(22px, auto))",
     fontSize: 12,
     "& > span > span": { gap: 2 },
     "kbd[data-device=keyboard]": { paddingInline: 2 },
+  },
+  "@container (width < 490px)": {
+    flexWrap: "wrap",
+    "& > [data-actions]": { marginLeft: "auto" },
   },
 });
 export function CommandHints({ items }: { items: HintItem[] }) {
@@ -188,12 +184,7 @@ export function CommandHints({ items }: { items: HintItem[] }) {
       : actions;
     group.push(
       <span key={keys.join("-")}>
-        {keys.map((key, i) => (
-          <Fragment key={key}>
-            {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
-            <KeyHint command={key} />
-          </Fragment>
-        ))}
+        <KeyGroup keys={keys} />
         {label}
       </span>,
     );
@@ -203,5 +194,54 @@ export function CommandHints({ items }: { items: HintItem[] }) {
       <span>{navigation}</span>
       <span data-actions="">{actions}</span>
     </small>
+  );
+}
+
+export function KeyGroup({ keys }: { keys: readonly Command[] }) {
+  return (
+    <>
+      {keys.map((key, i) => (
+        <Fragment key={key}>
+          {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
+          <KeyHint command={key} />
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+export function InlineHints({ items }: { items: HintItem[] }) {
+  return (
+    <span
+      inert
+      data-command-hints=""
+      css={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexWrap: "wrap",
+        gap: "3px 12px",
+        fontSize: 13,
+        lineHeight: 1.2,
+        color: "var(--text)",
+        letterSpacing: 0,
+        "& > span": {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 3,
+          whiteSpace: "nowrap",
+        },
+      }}
+    >
+      {items.map(
+        (item) =>
+          item && (
+            <span key={item[0].join("-")}>
+              <KeyGroup keys={item[0]} />
+              {item[1]}
+            </span>
+          ),
+      )}
+    </span>
   );
 }

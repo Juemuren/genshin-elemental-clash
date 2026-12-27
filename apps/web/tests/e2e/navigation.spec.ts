@@ -74,9 +74,10 @@ test("手柄屏幕键盘可以取消和提交，牌堆能撤销拿起并按位�
   await expect(field).toBeFocused();
   await pad("Space", 0);
   await expect(page.locator("dialog:modal")).toBeVisible();
-  const hints = page.locator("[data-command-hints]");
-  await expect(hints).toBeInViewport({ ratio: 1 });
-  await expect(hints).toContainText("Y确认");
+  const hints = dialog.locator("[data-region=take] [data-command-hints]");
+  const submit = page.locator("dialog:modal [data-confirm] kbd");
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await expect(submit).toHaveText("Y");
   await pad("Space", 0);
   await pad("Escape", 1);
   await expect(field).toHaveValue("");
@@ -177,9 +178,11 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
   await expect(page.getByRole("listbox")).toBeVisible();
-  await expect(hints).not.toContainText("切换区域");
-  expect(await screenBox(hints)).toEqual(footer);
+  await expect(hints).toBeHidden();
+  await expect(page.getByRole("listbox").locator("kbd")).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(hints).toBeVisible();
+  expect(await screenBox(hints)).toEqual(footer);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.keyboard.press("Tab");

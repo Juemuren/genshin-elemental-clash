@@ -154,11 +154,12 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   };
   if (nav.ending) {
     return (
-      <S.Controls data-guide="controls">
+      <S.Controls data-hint-area="" data-guide="controls">
         <h2>{copy(t, "control.end")}</h2>
         <S.Actions>
           <Button
             type="button"
+            data-hint-keys="accept"
             onClick={() => {
               nav.end(false);
               const finish = actions.find((o) => o.label.kind === "endPlay");
@@ -166,9 +167,15 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             }}
           >
             {copy(t, "common.confirm")}
+            <span data-key-slot="" />
           </Button>
-          <button type="button" onClick={() => nav.end(false)}>
+          <button
+            data-hint-keys="back"
+            type="button"
+            onClick={() => nav.end(false)}
+          >
             {copy(t, "common.cancel")}
+            <span data-key-slot="" />
           </button>
         </S.Actions>
       </S.Controls>
@@ -225,6 +232,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   if (game.waitingFor !== undefined) {
     return (
       <S.Controls
+        data-hint-area=""
         data-guide="controls"
         data-card-preview={hasPreview || undefined}
         aria-label={hasPreview ? copy(t, "action.preview") : undefined}
@@ -259,7 +267,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   }
   if (choosingTarget) {
     return (
-      <S.Controls data-guide="controls" inert={help}>
+      <S.Controls data-hint-area="" data-guide="controls" inert={help}>
         <h2 aria-live="polite">
           {cardPlay.ready || !selectedCard ? (
             copy(t, "action.confirmCardUse")
@@ -295,9 +303,11 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             type="button"
             variant={cardPlay.ready ? "primary" : undefined}
             disabled={!cardPlay.ready}
+            data-hint-keys="accept"
             onClick={cardPlay.confirm}
           >
             {copy(t, "action.useSelectedCard")}
+            <span data-key-slot="" />
           </Button>
           <button type="button" onClick={cardPlay.cancel}>
             {copy(t, "action.cancel")}
@@ -310,6 +320,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   }
   return (
     <S.Controls
+      data-hint-area=""
       inert={help}
       data-guide="controls"
       data-card-preview={hasPreview || undefined}
@@ -436,9 +447,11 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             type="button"
             disabled={confirmation.kind !== "ready"}
             variant={confirmation.kind === "ready" ? "primary" : undefined}
+            data-hint-keys="accept"
             onClick={confirm}
           >
             {renderConfirmation()}
+            <span data-key-slot="" />
           </Button>
         )}
         {actions
@@ -484,10 +497,14 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
               <Button
                 type="button"
                 key={offer.key}
+                data-hint-keys={
+                  offer.label.kind === "endPlay" ? "end" : undefined
+                }
                 data-cursor={nav.at("action", offer.key)}
                 onClick={() => choose(offer)}
               >
                 {renderOffer()}
+                <span data-key-slot="" />
               </Button>
             );
           })}

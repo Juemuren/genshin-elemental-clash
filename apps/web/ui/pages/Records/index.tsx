@@ -212,7 +212,7 @@ export function Records({
     );
   }
   return (
-    <section css={page}>
+    <section data-hint-area="" css={page}>
       <header>
         <h1>{copy(t, "records.title")}</h1>
         {invalid ? (
