@@ -107,6 +107,15 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await viewer.bringToFront();
   await Promise.all(others.map((p) => button(p, "发送").click()));
   await expect(viewer.locator("[data-speaker]")).toHaveCount(7);
+  const upper = viewer.locator("[data-seat]:not([data-side]) [data-speaker]");
+  await expect(upper).toHaveCount(3);
+  for (const bubble of await upper.all()) {
+    const offset = await bubble.evaluate((node) => {
+      const tip = getComputedStyle(node, "::before");
+      return Number.parseFloat(tip.left) - Number.parseFloat(tip.right);
+    });
+    expect(Math.abs(offset)).toBeLessThan(1);
+  }
   const bytes = await host.evaluate(
     () => document.documentElement.dataset.bytes,
   );

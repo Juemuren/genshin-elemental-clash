@@ -24,7 +24,7 @@ export const Speech = styled.div({
   "&::before": {
     content: '""',
     position: "absolute",
-    left: 24,
+    left: "calc(50% - 5px)",
     top: -5,
     width: 10,
     height: 10,
