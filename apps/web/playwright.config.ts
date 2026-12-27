@@ -16,7 +16,7 @@ export const testResultsDir = resolve(
 );
 
 export default defineConfig({
-  reporter: "dot",
+  reporter: process.env.CI ? "list" : "dot",
   outputDir: resolve(testResultsDir, "e2e"),
   testDir: "tests/e2e",
   use: { baseURL },
