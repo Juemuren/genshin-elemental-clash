@@ -8,24 +8,6 @@
 
 ## 想法
 
-### 社区
-
-- [ ] 添加 `ACCESSIBILITY.md` 说明无障碍情况
-- [ ] 配置 `dependabot.yml`
-
-### 界面和交互
-
-- [ ] 局域网联机里的 confirmLeaveDraft / confirmLeave 也太神秘了，这是要干嘛；而且为什么是一个原生 confirm 框而不是一个符合项目设计风格的面板？
-- [ ] 关于页里现在 源码仓库 / 问题反馈 / 使用许可 之间没有任何视觉分界，这一点都不好看！而且这似乎是一个回归问题；`pnpm capture:ui` 可以获取所有面板的截图，建议全部检查一遍
-
-### 测试
-
-- [ ] 我认为 CI 环境里，playwright 的 `reporter` 可以改回那种更详细的模式
-
-### 重构
-
-- [ ] packages\data\modes\大厅顺序.ts 感觉移动到 packages\data\modes.ts 里更合适，因为显然 大厅顺序.ts 不是 modes，这样也就不需要特殊排除了
-
 ## 提案
 
 ### 玩法与内容
