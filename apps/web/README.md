@@ -12,7 +12,7 @@
 
 [决策服务](application/thinking-time.ts) 并行执行策略和最短等待计时。测试可通过 [createMatch](application/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。
 
-[单机与回放](application/match.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停在控制器调用前后生效。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
+[单机与回放](application/match.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停时取消正在等待的人机决策，恢复时按当前局面重新请求。即使旧控制器忽略取消信号，它的结果也不能提交。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
 
 [任务边界](infrastructure/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](infrastructure/services.ts) 的 Layer 提供。控制器决策与最低等待时间并行。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
 
@@ -21,3 +21,33 @@
 ## 验证
 
 在仓库根目录运行 `pnpm --filter @gec/web test` 检查应用逻辑，运行 `pnpm test:e2e` 验证浏览器交互。跨设备联机另见 [验证步骤](docs/multiplayer.md#验证)。
+
+### 人机评测
+
+[评测夹具](tests/fixtures/evaluation.ts) 与正式对局共用 [单步执行](application/execution.ts) 的座位可见请求和引擎校验。所有座位都通过决策服务调用控制器，关闭界面最短等待。开局仍需按模式指定本地座位，计分按参测座位的终局阵营与胜方比较。另有通关条件的剧情关卡不适用这种计分。
+
+在 [模式集成测试](tests/integration/modes/) 中调用 `evaluate`，每个种子依次轮换指定座位，每局只有一个座位使用参测策略，其他座位使用对手策略。工厂按局、按座位调用，有记忆的控制器应在工厂内创建独立上下文。更换模式或角色组合时单独运行并保留开局配置。
+
+```ts
+import { decideBasic } from "@gec/controllers";
+import { evaluate } from "../../fixtures/evaluation";
+
+const report = await evaluate({
+  mode: "单挑模式",
+  setup: {
+    座位: [
+      { character: "琴", local: true },
+      { character: "迪卢克", local: false },
+    ],
+  },
+  candidate: () => decideBasic,
+  opponent: () => decideBasic,
+  seeds: [1, 17, 42],
+  seats: [0, 1],
+  maxDecisions: 500,
+});
+```
+
+报告按全部决策、己方回合和回合外响应统计平均耗时、P90（毫秒）和严格小于 30 秒的次数。平局计入胜率分母。决策上限按全桌合计，超限、非法操作或取消会中止评测。需要复查单局时调用 `playTrial`，通过 `onSample` 取得参测座位的可见请求、已接受的操作及决策耗时。样本包含手牌，不应跨座位传给控制器。
+
+运行 `pnpm exec vitest run apps/web/tests/integration/modes/evaluation.test.ts` 验证计分、可见信息和取消行为。
