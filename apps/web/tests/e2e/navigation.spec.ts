@@ -3,7 +3,7 @@ import { openApp } from "./app";
 import { controller } from "./controls";
 import { screenBox } from "./geometry";
 import { expectHintRow } from "./panel-layout";
-import { selectTrainingCharacters } from "./training-setup";
+import { startTrainingFromLobby } from "./training-setup";
 
 test("手柄断线重连不会确认，嵌套弹窗逐层归还焦点", async ({ page }) => {
   const pad = await controller(page, "gamepad");
@@ -59,8 +59,8 @@ test("手柄屏幕键盘可以取消和提交，牌堆能撤销拿起并按位�
   const pad = await controller(page, "gamepad");
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
-  await selectTrainingCharacters(page);
-  await page.getByRole("button", { name: "开始训练" }).click();
+  await startTrainingFromLobby(page);
+
   await page.locator('[data-zone="deck"]').click();
   const dialog = page.getByRole("dialog", { name: "牌堆管理" });
   const field = dialog.getByRole("searchbox");
@@ -243,8 +243,8 @@ for (const device of ["keyboard", "gamepad"] as const) {
     await expectHintRow(page.locator("dialog[open]").last());
     await openApp(page);
     await button("新建对局").click();
-    await selectTrainingCharacters(page);
-    await button("开始训练").click();
+    await startTrainingFromLobby(page);
+
     await button("帮助").click();
     await expectHintRow(page.getByRole("dialog", { name: "帮助" }));
     await expect(page.getByRole("dialog", { name: "帮助" })).not.toContainText(

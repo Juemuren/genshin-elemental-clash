@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-export async function selectTrainingCharacters(page: Page, player = "迪卢克") {
+export async function openTrainingPicker(page: Page, player = "迪卢克") {
   await page
     .getByRole("article", { name: "1 号位" })
     .getByRole("button", { name: "选择角色" })
@@ -11,5 +11,15 @@ export async function selectTrainingCharacters(page: Page, player = "迪卢克")
     .getByRole("button")
     .filter({ hasText: player })
     .click();
+  return dialog;
+}
+
+export async function selectTrainingCharacters(page: Page, player = "迪卢克") {
+  const dialog = await openTrainingPicker(page, player);
   await dialog.getByRole("button", { name: "确认选角" }).click();
+}
+
+export async function startTrainingFromLobby(page: Page) {
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
 }
