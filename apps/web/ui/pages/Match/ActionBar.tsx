@@ -8,7 +8,7 @@ import {
 import { Fragment } from "react";
 import { Trans } from "react-i18next";
 import { Button } from "../../components/Button";
-import { CommandHints, KeyHint } from "../../components/KeyHint";
+import { KeyHint } from "../../components/KeyHint";
 import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { CardButton } from "./CardButton";
@@ -307,7 +307,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             {copy(t, "action.cancel")}
           </button>
         </S.Actions>
-        <CommandHints items={nav.tips} />
+
         {error && <p role="alert">{formatMessage(t, error)}</p>}
       </S.Controls>
     );
@@ -521,7 +521,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
         confirmation.kind === "pending" && (
           <small>{copy(t, "control.adjust")}</small>
         )}
-      <CommandHints items={nav.tips} />
+
       {error && <p role="alert">{formatMessage(t, error)}</p>}
     </S.Controls>
   );

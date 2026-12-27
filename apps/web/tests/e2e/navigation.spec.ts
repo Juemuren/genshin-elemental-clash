@@ -73,6 +73,9 @@ test("手柄屏幕键盘可以取消和提交，牌堆能撤销拿起并按位�
   await expect(field).toBeFocused();
   await pad("Space", 0);
   await expect(page.locator("dialog:modal")).toBeVisible();
+  const hints = page.locator("[data-command-hints]");
+  await expect(hints).toBeInViewport({ ratio: 1 });
+  await expect(hints).toContainText("Y确认");
   await pad("Space", 0);
   await pad("Escape", 1);
   await expect(field).toHaveValue("");
@@ -96,6 +99,8 @@ test("手柄屏幕键盘可以取消和提交，牌堆能撤销拿起并按位�
   await pad("Space", 0);
   await pad("ArrowRight", 15);
   await pad("ArrowRight", 15);
+  await expect(hints).toContainText("Y插入");
+  await expect(hints).toContainText("A交换");
   await pad("Enter", 3);
   await expect
     .poll(async () => (await cards.allTextContents()).slice(0, 3))
@@ -116,6 +121,8 @@ test("键盘检索目录时保留文本，退出编辑后跳到条目和滚动�
   await press("Tab");
   await expect(input).toBeFocused();
   await press("Space");
+  const hints = page.locator("[data-command-hints]");
+  await expect(hints).toContainText("退出编辑");
   await page.keyboard.type("wasd qe");
   await expect(input).toHaveValue("wasd qe");
   await press("Control+a");
@@ -134,9 +141,49 @@ test("键盘检索目录时保留文本，退出编辑后跳到条目和滚动�
   await press("Tab");
   const article = dialog.locator("article");
   await expect(article).toBeFocused();
+  await expect(hints).toContainText("滚动");
   const top = await article.evaluate((node) => node.scrollTop);
   await press("ArrowUp");
   await expect
     .poll(() => article.evaluate((node) => node.scrollTop))
     .toBeLessThan(top);
+});
+
+test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ page }) => {
+  const pad = await controller(page, "gamepad");
+  await openApp(page);
+  const hints = page.locator("[data-command-hints]");
+  await expect(hints).toBeInViewport({ ratio: 1 });
+  await expect(hints).toContainText("Shift+Tab/Tab切换区域");
+  await pad("Shift+Tab", 4);
+  await expect(hints).toContainText("LB/RB切换区域");
+  await pad("ArrowLeft", 14);
+  await pad("Space", 0);
+  const dialog = page.getByRole("dialog", { name: "设置" });
+  await expect(dialog).toBeVisible();
+  await expect(hints).toContainText("B返回");
+  await expect(hints).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(hints).toContainText("Esc返回");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await expect(hints).not.toContainText("切换区域");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(page.locator("main")).toHaveAttribute("data-scene", "lobby");
+  await expect(hints).toContainText("Esc返回");
+  await expect(hints).toContainText("Space选择");
+  await page.getByRole("button", { name: "设置", exact: true }).click();
+  await expect(hints).toHaveCount(0);
+});
+test("关闭键位提示后仍可导航", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("control-hints", "none"));
+  await openApp(page);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "新建对局" })).toBeFocused();
+  await expect(page.locator("[data-command-hints]")).toHaveCount(0);
 });

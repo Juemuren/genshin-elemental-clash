@@ -9,6 +9,7 @@ import type { RoomDraft } from "../application/room";
 import { autoSave, type Entry, useSaves } from "../application/saves";
 import { AppHeader } from "./components/AppHeader";
 import { ErrorNotice } from "./components/ErrorNotice";
+import { NavigationHints } from "./components/NavigationHints";
 import type { Reference } from "./components/ReferenceDialog";
 import { SaveProtection } from "./components/SaveProtection";
 import { ScreenKeyboard } from "./components/ScreenKeyboard";
@@ -112,7 +113,8 @@ const stage = css({
   // 原生模态框和弹出层位于浏览器顶层，不随舞台的 transform 旋转。
   '&[data-rotated="true"]': {
     ...rotatedDialogViewport,
-    "& dialog:modal, & :popover-open": {
+    "--hint-rotation": "90deg",
+    "& dialog:modal, & :popover-open:not([data-command-hints])": {
       positionArea: "none",
       inset: "50% auto auto 50%",
       margin: 0,
@@ -144,6 +146,7 @@ export function App() {
 
   const settings = useSettings();
   const input = useDevices(settings);
+  const hints = settings.hints === "auto" ? input.device : settings.hints;
   const [localMenu, showMenu] = useState(false);
   function exitLan() {
     showMenu(false);
@@ -255,7 +258,7 @@ export function App() {
         value={{
           ...settings,
           navigating: input.device !== "none",
-          hints: settings.hints === "auto" ? input.device : settings.hints,
+          hints,
           menu,
           back: lan ? menu : leaveScene,
         }}
@@ -269,6 +272,9 @@ export function App() {
               css={stage}
               {...viewportProps}
             >
+              {input.navigation && hints !== "none" && (
+                <NavigationHints router={input.navigation} />
+              )}
               {input.description &&
                 createPortal(
                   <div

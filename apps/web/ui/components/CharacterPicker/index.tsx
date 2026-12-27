@@ -133,6 +133,24 @@ export function CharacterPicker({
   }
   useCommands(true, {
     scene: "picker",
+    hints: [
+      [["prev", "next"], copy(t, "control.region")],
+      !busy &&
+        view === "list" && [
+          ["left", "right", "up", "down"],
+          copy(t, "control.move"),
+        ],
+      !busy && view === "list" && [["pick"], copy(t, "control.select")],
+      paginated && view === "list" && [["details"], copy(t, "control.details")],
+      view === "detail" && [["up", "down"], copy(t, "control.scroll")],
+      !busy &&
+        !!main &&
+        (!paired || !!deputy) && [
+          ["accept"],
+          copy(t, "character.confirmCharacter"),
+        ],
+      [["back"], copy(t, "common.back")],
+    ],
     run: (key) => {
       if (busy) {
         if (key === "back") back();

@@ -29,6 +29,13 @@ export function Playback() {
   const speeds = [0.5, 1, 2, 4];
   useCommands(!!playback, {
     scene: "playback",
+    hints: [
+      [["prev", "next"], copy(t, "control.region")],
+      [["left", "right"], copy(t, "control.step")],
+      [["up", "down"], copy(t, "control.speed")],
+      [["pick"], copy(t, playing ? "match.pause" : "playback.play")],
+      [["back"], copy(t, "common.back")],
+    ],
     run: (key) => {
       if (!playback) return;
       if (key === "back") back();

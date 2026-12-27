@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import type { HintItem } from "../components/KeyHint";
 import type { Command, TextField } from "./controls";
 import { itemActions } from "./item";
 import {
@@ -21,6 +22,7 @@ type SceneInput = {
   scene: Scene;
   root?: RefObject<HTMLElement | null>;
   run: Handler;
+  hints?: HintItem[];
   boundary?: (key: "prev" | "next") => boolean;
 };
 export function sceneRegistry() {
@@ -147,6 +149,8 @@ export function createRouter(
   notice: (target?: HTMLElement) => void,
   edit: (node: TextField) => void,
 ) {
+  let onChange: (() => void) | undefined;
+  const refresh = () => onChange?.();
   const memory = new WeakMap<HTMLElement, Memory>();
   let editing: TextField | undefined;
   let inspecting: HTMLElement | undefined;
@@ -169,7 +173,16 @@ export function createRouter(
   };
   // 普通浮层不会像 showModal 那样归还焦点。保留每层的触发项，关闭后只恢复当前层。
   let previousLayer = layer();
-  const restore = new MutationObserver(() => {
+  const restore = new MutationObserver((mutations) => {
+    if (
+      mutations.every(
+        (change) =>
+          change.target instanceof Element &&
+          change.target.closest("[data-command-hints]"),
+      )
+    )
+      return;
+    refresh();
     if (!last && !described) return;
     if (described && !described.isConnected) showTitle();
     const modal = layer();
@@ -209,7 +222,14 @@ export function createRouter(
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["open"],
+    attributeFilter: [
+      "open",
+      "data-cursor",
+      "aria-pressed",
+      "disabled",
+      "hidden",
+      "data-scene",
+    ],
   });
   function beginEditing(event: Event) {
     if (
@@ -218,6 +238,7 @@ export function createRouter(
       field(event.target)
     )
       editing = event.target;
+    refresh();
   }
   document.addEventListener("input", beginEditing, true);
   document.addEventListener("pointerdown", pointer, true);
@@ -440,8 +461,58 @@ export function createRouter(
     }
     return true;
   }
+  function context() {
+    const modal = layer();
+    const root = modal ?? document.querySelector("main");
+    if (!root) return;
+    const input = currentScene(scenes, modal);
+    const state = memory.get(root);
+    const custom =
+      input?.hints && !(state?.scene === input.scene && state.exit);
+    let node =
+      last?.matches(":disabled") && root.contains(last)
+        ? last
+        : document.activeElement;
+    if (custom) node = root.querySelector("[data-cursor=true]");
+    else if (!node || !root.contains(node) || node === root)
+      node = regions(root, input?.scene)[0]?.items[0] ?? null;
+    return {
+      modal,
+      node,
+      hints: custom ? input?.hints : undefined,
+      editing:
+        document.activeElement === node &&
+        field(node) &&
+        (editing === node || node !== last),
+      text: field(node),
+      inserting: node instanceof HTMLElement && !!itemActions.get(node)?.accept,
+      inspecting: !!(
+        described ||
+        inspecting ||
+        root.querySelector("[role=tooltip]:popover-open")
+      ),
+      back: !!modal || !!input || root.dataset.scene !== "home",
+    };
+  }
   return {
-    run,
+    context,
+    subscribe(listener: () => void) {
+      onChange = listener;
+      document.addEventListener("focusin", refresh, true);
+      document.addEventListener("toggle", refresh, true);
+      window.addEventListener("resize", refresh);
+      return () => {
+        onChange = undefined;
+        document.removeEventListener("focusin", refresh, true);
+        document.removeEventListener("toggle", refresh, true);
+        window.removeEventListener("resize", refresh);
+      };
+    },
+    run(key: Command, pad: boolean) {
+      const handled = run(key, pad);
+      if (handled) refresh();
+      return handled;
+    },
     dispose() {
       restore.disconnect();
       document.removeEventListener("input", beginEditing, true);

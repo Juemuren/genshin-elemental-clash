@@ -806,6 +806,15 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await expect(
         page.getByRole("button", { name: "选择木桩为目标" }),
       ).toBeVisible();
+      const hints = page.locator("[data-command-hints]");
+      await expect(hints).toContainText("确认目标");
+      await tab();
+      await expect(hints).toContainText("详情");
+      await tab();
+      await expect(hints).toContainText("滚动");
+      await key("Shift+Tab", 4);
+      await key("Shift+Tab", 4);
+      await expect(hints).toContainText("确认目标");
       await pick();
       await expect(
         page.getByRole("img", { name: /^木桩 HP/ }),
@@ -887,6 +896,7 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await pick();
       const slider = page.getByRole("slider");
       await expect(slider).toHaveValue("0");
+      await expect(hints).toContainText("逐步回放");
       await key("ArrowRight", 15);
       await expect(slider).toHaveValue("1");
       await key("ArrowLeft", 14);

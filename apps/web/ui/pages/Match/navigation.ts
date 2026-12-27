@@ -275,8 +275,84 @@ export function useNavigation(
   const canSubmit = playing
     ? cardPlay.ready
     : view.confirmation.kind === "ready";
+  const canPick =
+    area === "hand"
+      ? !!selectable ||
+        actions.some((o) => o.action.kind === "play" && o.action.card === id)
+      : area && area !== "public" && area !== "log";
+  const singleTarget = area === "seat" && !multi;
+  const sameAction =
+    singleTarget || area === "ap" || area === "action" || area === "choice";
+  const skip =
+    option?.label.kind === "skipDraw" ||
+    (option?.action.kind === "answer" && option.action.option === "pass");
+  let action: UiKey;
+  if (singleTarget) {
+    action = "action.confirmTarget";
+  } else if (skip) {
+    action = "action.skip";
+  } else if (option?.label.kind === "draw") {
+    action = "control.draw";
+  } else if (
+    choice &&
+    view.confirmation.kind === "ready" &&
+    view.confirmation.offer === choice
+  ) {
+    action = "common.confirm";
+  } else {
+    action = "control.select";
+  }
+  function commandHints(): HintItem[] {
+    if (locked || game.result) return [];
+    if (inspect && details.detail) return [[["back"], copy(t, "common.close")]];
+    if (ending || leaving)
+      return [
+        [["pick", "accept"], copy(t, "common.confirm")],
+        [["back"], copy(t, "common.cancel")],
+      ];
+    if (moving !== undefined)
+      return [
+        [["left", "right"], copy(t, "control.position")],
+        [["pick", "accept"], copy(t, "control.drop")],
+        [["back"], copy(t, "common.cancel")],
+      ];
+    const browsing =
+      area === "log" ||
+      area === "public" ||
+      area === "pile" ||
+      area === "other";
+    return [
+      [["prev", "next"], copy(t, "control.region")],
+      items.length > 1 && [["left", "right"], copy(t, "control.switch")],
+      area === "log" && [["up", "down"], copy(t, "control.scroll")],
+      area === "hand" &&
+        sorted.length > 1 && [["sort"], copy(t, "control.take")],
+      area === "pile" && [["pick"], copy(t, "pile.management")],
+      !!canPick &&
+        !waiting &&
+        area !== "pile" && [
+          sameAction ? ["pick", "accept"] : ["pick"],
+          copy(t, action),
+        ],
+      !!content && [["details"], copy(t, "control.details")],
+      !browsing &&
+        canSubmit &&
+        !sameAction && [["accept"], copy(t, "common.confirm")],
+      free && [["end"], copy(t, "control.endPlay")],
+      [
+        ["back"],
+        copy(
+          t,
+          browsing || playing || selectedSkill || picked.length
+            ? "common.back"
+            : "match.pause",
+        ),
+      ],
+    ];
+  }
   useCommands(!game.result && state.kind !== "distribution", {
     scene: "match",
+    hints: commandHints(),
     boundary: (key) =>
       !ending &&
       moving === undefined &&
@@ -444,53 +520,6 @@ export function useNavigation(
       if (!area) confirm();
     },
   });
-  const canPick =
-    area === "hand"
-      ? !!selectable ||
-        actions.some((o) => o.action.kind === "play" && o.action.card === id)
-      : area && area !== "public" && area !== "log";
-  const singleTarget = area === "seat" && !multi;
-  const sameAction =
-    singleTarget || area === "ap" || area === "action" || area === "choice";
-  const skip =
-    option?.label.kind === "skipDraw" ||
-    (option?.action.kind === "answer" && option.action.option === "pass");
-  let action: UiKey;
-  if (singleTarget) {
-    action = "action.confirmTarget";
-  } else if (skip) {
-    action = "action.skip";
-  } else if (option?.label.kind === "draw") {
-    action = "control.draw";
-  } else if (
-    choice &&
-    view.confirmation.kind === "ready" &&
-    view.confirmation.offer === choice
-  ) {
-    action = "common.confirm";
-  } else {
-    action = "control.select";
-  }
-  const tips: HintItem[] =
-    locked || waiting || game.result
-      ? []
-      : [
-          area === "hand" &&
-            sorted.length > 1 && [
-              ["sort"],
-              copy(t, moving === undefined ? "control.take" : "control.drop"),
-            ],
-          items.length > 1 && [["left", "right"], copy(t, "control.switch")],
-          canPick
-            ? [sameAction ? ["pick", "accept"] : ["pick"], copy(t, action)]
-            : false,
-          canSubmit && !sameAction && [["accept"], copy(t, "common.confirm")],
-          (playing || !!selectedSkill || picked.length > 0) && [
-            ["back"],
-            copy(t, playing ? "action.cancel" : "common.back"),
-          ],
-          content ? [["details"], copy(t, "control.details")] : false,
-        ];
   return {
     at,
     point,
@@ -517,6 +546,5 @@ export function useNavigation(
         ["first", "second", "third"].includes(key) &&
         (playing || selectedSkill)
       ),
-    tips,
   };
 }

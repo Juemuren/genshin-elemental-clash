@@ -3,7 +3,7 @@ import { requireAt } from "@gec/engine/types";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
-import { CommandHints, KeyHint } from "../../../components/KeyHint";
+import { type HintItem, KeyHint } from "../../../components/KeyHint";
 import { useControls } from "../../../hooks/controls";
 import { itemActions } from "../../../hooks/item";
 import { observeLayout } from "../../../hooks/observeLayout";
@@ -238,8 +238,27 @@ export function Distribution({
     if (match?.action.kind === "answer" && held === undefined)
       submit({ ...match.action, cards: groups.flat() });
   }
+  function commandHints(): HintItem[] {
+    if (inert) return [];
+    if (inspecting) return [[["back"], copy(t, "common.close")]];
+    return [
+      [["prev", "next"], copy(t, "control.region")],
+      [["up", "down"], copy(t, "control.lane")],
+      max > 0 && [["left", "right"], copy(t, "control.position")],
+      (skip || held !== undefined || row.length > 0) && [
+        ["pick"],
+        copy(t, pickLabel()),
+      ],
+      !skip && row.length > 0 && [["details"], copy(t, "control.details")],
+      !!match &&
+        held === undefined &&
+        !skip && [["accept"], copy(t, "distribution.confirm")],
+      [["back"], copy(t, held === undefined ? "match.pause" : "common.cancel")],
+    ];
+  }
   useCommands(true, {
     scene: "distribution",
+    hints: commandHints(),
     run: (key) => {
       if (inert || drag) return;
       warn(undefined);
@@ -390,7 +409,7 @@ export function Distribution({
       </S.Hint>
     );
   }
-  const pickLabel = () => {
+  function pickLabel() {
     if (skip) {
       return "action.skip";
     }
@@ -398,7 +417,7 @@ export function Distribution({
       return "control.take";
     }
     return "control.drop";
-  };
+  }
   return (
     <S.Backdrop inert={inert}>
       <S.Panel aria-label={copy(t, "action.preview")} data-guide="controls">
@@ -522,17 +541,6 @@ export function Distribution({
         </S.Body>
 
         <Actions data-region="distribution">
-          {!inert && (
-            <CommandHints
-              items={[
-                (skip || held !== undefined || row.length > 0) && [
-                  ["pick"],
-                  copy(t, pickLabel()),
-                ],
-                held !== undefined && [["back"], copy(t, "common.cancel")],
-              ]}
-            />
-          )}
           {pass && (
             <button
               data-cursor={controls.enabled && !inert && skip}

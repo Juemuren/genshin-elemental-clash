@@ -165,7 +165,7 @@ export function CommandHints({ items }: { items: HintItem[] }) {
           <span key={keys.join("-")}>
             {keys.map((key, i) => (
               <Fragment key={key}>
-                {i > 0 && keys[0] !== "left" && "/"}
+                {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
                 <KeyHint command={key} />
               </Fragment>
             ))}
