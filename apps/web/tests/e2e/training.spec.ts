@@ -282,7 +282,13 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   const point = await screenBox(hand.first(), "未找到已分配的牌");
   await pause.click();
   await page.mouse.click(point.left + 10, point.top + 10);
-  await expect(page.getByRole("button", { name: "继续对局" })).toBeVisible();
+  const resume = page.getByRole("button", { name: "继续对局" });
+  await expect(resume).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(resume.locator("kbd").filter({ hasText: "Esc" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog").locator(":scope > [data-command-hints]"),
+  ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(hand).toHaveText(placed);
   await pause.click();
@@ -739,13 +745,16 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       expect(index).toBeGreaterThanOrEqual(0);
       for (let i = 0; i < index; i++) await key("ArrowRight", 15);
       await pick();
+      const confirmKey = device === "keyboard" ? "Enter" : "Y";
+      await expect(
+        page.getByRole("button", { name: "确认选角" }).locator("kbd"),
+      ).toHaveText(confirmKey);
       await accept();
       await expect(player).toBeFocused();
-      await tab();
       await expect(
-        page.getByRole("button", { name: "开始训练" }),
-      ).toBeFocused();
-      await pick();
+        page.getByRole("button", { name: "开始训练" }).locator("kbd"),
+      ).toHaveText(confirmKey);
+      await accept();
       await expect(
         page.getByRole("heading", { name: "观星", exact: true }),
       ).toBeVisible();
@@ -808,10 +817,12 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       ).toBeVisible();
       const hints = page.locator("[data-command-hints]");
       await expect(hints).toContainText("确认目标");
+      const footer = await screenBox(hints);
       await tab();
       await expect(hints).toContainText("详情");
       await tab();
       await expect(hints).toContainText("滚动");
+      expect(await screenBox(hints)).toEqual(footer);
       await key("Shift+Tab", 4);
       await key("Shift+Tab", 4);
       await expect(hints).toContainText("确认目标");

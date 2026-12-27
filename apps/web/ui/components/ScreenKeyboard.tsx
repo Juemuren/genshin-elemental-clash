@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TextField } from "../hooks/controls";
 import { copy } from "../i18n";
-import { dialogLayout } from "../styles/mixins";
+import { dialogLayout, scrollBody } from "../styles/mixins";
 
 const alphabet =
   "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .:/+-_=,;!?@#$%&*()[]{}<>|~^'\"\\\u0060";
@@ -53,7 +53,8 @@ export function ScreenKeyboard({
       aria-label={field.ariaLabel ?? field.placeholder}
       onCancel={close}
       css={{
-        ...dialogLayout({ width: 600, height: "content", scroll: "dialog" }),
+        "&[open]": { display: "grid", gridTemplateRows: "minmax(0,1fr) auto" },
+        ...dialogLayout({ width: 600, height: "content", scroll: "body" }),
         padding: 16,
         background: "var(--panel)",
         color: "var(--text)",
@@ -68,62 +69,68 @@ export function ScreenKeyboard({
         },
       }}
     >
-      <output data-scroll="" data-region="text">
-        {text}
-        {hex !== undefined && ` U+${hex}`}
-      </output>
-      <div
-        data-grid=""
-        data-region="keys"
-        css={{ display: "grid", gridTemplateColumns: "repeat(10,1fr)", gap: 3 }}
-      >
-        {Array.from(
-          hex === undefined ? alphabet : "0123456789ABCDEF",
-          (letter) => (
-            <button
-              type="button"
-              key={letter}
-              onClick={() => {
-                if (hex !== undefined) setHex((hex + letter).slice(0, 6));
-                else setText(text + letter);
-              }}
-            >
-              {letter === " " ? "␣" : letter}
-            </button>
-          ),
-        )}
-      </div>
-      <div data-region="edit" css={{ display: "flex", gap: 6, marginTop: 8 }}>
-        <button
-          type="button"
-          onClick={() =>
-            hex === undefined
-              ? setText(Array.from(text).slice(0, -1).join(""))
-              : setHex(hex.slice(0, -1))
-          }
+      <div css={scrollBody}>
+        <output data-scroll="" data-region="text">
+          {text}
+          {hex !== undefined && ` U+${hex}`}
+        </output>
+        <div
+          data-grid=""
+          data-region="keys"
+          css={{
+            display: "grid",
+            gridTemplateColumns: "repeat(10,1fr)",
+            gap: 3,
+          }}
         >
-          ⌫
-        </button>
-        <button type="button" onClick={() => setText("")}>
-          ⌧
-        </button>
-        <button
-          type="button"
-          onClick={() => setHex(hex === undefined ? "" : undefined)}
-        >
-          U+
-        </button>
-        <button
-          type="button"
-          disabled={field.maxLength >= 0 && text.length > field.maxLength}
-          data-confirm=""
-          onClick={apply}
-        >
-          {copy(t, "common.confirm")}
-        </button>
-        <button type="button" onClick={close}>
-          {copy(t, "common.cancel")}
-        </button>
+          {Array.from(
+            hex === undefined ? alphabet : "0123456789ABCDEF",
+            (letter) => (
+              <button
+                type="button"
+                key={letter}
+                onClick={() => {
+                  if (hex !== undefined) setHex((hex + letter).slice(0, 6));
+                  else setText(text + letter);
+                }}
+              >
+                {letter === " " ? "␣" : letter}
+              </button>
+            ),
+          )}
+        </div>
+        <div data-region="edit" css={{ display: "flex", gap: 6, marginTop: 8 }}>
+          <button
+            type="button"
+            onClick={() =>
+              hex === undefined
+                ? setText(Array.from(text).slice(0, -1).join(""))
+                : setHex(hex.slice(0, -1))
+            }
+          >
+            ⌫
+          </button>
+          <button type="button" onClick={() => setText("")}>
+            ⌧
+          </button>
+          <button
+            type="button"
+            onClick={() => setHex(hex === undefined ? "" : undefined)}
+          >
+            U+
+          </button>
+          <button
+            type="button"
+            disabled={field.maxLength >= 0 && text.length > field.maxLength}
+            data-confirm=""
+            onClick={apply}
+          >
+            {copy(t, "common.confirm")}
+          </button>
+          <button type="button" onClick={close}>
+            {copy(t, "common.cancel")}
+          </button>
+        </div>
       </div>
     </dialog>
   );

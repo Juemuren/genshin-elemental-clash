@@ -10,7 +10,6 @@ import { elementAppearance } from "../../presentation/element-appearance";
 import { Button, ButtonIcon } from "../Button";
 import { ElementIcon } from "../ElementIcon";
 import { HelpTip } from "../HelpTip";
-import { KeyHint } from "../KeyHint";
 import { SkillList } from "../SkillList";
 import { usePaginatedLayout } from "./hooks";
 import * as S from "./styles";
@@ -143,12 +142,6 @@ export function CharacterPicker({
       !busy && view === "list" && [["pick"], copy(t, "control.select")],
       paginated && view === "list" && [["details"], copy(t, "control.details")],
       view === "detail" && [["up", "down"], copy(t, "control.scroll")],
-      !busy &&
-        !!main &&
-        (!paired || !!deputy) && [
-          ["accept"],
-          copy(t, "character.confirmCharacter"),
-        ],
       [["back"], copy(t, "common.back")],
     ],
     run: (key) => {
@@ -221,9 +214,10 @@ export function CharacterPicker({
       type="button"
       variant="primary"
       disabled={busy || !main || (paired && !deputy)}
+      data-picker-confirm=""
       onClick={finish}
     >
-      {copy(t, "character.confirmCharacter")} <KeyHint command="accept" />
+      {copy(t, "character.confirmCharacter")}
     </Button>
   );
   return (

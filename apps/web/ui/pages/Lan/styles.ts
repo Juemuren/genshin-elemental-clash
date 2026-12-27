@@ -188,11 +188,12 @@ export const Dialog = styled.dialog({
   inset: "50% auto auto 50%",
   transform: "translate(-50%, -50%)",
   margin: 0,
+  "&[open]": { display: "grid", gridTemplateRows: "minmax(0,1fr) auto" },
   ...dialogLayout({
     width: 760,
     height: "content",
     inlineInset: 24,
-    scroll: "dialog",
+    scroll: "body",
   }),
   padding: "clamp(18px,4vmin,36px)",
   background: "var(--panel)",

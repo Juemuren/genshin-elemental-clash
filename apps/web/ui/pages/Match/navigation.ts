@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import type { HintItem } from "../../components/KeyHint";
-import { type Command, useControls } from "../../hooks/controls";
+import { useControls } from "../../hooks/controls";
 import {
   adjacent,
   insertCard,
@@ -538,13 +538,6 @@ export function useNavigation(
     selected,
     multi,
     cursor: active && typeof id === "number" ? id : undefined,
-    showHint: (key: Command) =>
-      !locked &&
-      !waiting &&
-      !(key === "accept" && (!canSubmit || sameAction) && !ending) &&
-      !(
-        ["first", "second", "third"].includes(key) &&
-        (playing || selectedSkill)
-      ),
+    showSkillHints: !locked && !waiting && !playing && !selectedSkill,
   };
 }

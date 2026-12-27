@@ -118,8 +118,12 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   ).toBeVisible();
   await guest.getByRole("button", { name: /2 号位.*房主/ }).click();
   await host.getByRole("button", { name: /同意与/ }).click();
-  await start.click();
+  await expect(start.locator("kbd")).toHaveText("Enter");
+  await host.keyboard.press("Enter");
   await host.getByRole("button", { name: /八重神子/ }).click();
+  await expect(
+    host.getByRole("button", { name: "确认选角" }).locator("kbd"),
+  ).toHaveText("Enter");
   await host.keyboard.press("Enter");
   await expect(
     host.getByRole("heading", { name: "等待其他玩家选角" }),

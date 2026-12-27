@@ -6,7 +6,7 @@ import { Button } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
-import { stageZoom } from "../../styles/mixins";
+import { scrollBody, stageZoom } from "../../styles/mixins";
 import { radius, shadow, typography } from "../../styles/tokens";
 
 const overlay = css({
@@ -25,8 +25,7 @@ const panel = css({
   width: 416,
   maxWidth: "100%",
   maxHeight: "100%",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
+  overflow: "hidden",
   padding: "30px 32px 24px",
   background: "linear-gradient(155deg,var(--panel),var(--canvas) 72%)",
   color: "var(--text)",
@@ -65,13 +64,14 @@ const panel = css({
     "form button, footer button": { minHeight: 44 },
     footer: { paddingTop: 6, marginTop: 0 },
   },
-  "> button": {
+  button: { position: "relative" },
+  "> div > button": {
     padding: "12px 16px",
     borderRadius: radius["2xl"],
     fontWeight: typography.weight.medium,
   },
-  "> button:not(:disabled):hover": { background: "var(--panel-raised)" },
-  "> button:first-of-type": {
+  "> div > button:not(:disabled):hover": { background: "var(--panel-raised)" },
+  "> div > button:first-of-type": {
     background: "var(--accent)",
     letterSpacing: 2,
     "&:hover": { background: "var(--accent-hover)" },
@@ -104,7 +104,7 @@ const panel = css({
     borderTop: "1px solid var(--hud-border)",
     fontSize: typography.size.compact,
     color: "var(--text-muted)",
-    button: { padding: "8px 16px" },
+    button: { padding: "8px 16px", "&:has(kbd)": { paddingRight: 72 } },
   },
 });
 export function PausePanel({
@@ -149,93 +149,99 @@ export function PausePanel({
   return (
     <div css={overlay}>
       <dialog open css={panel} aria-modal="true" aria-labelledby={title}>
-        <h2 id={title}>
-          {copy(t, editing ? "records.manual" : "match.paused")}
-        </h2>
-        <p>
-          {mode} · {copy(t, "match.round", { round })}
-        </p>
-        {editing ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (save(false, id || undefined, name)) setEditing(false);
-            }}
-          >
-            {entries.length > 0 && (
-              <Choice
-                label={copy(t, "save.select")}
-                value={id}
-                options={[
-                  ["", copy(t, "save.newSave")],
-                  ...entries.map(
-                    (entry) =>
-                      [
-                        entry.id,
-                        (entry.name || entry.snapshot.record.config.mode) +
-                          " · " +
-                          new Date(entry.time).toLocaleString(i18n.language, {
-                            hour12: false,
-                          }),
-                      ] as const,
-                  ),
-                ]}
-                onChange={(key) => {
-                  setId(key);
-                  setName(entries.find((item) => item.id === key)?.name ?? "");
-                }}
+        <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
+          <h2 id={title}>
+            {copy(t, editing ? "records.manual" : "match.paused")}
+          </h2>
+          <p>
+            {mode} · {copy(t, "match.round", { round })}
+            {!editing && <span data-menu-hints="" css={{ marginLeft: 12 }} />}
+          </p>
+          {editing ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (save(false, id || undefined, name)) setEditing(false);
+              }}
+            >
+              {entries.length > 0 && (
+                <Choice
+                  label={copy(t, "save.select")}
+                  value={id}
+                  options={[
+                    ["", copy(t, "save.newSave")],
+                    ...entries.map(
+                      (entry) =>
+                        [
+                          entry.id,
+                          (entry.name || entry.snapshot.record.config.mode) +
+                            " · " +
+                            new Date(entry.time).toLocaleString(i18n.language, {
+                              hour12: false,
+                            }),
+                        ] as const,
+                    ),
+                  ]}
+                  onChange={(key) => {
+                    setId(key);
+                    setName(
+                      entries.find((item) => item.id === key)?.name ?? "",
+                    );
+                  }}
+                />
+              )}
+              <input
+                ref={field}
+                aria-label={copy(t, "records.name")}
+                placeholder={copy(t, "records.name")}
+                maxLength={32}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
-            )}
-            <input
-              ref={field}
-              aria-label={copy(t, "records.name")}
-              placeholder={copy(t, "records.name")}
-              maxLength={32}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <div>
-              <Button type="button" onClick={() => setEditing(false)}>
-                {copy(t, "common.cancel")}
+              <div>
+                <Button type="button" onClick={() => setEditing(false)}>
+                  {copy(t, "common.cancel")}
+                </Button>
+                <Button type="submit" variant={id ? "danger" : "primary"}>
+                  {copy(t, id ? "save.overwrite" : "save.newSave")}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <Button
+                data-cancel=""
+                ref={primary}
+                type="button"
+                variant="primary"
+                onClick={resume}
+              >
+                {copy(t, "match.continue")}
               </Button>
-              <Button type="submit" variant={id ? "danger" : "primary"}>
-                {copy(t, id ? "save.overwrite" : "save.newSave")}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <Button
-              ref={primary}
-              type="button"
-              variant="primary"
-              onClick={resume}
-            >
-              {copy(t, "match.continue")}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setEditing(true)}
-              disabled={saved}
-            >
-              {copy(t, saved ? "save.saved" : "records.manual")}
-            </Button>
-            <Button type="button" onClick={() => save(true)}>
-              {copy(t, "save.exit")}
-            </Button>
-            <footer>
-              <span id={warning}>{copy(t, "match.leaveWarning")}</span>
               <Button
                 type="button"
-                variant="danger"
-                aria-describedby={warning}
-                onClick={abandon}
+                onClick={() => setEditing(true)}
+                disabled={saved}
               >
-                {copy(t, "match.abandon")}
+                {copy(t, saved ? "save.saved" : "records.manual")}
               </Button>
-            </footer>
-          </>
-        )}
+              <Button type="button" onClick={() => save(true)}>
+                {copy(t, "save.exit")}
+              </Button>
+              <footer>
+                <span id={warning}>{copy(t, "match.leaveWarning")}</span>
+                <Button
+                  type="button"
+                  variant="danger"
+                  aria-describedby={warning}
+                  onClick={abandon}
+                >
+                  {copy(t, "match.abandon")}
+                </Button>
+              </footer>
+            </>
+          )}
+        </div>
       </dialog>
     </div>
   );

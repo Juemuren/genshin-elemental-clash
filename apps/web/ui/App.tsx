@@ -30,6 +30,7 @@ import { GlobalStyles } from "./styles/global";
 import {
   dialogLayout,
   rotatedDialogViewport,
+  scrollBody,
   stageSize,
   stageTouchSize,
 } from "./styles/mixins";
@@ -59,7 +60,7 @@ function LocalMenu({
       ref={dialog}
       onClose={resume}
       css={{
-        ...dialogLayout({ width: 360, height: "content", scroll: "dialog" }),
+        ...dialogLayout({ width: 360, height: "content", scroll: "body" }),
         background: "var(--panel)",
         color: "var(--text)",
         border: "1px solid var(--border)",
@@ -67,29 +68,36 @@ function LocalMenu({
         padding: 20,
         display: "grid",
         gap: 12,
-        button: { padding: 12, "@media (pointer: coarse)": { minHeight: 44 } },
+        button: {
+          position: "relative",
+          padding: 12,
+          "@media (pointer: coarse)": { minHeight: 44 },
+        },
       }}
     >
-      {confirm && (
-        <p>
-          {copy(t, selection ? "lan.confirmLeaveDraft" : "lan.confirmLeave")}
-        </p>
-      )}
-      <button type="button" onClick={resume}>
-        {copy(t, confirm ? "common.cancel" : "match.continue")}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (confirm) leave();
-          else {
-            ask(true);
-            dialog.current?.querySelector("button")?.focus();
-          }
-        }}
-      >
-        {copy(t, "menu.mainMenu")}
-      </button>
+      <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
+        {confirm && (
+          <p>
+            {copy(t, selection ? "lan.confirmLeaveDraft" : "lan.confirmLeave")}
+          </p>
+        )}
+        <div data-menu-hints="" css={{ textAlign: "center" }} />
+        <button type="button" data-cancel="" onClick={resume}>
+          {copy(t, confirm ? "common.cancel" : "match.continue")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm) leave();
+            else {
+              ask(true);
+              dialog.current?.querySelector("button")?.focus();
+            }
+          }}
+        >
+          {copy(t, "menu.mainMenu")}
+        </button>
+      </div>
     </dialog>
   );
 }
@@ -113,8 +121,7 @@ const stage = css({
   // 原生模态框和弹出层位于浏览器顶层，不随舞台的 transform 旋转。
   '&[data-rotated="true"]': {
     ...rotatedDialogViewport,
-    "--hint-rotation": "90deg",
-    "& dialog:modal, & :popover-open:not([data-command-hints])": {
+    "& dialog:modal, & :popover-open": {
       positionArea: "none",
       inset: "50% auto auto 50%",
       margin: 0,
@@ -128,7 +135,27 @@ const stage = css({
   "@media (pointer: coarse)": {
     "--header-height": `max(${stageSize(46, 58)}, ${stageTouchSize})`,
   },
-  gridTemplateRows: "var(--header-height) minmax(0, 1fr)",
+  gridTemplateRows:
+    "var(--header-height) minmax(0, 1fr) var(--hint-height, 0px)",
+  "--hint-size": "40px",
+  "&:is([data-scene=match],[data-scene=playback],[data-scene=result])": {
+    "--hint-size": "34px",
+    "& > [data-command-hints]": {
+      background: "var(--header)",
+      paddingInline: 12,
+    },
+  },
+  "&[data-hints=visible]": { "--hint-height": "var(--hint-size)" },
+  // 桌面端自动模式下，鼠标与键盘交替输入时不移动牌桌或按钮。
+  "@media (pointer: fine)": {
+    "&[data-hints=auto]": { "--hint-height": "var(--hint-size)" },
+  },
+  "& > [data-command-hints]": {
+    gridRow: 3,
+    gridColumn: 1,
+    zIndex: 1,
+    paddingInline: 24,
+  },
   overflow: "clip",
 });
 export function App() {
@@ -257,7 +284,7 @@ export function App() {
       <Controls.Provider
         value={{
           ...settings,
-          navigating: input.device !== "none",
+          navigating: input.navigating,
           hints,
           menu,
           back: lan ? menu : leaveScene,
@@ -267,13 +294,17 @@ export function App() {
           <GlobalStyles />
           <div css={viewport}>
             <main
-              data-navigating={input.device !== "none"}
+              data-navigating={input.navigating}
               data-scene={headerScene()}
+              data-hints={hints === "none" ? settings.hints : "visible"}
               css={stage}
               {...viewportProps}
             >
               {input.navigation && hints !== "none" && (
-                <NavigationHints router={input.navigation} />
+                <NavigationHints
+                  router={input.navigation}
+                  inlineOnly={settings.hints === "auto" && input.mouse}
+                />
               )}
               {input.description &&
                 createPortal(
@@ -281,7 +312,7 @@ export function App() {
                     role="tooltip"
                     css={{
                       position: "absolute",
-                      bottom: 12,
+                      bottom: "calc(12px + var(--hint-height, 0px))",
                       left: "50%",
                       transform: "translateX(-50%)",
                       zIndex: 100,

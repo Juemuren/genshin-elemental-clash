@@ -167,6 +167,7 @@ export function ModeSetup({
           onPick={(bot) => setBots(opponents.map((current) => current ?? bot))}
         />
         <Button
+          data-start=""
           type="button"
           variant="primary"
           disabled={!full || factions.length !== factionCount}

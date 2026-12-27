@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useControls } from "../hooks/controls";
 import type { createRouter } from "../hooks/scene";
 import { copy } from "../i18n";
-import { dialogViewport, floatingWidth } from "../styles/mixins";
-import { CommandHints, type HintItem } from "./KeyHint";
+import { CommandHints, type HintItem, KeyHint } from "./KeyHint";
 
 type Router = ReturnType<typeof createRouter>;
 type Context = NonNullable<ReturnType<Router["context"]>>;
@@ -59,15 +59,86 @@ function commands(t: TFunction, state: Context, pad: boolean): HintItem[] {
   ];
 }
 
-export function NavigationHints({ router }: { router: Router }) {
+function menuKey(button: Element, command: "pick" | "back") {
+  return createPortal(
+    <span
+      inert
+      css={{
+        position: "absolute",
+        [command === "pick" ? "right" : "left"]: 10,
+        top: "50%",
+        transform: "translateY(-50%)",
+        letterSpacing: 0,
+      }}
+    >
+      <KeyHint command={command} />
+    </span>,
+    button,
+  );
+}
+
+function MenuHints({ state, menu }: { state: Context; menu: HTMLElement }) {
+  const { t } = useTranslation();
+  const { node, modal, back } = state;
+  const pick =
+    node?.matches("button:enabled") && node.closest("[data-region=menu],dialog")
+      ? node
+      : undefined;
+  const cancel = modal?.querySelector<HTMLElement>("[data-cancel]");
+  return (
+    <>
+      {createPortal(
+        <span
+          data-command-hints=""
+          inert
+          css={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            fontSize: 13,
+            letterSpacing: 0,
+          }}
+        >
+          <KeyHint command={pick ? "up" : "left"} />
+          <KeyHint command={pick ? "down" : "right"} />
+          {copy(t, "control.move")}
+          {!cancel && (
+            <>
+              <KeyHint command="prev" />/<KeyHint command="next" />
+              {copy(t, "control.region")}
+            </>
+          )}
+          {!pick && (
+            <>
+              <KeyHint command="pick" />
+              {copy(t, "control.select")}
+            </>
+          )}
+          {!cancel && back && (
+            <>
+              <KeyHint command="back" />
+              {copy(t, "common.back")}
+            </>
+          )}
+        </span>,
+        menu,
+      )}
+      {pick && menuKey(pick, "pick")}
+      {cancel && menuKey(cancel, "back")}
+    </>
+  );
+}
+
+export function NavigationHints({
+  router,
+  inlineOnly,
+}: {
+  router: Router;
+  inlineOnly: boolean;
+}) {
   const { hints } = useControls();
   const { t } = useTranslation();
-  const panel = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<{
-    items: HintItem[];
-    modal?: HTMLElement;
-    top: boolean;
-  }>();
+  const [view, setView] = useState<{ state: Context; host?: HTMLElement }>();
   useLayoutEffect(() => {
     let frame = 0;
     function refresh() {
@@ -76,17 +147,16 @@ export function NavigationHints({ router }: { router: Router }) {
         frame = 0;
         const state = router.context();
         if (!state) return;
-        const rect = state.node?.getBoundingClientRect();
-        const rotated = panel.current?.closest("[data-rotated=true]");
-        const top =
-          !!rect &&
-          (rotated
-            ? rect.left < innerWidth * 0.2
-            : rect.bottom > innerHeight * 0.8);
+        // 下拉菜单只接管命令，沿用所在面板的提示区。
+        const dialog = state.modal?.closest<HTMLElement>(
+          "dialog[open],[role=dialog],[role=alertdialog]",
+        );
         setView({
-          items: commands(t, state, hints === "gamepad"),
-          modal: state.modal,
-          top,
+          state,
+          host:
+            dialog?.querySelector<HTMLElement>("[data-hint-host]") ??
+            dialog ??
+            undefined,
         });
       });
     }
@@ -96,41 +166,48 @@ export function NavigationHints({ router }: { router: Router }) {
       unsubscribe();
       cancelAnimationFrame(frame);
     };
-  }, [router, hints, t]);
-  // 模态框和下拉菜单位于浏览器顶层。提示随顶层变化重新显示，不获取焦点。
-  const modal = view?.modal;
-  const visible = !!view?.items.some(Boolean);
-  useLayoutEffect(() => {
-    const node = panel.current;
-    if (!visible || !node || modal?.isConnected === false) return;
-    node.showPopover();
-    return () => node.hidePopover();
-  }, [modal, visible]);
-  const edge = view?.top ? "-1" : "1";
-  return (
+  }, [router]);
+  if (!view) return null;
+  const { state } = view;
+  if (state.menu) return <MenuHints state={state} menu={state.menu} />;
+  const confirm =
+    !state.editing && !state.inspecting && (state.pickerConfirm || state.start);
+  const host = view.host;
+  const bar = (
     <div
       data-command-hints=""
-      popover="manual"
       inert
-      ref={panel}
       css={{
-        position: "fixed",
-        inset: "50% auto auto 50%",
-        margin: 0,
-        transform: `translate(-50%, -50%) rotate(var(--hint-rotation, 0deg)) translateY(calc(${edge} * (${dialogViewport.height} / 2 - 50% - 6px)))`,
+        containerType: "inline-size",
+        minWidth: 0,
+        alignSelf: "stretch",
+        justifySelf: "stretch",
+        display: "grid",
+        alignItems: "center",
         pointerEvents: "none",
-        background: "var(--panel)",
         color: "var(--text)",
-        border: "1px solid var(--border)",
-        borderRadius: 10,
-        boxShadow: "0 2px 12px #0004",
-        padding: "6px 12px",
-        width: "max-content",
-        maxWidth: floatingWidth(1100, 6),
-        "&::backdrop": { pointerEvents: "none" },
+        ...(host && {
+          flexShrink: 0,
+          borderTop: "1px solid var(--border)",
+          padding: "6px 8px",
+          position: "relative",
+          background: "var(--panel)",
+        }),
       }}
     >
-      {view && <CommandHints items={view.items} />}
+      <CommandHints items={commands(t, state, hints === "gamepad")} />
     </div>
+  );
+  return (
+    <>
+      {!inlineOnly && (host ? createPortal(bar, host) : bar)}
+      {confirm &&
+        createPortal(
+          <span inert css={{ marginLeft: 8, letterSpacing: 0 }}>
+            <KeyHint command="accept" />
+          </span>,
+          confirm,
+        )}
+    </>
   );
 }

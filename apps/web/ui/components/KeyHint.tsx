@@ -1,5 +1,5 @@
 import { css } from "@emotion/react";
-import { Fragment } from "react";
+import { Fragment, type ReactElement } from "react";
 import { bindings, type Command, useControls } from "../hooks/controls";
 import { palette } from "../styles/theme";
 import { typography } from "../styles/tokens";
@@ -141,38 +141,67 @@ export type HintItem =
   | undefined;
 const row = css({
   display: "flex",
-  justifyContent: "center",
   alignItems: "center",
-  gap: "6px 14px",
-  flexWrap: "wrap",
+  justifyContent: "space-between",
+  gap: 4,
   fontSize: typography.size.small,
+  minHeight: 22,
+  "@container (width >= 1120px)": {
+    "main > [data-command-hints] > &": {
+      zoom: "clamp(1, calc(1 / var(--stage-scale, 1)), 1.25)",
+    },
+  },
   "& > span": {
+    display: "flex",
+    alignItems: "center",
+    gap: "4px clamp(8px, 1.6cqw, 24px)",
+    flexWrap: "wrap",
+  },
+  "& > [data-actions]": { justifyContent: "flex-end" },
+  "& > span > span": {
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
     whiteSpace: "nowrap",
   },
+  "@container (width < 660px)": {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "repeat(2, minmax(22px, auto))",
+    fontSize: 12,
+    "& > span > span": { gap: 2 },
+    "kbd[data-device=keyboard]": { paddingInline: 2 },
+  },
 });
 export function CommandHints({ items }: { items: HintItem[] }) {
   const { hints } = useControls();
   if (hints === "none" || !items.some(Boolean)) return null;
+  const navigation: ReactElement[] = [];
+  const actions: ReactElement[] = [];
+  for (const item of items) {
+    if (!item) continue;
+    const [keys, label] = item;
+    const group = keys.some((key) =>
+      ["left", "right", "up", "down", "prev", "next"].includes(key),
+    )
+      ? navigation
+      : actions;
+    group.push(
+      <span key={keys.join("-")}>
+        {keys.map((key, i) => (
+          <Fragment key={key}>
+            {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
+            <KeyHint command={key} />
+          </Fragment>
+        ))}
+        {label}
+      </span>,
+    );
+  }
   return (
     <small css={row}>
-      {items.map((item) => {
-        if (!item) return null;
-        const [keys, label] = item;
-        return (
-          <span key={keys.join("-")}>
-            {keys.map((key, i) => (
-              <Fragment key={key}>
-                {i > 0 && keys[0] !== "left" && keys[0] !== "up" && "/"}
-                <KeyHint command={key} />
-              </Fragment>
-            ))}
-            {label}
-          </span>
-        );
-      })}
+      <span>{navigation}</span>
+      <span data-actions="">{actions}</span>
     </small>
   );
 }

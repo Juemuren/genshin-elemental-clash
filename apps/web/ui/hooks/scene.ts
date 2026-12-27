@@ -53,6 +53,12 @@ function visible(node: HTMLElement) {
     !node.closest("[inert],[hidden]")
   );
 }
+function startButton(root: HTMLElement) {
+  const button = root.querySelector<HTMLButtonElement>(
+    "button[data-start]:enabled",
+  );
+  return button && visible(button) ? button : undefined;
+}
 function layer() {
   const layers = [
     ...document.querySelectorAll<HTMLElement>(
@@ -313,6 +319,13 @@ export function createRouter(
       }
     }
     const input = currentScene(scenes, modal);
+    if (key === "accept" && !modal && !input) {
+      const start = startButton(root);
+      if (start) {
+        start.click();
+        return true;
+      }
+    }
     const prior = memory.get(root);
     const state: Memory =
       prior && prior.scene === input?.scene && prior.page === root.dataset.scene
@@ -480,6 +493,12 @@ export function createRouter(
       modal,
       node,
       hints: custom ? input?.hints : undefined,
+      start: !modal && !input ? startButton(root) : undefined,
+      pickerConfirm:
+        custom &&
+        input?.scene === "picker" &&
+        root.querySelector<HTMLElement>("[data-picker-confirm]:enabled"),
+      menu: root.querySelector<HTMLElement>("[data-menu-hints]"),
       editing:
         document.activeElement === node &&
         field(node) &&

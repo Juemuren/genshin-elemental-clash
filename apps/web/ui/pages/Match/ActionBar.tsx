@@ -8,7 +8,6 @@ import {
 import { Fragment } from "react";
 import { Trans } from "react-i18next";
 import { Button } from "../../components/Button";
-import { KeyHint } from "../../components/KeyHint";
 import { copy, entity, formatMessage } from "../../i18n";
 import { phasePresentation } from "../../presentation/phases";
 import { CardButton } from "./CardButton";
@@ -166,12 +165,10 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
               if (finish) interaction.choose(finish);
             }}
           >
-            {copy(t, "common.confirm")}{" "}
-            {nav.showHint("accept") && <KeyHint command="accept" />}
+            {copy(t, "common.confirm")}
           </Button>
           <button type="button" onClick={() => nav.end(false)}>
-            {copy(t, "common.cancel")}{" "}
-            {nav.showHint("back") && <KeyHint command="back" />}
+            {copy(t, "common.cancel")}
           </button>
         </S.Actions>
       </S.Controls>
@@ -300,8 +297,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             disabled={!cardPlay.ready}
             onClick={cardPlay.confirm}
           >
-            {copy(t, "action.useSelectedCard")}{" "}
-            {nav.showHint("accept") && <KeyHint command="accept" />}
+            {copy(t, "action.useSelectedCard")}
           </Button>
           <button type="button" onClick={cardPlay.cancel}>
             {copy(t, "action.cancel")}
@@ -442,8 +438,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
             variant={confirmation.kind === "ready" ? "primary" : undefined}
             onClick={confirm}
           >
-            {renderConfirmation()}{" "}
-            {nav.showHint("accept") && <KeyHint command="accept" />}
+            {renderConfirmation()}
           </Button>
         )}
         {actions
@@ -492,10 +487,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
                 data-cursor={nav.at("action", offer.key)}
                 onClick={() => choose(offer)}
               >
-                {renderOffer()}{" "}
-                {offer.label.kind === "endPlay" && nav.showHint("end") && (
-                  <KeyHint command="end" />
-                )}
+                {renderOffer()}
               </Button>
             );
           })}

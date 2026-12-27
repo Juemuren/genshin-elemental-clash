@@ -68,6 +68,7 @@ export function TrainingSetup({
       <Room.RoomActions data-region="start">
         {error && <p role="alert">{formatMessage(t, error)}</p>}
         <Button
+          data-start=""
           type="button"
           variant="primary"
           disabled={busy || !picks.player}

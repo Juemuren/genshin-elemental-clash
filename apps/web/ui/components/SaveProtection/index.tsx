@@ -1,7 +1,7 @@
 import { css } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 import { copy } from "../../i18n";
-import { stageZoom } from "../../styles/mixins";
+import { scrollBody, stageZoom } from "../../styles/mixins";
 import { Button } from "../Button";
 
 const overlay = css({
@@ -19,8 +19,7 @@ const dialog = css({
   padding: 26,
   maxWidth: 460,
   maxHeight: "100%",
-  overflowY: "auto",
-  overscrollBehavior: "contain",
+  overflow: "hidden",
   borderRadius: 16,
   background: "var(--panel)",
   display: "grid",
@@ -43,17 +42,19 @@ export function SaveProtection({
   return (
     <div css={overlay}>
       <div role="dialog" aria-label={copy(t, "save.backup")} css={dialog}>
-        <p>{copy(t, "save.backup")}</p>
-        <Button type="button" variant="primary" onClick={() => confirm(true)}>
-          {copy(t, "save.keep")}
-        </Button>
-        <Button type="button" onClick={() => confirm(false)}>
-          {copy(t, "save.replace")}
-        </Button>
+        <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
+          <p>{copy(t, "save.backup")}</p>
+          <Button type="button" variant="primary" onClick={() => confirm(true)}>
+            {copy(t, "save.keep")}
+          </Button>
+          <Button type="button" onClick={() => confirm(false)}>
+            {copy(t, "save.replace")}
+          </Button>
 
-        <Button type="button" data-cancel="" onClick={cancel}>
-          {copy(t, "common.cancel")}
-        </Button>
+          <Button type="button" data-cancel="" onClick={cancel}>
+            {copy(t, "common.cancel")}
+          </Button>
+        </div>{" "}
       </div>
     </div>
   );

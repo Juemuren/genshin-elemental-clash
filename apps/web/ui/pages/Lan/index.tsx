@@ -20,6 +20,7 @@ import { useMatch } from "../../../application/match";
 import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { HelpTip } from "../../components/HelpTip";
 import { copy } from "../../i18n";
+import { scrollBody } from "../../styles/mixins";
 import { LanCode } from "../LanCode";
 import { MenuScene } from "../MainMenu";
 import { useRoom } from "./hooks";
@@ -117,43 +118,45 @@ function Diagnostics({
       onCancel={close}
       aria-label={copy(t, "lanDiagnostics.title")}
     >
-      <DialogHeader
-        title={copy(t, "lanDiagnostics.title")}
-        hint={allowConnect ? copy(t, "lanHelp.connectHint") : undefined}
-        close={close}
-      />
-      <p>{copy(t, "lanDiagnostics.privacy")}</p>
-      <textarea
-        aria-label={copy(t, "lanDiagnostics.title")}
-        readOnly
-        ref={field}
-        value={log}
-        spellCheck={false}
-      />
-      {feedback && (
-        <p role="status">
-          {copy(
-            t,
-            feedback === "copied" ? "lan.copied" : "lanDiagnostics.selectLog",
-          )}
-        </p>
-      )}
-      <footer>
-        {allowConnect && (
-          <Button
-            type="button"
-            onClick={() => {
-              close();
-              room.connect();
-            }}
-          >
-            {copy(t, "lanDiagnostics.connectGuest")}
-          </Button>
+      <div css={scrollBody}>
+        <DialogHeader
+          title={copy(t, "lanDiagnostics.title")}
+          hint={allowConnect ? copy(t, "lanHelp.connectHint") : undefined}
+          close={close}
+        />
+        <p>{copy(t, "lanDiagnostics.privacy")}</p>
+        <textarea
+          aria-label={copy(t, "lanDiagnostics.title")}
+          readOnly
+          ref={field}
+          value={log}
+          spellCheck={false}
+        />
+        {feedback && (
+          <p role="status">
+            {copy(
+              t,
+              feedback === "copied" ? "lan.copied" : "lanDiagnostics.selectLog",
+            )}
+          </p>
         )}
-        <Button type="button" onClick={copyLog}>
-          {copy(t, "lanDiagnostics.copyLog")}
-        </Button>
-      </footer>
+        <footer>
+          {allowConnect && (
+            <Button
+              type="button"
+              onClick={() => {
+                close();
+                room.connect();
+              }}
+            >
+              {copy(t, "lanDiagnostics.connectGuest")}
+            </Button>
+          )}
+          <Button type="button" onClick={copyLog}>
+            {copy(t, "lanDiagnostics.copyLog")}
+          </Button>
+        </footer>
+      </div>
     </S.Dialog>
   );
 }
@@ -244,8 +247,10 @@ function Details({ room, host }: { room: Session; host: boolean }) {
   };
   return (
     <S.Dialog ref={dialog} aria-label={title} onCancel={close}>
-      <DialogHeader title={title} close={close} hint={hint} />
-      {renderDialog()}
+      <div css={scrollBody}>
+        <DialogHeader title={title} close={close} hint={hint} />
+        {renderDialog()}
+      </div>
     </S.Dialog>
   );
 }

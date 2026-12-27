@@ -175,15 +175,13 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
                   }}
                 >
                   {name}{" "}
-                  {available.includes(skill) &&
-                    i < 3 &&
-                    nav.showHint("first") && (
-                      <KeyHint
-                        command={
-                          (["first", "second", "third"] as const)[i] ?? "third"
-                        }
-                      />
-                    )}
+                  {available.includes(skill) && i < 3 && nav.showSkillHints && (
+                    <KeyHint
+                      command={
+                        (["first", "second", "third"] as const)[i] ?? "third"
+                      }
+                    />
+                  )}
                 </button>
               );
             })}

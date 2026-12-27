@@ -68,7 +68,9 @@ export function pulse() {
 }
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
 export function useDevices({ keyboard, gamepad }: SettingsState) {
-  const [device, setDevice] = useState<"none" | "keyboard" | "gamepad">(() =>
+  const [device, setDevice] = useState<
+    "none" | "mouse" | "keyboard" | "gamepad"
+  >(() =>
     keyboard && !matchMedia("(pointer: coarse)").matches ? "keyboard" : "none",
   );
   const [navigation, setNavigation] =
@@ -79,7 +81,8 @@ export function useDevices({ keyboard, gamepad }: SettingsState) {
   useEffect(() => {
     const router = createRouter(scenes, notice, edit);
     setNavigation(router);
-    const pointer = () => setDevice("none");
+    const pointer = (event: PointerEvent) =>
+      setDevice(event.pointerType === "mouse" && keyboard ? "mouse" : "none");
     window.addEventListener("pointerdown", pointer, true);
     function route(key: Command, pad: boolean) {
       const handled = router.run(key, pad);
@@ -162,7 +165,9 @@ export function useDevices({ keyboard, gamepad }: SettingsState) {
   }, [keyboard, gamepad, scenes]);
   return {
     navigation,
-    device,
+    device: device === "mouse" ? "keyboard" : device,
+    mouse: device === "mouse",
+    navigating: device === "keyboard" || device === "gamepad",
     scenes,
     description,
     field,

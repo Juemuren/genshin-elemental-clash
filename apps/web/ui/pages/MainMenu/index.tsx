@@ -31,6 +31,7 @@ const scene = css({
     margin: "8px 0 58px 4px",
   },
   button: {
+    position: "relative",
     display: "block",
     marginBottom: 12,
     small: {
@@ -159,6 +160,15 @@ export function MenuScene({ children }: { children: ReactNode }) {
         animate={{ opacity: 1, x: 0 }}
       >
         {children}
+        <div
+          data-menu-hints=""
+          css={{
+            height: 28,
+            display: "flex",
+            alignItems: "center",
+            color: "var(--text-muted)",
+          }}
+        />
       </motion.div>
       <div css={orbit} aria-hidden="true">
         {[12, 66, 134, 189, 230, 287, 326].map((angle) => (

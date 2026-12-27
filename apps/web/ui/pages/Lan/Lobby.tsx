@@ -348,6 +348,7 @@ export function RoomPanel({
           )}
           {host && (
             <Button
+              data-start=""
               type="button"
               variant="primary"
               disabled={!!blocked}

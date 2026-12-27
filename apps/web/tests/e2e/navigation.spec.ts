@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
 import { controller } from "./controls";
+import { screenBox } from "./geometry";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("手柄断线重连不会确认，嵌套弹窗逐层归还焦点", async ({ page }) => {
@@ -155,13 +156,21 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   const hints = page.locator("[data-command-hints]");
   await expect(hints).toBeInViewport({ ratio: 1 });
   await expect(hints).toContainText("Shift+Tab/Tab切换区域");
+  await expect(
+    page.getByRole("button", { name: "新建对局" }).locator("kbd"),
+  ).toHaveText("Space");
+  await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
   await pad("Shift+Tab", 4);
   await expect(hints).toContainText("LB/RB切换区域");
   await pad("ArrowLeft", 14);
   await pad("Space", 0);
   const dialog = page.getByRole("dialog", { name: "设置" });
   await expect(dialog).toBeVisible();
-  await expect(hints).toContainText("B返回");
+  await expect(dialog.locator("[data-command-hints]")).toContainText("B返回");
+  const footer = await screenBox(hints);
+  expect(footer.top).toBeGreaterThan(
+    (await screenBox(dialog.getByRole("tablist"))).bottom,
+  );
   await expect(hints).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Tab");
   await expect(hints).toContainText("Esc返回");
@@ -169,6 +178,7 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   await page.keyboard.press("Space");
   await expect(page.getByRole("listbox")).toBeVisible();
   await expect(hints).not.toContainText("切换区域");
+  expect(await screenBox(hints)).toEqual(footer);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

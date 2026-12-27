@@ -3,7 +3,7 @@ import { requireAt } from "@gec/engine/types";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button";
-import { type HintItem, KeyHint } from "../../../components/KeyHint";
+import type { HintItem } from "../../../components/KeyHint";
 import { useControls } from "../../../hooks/controls";
 import { itemActions } from "../../../hooks/item";
 import { observeLayout } from "../../../hooks/observeLayout";
@@ -573,10 +573,7 @@ export function Distribution({
             variant={match ? "primary" : undefined}
             onClick={confirm}
           >
-            {copy(t, "distribution.confirm")}{" "}
-            {!inert && match && held === undefined && !skip && (
-              <KeyHint command="accept" />
-            )}
+            {copy(t, "distribution.confirm")}
           </Button>
         </Actions>
         {notice && <p role="status">{notice}</p>}

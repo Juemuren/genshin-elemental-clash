@@ -48,7 +48,7 @@ const header = css({
     gap: "0.3em",
     color: "var(--accent)",
   },
-  "span:not([popover])": {
+  "& > span": {
     color: "var(--text)",
     borderLeft: "1px solid var(--border)",
     paddingLeft: 16,

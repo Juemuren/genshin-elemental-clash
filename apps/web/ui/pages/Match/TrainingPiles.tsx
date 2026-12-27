@@ -91,7 +91,7 @@ export function TrainingPiles({
         }
       }}
     >
-      <D.Panel style={{ height: "100%" }}>
+      <D.Panel data-hint-host="" style={{ height: "100%" }}>
         <S.PanelHeader>
           <D.Heading>
             <h2>{title}</h2>

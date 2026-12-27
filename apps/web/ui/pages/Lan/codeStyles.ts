@@ -18,6 +18,10 @@ export const Modal = styled.dialog({
   background: "var(--canvas)",
   color: "var(--text)",
   "&[open]": { display: "grid", placeItems: "center" },
+  "&:has(> [data-command-hints])": {
+    gridTemplateRows: "minmax(0,1fr) auto",
+    "svg[role=img]": { maxHeight: "100%" },
+  },
   header: {
     position: "absolute",
     zIndex: 1,
