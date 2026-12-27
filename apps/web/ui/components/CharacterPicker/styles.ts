@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { panelQueries, pickerColumns } from "../../styles/contracts";
-import { panel, scrollBody } from "../../styles/mixins";
+import { scrollBody } from "../../styles/mixins";
 import { spacing, typography } from "../../styles/tokens";
 
 export const Picker = styled.div({
@@ -82,7 +82,8 @@ export const Actions = styled.div({
   [panelQueries.pickerCompactHeight]: { marginTop: 2, paddingTop: 2 },
 });
 
-export const Detail = styled.aside(panel, {
+export const Detail = styled.aside({
+  padding: "1rem",
   minWidth: 0,
   minHeight: 0,
   alignSelf: "start",
@@ -91,7 +92,7 @@ export const Detail = styled.aside(panel, {
   display: "flex",
   flexDirection: "column",
   gap: spacing.regular,
-  borderTopColor: "var(--accent)",
+  "&[data-paginated=false]": { borderInlineStart: "1px solid var(--border)" },
 
   "@media (pointer: coarse)": {
     ...compactDetail,

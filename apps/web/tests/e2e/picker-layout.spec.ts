@@ -12,6 +12,13 @@ async function expectCharacterDetail(
   detail: Locator,
   confirm: Locator,
 ) {
+  await expect(detail).toHaveCSS("border-inline-end-width", "0px");
+  await expect(detail).toHaveCSS("border-block-start-width", "0px");
+  await expect(detail).toHaveCSS("border-block-end-width", "0px");
+  await expect(detail).toHaveCSS(
+    "border-inline-start-width",
+    (await detail.getAttribute("data-paginated")) === "true" ? "0px" : "1px",
+  );
   await expectPanelLayout(page, {
     kind: "reading",
     body: detail.locator("dl").locator(".."),

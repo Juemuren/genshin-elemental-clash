@@ -1,6 +1,5 @@
 import { css } from "@emotion/react";
 import { choiceButtonContract } from "./contracts";
-import { radius } from "./tokens";
 
 // 仅放大指定尺寸，保留舞台坐标、分栏和留白。
 export function stageSize(base: number, limit: number, screenMin?: number) {
@@ -70,12 +69,6 @@ export function dialogLayout(layout: DialogLayout) {
     overflow: layout.scroll === "dialog" ? "auto" : "hidden",
   };
 }
-export const panel = css({
-  border: "1px solid var(--border)",
-  background: "var(--panel)",
-  borderRadius: radius["3xl"],
-  padding: "1rem",
-});
 
 export const panelScrollbar = css({
   scrollbarWidth: "thin",

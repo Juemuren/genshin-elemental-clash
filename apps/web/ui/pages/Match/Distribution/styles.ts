@@ -85,7 +85,7 @@ export const Lane = styled.section({
   borderRadius: radius.lg,
   padding: 8,
   background: "var(--inset-translucent)",
-  border: "1px solid var(--border)",
+  border: "1px solid transparent",
   display: "grid",
   gap: 8,
   alignContent: "start",

@@ -1,0 +1,10 @@
+JsPropertyObjectMember(name=$key, value=$value) as $property where {
+  $key <: r"['\"]?border['\"]?",
+  $value <: r".*var\(--border\).*",
+  $property <: within or {
+    `styled.aside($args)`,
+    `styled.section($args)`,
+    `export const $name = css($args)`
+  },
+  register_diagnostic(span=$value, message="内容分区请用留白、底色或单边分隔线，避免在面板内再画一圈边框。", severity="error")
+}
