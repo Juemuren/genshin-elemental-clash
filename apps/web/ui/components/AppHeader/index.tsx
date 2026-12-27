@@ -219,8 +219,8 @@ export function AppHeader({
             </button>
           ))}
 
-        {scene === "home" && <About />}
         <Settings {...settings} />
+        {scene === "home" && <About />}
         <Navigation {...navigation} />
       </div>
     </header>

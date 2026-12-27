@@ -14,6 +14,10 @@ test("手柄断线重连不会确认，嵌套弹窗逐层归还焦点", async ({
   ).toBeFocused();
   await pad("ArrowRight", 15);
   await pad("ArrowRight", 15);
+  await expect(
+    page.getByRole("button", { name: "设置", exact: true }),
+  ).toBeFocused();
+  await pad("ArrowRight", 15);
   const about = page.getByRole("button", { name: "关于", exact: true });
   await expect(about).toBeFocused();
   await page.evaluate(async () => {
@@ -165,6 +169,7 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
   await pad("Shift+Tab", 4);
   await expect(hints).toContainText("LB/RB切换区域");
+  await pad("ArrowLeft", 14);
   await pad("ArrowLeft", 14);
   await pad("Space", 0);
   const dialog = page.getByRole("dialog", { name: "设置" });
