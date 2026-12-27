@@ -36,6 +36,7 @@
       "plugins": [
         "./scripts/biome/emotion-selectors.grit",
         "./scripts/biome/panel-border.grit",
+        "./scripts/biome/panel-padding.grit",
         "./scripts/biome/stable-line-height.grit",
         "./scripts/biome/scroll-region.grit",
         "./scripts/biome/viewport-media.grit"

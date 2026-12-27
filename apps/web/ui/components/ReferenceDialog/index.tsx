@@ -96,7 +96,8 @@ const layout = css({
   gridTemplateColumns: "minmax(0, min(35%, 250px)) minmax(0, 1fr)",
 });
 const scrollArea = css(scrollBody, {
-  padding: "12px clamp(8px, 2cqi, 24px)",
+  paddingBlock: spacing.md,
+  paddingInline: `clamp(${spacing.md}px, 2cqi, 24px)`,
   overflowWrap: "anywhere",
   a: { color: "var(--accent)" },
 });

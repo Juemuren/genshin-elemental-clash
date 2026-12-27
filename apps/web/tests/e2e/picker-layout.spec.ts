@@ -3,7 +3,11 @@ import { panelContracts } from "../../ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 import { screenBox } from "./geometry";
-import { expectPanelLayout, expectTouchTarget } from "./panel-layout";
+import {
+  expectDialogFieldSpacing,
+  expectPanelLayout,
+  expectTouchTarget,
+} from "./panel-layout";
 
 test.use({ hasTouch: true });
 
@@ -108,6 +112,9 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "新建对局" }).tap();
     await page.getByRole("button", { name: "选择角色" }).first().tap();
     const dialog = page.getByRole("dialog", { name: "选择玩家角色" });
+    await expect(dialog.getByRole("combobox")).toHaveCount(2);
+    await expect(dialog.getByRole("searchbox")).toBeInViewport({ ratio: 1 });
+    await expectDialogFieldSpacing(page);
     await dialog.getByRole("searchbox").fill("珊瑚宫心海");
     await dialog.getByRole("button", { name: /珊瑚宫心海/ }).tap();
     const detail = dialog.locator("aside");

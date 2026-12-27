@@ -1,0 +1,8 @@
+JsPropertyObjectMember(name=$key, value=$value) as $padding where {
+  $key <: r"['\"]?(?:padding|paddingInline|paddingLeft|paddingRight)['\"]?",
+  $value <: r"(?:spacing\.(?:xs|sm|compact)|[0-9]|1[01]|['\"](?:[0-9]|1[01])px['\"])",
+  $padding <: within JsPropertyObjectMember(name=$query) where {
+    $query <: r"\[panelQueries\..*CompactHeight\]"
+  },
+  register_diagnostic(span=$value, message="矮屏面板请用 paddingBlock 压缩纵向留白，保留至少 spacing.md 的横向内边距。", severity="error")
+}

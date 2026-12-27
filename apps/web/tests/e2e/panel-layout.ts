@@ -232,11 +232,57 @@ export async function inspectSettingsRows(panel: Locator) {
   });
 }
 
+export async function expectDialogFieldSpacing(page: Page) {
+  // 旋转期间弹窗与控件的测量可能跨帧，重新读取整组边界框。
+  await expect(() => checkDialogFieldSpacing(page)).toPass({ timeout: 2000 });
+}
+
+async function checkDialogFieldSpacing(page: Page) {
+  for (const dialog of await page.getByRole("dialog").all()) {
+    const fields = await dialog
+      .locator(
+        "input:visible, textarea:visible, select:visible, [role=combobox]:visible",
+      )
+      .all();
+    if (!fields.length) continue;
+    const frame = await screenBox(dialog);
+    const headers = await screenBoxes(
+      dialog.locator(":scope > header:visible"),
+    );
+    for (const control of fields) {
+      // 滚动区之外的控件不参与当前可见布局。
+      if ((await visibleRatio(control)) < 0.99) continue;
+      const field = await screenBox(control);
+      const inset = Math.min(
+        field.left - frame.left,
+        frame.right - field.right,
+        field.top - frame.top,
+        frame.bottom - field.bottom,
+      );
+      expect(
+        inset,
+        "表单控件与弹窗外框的距离（含 1px 外框）",
+      ).toBeGreaterThanOrEqual(13);
+      for (const header of headers) {
+        // 旋转后标题栏可能位于屏幕侧边。
+        const gap = Math.max(
+          field.top - header.bottom,
+          header.left - field.right,
+          field.left - header.right,
+          header.top - field.bottom,
+        );
+        expect(gap, "表单控件与标题栏的间距").toBeGreaterThanOrEqual(12);
+      }
+    }
+  }
+}
+
 export async function expectPanelLayout(page: Page, panel: PanelContract) {
   const { body, action } = panel;
   // 正文可见范围取滚动区与祖先裁剪区域、视口的交集。
   await expectInVisibleArea(body, "正文可见范围");
   await expectInVisibleArea(action, "操作区域可见范围");
+  await expectDialogFieldSpacing(page);
   const { height, overflow, fits } = await body.evaluate((el) => {
     const style = getComputedStyle(el);
     return {

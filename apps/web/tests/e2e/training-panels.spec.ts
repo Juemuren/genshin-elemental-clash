@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "./app";
 import {
+  expectDialogFieldSpacing,
   expectPanelLayout,
   expectTouchTarget,
   renderedTypography,
@@ -90,6 +91,7 @@ test("小屏暂停存档表单在旋转后可填写和取消", async ({ page }) 
     await expect(form).toBeInViewport({ ratio: 0.99 });
     const name = form.getByRole("textbox");
     await expectTouchTarget(name);
+    await expectDialogFieldSpacing(page);
     for (const control of await form.getByRole("button").all()) {
       await expectTouchTarget(control);
     }

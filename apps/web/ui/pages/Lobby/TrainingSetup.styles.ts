@@ -22,9 +22,8 @@ export const PickerBody = styled.div({
   display: "grid",
   gap: spacing.sm,
   gridTemplateRows: "auto minmax(0, 1fr)",
-  padding: spacing.regular,
+  padding: spacing.md,
   [panelQueries.trainingCompactHeight]: {
-    padding: spacing.xs,
     gap: spacing.xs,
   },
 });
