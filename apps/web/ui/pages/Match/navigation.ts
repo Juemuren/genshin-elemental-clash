@@ -208,8 +208,8 @@ export function useNavigation(
       cardPlay.selectCard(value);
     }
   }
-  function skill(value: string | undefined) {
-    if (value === undefined || !available.includes(value)) return;
+  function skill(value: string) {
+    if (!available.includes(value)) return;
     details.clear();
     point("skill", value);
     remember((old) => ({
@@ -425,15 +425,6 @@ export function useNavigation(
         return;
       }
       if (key === "end" && free) return end(true);
-      if (
-        !waiting &&
-        !playing &&
-        !selectedSkill &&
-        ["first", "second", "third"].includes(key)
-      )
-        return skill(
-          game.player.skills[["first", "second", "third"].indexOf(key)],
-        );
       if (key === "details" && content) {
         const anchor = document.querySelector<HTMLElement>(
           '[data-cursor="true"]',
@@ -538,6 +529,5 @@ export function useNavigation(
     selected,
     multi,
     cursor: active && typeof id === "number" ? id : undefined,
-    showSkillHints: !locked && !waiting && !playing && !selectedSkill,
   };
 }

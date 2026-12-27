@@ -1,5 +1,4 @@
 import { isKnownCard } from "@gec/engine/types";
-import { KeyHint } from "../../components/KeyHint";
 import { copy, entity, formatMessage } from "../../i18n";
 import { CardButton } from "./CardButton";
 import { CardRow } from "./CardRow";
@@ -158,7 +157,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
           inspect={details.bind}
         >
           <SkillShelf>
-            {game.player.skills.map((skill, i) => {
+            {game.player.skills.map((skill) => {
               const name = entity(t, "skills", skill, "name");
               const text = ruleDetails(t, skill, "skills");
               return (
@@ -174,14 +173,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
                     if (available.includes(skill)) selectSkill(skill);
                   }}
                 >
-                  {name}{" "}
-                  {available.includes(skill) && i < 3 && nav.showSkillHints && (
-                    <KeyHint
-                      command={
-                        (["first", "second", "third"] as const)[i] ?? "third"
-                      }
-                    />
-                  )}
+                  {name}
                 </button>
               );
             })}

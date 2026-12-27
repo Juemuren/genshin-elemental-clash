@@ -660,7 +660,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await expect(
     page.getByRole("heading", { name: "观星", exact: true }),
   ).toBeVisible();
-  await press("3");
+  await press("Space");
   await expect(page.getByRole("heading", { name: "发动观星" })).toBeVisible();
   await press("Enter");
   const preview = page.getByRole("region", { name: "展示牌" });

@@ -75,7 +75,7 @@ function KeyboardKey({ command }: { command: Command }) {
   let label: string;
   if (code.startsWith("Arrow")) label = symbol;
   else if (command === "back") label = "Esc";
-  else label = code.replace(/^(Key|Digit)/, "");
+  else label = code.replace(/^Key/, "");
   return (
     <kbd
       tabIndex={-1}

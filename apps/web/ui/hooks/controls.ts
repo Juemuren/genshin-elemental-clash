@@ -15,9 +15,6 @@ export const bindings = {
   menu: ["", 9, "Menu"],
   next: ["Tab", 5, "RB"],
   prev: ["Shift+Tab", 4, "LB"],
-  first: ["Digit1", -1, ""],
-  second: ["Digit2", -1, ""],
-  third: ["Digit3", -1, ""],
 } as const;
 export type Command = keyof typeof bindings;
 const commands = Object.keys(bindings) as Command[];
