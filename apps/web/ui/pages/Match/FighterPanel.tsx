@@ -1,11 +1,12 @@
 import type { VisibleSeat } from "@gec/controllers/types";
 import type { Phase } from "@gec/engine/types";
 import { Diamond, Heart, Layers, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import apIcon from "../../../../../assets/icons/points/AP.svg";
 import hpIcon from "../../../../../assets/icons/points/HP.svg";
 import spIcon from "../../../../../assets/icons/points/SP.svg";
+import { useMatch } from "../../../application/match";
 import { ElementIcon } from "../../components/ElementIcon";
 import { FourPointStar } from "../../components/FourPointStar";
 import { copy, entity } from "../../i18n";
@@ -18,6 +19,26 @@ import * as S from "./styles";
 import type { DetailBinding } from "./useDetails";
 
 const pointIcons = { HP: hpIcon, AP: apIcon, SP: spIcon };
+
+function SpeechBubble({ seat }: { seat: number }) {
+  const message = useMatch((state) =>
+    state.messages.findLast((item) => item.seat === seat),
+  );
+  const [visible, setVisible] = useState<typeof message>();
+  useEffect(() => {
+    if (!message) return;
+    const remaining = message.expires - Date.now();
+    if (remaining <= 0) return;
+    setVisible(message);
+    const timer = window.setTimeout(() => setVisible(undefined), remaining);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  return visible && visible === message ? (
+    <S.Speech role="status" data-speaker={seat}>
+      <span>{visible.text}</span>
+    </S.Speech>
+  ) : null;
+}
 
 function Points({
   type,
@@ -294,6 +315,7 @@ export function FighterPanel({
         <CharacterPiles piles={fighter.piles} open={openPile} />
         {!focused && <FighterPiles piles={fighter.piles} inspect={inspect} />}
       </S.FighterExtras>
+      {!focused && <SpeechBubble seat={seat} />}
       {children}
     </S.FighterPosition>
   );

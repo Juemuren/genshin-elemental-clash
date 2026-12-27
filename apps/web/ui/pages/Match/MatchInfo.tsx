@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type { useMatch } from "../../../application/match";
+import { receiveChat, useMatch } from "../../../application/match";
 import { cardFace, copy, entity, formatMessage } from "../../i18n";
 import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
@@ -136,9 +136,8 @@ export function MatchInfo({
   useEffect(() => {
     if (browsing) setTab("matchLog");
   }, [browsing]);
-  const [messages, setMessages] = useState<
-    { id: number; seat: Seat; text: string }[]
-  >([]);
+  const messages = useMatch((state) => state.messages);
+  const sendChat = useMatch((state) => state.sendChat) ?? receiveChat;
   const [draft, setDraft] = useState("");
   const chat = useRef<HTMLDivElement>(null);
   const [seat, setSeat] = useState<Seat>();
@@ -298,10 +297,7 @@ export function MatchInfo({
               event.preventDefault();
               const text = draft.trim();
               if (!text) return;
-              setMessages((previous) => [
-                ...previous,
-                { id: previous.length + 1, seat: game.seat, text },
-              ]);
+              sendChat(game.seat, text);
               setDraft("");
             }}
           >

@@ -2,9 +2,10 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import { z } from "zod";
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
-import { perspectives, useMatch } from "../match";
+import { perspectives, receiveChat, useMatch } from "../match";
 import { selectPerspective } from "../view";
 import { present } from "./duel";
 import {
@@ -21,6 +22,13 @@ import {
   request,
   type Snapshot,
 } from "./table";
+
+const chatPacket = z.strictObject({
+  kind: z.literal("chat"),
+  round: z.int().nonnegative(),
+  seat: z.int().nonnegative(),
+  text: z.string().max(300).trim().min(1),
+});
 
 function randomSeed(services: Layer.Layer<Network | Random>) {
   return runTask(
@@ -102,6 +110,20 @@ export async function createRoom(
     if (host) enqueue(() => apply(0, input));
     else peers.get(0)?.send(input);
   }
+  function chat(input: z.infer<typeof chatPacket>, sender?: number) {
+    const { seat, text, round } = input;
+    if (
+      !current?.frames.length ||
+      current.round !== round ||
+      current.owners?.[seat] === undefined
+    )
+      return;
+    if (host) {
+      if (current.owners[seat] !== sender) return;
+      for (const [id, link] of peers) if (id !== pending) link.send(input);
+    }
+    receiveChat(seat, text);
+  }
   let sequence = 0;
   let awaiting: { id: number; seat: number; revision: number } | undefined;
   function display(state: Snapshot, rejected = false, submission?: number) {
@@ -139,6 +161,16 @@ export async function createRoom(
       decisionId: frame.revision,
       busy: state.paused || !!awaiting,
       error: rejected ? { kind: "illegalAction" } : undefined,
+      sendChat(seat, text) {
+        const input = chatPacket.parse({
+          kind: "chat",
+          round: state.round,
+          seat,
+          text,
+        });
+        if (host) enqueue(async () => chat(input, 0));
+        else peers.get(0)?.send(input);
+      },
       sendAction(action) {
         if (
           current !== state ||
@@ -197,6 +229,11 @@ export async function createRoom(
       receive: (input) =>
         enqueue(async () => {
           if (!peers.has(id)) return;
+          const message = chatPacket.safeParse(input);
+          if (message.success) {
+            if (!host || pending !== id) chat(message.data, id);
+            return;
+          }
           if (host) {
             if (pending !== id) await apply(id, input);
             return;

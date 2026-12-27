@@ -136,6 +136,22 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   ).toBeVisible();
   await guest.getByRole("button", { name: /琴/ }).click();
   await guestKey("Enter", 3);
+  for (const [sender, seat, text] of [
+    [guest, 1, "hello"],
+    [host, 0, "welcome"],
+  ] as const) {
+    await sender.getByRole("button", { name: "聊天", exact: true }).click();
+    await sender.getByPlaceholder("输入消息").fill(text);
+    await sender.getByRole("button", { name: "发送", exact: true }).click();
+    const receiver = sender === host ? guest : host;
+    const bubble = `[data-speaker="${seat}"]`;
+    await expect(receiver.locator(bubble)).toHaveText(text);
+    await expect(sender.locator(bubble)).toHaveCount(0);
+  }
+  for (const page of [host, guest]) {
+    await expect(page.getByRole("log")).toHaveText("2 号位hello1 号位welcome");
+    await page.getByRole("button", { name: "对局", exact: true }).click();
+  }
   for (const page of [host, guest, host, guest]) {
     await page.getByRole("button", { name: "跳过摸牌" }).click();
     await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();

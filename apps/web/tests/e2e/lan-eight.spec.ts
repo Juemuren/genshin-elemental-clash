@@ -96,6 +96,17 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await choose(player(flags.indexOf(true)));
   await Promise.all(pages.filter((_, i) => !flags[i]).map(choose));
   await Promise.all(pages.map((p) => expect(p.getByRole("log")).toBeVisible()));
+  const viewer = player(flags.indexOf(true));
+  const others = pages.filter((p) => p !== viewer);
+  await Promise.all(
+    others.map(async (p, i) => {
+      await button(p, "聊天").click();
+      await p.getByPlaceholder("输入消息").fill(`消息 ${i + 1}`);
+    }),
+  );
+  await viewer.bringToFront();
+  await Promise.all(others.map((p) => button(p, "发送").click()));
+  await expect(viewer.locator("[data-speaker]")).toHaveCount(7);
   const bytes = await host.evaluate(
     () => document.documentElement.dataset.bytes,
   );

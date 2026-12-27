@@ -92,7 +92,19 @@ export function perspectives(
   };
 }
 
+export function receiveChat(seat: number, text: string) {
+  const expires = Date.now() + 5000;
+  useMatch.setState(({ messages }) => ({
+    messages: [
+      ...messages.slice(-99),
+      { id: (messages.at(-1)?.id ?? 0) + 1, seat, text, expires },
+    ],
+  }));
+}
+
 interface Match {
+  messages: { id: number; seat: number; text: string; expires: number }[];
+  sendChat?: (seat: number, text: string) => void;
   perspectives?: {
     seats: readonly number[];
     read: (seat: number) => Game | undefined;
@@ -265,6 +277,7 @@ export const useMatch = create<Match>((set, get) => {
   }
 
   return {
+    messages: [],
     events: [],
     restoredEventCount: 0,
     busy: false,
@@ -467,6 +480,8 @@ export const useMatch = create<Match>((set, get) => {
         failure: undefined,
         perspectives: undefined,
         sendAction: undefined,
+        messages: [],
+        sendChat: undefined,
         decisionId: undefined,
         game: undefined,
         events: [],

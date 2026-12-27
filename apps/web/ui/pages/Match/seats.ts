@@ -13,9 +13,19 @@ export function opponentSeats(count: number, local: number) {
     left: `${50 + (index - (top - 1) / 2) * 21}%`,
     top: "9px",
   }));
+  function sideAt(index: number) {
+    if (index < sides) return "right";
+    if (index >= sides + upper.length) return "left";
+    return undefined;
+  }
   return [
     ...left.map((slot) => ({ ...slot, left: "91%" })).reverse(),
     ...upper.reverse(),
     ...left,
-  ].map((position, index) => ({ position, seat: (local + index + 1) % count }));
+  ].map((position, index) => ({
+    position,
+    side: sideAt(index),
+    tight: count === 8 && (index === sides - 1 || index === sides + top),
+    seat: (local + index + 1) % count,
+  }));
 }

@@ -2,6 +2,51 @@ import styled from "@emotion/styled";
 import { stageSize } from "../../styles/mixins";
 import { cardLayers, radius, spacing, typography } from "../../styles/tokens";
 
+export const Speech = styled.div({
+  position: "absolute",
+  top: "calc(100% + 8px)",
+  left: 0,
+  width: "max-content",
+  maxWidth: 150,
+  padding: "7px 10px",
+  borderRadius: radius.lg,
+  background: "var(--panel)",
+  boxShadow: "0 2px 10px var(--shadow-soft)",
+  pointerEvents: "none",
+  zIndex: cardLayers.raised,
+  fontSize: stageSize(14, 20),
+  lineHeight: 1.4,
+  overflowWrap: "anywhere",
+  '[data-tight="true"] &': {
+    maxWidth: 69,
+    paddingInline: 6,
+  },
+  "&::before": {
+    content: '""',
+    position: "absolute",
+    left: 24,
+    top: -5,
+    width: 10,
+    height: 10,
+    background: "inherit",
+    transform: "rotate(45deg)",
+  },
+  '[data-side="left"] &': {
+    inset: "32px auto auto calc(100% + 8px)",
+    "&::before": { inset: "11px auto auto -5px" },
+  },
+  '[data-side="right"] &': {
+    inset: "32px calc(100% + 8px) auto auto",
+    "&::before": { inset: "11px -5px auto auto" },
+  },
+  "& span": {
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    overflow: "hidden",
+  },
+});
+
 export const FighterPosition = styled.div({
   position: "relative",
   width: 122,

@@ -86,8 +86,14 @@ function PlayerView(props: MatchProps) {
     >
       <S.Arena inert={help || distributing || nav.ending}>
         {opponentSeats(game.fighters.length, game.seat).map(
-          ({ position, seat }) => (
-            <S.SeatSlot key={seat} style={position} data-seat={seat + 1}>
+          ({ position, seat, side, tight }) => (
+            <S.SeatSlot
+              key={seat}
+              style={position}
+              data-seat={seat + 1}
+              data-side={side}
+              data-tight={tight}
+            >
               <FighterPanel
                 {...fighterAt(game.fighters, seat)}
                 cursor={nav.at("seat", seat) || nav.at("public", seat)}
