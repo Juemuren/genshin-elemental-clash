@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
+
+export async function enableControls(page: Page, hints = "auto") {
+  await page.addInitScript((value) => {
+    localStorage.setItem("control-keyboard", "true");
+    localStorage.setItem("control-gamepad", "true");
+    localStorage.setItem("control-hints", value);
+  }, hints);
+}
+
 export async function controller(page: Page, device: "keyboard" | "gamepad") {
+  await enableControls(page);
   await page.addInitScript(() => {
     let connected = true;
     window.addEventListener("connection", (event) => {

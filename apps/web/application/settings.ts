@@ -22,9 +22,9 @@ export const settingSpecs = {
   ratio: spec("display-ratio", z.enum(ratioValues).catch("auto")),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
-  keyboard: spec("control-keyboard", z.stringbool().catch(true)),
-  gamepad: spec("control-gamepad", z.stringbool().catch(true)),
-  hints: spec("control-hints", z.enum(hintValues).catch("auto")),
+  keyboard: spec("control-keyboard", z.stringbool().catch(false)),
+  gamepad: spec("control-gamepad", z.stringbool().catch(false)),
+  hints: spec("control-hints", z.enum(hintValues).catch("none")),
 } as const;
 
 type Specs = typeof settingSpecs;

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
-import { controller } from "./controls";
+import { controller, enableControls } from "./controls";
 import { screenBox } from "./geometry";
 import { expectHintRow } from "./panel-layout";
 import { startTrainingFromLobby } from "./training-setup";
@@ -113,6 +113,7 @@ test("手柄屏幕键盘可以取消和提交，牌堆能撤销拿起并按位�
 test("键盘检索目录时保留文本，退出编辑后跳到条目和滚动正文", async ({
   page,
 }) => {
+  await enableControls(page);
   await openApp(page);
   const press = (code: string) => page.keyboard.press(code);
   await press("Shift+Tab");
@@ -198,7 +199,7 @@ test("主菜单、设置与大厅提示跟随设备和顶层焦点", async ({ pa
   await expect(hints).toHaveCount(0);
 });
 test("关闭键位提示后仍可导航", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("control-hints", "none"));
+  await enableControls(page, "none");
   await openApp(page);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "新建对局" })).toBeFocused();
@@ -207,10 +208,7 @@ test("关闭键位提示后仍可导航", async ({ page }) => {
 
 for (const device of ["keyboard", "gamepad"] as const) {
   test(`${device} 面板提示保持单行，联机导航不挤压按钮`, async ({ page }) => {
-    await page.addInitScript(
-      (d) => localStorage.setItem("control-hints", d),
-      device,
-    );
+    await enableControls(page, device);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await openApp(page);

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
+import { enableControls } from "./controls";
 import { screenBox, screenPoint } from "./geometry";
 import {
   expectHintRow,
@@ -76,6 +77,7 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
 test("暂停人机后保存并恢复，结算自动归档并逐步回放", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await enableControls(page);
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);

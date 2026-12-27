@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "./app";
+import { enableControls } from "./controls";
 import { screenBoxes } from "./geometry";
 import { openTrainingPicker, startTrainingFromLobby } from "./training-setup";
 
@@ -79,10 +80,7 @@ for (const scene of [
 ]) {
   test(scene, async ({ page }, info) => {
     const device = info.project.name;
-    await page.addInitScript(
-      (d) => localStorage.setItem("control-hints", d),
-      device,
-    );
+    await enableControls(page, device);
     await enter(page, scene);
     const caps = page.locator("kbd[data-device]:visible");
     await expect(caps.first()).toHaveAttribute("data-device", device);

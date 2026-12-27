@@ -5,9 +5,9 @@ const defaults = {
   ratio: "auto",
   landscape: true,
   autoSelectTarget: true,
-  keyboard: true,
-  gamepad: true,
-  hints: "auto",
+  keyboard: false,
+  gamepad: false,
+  hints: "none",
 };
 
 test("设置缺失时使用默认值", () => {

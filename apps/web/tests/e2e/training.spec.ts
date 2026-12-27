@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
-import { controller } from "./controls";
+import { controller, enableControls } from "./controls";
 import { expectWithin, screenBox, screenBoxes } from "./geometry";
 import {
   expectInVisibleArea,
@@ -244,6 +244,7 @@ test("分配牌时可查看对局、聊天和处理离开确认，已分配的�
   page,
 }) => {
   await setSeed(page, 7);
+  await enableControls(page);
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
@@ -620,9 +621,13 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   const keyboard = page.getByRole("checkbox", { name: "键盘控制" });
   const gamepad = page.getByRole("checkbox", { name: "手柄控制" });
   const hints = page.getByRole("combobox", { name: "键位提示" });
-  await expect(keyboard).toBeChecked();
-  await expect(gamepad).toBeChecked();
-  await expect(hints).toHaveText("自动");
+  await expect(keyboard).not.toBeChecked();
+  await expect(gamepad).not.toBeChecked();
+  await expect(hints).toHaveText("无");
+  await keyboard.check();
+  await gamepad.check();
+  await hints.click();
+  await page.getByRole("option", { name: "自动", exact: true }).click();
   await page.keyboard.press("Tab");
   const footer = page.getByRole("dialog").locator("[data-command-hints]");
   await expect(footer).toBeVisible();
