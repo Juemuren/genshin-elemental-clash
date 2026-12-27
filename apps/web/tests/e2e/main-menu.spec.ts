@@ -78,6 +78,21 @@ test("关于弹窗按内容高度显示且按钮不被拉伸", async ({ page }) 
   ).toBeLessThan(60);
 });
 
+test("关于和资源下载的相邻链接之间有分隔线", async ({ page }) => {
+  await openApp(page);
+  for (const name of ["关于", "资源下载"]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    const links = page
+      .getByRole("dialog", { name, exact: true })
+      .getByRole("link");
+    await expect(links).toHaveCount(3);
+    for (const link of (await links.all()).slice(1)) {
+      await expect(link).toHaveCSS("border-top-style", "solid");
+      await expect(link).toHaveCSS("border-top-width", "1px");
+    }
+  }
+});
+
 test("浏览器中识别到已安装的相关应用时不提供安装按钮", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "getInstalledRelatedApps", {

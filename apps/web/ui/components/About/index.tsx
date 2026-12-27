@@ -24,9 +24,12 @@ const links = [
 const panel = css({
   textAlign: "center",
   img: { margin: "auto", borderRadius: radius.lg },
-  "a[download]": { minHeight: 44 },
+  "a + a": {
+    marginTop: -spacing.md,
+    borderTop: "1px solid var(--border)",
+  },
   "@media (pointer: coarse)": {
-    "button, a": { minHeight: 44, minWidth: 44 },
+    button: { minHeight: 44, minWidth: 44 },
   },
   "a small": { display: "flex", alignItems: "center", gap: spacing.sm },
   b: { fontSize: typography.size.heading, color: "var(--accent)" },
@@ -37,6 +40,7 @@ const panel = css({
     fontSize: typography.size.compact,
   },
   a: {
+    minHeight: 44,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
