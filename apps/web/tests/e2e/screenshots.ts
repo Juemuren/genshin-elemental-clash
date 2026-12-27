@@ -5,7 +5,7 @@ import { enableControls } from "./controls";
 import { screenBoxes } from "./geometry";
 import { openTrainingPicker, startTrainingFromLobby } from "./training-setup";
 
-async function enter(page: Page, scene: string) {
+async function enter(page: Page, scene: string, showHints: boolean) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await openApp(page);
@@ -17,7 +17,8 @@ async function enter(page: Page, scene: string) {
       await button(scene).click();
       const dialog = page.getByRole("dialog", { name: scene, exact: true });
       await expect(dialog.locator("article").first()).toBeVisible();
-      await expect(dialog.locator("[data-command-hints]")).toBeVisible();
+      if (showHints)
+        await expect(dialog.locator("[data-command-hints]")).toBeVisible();
       return;
     }
     case "资源下载":
@@ -81,10 +82,13 @@ for (const scene of [
   test(scene, async ({ page }, info) => {
     const device = info.project.name;
     await enableControls(page, device);
-    await enter(page, scene);
+    const showHints = device !== "none";
+    await enter(page, scene, showHints);
     const caps = page.locator("kbd[data-device]:visible");
-    await expect(caps.first()).toHaveAttribute("data-device", device);
     await page.evaluate(() => document.fonts.ready);
+    if (showHints)
+      await expect(caps.first()).toHaveAttribute("data-device", device);
+    else await expect(caps).toHaveCount(0);
     await page.screenshot({
       path: resolve(info.project.outputDir, device, `${scene}.png`),
       animations: "disabled",

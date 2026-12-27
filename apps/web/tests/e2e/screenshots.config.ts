@@ -8,5 +8,5 @@ export default defineConfig(base, {
   fullyParallel: true,
   workers: 4,
   outputDir: resolve(testResultsDir, "ui-screenshots"),
-  projects: [{ name: "keyboard" }, { name: "gamepad" }],
+  projects: [{ name: "keyboard" }, { name: "gamepad" }, { name: "none" }],
 });
