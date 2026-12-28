@@ -1,0 +1,12 @@
+or {
+  JsPropertyObjectMember(name=$key) where {
+    $key <: r"(?is).*\[data-(?:pause|return|icon-button)\b.*",
+    $key <: not r".*:not\(\[data-icon-button\]\).*"
+  },
+  JsCallExpression(callee=$callee, arguments=$key) where {
+    $callee <: r"styled",
+    $key <: r"\(\s*(?:Button|ButtonIcon|IconButton|CloseButton|Choice|HelpTip)\s*\)"
+  }
+} where {
+  register_diagnostic(span=$key, message="请通过公共组件参数调整外观，页面只负责外部布局。", severity="error")
+}

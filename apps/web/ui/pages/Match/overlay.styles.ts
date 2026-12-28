@@ -88,7 +88,6 @@ export const CharacterPile = styled(PileLayer)({
     zoom: stageZoom,
     padding: 4,
     "& > section": { paddingBlock: 4, gap: 4 },
-    "header button": { minWidth: 44, minHeight: 44 },
     "& [role=tooltip]:not([popover])": {
       fontSize: 14,
       maxHeight: "calc(100% - 16px)",

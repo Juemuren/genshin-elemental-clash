@@ -37,6 +37,12 @@ ui/
 
 舞台内的元素随舞台旋转，包括通过 `open` 显示的普通对话框。只有进入浏览器顶层的 `dialog:modal` 和 `:popover-open` 由 `App.tsx` 统一补偿旋转。需要贴近触发器的浮层按旋转后的屏幕坐标定位，不重复旋转。用 [observeAnchor](../ui/hooks/observeAnchor.ts) 在浮层打开期间跟踪尺寸、滚动和舞台变换。旋转前后逻辑尺寸可能相同，只监听尺寸变化会让浮层停在旧位置。
 
+### 按钮
+
+[Button](../ui/components/Button/index.tsx) 用于带文字的操作。仅显示图标时用 `IconButton`，通过 `label` 同时提供可访问名称和悬停标题，通过 `hint` 指定快捷键提示。暂停和返回使用对应的 `variant`，按钮自行设置导航标记。关闭弹窗用 `CloseButton`，需要初始焦点时传入按钮引用。
+
+给同一容器里的文字按钮排版时，用 `button:where(:not([data-icon-button]))` 排除图标按钮，避免改变图标居中和触控尺寸。
+
 ### 帮助提示
 
 [HelpTip](../ui/components/HelpTip/index.tsx) 负责问号按钮、提示框定位和关闭操作。表单控件需要共享说明时，给提示传入稳定的 `id`，让控件通过 `aria-describedby` 引用它。页面通过父容器安排间距，避免用后代选择器改写按钮和提示框。

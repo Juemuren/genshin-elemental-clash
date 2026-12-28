@@ -34,7 +34,7 @@ const page = css({
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
-  "button, input": {
+  "button:where(:not([data-icon-button])), input": {
     fontSize: 14,
     padding: "8px 12px",
     whiteSpace: "nowrap",
@@ -203,7 +203,6 @@ export function Records({
       <IconButton
         icon={Trash2}
         label={copy(t, "records.remove")}
-        type="button"
         onClick={() => {
           setEditing(undefined);
           setDeleting(key);
@@ -359,7 +358,6 @@ export function Records({
                     <IconButton
                       icon={Pencil}
                       label={copy(t, "records.rename")}
-                      type="button"
                       onClick={() => {
                         setDeleting(undefined);
                         setName(entry.name ?? "");

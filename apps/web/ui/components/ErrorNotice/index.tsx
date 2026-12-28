@@ -6,7 +6,7 @@ import { advanced } from "../../../application/ai/runtime";
 import { useSaves } from "../../../application/saves";
 import { copy } from "../../i18n";
 import { downloadSnapshot } from "../../pages/Records";
-import { Button, CloseButton } from "../Button";
+import { CloseButton } from "../Button";
 
 const errorLabels = {
   autoFailed: "storage.autoFailed",
@@ -91,7 +91,7 @@ export function ErrorNotice({
       {(error.kind === "isolatedAuto" || error.kind === "isolatedRecords") &&
         hasUnreadable &&
         openUnreadable && (
-          <Button
+          <button
             css={action}
             type="button"
             onClick={() => {
@@ -101,16 +101,16 @@ export function ErrorNotice({
           >
             {copy(t, "storage.viewUnreadable")}
             <ArrowRight size={16} aria-hidden="true" />
-          </Button>
+          </button>
         )}
       {error.backup && (
-        <Button
+        <button
           css={action}
           type="button"
           onClick={() => error.backup && downloadSnapshot(error.backup)}
         >
           {copy(t, "storage.backupFile")}
-        </Button>
+        </button>
       )}
       <CloseButton label={copy(t, "common.close")} onClick={dismiss} />
     </div>

@@ -67,7 +67,7 @@ export function Playback() {
         gap: 5,
         alignItems: "center",
         fontSize: stageSize(13, 20),
-        button: { padding: "4px 6px" },
+        "button:where(:not([data-icon-button]))": { padding: "4px 6px" },
         ...choiceField({
           backgroundColor: "var(--panel)",
           color: "var(--text)",
@@ -84,34 +84,30 @@ export function Playback() {
       <IconButton
         icon={RotateCcw}
         label={copy(t, "playback.restart")}
-        type="button"
         onClick={() => {
           seek(0);
           setPlaying(true);
         }}
       />
       <IconButton
-        data-hint-keys="left"
+        hint="left"
         icon={StepBack}
         label={copy(t, "playback.prev")}
-        type="button"
         disabled={!index}
         onClick={() => step(index - 1)}
       />
       <IconButton
-        data-hint-keys="pick"
+        hint="pick"
         icon={playing ? Pause : Play}
         label={copy(t, playing ? "match.pause" : "playback.play")}
-        type="button"
         variant="primary"
         disabled={index === total}
         onClick={() => setPlaying(!playing)}
       />
       <IconButton
-        data-hint-keys="right"
+        hint="right"
         icon={StepForward}
         label={copy(t, "playback.next")}
-        type="button"
         disabled={index === total}
         onClick={() => step(index + 1)}
       />

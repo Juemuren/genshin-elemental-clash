@@ -59,20 +59,10 @@ const topActions = css({
   display: "flex",
   alignItems: "center",
   gap: spacing.md,
-  "& > button": { background: "transparent", border: 0, padding: "5px 7px" },
-  "button[data-pause]": {
-    color: "var(--text-inverse)",
-    background: "var(--accent)",
-    "&:hover": { background: "var(--accent-hover)" },
-  },
-  "button[data-return]": {
-    color: "var(--danger)",
-    background: "var(--danger-surface)",
-    border: "1px solid var(--danger-border)",
-    "&:hover": {
-      background: "var(--danger-hover)",
-      borderColor: "var(--danger-border)",
-    },
+  "& > button:where(:not([data-icon-button]))": {
+    background: "transparent",
+    border: 0,
+    padding: "5px 7px",
   },
 });
 
@@ -106,8 +96,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
         <IconButton
           icon={Pause}
           label={copy(t, "match.pause")}
-          type="button"
-          data-pause
+          variant="pause"
           onClick={onPause}
         />
       );
@@ -118,9 +107,8 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
         <IconButton
           icon={ArrowLeft}
           label={copy(t, "common.back")}
-          type="button"
-          data-hint-keys={scene === "playback" ? "back" : undefined}
-          data-return
+          hint={scene === "playback" ? "back" : undefined}
+          variant="return"
           onClick={onBack}
         />
       );

@@ -30,6 +30,6 @@
 
 ## 分批实施
 
-1. 下一批审查 [IconButton 和 CloseButton](../../apps/web/ui/components/Button/index.tsx)。核对 [应用标题栏](../../apps/web/ui/components/AppHeader/index.tsx)、[回放控制](../../apps/web/ui/pages/Records/Playback.tsx) 和弹窗对原生属性、快捷键提示和焦点引用的依赖，明确哪些能力需要保留。后续每批选择一个公共组件，优先处理多个页面重复实现定位、覆盖内部布局或自行管理焦点的情况。
+1. 下一批审查 [Panel](../../apps/web/ui/components/Panel.tsx) 和各内容区域，区分弹窗外框、滚动区域和页面正文的布局职责。后续每批选择一个公共组件，优先处理多个页面重复实现定位、覆盖内部布局或自行管理焦点的情况。
 2. 同批修改组件、调用方和对应检查。在调用处验证两条越界路径，确认非法参数会使 `pnpm typecheck` 失败，规则覆盖的直接越界写法会使 `pnpm check` 失败。合法调用应通过两项检查并保留原有操作。
 3. 将验证过的通用原则写入 [用户界面规范](../../apps/web/docs/ui.md#设计原则)。已有类型、静态检查或测试保证的内容只保留链接。

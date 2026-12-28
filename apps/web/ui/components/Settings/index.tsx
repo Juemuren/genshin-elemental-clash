@@ -17,15 +17,6 @@ import { SettingChoice } from "./SettingChoice";
 const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
 
 const compactSettings = {
-  "header button": {
-    width: 44,
-    height: 44,
-    padding: 0,
-  },
-  "header button:where(:not([role])) svg": {
-    width: 24,
-    height: 24,
-  },
   "[role=tab]": { minHeight: 46, padding: "8px 12px" },
   "[role=tabpanel]": {
     paddingInline: 4,

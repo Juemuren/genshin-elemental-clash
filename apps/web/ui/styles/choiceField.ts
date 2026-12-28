@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { ExactProps } from "../exactProps";
+import type { ExactObject } from "../exactProps";
 
 type Length = `${number}px` | `${number}rem`;
 
@@ -19,7 +19,7 @@ type FieldStyle = Pick<
 
 // 仅允许调整字段外观和布局，图标及交互状态归 Choice 所有。
 export function choiceField<const T extends FieldStyle>(
-  style: ExactProps<FieldStyle, T>,
+  style: ExactObject<FieldStyle, T>,
   include?: "input",
 ) {
   const selector = include ? "input, [role=combobox]" : "[role=combobox]";

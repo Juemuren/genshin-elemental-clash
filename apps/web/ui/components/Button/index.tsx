@@ -1,7 +1,9 @@
 import { css } from "@emotion/react";
-import styled from "@emotion/styled";
 import { type LucideIcon, X } from "lucide-react";
 import type { ComponentProps } from "react";
+import type { ExactProps } from "../../exactProps";
+import type { Command } from "../../hooks/controls";
+import { panelQueries } from "../../styles/contracts";
 import { iconSize, iconStroke, typography } from "../../styles/tokens";
 
 const primary = css({
@@ -21,17 +23,46 @@ const danger = css({
   },
 });
 
-export const Button = styled.button<{ variant?: "primary" | "danger" }>(
-  ({ variant }) => variant && { primary, danger }[variant],
-);
+const variants = { primary, danger };
+type ButtonProps = Pick<
+  ComponentProps<"button">,
+  | "ref"
+  | "disabled"
+  | "children"
+  | "title"
+  | "onClick"
+  | "aria-label"
+  | "aria-pressed"
+  | "aria-haspopup"
+  | "aria-describedby"
+  | "aria-description"
+  | "onPointerEnter"
+  | "onPointerLeave"
+  | "onFocus"
+  | "onBlur"
+  | "onPointerUp"
+  | "onPointerDown"
+  | "onContextMenu"
+> & {
+  type: "button" | "submit";
+  variant?: keyof typeof variants;
+  "data-hint-keys"?: Command;
+  "data-cursor"?: boolean;
+  "data-inspect"?: string;
+  "data-start"?: "";
+  "data-picker-confirm"?: "";
+  "data-cancel"?: "";
+};
 
-export function ButtonIcon({
+export function Button<P>({ variant, ...props }: ExactProps<ButtonProps, P>) {
+  return <button {...props} css={variant && variants[variant]} />;
+}
+
+type IconProps = { icon: LucideIcon; size?: keyof typeof iconSize };
+export function ButtonIcon<P>({
   icon: Icon,
   size = "inline",
-}: {
-  icon: LucideIcon;
-  size?: keyof typeof iconSize;
-}) {
+}: ExactProps<IconProps, P>) {
   return (
     <Icon
       aria-hidden="true"
@@ -50,43 +81,108 @@ export function ButtonIcon({
     />
   );
 }
-export function IconButton({
+
+type CloseProps = {
+  label: string;
+  onClick: () => void;
+  ref?: ComponentProps<"button">["ref"];
+};
+type IconButtonProps = Omit<CloseProps, "ref"> & {
+  icon: LucideIcon;
+  disabled?: boolean;
+  hint?: Command;
+  variant?: "primary" | "pause" | "return";
+};
+
+const largeClose = {
+  width: 44,
+  height: 44,
+  padding: 0,
+  "& > svg": { width: 24, height: 24 },
+};
+const iconVariants = {
+  primary: { css: primary },
+  pause: {
+    "data-pause": true,
+    css: css({
+      color: "var(--text-inverse)",
+      background: "var(--accent)",
+      border: 0,
+      "&:hover": { background: "var(--accent-hover)" },
+    }),
+  },
+  return: { "data-return": true, css: danger },
+  close: {
+    css: css({
+      background: "transparent",
+      border: 0,
+      "&:hover": { color: "var(--accent)" },
+      "@media (pointer: coarse)": largeClose,
+      [panelQueries.settingsCompactWidth]: largeClose,
+    }),
+  },
+};
+
+const iconLayout = css({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minWidth: 36,
+  minHeight: 36,
+  padding: 6,
+  flexShrink: 0,
+});
+
+function IconControl({
   icon,
   label,
-  ...props
-}: Omit<ComponentProps<typeof Button>, "children" | "aria-label" | "title"> & {
-  icon: LucideIcon;
-  label: string;
-}) {
+  onClick,
+  ref,
+  disabled,
+  hint,
+  variant,
+}: CloseProps &
+  Pick<IconButtonProps, "icon" | "disabled" | "hint"> & {
+    variant?: keyof typeof iconVariants;
+  }) {
+  const { css: appearance, ...markers } = variant
+    ? iconVariants[variant]
+    : { css: undefined };
   return (
-    <Button
-      {...props}
-      aria-label={label}
+    <button
+      type="button"
+      ref={ref}
       title={label}
-      css={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minWidth: 36,
-        minHeight: 36,
-        padding: 6,
-        flexShrink: 0,
-      }}
+      aria-label={label}
+      onClick={onClick}
+      disabled={disabled}
+      data-icon-button=""
+      data-hint-keys={hint}
+      {...markers}
+      css={[iconLayout, appearance]}
     >
       <ButtonIcon icon={icon} size="control" />
       <span data-key-slot="" />
-    </Button>
+    </button>
   );
 }
 
-const closeStyle = css({
-  background: "transparent",
-  border: 0,
-  "&:hover": { color: "var(--accent)" },
-});
+export function IconButton<P>(props: ExactProps<IconButtonProps, P>) {
+  return <IconControl {...props} />;
+}
 
-export function CloseButton(
-  props: Pick<ComponentProps<typeof IconButton>, "label" | "onClick" | "ref">,
-) {
-  return <IconButton type="button" icon={X} css={closeStyle} {...props} />;
+export function CloseButton<P>({
+  label,
+  onClick,
+  ref,
+}: ExactProps<CloseProps, P>) {
+  return (
+    <IconControl
+      label={label}
+      onClick={onClick}
+      ref={ref}
+      icon={X}
+      variant="close"
+    />
+  );
 }
