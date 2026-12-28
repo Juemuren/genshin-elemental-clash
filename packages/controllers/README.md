@@ -16,3 +16,13 @@
 异步控制器可监听 `AbortSignal` 释放资源。[Web 会话](../../apps/web/README.md#会话与任务) 负责暂停、取消和身份检查。即使控制器忽略信号，退出仍会中断等待，晚到的结果会被丢弃。
 
 运行 `pnpm --filter @gec/controllers test` 检查策略，按 [添加人机](../../docs/guides/add-bot.md) 中的步骤验证完整对局。
+
+## 蒙特卡洛树搜索
+
+[通用搜索](ai/mcts.ts) 的入口为 `searchMcts(domain, budget)`。每次调用独立建树，每次迭代用 `sample` 提供独立局面。由 `observe` 返回行动座位、可见信息标识和候选，终局返回 `undefined`。同一父边下按座位和可见信息分支，标识必须能区分影响候选及决策的观察结果。同一节点的候选标识应稳定且唯一。
+
+搜索按 PUCT 选择操作，用 `advance` 推进。首次访问一条边后，按可选的 `rollout` 策略继续模拟。树内行动与默认模拟合计最多 `depth` 步。用 `evaluate` 提供各座位的收益，建议缩放至 [-1, 1]。回传按每一步的行动座位取值。返回访问次数最多的根操作、各操作的访问次数与平均收益，以及不含默认模拟的最大树深。
+
+`iterations` 限制迭代次数。调用方可用 `expired` 检查时间预算，用 `yieldControl` 在迭代间让出执行权。超时只保留完整迭代，无完整迭代时操作为空。主动取消通过 `signal` 抛出，耗时的异步操作需自行响应信号。
+
+[对局适配器](ai/search-match.ts) 的 `searchMatch` 接收当前请求、模式提供的模拟接口与预算。默认保留基础人机操作，并为每个候选尝试一种选牌。需要搜索其他组合时提供 `candidates`。默认模拟使用基础人机，超时未得到操作时也调用基础人机。接入示例与可选基准见 [单挑模拟测试](../../apps/web/tests/integration/modes/duel-simulation.test.ts)，设置环境变量 `DUEL_BENCH=1` 后在根目录运行 `pnpm exec vitest run duel-simulation --silent=false`。
