@@ -428,7 +428,7 @@ export function Probe<P>({
       <span data-caption="">{copy(t, "ai.prompt")}</span>
       <textarea
         aria-label={copy(t, "ai.prompt")}
-        rows={4}
+        rows={6}
         value={prompt}
         readOnly={selected !== "custom" || busy}
         onChange={(e) => {
@@ -439,7 +439,7 @@ export function Probe<P>({
       <span data-caption="">{copy(t, "ai.constraint")}</span>
       <textarea
         aria-label={copy(t, "ai.constraint")}
-        rows={5}
+        rows={7}
         spellCheck={false}
         value={schema}
         placeholder={copy(t, "ai.optional")}

@@ -7,7 +7,12 @@ import {
   stageSize,
   stageTouchSize,
 } from "../../styles/mixins";
-import { radius, spacing, typography } from "../../styles/tokens";
+import {
+  focusOutlineWidth,
+  radius,
+  spacing,
+  typography,
+} from "../../styles/tokens";
 
 export const Modes = styled.nav({
   display: "flex",
@@ -146,7 +151,7 @@ export const BotChoices = styled.div(choiceMenu("stage"), {
     justifyContent: "space-between",
     paddingInline: `calc(${choice.paddingInline} + 0.0625em)`,
     background: "transparent",
-    outlineOffset: -2,
+    outlineOffset: -focusOutlineWidth,
     "&:hover:not([aria-current=true])": { background: "var(--control)" },
     "&[aria-current=true]": {
       background: "var(--selection)",

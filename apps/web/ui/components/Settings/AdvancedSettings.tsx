@@ -8,7 +8,12 @@ import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
-import { radius, spacing, typography } from "../../styles/tokens";
+import {
+  focusOutlineWidth,
+  radius,
+  spacing,
+  typography,
+} from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
@@ -90,7 +95,7 @@ const workspace = css({
     lineHeight: typography.lineHeight.reading,
     userSelect: "text",
   },
-  textarea: { resize: "vertical" },
+  textarea: { resize: "vertical", outlineOffset: -focusOutlineWidth },
   "textarea:read-only": { color: "var(--text-muted)" },
   "form input[type=number]": { width: 96 },
   progress: { width: "100%", accentColor: "var(--accent)" },

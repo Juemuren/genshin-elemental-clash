@@ -2,7 +2,7 @@ import { type CSSObject, css, Global } from "@emotion/react";
 import { fontFaceStyle } from "../../../../assets/fonts";
 import notoSansSC from "../../../../assets/fonts/NotoSansSC-Variable.woff2";
 import { colorVariables } from "./theme";
-import { radius, typography } from "./tokens";
+import { focusOutlineWidth, radius, typography } from "./tokens";
 
 const baseStyles = css({
   "@font-face": fontFaceStyle(notoSansSC),
@@ -51,7 +51,7 @@ const baseStyles = css({
       borderColor: "var(--accent)",
     },
     ":focus-visible": {
-      outline: "2px solid var(--accent)",
+      outline: `${focusOutlineWidth}px solid var(--accent)`,
       outlineOffset: "3px",
     },
     "h1, h2, p": {

@@ -1,5 +1,6 @@
 import { css } from "@emotion/react";
 import { choiceButtonContract } from "./contracts";
+import { focusOutlineWidth } from "./tokens";
 
 // 仅放大指定尺寸，保留舞台坐标、分栏和留白。
 export function stageSize(base: number, limit: number, screenMin?: number) {
@@ -112,7 +113,7 @@ export function choiceMenu(host: "stage" | "viewport") {
       textAlign: "left",
       border: 0,
       background: "transparent",
-      outlineOffset: -2,
+      outlineOffset: -focusOutlineWidth,
       "& svg": {
         flexShrink: 0,
         width: choiceButtonContract.icon,

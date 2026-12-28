@@ -1,5 +1,7 @@
 import { font } from "../../../../assets/fonts";
 
+export const focusOutlineWidth = 2;
+
 // Board isolates these layers from the application header.
 export const matchLayers = {
   content: 1,
