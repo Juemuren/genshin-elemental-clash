@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
-import { screenBox } from "./geometry";
+import { expectCenteredMenu, screenBox } from "./geometry";
 import {
   expectPanelLayout,
   expectTouchTarget,
@@ -33,6 +33,10 @@ for (const touch of [false, true]) {
           getComputedStyle(el).borderRadius,
         ]);
       const ratio = await size();
+      await choice.click();
+      await expectCenteredMenu(page.getByRole("listbox"));
+      await page.keyboard.press("Escape");
+      await expect(choice).toBeFocused();
       await dialog.getByRole("tab", { name: "操作" }).click();
       await expect(choice).toHaveAccessibleName("键位提示");
       expect(await size()).toEqual(ratio);

@@ -16,6 +16,10 @@ import {
   switchRegion,
 } from "./regions";
 
+// 舞台提示和键盘路由共用同一个菜单判定。
+export const openMenuSelector =
+  ":is([role=listbox],[role=tree],[role=group]):popover-open";
+
 type Scene = "room" | "match" | "picker" | "distribution" | "playback";
 type Handler = (key: Command) => void;
 type SceneInput = {
@@ -66,9 +70,7 @@ function layer() {
     ),
   ].filter(visible);
   return (
-    document.querySelector<HTMLElement>(
-      "[role=listbox]:popover-open,[role=tree]:popover-open,[role=group]:popover-open",
-    ) ??
+    document.querySelector<HTMLElement>(openMenuSelector) ??
     document.activeElement?.closest<HTMLElement>("dialog:modal") ??
     layers.findLast((node) => node.matches(":modal")) ??
     layers.at(-1)

@@ -150,7 +150,7 @@ function TrainingPicker({
     templates.map((item) => [item.势力, item.子势力] as const),
     (value) => value,
   );
-  const visions = new Set(templates.flatMap((item) => item.神之眼属性));
+  const visions = new Set<string>(templates.flatMap((item) => item.神之眼属性));
   const search = query.trim().toLowerCase();
   const visible = candidates.filter((name) => {
     const item = characterInfo(name).template;
@@ -172,13 +172,13 @@ function TrainingPicker({
           onChange={(event) => setQuery(event.target.value)}
         />
 
-        <Choice<string>
+        <Choice
           label={t("faction", { ns: "training" })}
           value={faction}
           onChange={setFaction}
           options={[["", t("allFactions", { ns: "training" })], ...factions]}
         />
-        <Choice<string>
+        <Choice
           label={t("vision", { ns: "training" })}
           value={vision}
           onChange={setVision}

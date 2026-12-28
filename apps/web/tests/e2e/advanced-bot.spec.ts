@@ -1,8 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
+import {
+  expectWithin,
+  renderedTextBox,
+  screenBox,
+  screenPoint,
+  tolerance,
+} from "./geometry";
 import { selectTrainingCharacters } from "./training-setup";
 
-async function chooseProvider(page: Page) {
+async function openProvider(page: Page) {
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.getByRole("tab", { name: "人机" }).click();
   const toggle = page.getByRole("checkbox", { name: "启用高级人机" });
@@ -11,6 +18,75 @@ async function chooseProvider(page: Page) {
   await page.getByRole("button", { name: "配置", exact: true }).click();
   const choice = page.getByRole("combobox", { name: "模型来源" });
   await expect(choice).toContainText("未选择模型");
+  return choice;
+}
+
+test("模型来源按钮居中且菜单紧贴按钮", async ({ page }) => {
+  await openApp(page);
+  const choice = await openProvider(page);
+  const box = await screenBox(choice);
+  const text = await renderedTextBox(choice);
+  const arrow = await screenBox(choice.locator("svg"));
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-expanded", "true");
+  const menu = await screenBox(page.getByRole("listbox"));
+  expectWithin(
+    (text.left + arrow.right) / 2,
+    screenPoint(box).x,
+    tolerance.font,
+  );
+  expectWithin(menu.top, box.bottom, tolerance.contract);
+  await page.keyboard.press("Escape");
+  await expect(choice).toBeFocused();
+  await choice.press("ArrowDown");
+  await expect(page.getByRole("option").first()).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(choice).toBeFocused();
+  await expect(choice).not.toContainText("未选择模型");
+});
+
+test.describe("触屏工作台", () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const rotated of [true, false]) {
+    test(rotated ? "旋转舞台贴边" : "矮屏贴边", async ({ page }) => {
+      const viewport = rotated
+        ? { width: 390, height: 844 }
+        : { width: 844, height: 390 };
+      await page.setViewportSize(viewport);
+      await openApp(page);
+      const choice = await openProvider(page);
+      await choice.tap();
+      await expect(choice).toHaveAttribute("aria-expanded", "true");
+      const box = await screenBox(choice);
+      const menu = await screenBox(page.getByRole("listbox"));
+      expect(menu.left).toBeGreaterThanOrEqual(7);
+      expect(menu.top).toBeGreaterThanOrEqual(7);
+      expect(menu.right).toBeLessThanOrEqual(viewport.width - 7);
+      expect(menu.bottom).toBeLessThanOrEqual(viewport.height - 7);
+      const edges = rotated
+        ? [menu.right - box.left, menu.left - box.right]
+        : [menu.top - box.bottom, menu.bottom - box.top];
+      expect(Math.min(...edges.map(Math.abs))).toBeLessThan(tolerance.contract);
+      await page.getByRole("option", { name: "浏览器内置 LLM" }).tap();
+      await expect(choice).toContainText("浏览器内置 LLM");
+      const context = page.getByRole("combobox", { name: "上下文档位" });
+      await context.tap();
+      await expect(context).toHaveAttribute("aria-expanded", "true");
+      const list = page.getByRole("listbox");
+      expect(
+        await list.evaluate((el) => el.scrollHeight > el.clientHeight),
+      ).toBe(true);
+      await page.keyboard.press("End");
+      await expect(page.getByRole("option").last()).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await expect(context).toBeFocused();
+    });
+  }
+});
+
+async function chooseProvider(page: Page) {
+  const choice = await openProvider(page);
   await choice.click();
   await page.getByRole("option", { name: "浏览器内置 LLM" }).click();
 }

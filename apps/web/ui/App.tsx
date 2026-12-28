@@ -16,7 +16,7 @@ import type { Reference } from "./components/ReferenceDialog";
 import { SaveProtection } from "./components/SaveProtection";
 import { ScreenKeyboard } from "./components/ScreenKeyboard";
 import { Controls, useDevices } from "./hooks/controls";
-import { Scenes } from "./hooks/scene";
+import { openMenuSelector, Scenes } from "./hooks/scene";
 import { useSettings } from "./hooks/useSettings";
 import { useViewport } from "./hooks/useViewport";
 import { copy } from "./i18n";
@@ -102,8 +102,7 @@ const viewport = css({
     "radial-gradient(ellipse at center, var(--canvas-glow), var(--canvas-edge) 75%)",
 });
 const stage = css({
-  "&:has(:is([role=listbox],[role=tree],[role=group]):popover-open) [data-command-hints]":
-    { visibility: "hidden" },
+  [`&:has(${openMenuSelector}) [data-command-hints]`]: { visibility: "hidden" },
   "& [data-key-slot]": { display: "contents" },
   "& [data-moving=true]": { boxShadow: "inset 0 0 0 4px var(--accent)" },
   "& [data-nav-focus]:is(:focus,:disabled), &[data-navigating=true]:not(:has([data-nav-focus]:is(:focus,:disabled))) [data-cursor=true]":

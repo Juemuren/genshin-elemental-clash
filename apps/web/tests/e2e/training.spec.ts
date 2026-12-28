@@ -3,7 +3,12 @@ import { settingSpecs } from "../../application/settings";
 import ui from "../../ui/i18n/locales/zh-CN/ui.json" with { type: "json" };
 import { openApp, reloadApp } from "./app";
 import { controller, enableControls } from "./controls";
-import { expectWithin, screenBox, screenBoxes } from "./geometry";
+import {
+  expectCenteredMenu,
+  expectWithin,
+  screenBox,
+  screenBoxes,
+} from "./geometry";
 import {
   expectInVisibleArea,
   expectTouchTarget,
@@ -553,6 +558,7 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   );
   await search.clear();
   await category.click();
+  await expectCenteredMenu(page.getByRole("tree"));
   const basic = page.getByRole("treeitem", { name: "基本", exact: true });
   await basic.click({ position: { x: 20, y: 20 } });
   await page.getByRole("treeitem", { name: "攻击", exact: true }).click();

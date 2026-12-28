@@ -30,7 +30,6 @@ const compactSettings = {
     small: { fontSize: "1rem" },
   },
   ...choiceField({ minHeight: 44, minWidth: 118 }),
-  "[role=listbox] > button": { minHeight: 50, fontSize: "1.125rem" },
   "[role=tooltip]": { fontSize: "1.0625rem" },
   "input[type=checkbox]": {
     "--track-width": "56px",
@@ -78,7 +77,6 @@ const settings = css({
   ...choiceField({
     minWidth: 112,
     minHeight: 38,
-    textAlign: "left",
     padding: "6px 12px",
   }),
 

@@ -11,7 +11,6 @@ type FieldStyle = Pick<
   | "backgroundColor"
   | "color"
   | "font"
-  | "textAlign"
 >;
 
 // 仅允许调整字段外观和布局，图标及交互状态归 Choice 所有。

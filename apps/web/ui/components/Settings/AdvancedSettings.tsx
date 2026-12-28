@@ -221,6 +221,7 @@ export function AdvancedSettings({
               <section>
                 <span>{provider}</span>
                 <SettingChoice
+                  placement="anchor"
                   label={provider}
                   name="botProvider"
                   value={botProvider}
@@ -237,6 +238,7 @@ export function AdvancedSettings({
                   />
                 </span>
                 <SettingChoice
+                  placement="anchor"
                   name="context"
                   label={copy(t, "ai.context")}
                   value={botProfile.context}
@@ -245,6 +247,7 @@ export function AdvancedSettings({
                 />
                 <span>{copy(t, "ai.timeout")}</span>
                 <SettingChoice
+                  placement="anchor"
                   label={copy(t, "ai.timeout")}
                   name="botTimeout"
                   value={botTimeout}

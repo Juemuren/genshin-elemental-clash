@@ -1,4 +1,9 @@
-JsPropertyObjectMember(name=$key) where {
-  $key <: r"(?is).*combobox.*",
-  register_diagnostic(span=$key, message="下拉框样式请用 choiceField，箭头由 Choice 统一渲染。", severity="error")
+or {
+  JsPropertyObjectMember(name=$key),
+  JsCallExpression(callee=$method, arguments=$key) where {
+    $method <: r".*\.(?:querySelector(?:All)?|closest|matches)"
+  }
+} where {
+  $key <: r"(?is).*(?:combobox|role\s*=\s*[^a-z]?(?:listbox|treeitem|option|tree)\b).*",
+  register_diagnostic(span=$key, message="通过 Choice 和 choiceField 调整下拉框，勿直接操作内部元素。", severity="error")
 }

@@ -3,7 +3,7 @@ import {
   settingSpecs,
   workbenchChoices,
 } from "../../../application/settings";
-import { Choice } from "../Choice";
+import { Choice, type ChoicePlacement } from "../Choice";
 
 type Settings = Stored & {
   [K in keyof typeof workbenchChoices]: (typeof workbenchChoices)[K]["values"][number];
@@ -18,6 +18,7 @@ const choices: {
 
 export function SettingChoice<K extends EnumName>({
   name,
+  placement,
   disabled,
   allowed,
   label,
@@ -26,6 +27,7 @@ export function SettingChoice<K extends EnumName>({
   onChange,
 }: {
   name: K;
+  placement?: ChoicePlacement;
   disabled?: boolean;
   allowed?: readonly Settings[K][];
   label: string;
@@ -35,6 +37,7 @@ export function SettingChoice<K extends EnumName>({
 }) {
   return (
     <Choice
+      placement={placement}
       disabled={disabled}
       label={label}
       value={value}

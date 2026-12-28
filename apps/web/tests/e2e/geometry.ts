@@ -87,6 +87,16 @@ export function screenPoint(box: ScreenBox, xRatio = 0.5, yRatio = 0.5) {
   };
 }
 
+export async function expectCenteredMenu(menu: Locator) {
+  const center = screenPoint(await screenBox(menu));
+  const viewport = await menu.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight,
+  }));
+  expectWithin(center.x, viewport.width / 2, tolerance.contract);
+  expectWithin(center.y, viewport.height / 2, tolerance.contract);
+}
+
 export function logicalSize(box: ScreenBox, rotated: boolean): LogicalSize {
   const { width, height } = screenSize(box);
   return (

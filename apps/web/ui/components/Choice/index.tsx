@@ -4,18 +4,65 @@ import {
   type ComponentProps,
   type ReactElement,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
+import { observeLayout } from "../../hooks/observeLayout";
+import { panelQueries } from "../../styles/contracts";
 import { choiceMenu } from "../../styles/mixins";
 
+const largeItems = { "& > button": { minHeight: 50, fontSize: "1.125rem" } };
 const list = css(choiceMenu("viewport"), {
+  "@media (pointer: coarse)": largeItems,
+  [panelQueries.settingsCompactWidth]: largeItems,
   margin: "auto",
   inset: 0,
   position: "fixed",
   "&::backdrop": { background: "var(--shadow-strong)" },
 });
+export type ChoicePlacement = "anchor" | "center";
+
+function anchorMenu(button: HTMLButtonElement, menu: HTMLSpanElement) {
+  const update = () => {
+    const rotated = button.closest('[data-rotated="true"]');
+    const rect = button.getBoundingClientRect();
+    // 旋转后，逻辑下方对应屏幕左侧。顶层元素已由舞台统一旋转。
+    const below = (rotated ? rect.left : innerHeight - rect.bottom) - 8;
+    const above = (rotated ? innerWidth - rect.right : rect.top) - 8;
+    const down = below >= menu.scrollHeight + 2 || below >= above;
+    menu.style.maxHeight = `${Math.max(0, down ? below : above)}px`;
+    menu.style.translate = "none";
+    const box = menu.getBoundingClientRect();
+    const start = rotated ? rect.top : rect.left;
+    const width = rotated ? box.height : box.width;
+    const limit = rotated ? innerHeight : innerWidth;
+    const cross = Math.max(8, Math.min(start, limit - width - 8));
+    const x = down ? rect.left - box.width : rect.right;
+    const y = down ? rect.bottom : rect.top - box.height;
+    menu.style.translate = `${(rotated ? x : cross) - box.left}px ${(rotated ? cross : y) - box.top}px`;
+  };
+  function onScroll(event: Event) {
+    if (event.target !== menu) update();
+  }
+  const stop = observeLayout(update, button, menu);
+  window.addEventListener("resize", update);
+  document.addEventListener("scroll", onScroll, true);
+  return () => {
+    stop();
+    window.removeEventListener("resize", update);
+    document.removeEventListener("scroll", onScroll, true);
+    menu.style.translate = "";
+    menu.style.maxHeight = "";
+  };
+}
+
+const placements = {
+  anchor: anchorMenu,
+  center: undefined,
+} satisfies Record<ChoicePlacement, typeof anchorMenu | undefined>;
+
 const hierarchy = css({
   '& > button[aria-level="2"]': { paddingLeft: 56 },
   "& [data-toggle]": {
@@ -34,6 +81,7 @@ const hierarchy = css({
 });
 
 const trigger = css({
+  textAlign: "center",
   minWidth: 0,
   overflow: "hidden",
   whiteSpace: "nowrap",
@@ -60,23 +108,31 @@ export function ChoiceContent({
   ];
 }
 
-export function Choice<const T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
+type ChoiceProps<T extends string | number> = {
+  placement?: ChoicePlacement;
   label: string;
   options: readonly (readonly [T, string, T?])[];
   value: NoInfer<T>;
   onChange: (value: NoInfer<T>) => void;
   disabled?: boolean;
-}) {
+};
+
+export function Choice<const T extends string | number, P>({
+  placement = "center",
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: ChoiceProps<T> & P & Record<Exclude<keyof P, keyof ChoiceProps<T>>, never>) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (open && button.current && popup.current)
+      return placements[placement]?.(button.current, popup.current);
+  }, [open, placement]);
   const selected = options.findIndex(([key]) => key === value);
   const tree = options.some(([, , parent]) => parent !== undefined);
   const [expanded, setExpanded] = useState<ReadonlySet<T>>(new Set());
@@ -100,6 +156,8 @@ export function Choice<const T extends string | number>({
 
     "aria-label": label,
     popover: "auto",
+    // 等待 toggle 后测量，避免贴边菜单先在屏幕中央闪现。
+    style: { opacity: open ? 1 : 0 },
     onToggle: (e) => {
       const visible = e.currentTarget.matches(":popover-open");
       setOpen(visible);
