@@ -7,6 +7,15 @@ import {
 
 interface Session {
   samplingMode?: string;
+  contextWindow?: number;
+  contextUsage?: number;
+  inputQuota?: number;
+  inputUsage?: number;
+  measureContextUsage?: (
+    text: string,
+    options: { signal: AbortSignal; responseConstraint?: object },
+  ) => Promise<number>;
+  measureInputUsage?: Session["measureContextUsage"];
   clone(options: { signal: AbortSignal }): Promise<Session>;
   prompt(
     text: string,
@@ -85,6 +94,25 @@ export function browserModel(host: {
           limits: limits ?? undefined,
         },
         close: () => base.destroy(),
+        async fits({ prompt, schema }, signal) {
+          const measure = base.measureContextUsage ?? base.measureInputUsage;
+          const limit = base.contextWindow ?? base.inputQuota;
+          if (!measure || !limit) return undefined;
+          try {
+            const used = base.contextUsage ?? base.inputUsage ?? 0;
+            const size = await measure.call(base, prompt, {
+              signal,
+              responseConstraint: schema,
+            });
+            // 给操作 JSON 留出输出空间；实测仍可能超限。
+            return used + size + 128 <= limit;
+          } catch (error) {
+            signal.throwIfAborted();
+            if (error instanceof Error && error.name === "QuotaExceededError")
+              return false;
+            return undefined;
+          }
+        },
         async generate({ prompt, schema }, signal) {
           signal.throwIfAborted();
           const copy = await base.clone({ signal });

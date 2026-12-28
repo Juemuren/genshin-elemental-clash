@@ -35,11 +35,141 @@ function model(generate: TextModel["generate"]) {
 }
 const valid = '{"kind":"draw","count":1}';
 
+test("浏览器按输入容量跳过完整图鉴，保留可见局面相关知识", async () => {
+  const request = await draw();
+  request.state.player.fighter.aura = "hydro";
+  const prompt = vi.fn(async (_text: string) => valid);
+  const destroy = vi.fn();
+  const clone = vi.fn(async () => ({ clone, prompt, destroy }));
+  const measureContextUsage = vi.fn(async (text: string) => text.length);
+  const provider = browserModel({
+    LanguageModel: {
+      availability: async () => "available",
+      create: async () => ({
+        clone,
+        prompt,
+        destroy,
+        measureContextUsage,
+        contextWindow: 8000,
+        contextUsage: 100,
+      }),
+    },
+  });
+  const session = await provider.open(new AbortController().signal, () => {});
+  try {
+    await languageBot(session, vi.fn())(request);
+    expect(measureContextUsage).toHaveBeenCalledTimes(2);
+    expect(prompt).toHaveBeenCalledOnce();
+    const text = prompt.mock.calls[0]?.[0];
+    expect(text).toContain("### 蒸发反应情况 1");
+    expect(text).not.toContain("### 融化反应情况 1");
+    expect(text).toContain("【谦劳】：");
+    for (const card of request.state.player.hand)
+      expect(text).toContain(`#### ${card.kind}\n`);
+  } finally {
+    session.close();
+  }
+});
+
+test("上下文超限时缩短参考资料并保留请求和约束", async () => {
+  const request = await draw();
+  const fallback = vi.fn();
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockRejectedValueOnce(
+      new DOMException("input too long", "QuotaExceededError"),
+    )
+    .mockResolvedValue(valid);
+  const decide = languageBot(model(generate), fallback);
+  expect(await decide(request)).toEqual({ kind: "draw", count: 1 });
+  const [first, retry] = generate.mock.calls;
+  if (!first || !retry) throw new Error("缺少重试");
+  expect(retry[0].prompt.length).toBeLessThan(first[0].prompt.length);
+  expect(retry[0].prompt.split("\n").at(-1)).toBe(
+    first[0].prompt.split("\n").at(-1),
+  );
+  expect(retry[0].schema).toBe(first[0].schema);
+  expect(retry[0].prompt).toContain("每花费 1 点 AP");
+  await decide(request);
+  expect(generate.mock.calls[2]?.[0].prompt).toBe(retry[0].prompt);
+  expect(fallback).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["QuotaExceededError", 3],
+  ["NotSupportedError", 1],
+] as const)("模型持续返回 %s 时调用 %i 次再回退", async (name, calls) => {
+  const request = await draw();
+  const fallback = vi.fn();
+  const error = new DOMException("rejected", name);
+  const generate = vi.fn<TextModel["generate"]>().mockRejectedValue(error);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    expect(await languageBot(model(generate), fallback)(request)).toEqual(
+      decideBasic(request),
+    );
+    expect(generate).toHaveBeenCalledTimes(calls);
+    expect(fallback).toHaveBeenCalledWith("failed");
+    expect(warn.mock.calls.at(-1)).toContain(error);
+    if (calls === 3) {
+      expect(generate.mock.calls[1]?.[0].prompt).not.toContain(
+        "### 蒸发反应情况 1",
+      );
+      expect(generate.mock.calls[2]?.[0].prompt).not.toContain("## 游戏规则");
+      expect(generate.mock.calls[2]?.[0].prompt).toContain("## 当前决策");
+    }
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test("空手且无附着时仍提供完整的手牌、反应、状态和积分图鉴", async () => {
+  const request = await draw();
+  const { player } = request.state;
+  player.hand = [];
+  player.handCount = 0;
+
+  const generate = vi.fn<TextModel["generate"]>(async () => valid);
+  await languageBot(
+    { ...model(generate), fits: async () => true },
+    vi.fn(),
+  )(request);
+  const prompt = generate.mock.calls[0]?.[0].prompt;
+  expect(prompt).toContain("每花费 1 点 AP");
+  expect(prompt).toContain("### 蒸发反应情况 1");
+  expect(prompt).toContain("### 融化反应情况 1");
+  expect(prompt).toContain("#### 普通攻击");
+  expect(prompt).toContain("#### 寻宝盘");
+  expect(prompt).toContain("18 张\n");
+  expect(prompt).not.toMatch(/^\d+ 张（/m);
+  expect(prompt).toContain("## 冻结状态");
+  expect(prompt).toContain("## 行动积分");
+});
+
+test("角色图鉴仅收录可见的主将和副将", async () => {
+  const request = await draw();
+  const other = request.state.fighters[1];
+  if (!other) throw new Error("缺少对手");
+  delete other.character;
+  other.fighter.character = "";
+  other.deputy = "莫娜";
+  const generate = vi.fn<TextModel["generate"]>(async () => valid);
+  await languageBot(model(generate), vi.fn())(request);
+  const prompt = generate.mock.calls[0]?.[0].prompt;
+  expect(prompt).toContain("#### 琴");
+  expect(prompt).toContain("#### 莫娜");
+  expect(prompt).not.toContain("#### 迪卢克");
+  expect(prompt).not.toContain("#### 可莉");
+});
+
 test("模型收到本座位可见局面且只能选本次候选，唯一操作无需推理", async () => {
   const request = await draw();
   const fallback = vi.fn();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
-  const decide = languageBot(model(generate), fallback);
+  const decide = languageBot(
+    { ...model(generate), fits: async () => true },
+    fallback,
+  );
   expect(await decide(request)).toEqual({ kind: "draw", count: 1 });
   const prompt = generate.mock.calls[0]?.[0].prompt;
   const serialized = JSON.parse(prompt?.split("\n").at(-1) ?? "null");
@@ -58,6 +188,29 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
       .map((offer) => offer.action),
   );
   expect(prompt).toContain(request.state.player.hand[0]?.kind);
+  const intro = prompt?.split("## 游戏规则")[0];
+  expect(intro).toContain(String(request.state.seat));
+  expect(intro).toContain(String(request.state.objective));
+  expect(intro).toContain(request.state.mode);
+  expect(prompt).not.toContain("### 卡牌的类型");
+  for (const heading of [
+    "### 卡牌的用法",
+    "### 技能的用法",
+    "## 流程",
+    "## 胜负",
+    "## 元素",
+    "## 结算",
+    "### 拓展玩法",
+  ])
+    expect(prompt).toContain(heading);
+  expect(prompt).toContain("每花费 1 点 AP 从牌堆顶摸取 1 张牌");
+  expect(prompt).toContain("持牌上限等于当前 HP 加剩余 AP");
+  expect(prompt).toContain("### 单挑模式结束");
+  expect(prompt).not.toContain("### 身份模式结束");
+  expect(prompt).toContain("【谦劳】：");
+  expect(prompt).not.toContain("{{");
+  for (const card of request.state.player.hand)
+    expect(prompt).toContain(`#### ${card.kind}\n`);
   expect(prompt).not.toContain("instanceId");
   expect(prompt).not.toContain("seed");
   await decide({ ...request, offers: [request.offers[0]] });

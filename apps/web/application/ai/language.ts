@@ -6,8 +6,12 @@ import {
 import * as Effect from "effect/Effect";
 import { runTask } from "../../infrastructure/tasks";
 import type { TextModel } from "./model";
+import { type Detail, renderPrompt } from "./prompt";
 
 export type FallbackReason = "timeout" | "invalid" | "failed";
+
+// 同一模型会话内避开已经被拒绝的同档或更长输入，换模型后重新评估。
+const rejected = new WeakMap<TextModel, Map<Detail, number>>();
 
 export function languageBot(
   model: TextModel,
@@ -23,13 +27,53 @@ export function languageBot(
       onForced?.();
       return turn.action;
     }
-    const generation = {
-      prompt: style ? [style, turn.prompt].join("\n") : turn.prompt,
-      schema: turn.schema,
-    };
     const result = await runTask(
       Effect.tryPromise({
-        try: (abort) => model.generate(generation, abort),
+        try: async (abort) => {
+          const limits = rejected.get(model) ?? new Map<Detail, number>();
+          for (const detail of [
+            "full",
+            "focused",
+            "core",
+            "minimal",
+          ] as const) {
+            abort.throwIfAborted();
+            if (detail === "full" && !model.fits) continue;
+            const prompt = renderPrompt(turn.data, style, detail);
+            const generation = { prompt, schema: turn.schema };
+            if (detail !== "minimal") {
+              const limit = limits.get(detail);
+              if (limit !== undefined && prompt.length >= limit) continue;
+              const fits = await model.fits?.(generation, abort);
+              abort.throwIfAborted();
+              if (fits === false || (detail === "full" && !fits)) continue;
+            }
+            try {
+              return await model.generate(generation, abort);
+            } catch (error) {
+              abort.throwIfAborted();
+              const info = {
+                detail,
+                characters: prompt.length,
+                phase: request.prompt.kind,
+              };
+              if (
+                error instanceof Error &&
+                error.name === "QuotaExceededError" &&
+                detail !== "minimal"
+              ) {
+                limits.set(detail, prompt.length);
+                rejected.set(model, limits);
+                if (import.meta.env.DEV)
+                  console.info("[高级人机] 缩短上下文", info);
+                continue;
+              }
+              console.warn("[高级人机] 模型调用失败", info, error);
+              throw error;
+            }
+          }
+          throw new Error("缺少可用提示词");
+        },
         catch: () => "failed" as const,
       }).pipe(
         Effect.timeoutOrElse({

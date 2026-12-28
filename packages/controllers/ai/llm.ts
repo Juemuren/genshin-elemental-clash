@@ -105,13 +105,7 @@ export function languageDecision({ state, prompt, offers }: DecisionRequest) {
     return { kind: "forced" as const, action: first.action };
   return {
     kind: "choice" as const,
-    prompt: [
-      "你控制 state.seat。根据 state.objective 和当前决策 prompt，从 offers 中选择一个合法操作。",
-      "只返回所选候选的 action 对象。若有 selection，从 selection.cards 选出 count 个不同编号填入 action.cards，按 distribution.lanes 顺序排列，分组时只在组内排序。",
-      JSON.stringify({ state, prompt, offers: candidates }, (key, value) =>
-        key === "instanceId" ? undefined : value,
-      ),
-    ].join("\n"),
+    data: { state, prompt, offers: candidates },
     schema: actionConstraint(candidates),
     resolve(text: string) {
       const action = parseModelAction(text);

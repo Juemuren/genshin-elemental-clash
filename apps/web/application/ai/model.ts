@@ -33,6 +33,10 @@ export interface Generation {
 // 一次调用只处理一个独立请求。提供方负责协议、认证及会话隔离。
 export interface TextModel {
   sampling?: SamplingCapabilities;
+  fits?: (
+    request: Generation,
+    signal: AbortSignal,
+  ) => Promise<boolean | undefined>;
   generate: (request: Generation, signal: AbortSignal) => Promise<string>;
   close: () => void;
 }
