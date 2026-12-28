@@ -39,7 +39,7 @@ const report = await evaluate({
   setup: {
     座位: [
       { character: "琴", local: true },
-      { character: "迪卢克", local: false },
+      { character: "琴", local: false },
     ],
   },
   candidate: () => decideBasic,
@@ -53,3 +53,21 @@ const report = await evaluate({
 报告按全部决策、己方回合和回合外响应统计平均耗时、P90（毫秒）和严格小于 30 秒的次数。平局计入胜率分母。决策上限按全桌合计，超限、非法操作或取消会中止评测。需要复查单局时调用 `playTrial`，通过 `onSample` 取得参测座位的可见请求、已接受的操作及决策耗时。样本包含手牌，不应跨座位传给控制器。
 
 运行 `pnpm exec vitest run apps/web/tests/integration/modes/evaluation.test.ts` 验证计分、可见信息和取消行为。
+
+#### 单挑 MCTS 对战
+
+在仓库根目录运行 `pnpm evaluate:duel`。[对战评测](tests/integration/modes/mcts-match.test.ts) 使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。常规集成测试只用一个种子轮换座位，验证流程。
+
+每次搜索默认迭代 12 次，每次迭代最多推进 5 次决策。可用环境变量 `DUEL_ITERATIONS` 和 `DUEL_DEPTH` 分别调整这两项正整数预算。比较预算时每次只改一项，保持种子、角色和运行环境一致。
+
+前两份报告分别给出两组同角色对局的战绩与耗时，最后一份汇总总体、先后手和各角色的胜率。按 [验收标准](../../docs/proposals/高级人工智能.md#对战评测与验收) 查看最后一份报告的 `accepted`。测试通过表示评测正常完成。将环境变量 `DUEL_DETAILS` 设为 `1` 可同时输出逐局数据。达到决策上限会中止整组评测，不将未结束的对局算成平局。
+
+| 统计字段                 | 含义                                           |
+| ------------------------ | ---------------------------------------------- |
+| `search`、`iterations`   | 实际使用搜索的决策数、完成的迭代总数           |
+| `different`              | 搜索结果与相同请求下基础人机所选操作不同的次数 |
+| `forced`                 | 只有一个候选且无需选牌，直接执行的次数         |
+| `answer`                 | 由基础人机处理的询问次数，包含己方回合内的询问 |
+| `unavailable`、`timeout` | 无法还原局面、超时未完成任何迭代而回退的次数   |
+
+解读战绩时请同时检查 [单挑策略的适用范围](../../packages/controllers/docs/ai.md#单挑-mcts)。同角色对战可以排除双方角色强度和克制关系的差异。各角色的结果仍应分别解读。

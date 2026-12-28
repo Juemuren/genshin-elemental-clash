@@ -2,6 +2,7 @@ import { isLegal } from "@gec/engine/core";
 import type { Action } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
+import { botOffers } from "./choices";
 import {
   type SearchBudget,
   type SearchDomain,
@@ -18,20 +19,24 @@ export interface MatchSimulation<S>
   ): S | Promise<S>;
   /** 只投影当前行动者的视角，终局返回 undefined。 */
   request(state: S): DecisionRequest | undefined;
-  candidates?(input: DecisionRequest): readonly SearchMove<Action>[];
+  candidates?(
+    input: DecisionRequest,
+    depth: number,
+  ): readonly SearchMove<Action>[];
 }
 
 // 每个候选只取一种合法选牌，避免组合爆炸。保留基础人机偏好的完整操作。
-function candidates(input: DecisionRequest) {
+export function searchCandidates(input: DecisionRequest) {
   const basic = decideBasic(input);
+  const offers = botOffers(input.offers);
   const moves = new Map<string, SearchMove<Action>>();
   function add(action: Action, prior: number) {
     const key = JSON.stringify(action);
-    if (!moves.has(key) && isLegal(input.offers, action))
+    if (!moves.has(key) && isLegal(offers, action))
       moves.set(key, { key, action, prior });
   }
   add(basic, 2);
-  for (const { action, selection } of input.offers) {
+  for (const { action, selection } of offers) {
     if (selection && "cards" in action) {
       add({ ...action, cards: selection.cards.slice(0, selection.count) }, 1);
     } else add(action, 1);
@@ -57,7 +62,7 @@ export async function searchMatch<S>(
         return {
           seat: current.state.seat,
           key,
-          moves: (simulation.candidates ?? candidates)(current),
+          moves: (simulation.candidates ?? searchCandidates)(current, depth),
         };
       },
       advance: (state, action, signal) =>

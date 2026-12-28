@@ -1,16 +1,29 @@
-import { createDeck } from "@gec/content/cards";
+import { cards, createDeck } from "@gec/content/cards";
 import {
+  createDuelBot,
   type DecisionRequest,
+  type DuelDecision,
   decideBasic,
-  type MatchSimulation,
-  searchMatch,
+  sampleDuel,
 } from "@gec/controllers";
 import type { SettledState } from "@gec/engine/control";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createDuelSimulation } from "../../fixtures/duel-simulation";
+import { duelRules } from "../../../application/ai/duel-search";
+import { createExecution } from "../../../application/execution";
 
-const duel = createDuelSimulation();
+const characters = ["琴", "琴"] as const;
+const rules = duelRules(characters);
+const duel = createExecution(
+  "单挑模式",
+  { 座位: characters.map((character, i) => ({ character, local: i === 0 })) },
+  { continueAfterElimination: true },
+);
+function sample(input: DecisionRequest, seed: number) {
+  const state = sampleDuel(input, seed);
+  if (!state) throw new Error("无法重建单挑局面");
+  return state;
+}
 
 async function opening(seed = 42) {
   const { state } = await duel.engine.start(seed);
@@ -21,10 +34,10 @@ async function opening(seed = 42) {
 
 test("单挑采样保留可见请求和整副牌，独立于真实暗牌和种子", async () => {
   const { state, input } = await opening();
-  const sample = await duel.sampleOpening(input, 101);
-  expect(duel.request(sample, 0)).toEqual(input);
+  const initial = sample(input, 101);
+  expect(duel.request(initial, 0)).toEqual(input);
   expect(
-    [...sample.deck, ...sample.fighters.flatMap((f) => f.hand)].sort(
+    [...initial.deck, ...initial.fighters.flatMap((f) => f.hand)].sort(
       (a, b) => a.id - b.id,
     ),
   ).toEqual(createDeck());
@@ -35,19 +48,52 @@ test("单挑采样保留可见请求和整副牌，独立于真实暗牌和种�
   state.seed = 123;
   const changed = duel.request(state, 0);
   if (!changed) throw new Error("缺少先手请求");
-  expect(await duel.sampleOpening(changed, 101)).toEqual(sample);
-  const other = await duel.sampleOpening(input, 102);
-  expect(other.deck).not.toEqual(sample.deck);
+  expect(sample(changed, 101)).toEqual(initial);
+  const other = sample(input, 102);
+  expect(other.deck).not.toEqual(initial.deck);
   expect(fighterAt(other.fighters, 1).hand).not.toEqual(
-    fighterAt(sample.fighters, 1).hand,
+    fighterAt(initial.fighters, 1).hand,
   );
-  input.state.round++;
-  await expect(duel.sampleOpening(input, 101)).rejects.toThrow();
+  input.state.deckCount++;
+  expect(sampleDuel(input, 101)).toBeUndefined();
+});
+
+test("同角色后手按座位保留自己的手牌和公开装备，暗置牌不参与推断", async () => {
+  const { state } = await opening();
+  state.turn = 1;
+  state.round = 4;
+  state.discard.push(...state.deck.splice(0, 3));
+  const index = state.deck.findIndex(
+    (card) => cards[card.kind]?.template?.类型 === "装备牌",
+  );
+  if (index < 0) throw new Error("缺少用于测试的装备");
+  const opponent = fighterAt(state.fighters, 0);
+  opponent.piles.装备区 = state.deck.splice(index, 1);
+  const input = duel.request(state, 1);
+  if (!input) throw new Error("缺少后手请求");
+  const projected = sample(input, 2);
+  expect(rules.request(projected)).toEqual(input);
+  expect(projected.discard).toHaveLength(3);
+  const all = [
+    ...projected.deck,
+    ...projected.discard,
+    ...projected.fighters.flatMap((f) => [
+      ...f.hand,
+      ...Object.values(f.piles).flat(),
+    ]),
+  ];
+  expect(all.sort((a, b) => a.id - b.id)).toEqual(createDeck());
+  fighterAt(projected.fighters, 1).hand.length = 0;
+  expect(input.state.player.hand).toHaveLength(4);
+  fighterAt(input.state.fighters, 0).fighter.piles.装备区 = [
+    { id: -1, faceDown: true },
+  ];
+  expect(sampleDuel(input, 2)).toBeUndefined();
 });
 
 async function simulate(input: DecisionRequest, seed: number, limit = 500) {
   const start = performance.now();
-  let state: SettledState = await duel.sampleOpening(input, seed);
+  let state: SettledState = sample(input, seed);
   const sampling = performance.now() - start;
   const steps = [];
   while (!state.result && steps.length < limit) {
@@ -108,48 +154,61 @@ test.runIf(process.env.DUEL_BENCH === "1").each([8, 500])(
   60000,
 );
 
-const simulation: MatchSimulation<SettledState> = {
-  sample: (input, i) => duel.sampleOpening(input, 1000 + i),
-  request(state) {
-    if (state.result) return;
-    const request = duel.request(state, state.decision?.seat ?? state.turn);
-    if (!request) throw new Error("模拟缺少决策");
-    return request;
-  },
-  async advance(state, action) {
-    const result = await duel.act(
-      state,
-      state.decision?.seat ?? state.turn,
-      action,
-    );
-    if (!result.ok) throw new Error(JSON.stringify(result.error));
-    return result.state;
-  },
-  evaluate(state) {
-    function score(seat: number) {
-      const f = fighterAt(state.fighters, seat);
-      return f.hp + f.sp + 0.3 * f.hand.length;
-    }
-    const value = state.result
-      ? { victory: 1, defeat: -1, draw: 0 }[state.result]
-      : Math.tanh((score(0) - score(1)) / 6);
-    return (seat) => (seat === 0 ? value : -value);
-  },
-};
-
 test("单挑搜索跨采样扩展子树，返回原局可执行的操作", async () => {
   const { input, state } = await opening();
   const budget = { iterations: 32, depth: 8 };
-  const result = await searchMatch(input, simulation, budget);
-  expect(result.maxDepth).toBeGreaterThan(1);
-  expect(result.moves.length).toBeGreaterThan(1);
-  expect((await duel.act(state, 0, result.action)).ok).toBe(true);
-  expect(await searchMatch(input, simulation, budget)).toEqual(result);
-  const timeout = await searchMatch(input, simulation, {
-    ...budget,
-    expired: () => true,
+  const decisions: DuelDecision[] = [];
+  const bot = createDuelBot(rules, budget, (d) => decisions.push(d));
+  const action = await bot(input);
+  const first = decisions[0];
+  if (first?.kind !== "search") throw new Error("开局没有搜索");
+  expect(first.maxDepth).toBeGreaterThan(1);
+  expect(first.iterations).toBe(budget.iterations);
+  expect((await duel.act(state, 0, action)).ok).toBe(true);
+  expect(await createDuelBot(rules, budget)(input)).toEqual(action);
+});
+
+test("无法还原的请求和超时仅回退本次，取消不触发回退", async () => {
+  const { input } = await opening();
+  const decisions: DuelDecision[] = [];
+  let expired = false;
+  const bot = createDuelBot(
+    rules,
+    { iterations: 2, depth: 2, expired: () => expired },
+    (d) => decisions.push(d),
+  );
+  const incomplete = structuredClone(input);
+  incomplete.offers = [input.offers[0], ...input.offers.slice(1, -1)];
+  expect(await bot(incomplete)).toEqual(decideBasic(incomplete));
+  expired = true;
+  expect(await bot(input)).toEqual(decideBasic(input));
+  expired = false;
+  const abort = new AbortController();
+  abort.abort();
+  await expect(bot(input, abort.signal)).rejects.toMatchObject({
+    name: "AbortError",
   });
-  expect(timeout.action).toEqual(decideBasic(input));
+  await bot(input);
+  expect(decisions.map((d) => d.kind)).toEqual([
+    "unavailable",
+    "timeout",
+    "search",
+  ]);
+});
+
+test("空转时排除再次跳摸和主动议和，仍从当前合法行动选择", async () => {
+  const { state } = await opening();
+  state.round = 3;
+  fighterAt(state.fighters, 0).ap = 1;
+  const first = duel.request(state, 0);
+  if (!first) throw new Error("缺少摸牌请求");
+  expect(first.offers.some((o) => o.key === "offerTruce")).toBe(true);
+  const bot = createDuelBot(rules, { iterations: 1, depth: 1 });
+  expect(await bot(first)).toEqual({ kind: "draw", count: 0 });
+  first.state.round++;
+  const action = await bot(first);
+  expect(action.kind).toBe("draw");
+  if (action.kind === "draw") expect(action.count).toBeGreaterThan(0);
 });
 
 test.runIf(process.env.DUEL_BENCH === "1")(
@@ -158,20 +217,19 @@ test.runIf(process.env.DUEL_BENCH === "1")(
     for (const seed of [42, 43, 44]) {
       const { input } = await opening(seed);
       for (const iterations of [16, 64, 128]) {
+        const decisions: DuelDecision[] = [];
+        const bot = createDuelBot(rules, { iterations, depth: 8 }, (d) =>
+          decisions.push(d),
+        );
         const start = performance.now();
-        const result = await searchMatch(input, simulation, {
-          iterations,
-          depth: 8,
-        });
+        const action = await bot(input);
         console.info(
           JSON.stringify({
             seed,
-            iterations,
             ms: Math.round(performance.now() - start),
-            depth: result.maxDepth,
+            ...decisions[0],
             basic: decideBasic(input),
-            action: result.action,
-            visits: result.moves.map((m) => m.visits),
+            action,
           }),
         );
       }

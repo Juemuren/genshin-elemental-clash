@@ -1,6 +1,7 @@
 import { isLegal } from "@gec/engine/core";
 import { type Action, actionSchema, type Offer } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
+import { botOffers } from "./choices";
 
 type Candidate = Pick<Offer, "action" | "selection">;
 
@@ -94,11 +95,7 @@ export function parseModelAction(text: string) {
 }
 
 export function languageDecision({ state, prompt, offers }: DecisionRequest) {
-  const candidates = offers.filter(
-    ({ action }) =>
-      action.kind !== "surrender" &&
-      !(action.kind === "mode" && action.option === "offerTruce"),
-  );
+  const candidates = botOffers(offers);
   const [first] = candidates;
   if (!first) throw new Error("缺少可执行的候选操作");
   if (candidates.length === 1 && !first.selection)

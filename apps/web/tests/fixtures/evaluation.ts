@@ -114,13 +114,19 @@ export async function evaluate(plan: Plan) {
       games.push(await playTrial({ ...plan, seed, candidateSeat }));
     }
   }
+  return { mode: plan.mode, games, ...summarizeGames(games) };
+}
+
+export function summarizeGames(
+  games: readonly Awaited<ReturnType<typeof playTrial>>[],
+) {
+  if (!games.length) throw new Error("缺少已结算对局");
   const wins = games.filter(({ team, winner }) => team === winner).length;
   const draws = games.filter(({ winner }) => winner === undefined).length;
   const turn = games.flatMap((game) => game.turn);
   const response = games.flatMap((game) => game.response);
   return {
-    mode: plan.mode,
-    games,
+    count: games.length,
     wins,
     draws,
     losses: games.length - wins - draws,
