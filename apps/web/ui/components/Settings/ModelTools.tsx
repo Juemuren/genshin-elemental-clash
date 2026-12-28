@@ -495,24 +495,31 @@ export function Probe<P>({
       {result && (
         <div
           aria-live="polite"
-          css={{ display: "grid", gap: spacing.sm, minWidth: 0 }}
+          css={{
+            display: "grid",
+            gap: spacing.sm,
+            minWidth: 0,
+            marginTop: spacing.xs,
+            borderTop: "1px solid var(--border)",
+            paddingTop: spacing.md,
+          }}
         >
           <strong>
             {copy(t, `ai.${result.kind}`)}
-            {"ms" in result && ` · ${result.ms} ms`}
+            {result.legal !== undefined &&
+              ` · ${result.legal ? copy(t, "ai.legal") : copy(t, "ai.illegal")}`}
           </strong>
-          {remote && "ms" in result && (
+          {"ms" in result && (
             <small>
-              {copy(t, "ai.tokens")}{" "}
-              {result.tokens ?? copy(t, "ai.unknownUsage")}
-              {result.reasoningTokens !== undefined &&
-                ` · ${copy(t, "ai.reasoningTokens", { count: result.reasoningTokens })}`}
+              {copy(t, "ai.elapsed", { ms: result.ms })}
+              {remote &&
+                ` · ${copy(t, "ai.tokens")} ${result.tokens ?? copy(t, "ai.unknownUsage")}`}
+              {remote &&
+                result.reasoningTokens !== undefined &&
+                copy(t, "ai.reasoningTokens", {
+                  count: result.reasoningTokens,
+                })}
             </small>
-          )}
-          {result.legal !== undefined && (
-            <strong>
-              {result.legal ? copy(t, "ai.legal") : copy(t, "ai.illegal")}
-            </strong>
           )}
           {"detail" in result && result.detail && <pre>{result.detail}</pre>}
           {"text" in result && (

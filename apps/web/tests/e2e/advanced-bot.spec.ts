@@ -100,9 +100,9 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   );
   const send = page.getByRole("button", { name: "发送远程测试" });
   await send.click();
-  await expect(page.getByText("引擎校验通过")).toBeVisible();
-  await expect(page.getByText("总 Token 用量 123")).toBeVisible();
-  await expect(page.getByText(/其中思考 45/)).toBeVisible();
+  await expect(page.getByText("Schema 校验通过 · 引擎校验通过")).toBeVisible();
+  const usage = page.getByText(/^耗时 \d+ ms · Token 用量 123（含思考 45）$/);
+  await expect(usage).toBeVisible();
   await expect(provider).toContainText("远程 LLM");
   const apply = page.getByRole("button", { name: "应用配置" });
   await apply.click();
@@ -252,7 +252,7 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
       });
     });
     await page.getByRole("button", { name: "发送远程测试" }).click();
-    await expect(page.getByText(/符合 Schema/)).toBeVisible();
+    await expect(page.getByText(/Schema 校验通过/)).toBeVisible();
   }
 });
 
@@ -409,7 +409,7 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   await expect(page.getByText("由模型管理")).toHaveCount(0);
   await page.getByRole("button", { name: "模型测试" }).click();
   await page.getByRole("button", { name: "运行测试" }).click();
-  await expect(page.getByText(/符合 Schema/)).toBeVisible();
+  await expect(page.getByText(/Schema 校验通过/)).toBeVisible();
   await expect(
     page.getByText('{"kind":"draw","count":0}', { exact: true }),
   ).toBeVisible();
@@ -615,7 +615,9 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     '{"type":"object","required":["value"],"properties":{"value":{"const":"hello"}}}';
   await schema.fill(spec);
   await run.click();
-  await expect(page.getByText(/符合 Schema/)).toBeVisible();
+  await expect(page.getByText(/Schema 校验通过/)).toBeVisible();
+  const elapsed = page.getByText(/^耗时 \d+ ms$/);
+  await expect(elapsed).toBeVisible();
   await expect(
     page.getByText('{"value":"hello"}', { exact: true }),
   ).toBeVisible();
@@ -707,7 +709,7 @@ test("弃牌测试使用原生数组长度和牌编号约束", async ({ page }) 
   await page.getByRole("combobox", { name: "测试用例" }).click();
   await page.getByRole("option", { name: "弃牌", exact: true }).click();
   await page.getByRole("button", { name: "运行测试" }).click();
-  await expect(page.getByText(/符合 Schema/)).toBeVisible();
+  await expect(page.getByText(/Schema 校验通过/)).toBeVisible();
   const constraint = await page.evaluate(() =>
     sessionStorage.getItem("discardConstraint"),
   );
