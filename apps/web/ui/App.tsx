@@ -13,6 +13,7 @@ import { ErrorNotice } from "./components/ErrorNotice";
 import { NavigationHints } from "./components/NavigationHints";
 import { Panel, PanelScrollBody } from "./components/Panel";
 import type { Reference } from "./components/ReferenceDialog";
+import { ReferenceDialog } from "./components/ReferenceDialog/lazy";
 import { SaveProtection } from "./components/SaveProtection";
 import { ScreenKeyboard } from "./components/ScreenKeyboard";
 import { Controls, useDevices } from "./hooks/controls";
@@ -38,7 +39,6 @@ import {
 const Lan = lazy(() =>
   import("./pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
-const ReferenceDialog = lazy(() => import("./components/ReferenceDialog"));
 
 function LocalMenu({
   resume,

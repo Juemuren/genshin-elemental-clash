@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { advanced, configureModel } from "../../../application/ai/runtime";
+import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
@@ -112,7 +113,7 @@ type Props = Pick<
   | "setBotTimeout"
 >;
 
-export function AdvancedSettings({
+export function AdvancedSettings<P>({
   advancedBot,
   botProvider,
   setAdvancedBot,
@@ -121,7 +122,7 @@ export function AdvancedSettings({
   setBotProfile,
   botTimeout,
   setBotTimeout,
-}: Props) {
+}: ExactProps<Props, P>) {
   const { t } = useTranslation();
   const id = useId();
   const workbench = useRef<HTMLDialogElement>(null);

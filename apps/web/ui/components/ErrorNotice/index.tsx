@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { advanced } from "../../../application/ai/runtime";
 import { useSaves } from "../../../application/saves";
+import type { ExactProps } from "../../exactProps";
 import { copy } from "../../i18n";
 import { downloadSnapshot } from "../../pages/Records";
 import { CloseButton } from "../Button";
@@ -56,11 +57,14 @@ const action = css({
   "&:hover": { color: "var(--accent-hover)", textDecoration: "underline" },
 });
 
-export function ErrorNotice({
+export function ErrorNotice<P>({
   openUnreadable,
-}: {
-  openUnreadable: (() => void) | undefined;
-}) {
+}: ExactProps<
+  {
+    openUnreadable: (() => void) | undefined;
+  },
+  P
+>) {
   const { t } = useTranslation();
   const error = useSaves((s) => s.error);
   const dismiss = useSaves((s) => s.dismiss);

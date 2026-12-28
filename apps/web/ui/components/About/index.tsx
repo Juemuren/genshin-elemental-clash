@@ -2,6 +2,7 @@ import { css } from "@emotion/react";
 import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../../exactProps";
 import { copy } from "../../i18n";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../Button";
@@ -93,7 +94,7 @@ const messages = {
 
 const noticeTitle = "about.check";
 
-export function About() {
+export function About<P>(_props: ExactProps<unknown, P>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);

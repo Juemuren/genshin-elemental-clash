@@ -1,18 +1,22 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../exactProps";
 import type { TextField } from "../hooks/controls";
 import { copy } from "../i18n";
 import { Panel, PanelScrollBody } from "./Panel";
 
 const alphabet =
   "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .:/+-_=,;!?@#$%&*()[]{}<>|~^'\"\\\u0060";
-export function ScreenKeyboard({
+export function ScreenKeyboard<P>({
   field,
   close,
-}: {
-  field: TextField;
-  close: () => void;
-}) {
+}: ExactProps<
+  {
+    field: TextField;
+    close: () => void;
+  },
+  P
+>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(field.value);

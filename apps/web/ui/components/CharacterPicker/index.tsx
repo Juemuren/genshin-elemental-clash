@@ -37,7 +37,7 @@ function directionOffset(key: string, columns: number) {
       return 0;
   }
 }
-export function GeneralHelp() {
+export function GeneralHelp<P>(_props: ExactProps<unknown, P>) {
   const { t } = useTranslation();
   return (
     <HelpTip

@@ -1,5 +1,6 @@
 import { css } from "@emotion/react";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../../exactProps";
 import { copy } from "../../i18n";
 import { scrollBody, stageZoom } from "../../styles/mixins";
 import { Button } from "../Button";
@@ -32,13 +33,16 @@ const dialog = css({
   },
 });
 
-export function SaveProtection({
+export function SaveProtection<P>({
   confirm,
   cancel,
-}: {
-  confirm: (keep: boolean) => void;
-  cancel: () => void;
-}) {
+}: ExactProps<
+  {
+    confirm: (keep: boolean) => void;
+    cancel: () => void;
+  },
+  P
+>) {
   const { t } = useTranslation();
   return (
     <div css={overlay}>

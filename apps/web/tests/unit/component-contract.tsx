@@ -1,0 +1,69 @@
+import type { ComponentProps } from "react";
+import { About } from "../../ui/components/About";
+import { AppHeader } from "../../ui/components/AppHeader";
+import { GeneralHelp } from "../../ui/components/CharacterPicker";
+import { ErrorNotice } from "../../ui/components/ErrorNotice";
+import { NavigationHints } from "../../ui/components/NavigationHints";
+import ReferenceDialog from "../../ui/components/ReferenceDialog";
+import { ReferenceDialog as LazyDialog } from "../../ui/components/ReferenceDialog/lazy";
+import { SaveProtection } from "../../ui/components/SaveProtection";
+import { ScreenKeyboard } from "../../ui/components/ScreenKeyboard";
+import { Settings } from "../../ui/components/Settings";
+import { AdvancedSettings } from "../../ui/components/Settings/AdvancedSettings";
+import {
+  PlayStyle,
+  Probe,
+  SamplingEditor,
+} from "../../ui/components/Settings/ModelTools";
+
+const override = { className: "override" };
+const close = () => {};
+// @ts-expect-error 懒加载入口同样拒绝样式透传。
+<LazyDialog reference="rules" onClose={close} {...override} />;
+<About />;
+<GeneralHelp />;
+<ErrorNotice openUnreadable={undefined} />;
+<ReferenceDialog reference="rules" onClose={close} />;
+<SaveProtection confirm={close} cancel={close} />;
+// @ts-expect-error 无参数入口也拒绝变量展开。
+<About {...override} />;
+// @ts-expect-error 不允许替换帮助按钮样式。
+<GeneralHelp {...override} />;
+// @ts-expect-error 错误提示管理自身布局。
+<ErrorNotice openUnreadable={undefined} {...override} />;
+// @ts-expect-error 文档弹窗管理自身布局。
+<ReferenceDialog reference="rules" onClose={close} {...override} />;
+// @ts-expect-error 存档确认组件管理自身布局。
+<SaveProtection confirm={close} cancel={close} {...override} />;
+declare const appHeader: ComponentProps<typeof AppHeader>;
+<AppHeader {...appHeader} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<AppHeader {...appHeader} {...override} />;
+declare const screenKeyboard: ComponentProps<typeof ScreenKeyboard>;
+<ScreenKeyboard {...screenKeyboard} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<ScreenKeyboard {...screenKeyboard} {...override} />;
+declare const settings: ComponentProps<typeof Settings>;
+<Settings {...settings} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<Settings {...settings} {...override} />;
+declare const advancedSettings: ComponentProps<typeof AdvancedSettings>;
+<AdvancedSettings {...advancedSettings} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<AdvancedSettings {...advancedSettings} {...override} />;
+declare const playStyle: ComponentProps<typeof PlayStyle>;
+<PlayStyle {...playStyle} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<PlayStyle {...playStyle} {...override} />;
+declare const probe: ComponentProps<typeof Probe>;
+<Probe {...probe} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<Probe {...probe} {...override} />;
+declare const samplingEditor: ComponentProps<typeof SamplingEditor>;
+<SamplingEditor {...samplingEditor} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<SamplingEditor {...samplingEditor} {...override} />;
+declare const navigationHints: ComponentProps<typeof NavigationHints>;
+<NavigationHints {...navigationHints} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<NavigationHints {...navigationHints} {...override} />;

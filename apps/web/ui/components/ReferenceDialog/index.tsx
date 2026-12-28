@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import archives from "../../../../../docs/user/archives.md?raw";
 import rules from "../../../../../docs/user/rules.md?raw";
+import type { ExactProps } from "../../exactProps";
 import { copy, referenceLabels } from "../../i18n";
 import { scrollBody } from "../../styles/mixins";
 import { radius, spacing, typography } from "../../styles/tokens";
@@ -119,15 +120,18 @@ const article = css({
   "[data-document-title]": { marginTop: 0 },
 });
 
-export default function ReferenceDialog({
+export default function ReferenceDialog<P>({
   reference,
   section,
   onClose,
-}: {
-  reference: Reference;
-  section?: string;
-  onClose: () => void;
-}) {
+}: ExactProps<
+  {
+    reference: Reference;
+    section?: string;
+    onClose: () => void;
+  },
+  P
+>) {
   const { t } = useTranslation();
   const titleId = useId();
   const [query, setQuery] = useState("");

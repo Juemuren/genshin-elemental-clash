@@ -7,13 +7,17 @@ import type {
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { advanced } from "../../../application/ai/runtime";
+import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { SettingChoice } from "./SettingChoice";
 
 type ProfileProps = Pick<SettingsState, "botProfile" | "setBotProfile">;
 
-export function PlayStyle({ botProfile, setBotProfile }: ProfileProps) {
+export function PlayStyle<P>({
+  botProfile,
+  setBotProfile,
+}: ExactProps<ProfileProps, P>) {
   const { t } = useTranslation();
   const { style, custom } = botProfile;
   const text = style === "custom" ? custom : styles[style];
@@ -48,11 +52,11 @@ export function PlayStyle({ botProfile, setBotProfile }: ProfileProps) {
   );
 }
 
-export function SamplingEditor({
+export function SamplingEditor<P>({
   botProfile,
   setBotProfile,
   capabilities,
-}: ProfileProps & { capabilities?: SamplingCapabilities }) {
+}: ExactProps<ProfileProps & { capabilities?: SamplingCapabilities }, P>) {
   const { t } = useTranslation();
   const current = botProfile.sampling;
   const { limits, modes } = capabilities ?? {};
@@ -134,11 +138,11 @@ export function SamplingEditor({
 type ProbeResult =
   | Awaited<ReturnType<typeof runProbe>>
   | { kind: "probeFailed"; detail: string };
-export function Probe({
+export function Probe<P>({
   botProfile,
   setBotProfile,
   ready,
-}: ProfileProps & { ready: boolean }) {
+}: ExactProps<ProfileProps & { ready: boolean }, P>) {
   const { t } = useTranslation();
   const [selected, select] = useState<keyof typeof examples | "custom">("draw");
   const [result, show] = useState<ProbeResult>();

@@ -2,6 +2,7 @@ import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
@@ -140,7 +141,7 @@ const settings = css({
   },
 });
 
-export function Settings({
+export function Settings<P>({
   ratio,
   landscape,
   keyboard,
@@ -160,7 +161,7 @@ export function Settings({
   setBotTimeout,
   botProfile,
   setBotProfile,
-}: SettingsState) {
+}: ExactProps<SettingsState, P>) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
   const dialog = useRef<HTMLDialogElement>(null);

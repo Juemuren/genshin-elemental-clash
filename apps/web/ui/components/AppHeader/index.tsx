@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMatch } from "../../../application/match";
+import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy, referenceLabels } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";
@@ -124,7 +125,7 @@ interface HeaderProps extends NavigationProps {
   onRestart: () => void;
   onWatch: () => void;
 }
-export function AppHeader({
+export function AppHeader<P>({
   settings,
   paused,
   protecting,
@@ -134,7 +135,7 @@ export function AppHeader({
   onRestart,
   onWatch,
   ...navigation
-}: HeaderProps) {
+}: ExactProps<HeaderProps, P>) {
   const { scene, onHome } = navigation;
   const { t } = useTranslation();
   const renderTitle = () => {
