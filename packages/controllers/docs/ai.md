@@ -38,39 +38,45 @@
 
 ```mermaid
 flowchart TD
-    request[DecisionRequest] --> state["state · 座位可见局面"]
-    request --> prompt["prompt · 当前决策"]
-    request --> offers["offers · 合法候选"]
-    offers --> candidates["排除投降和主动议和"]
-    candidates --> forced{"仅一个候选且无需选牌？"}
-    forced -->|是| direct["直接返回候选 Action"]
-    forced -->|否| choices["待选操作"]
-    state --> serialize["序列化为 JSON"]
-    prompt --> serialize
-    choices --> serialize
-    choices --> schema["自动生成合法操作 JSON Schema"]
-    serialize --> instructions["填充决策模板"]
-    style["预设或自定义对局风格"] --> instructions
-    instructions --> model[LLM]
-    schema --> model
-    model --> action["Action JSON"]
-    action --> parse["actionSchema 校验结构"]
-    parse --> legal["isLegal 校验操作合法性"]
-    choices -.->|校验依据| legal
-    legal -->|通过| result["返回 Action"]
-    legal -->|未通过| basic["本次由基础人机决策"]
-    parse -->|未通过| basic
-    model -->|超时或调用失败| basic
+    web[Web 对局] -->|座位可见局面与合法候选| controller[控制器]
+    controller -->|唯一且无需选牌的操作| web
+    controller -->|决策数据与输出约束| service[Web 决策服务]
+    service -->|提示词与 JSON Schema| model[模型]
+    model -->|操作 JSON| service
+    service -->|待校验的回复| controller
+    controller -->|通过校验的操作| web
+    service -->|超时、调用失败或回复无效| basic[基础人机]
+    basic -->|本次操作| web
 ```
 
 1. [Web 对局](../../../apps/web/application/execution.ts) 用 [playerState](../../../apps/web/application/view.ts) 构造当前座位的私有视图。其他座位的手牌、隐藏身份和暗牌由视图层处理。模型只能读取这份视图，不能读取引擎完整状态或存档。
 2. 摸牌时，Web 端先打乱候选顺序，同一次决策降档重试时沿用该顺序。[languageDecision](../ai/llm.ts) 排除投降和主动议和，保留其余候选的传入顺序。只有一个候选且无需选牌时直接执行。
 3. Web 端按 [决策模板占位符](#决策模板占位符) 填入对局风格、规则、图鉴和请求。序列化时省略所有层级的 `instanceId`。生成约束和校验结果使用同一组候选。
-4. [Web 决策服务](../../../apps/web/application/ai/language.ts) 把提示词和 JSON Schema 交给模型。返回值先经过 `@gec/engine/types` 的 `actionSchema` 校验，拒绝额外字段，再用 `@gec/engine/core` 的 `isLegal` 检查当前候选及分组顺序。
+4. [Web 决策服务](../../../apps/web/application/ai/language.ts) 按 [上下文管理](#上下文管理) 选择档位，把提示词和 JSON Schema 交给模型。[控制器](../ai/llm.ts) 先用 `@gec/engine/types` 的 `actionSchema` 校验回复，拒绝额外字段，再用 `@gec/engine/core` 的 `isLegal` 检查当前候选及分组顺序。
+
+### 调整决策模板
+
+先确定要影响哪些决策。只改摸牌时，直接编辑 [模板渲染器](../../../apps/web/application/ai/prompt.ts) 中的 `decisions.draw`。所有阶段共用的指令和排版写在 [prompt.md](../../../apps/web/application/ai/prompt.md)。
+
+#### 调整摸牌提示词
+
+1. 改模型要回答的问题时编辑 `question`，改模型应权衡的因素时编辑 `guidance`。例如，要提醒模型为出牌预留 AP，改 `guidance` 即可。两者分别填入 `{{decision}}` 和 `{{guidance}}`，所有档位都保留。
+2. 核对模型能看到的数据。摸牌时 `{{prompt}}` 只给出决策类型，摸几张要看 `{{offers}}` 中的 `action.count`，允许跳过时包含 0。若需新增预测字段，改同一文件的 `drawOptions`。
+3. 区分预测和输出。每个候选的 `preview` 给出摸牌后的手牌数、剩余 AP、持牌上限和超限张数。后续出牌可能降低超限张数，不能把它当作最终弃牌数。模型只返回操作，例如 `{"kind":"draw","count":2}`。
+
+#### 调整通用模板
+
+- 保留「游戏规则」「游戏图鉴」「当前决策」三个二级标题及其顺序，`core` 和 `minimal` 按这些标题截取内容。
+- 增删或重命名占位符时，同步修改 [renderPrompt](../../../apps/web/application/ai/prompt.ts) 的 `fields` 和 [占位符表](#决策模板占位符)。未注册的名称会导致渲染报错，替换内容中的占位符不会再次展开。
+- 将 `{{state}}`、`{{prompt}}`、`{{offers}}` 保留在最后一行的 JSON 对象中，供集成测试解析。
+
+#### 验证提示词
+
+从仓库根目录运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts`。[集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「精简上下文保留摸牌预测」检查末行 JSON 的预测字段。若要核对新措辞，在该用例解析末行前查看 `generate.mock.calls[0]?.[0].prompt` 全文。模拟提供方无法验证真实模型是否会按新提示改变策略。
 
 ### 决策模板占位符
 
-[决策模板](../../../apps/web/application/ai/prompt.md) 按以下顺序使用占位符。名称区分大小写，双花括号内不加空格。
+[决策模板](../../../apps/web/application/ai/prompt.md) 按以下顺序使用占位符。名称区分大小写，双花括号内不加空格。规则和图鉴的取值随档位变化，见 [各档位的占位符替换内容](#各档位的占位符替换内容)。
 
 | 占位符           | 替换内容                                                                         |
 | ---------------- | -------------------------------------------------------------------------------- |
@@ -78,13 +84,13 @@ flowchart TD
 | `{{seat}}`       | 模型控制的座位编号，从 0 开始                                                    |
 | `{{objective}}`  | 本座位的胜负目标，故事模式下包含关卡、轮数上限和任务进度                         |
 | `{{style}}`      | [预设风格](../../../apps/web/application/ai/presets.ts) 或自定义提示词           |
-| `{{rules}}`      | 通用规则，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
-| `{{mode}}`       | 当前模式的特殊规则，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)       |
-| `{{cards}}`      | 手牌图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
-| `{{characters}}` | 角色及技能图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)           |
-| `{{reactions}}`  | 元素反应图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)             |
-| `{{statuses}}`   | 状态图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
-| `{{points}}`     | 积分图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
+| `{{rules}}`      | 通用规则                                                                         |
+| `{{mode}}`       | 当前模式的特殊规则                                                               |
+| `{{cards}}`      | 手牌图鉴                                                                         |
+| `{{characters}}` | 角色及技能图鉴                                                                   |
+| `{{reactions}}`  | 元素反应图鉴                                                                     |
+| `{{statuses}}`   | 状态图鉴                                                                         |
+| `{{points}}`     | 积分图鉴                                                                         |
 | `{{decision}}`   | 用中文概括当前决策的目标                                                         |
 | `{{guidance}}`   | 当前阶段需要权衡的因素，所有档位都保留，见 [分阶段决策](#分阶段决策)             |
 | `{{elements}}`   | [元素名称与编码的对应关系](../../dsl/encoding.ts)                                |
@@ -103,17 +109,22 @@ flowchart TD
 | 弃牌 | 保留哪些牌能兼顾回合外响应和下回合的行动                   |
 | 响应 | 受影响的角色、各选项的代价和后果，以及允许放弃时放弃的影响 |
 
-摸牌时，`{{prompt}}` 只保留决策类型。允许跳过时，摸 0 张仍在 `{{offers}}` 中。每个摸牌候选的 `preview` 给出摸牌后的手牌数、剩余 AP、持牌上限和超限张数。后续出牌会改变这些数值，超限张数不等于最终弃牌数。模型只返回 `action`。
-
 ### 上下文管理
 
-[决策服务](../../../apps/web/application/ai/language.ts) 只裁剪 [游戏规则](../../../docs/user/rules.md) 和 [游戏图鉴](../../../docs/user/archives.md)。各档保留相同的胜利目标、风格、可见局面、当前问题、合法操作和输出约束。
+降档只缩短规则和图鉴，仍由模型决定操作。回退时由基础人机接手本次决策。两者都不会改写 [模型工作台](#模型工作台) 保存的起始档位。
 
-在 [模型工作台](#模型工作台) 选择起始档位。默认的「自动」从 `full` 开始检查，无法测量容量时从 `focused` 开始。手动选择后从指定档位开始，即使无法测量也会尝试该档。降档顺序为 `full` → `focused` → `core` → `minimal`，不会改写保存的设置。
+#### 排查降档与回退
 
-[浏览器适配器](../../../apps/web/infrastructure/prompt-api.ts) 能测量输入时，为回复预留 128 个令牌，跳过预计放不下的档位。最低档 `minimal` 直接尝试生成。
+按 [决策服务](../../../apps/web/application/ai/language.ts) 的执行顺序检查。档位依次为 [full](#full-完整资料)、[focused](#focused-按当前局面选取资料)、[core](#core-仅保留基本规则)、[minimal](#minimal-仅保留决策信息)。
 
-实际调用返回 `QuotaExceededError` 时，决策服务在原超时限制内尝试下一档。同一会话会跳过同档中字符数达到上次被拒长度的输入。最后一档仍失败时，本次决策交给基础人机。
+| 现象                    | 判断依据                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 第一次请求就没用 `full` | 先查起始设置。自动模式只有在预检确认能容纳完整输入时才用 `full`，无法测量时从 `focused` 开始。手动选择从指定档位开始，无法测量也会尝试。                                                                            |
+| 某档没有发出请求        | 同一模型会话中，若该档输入字符数达到上次超限时的长度，直接跳过。否则由 [浏览器适配器](../../../apps/web/infrastructure/prompt-api.ts) 预检，预留 128 个令牌后放不下就跳过。手动选档也受此限制。`minimal` 跳过预检。 |
+| 发出请求后又换档        | 生成时遇到 `QuotaExceededError`，在原超时限制内尝试下一档。开发环境的「[高级人机] 缩短上下文」日志记录被拒档位、字符数和决策阶段。预检跳档不会产生这条日志。                                                        |
+| 基础人机接手            | 最低档仍超限、其他调用错误、超时或回复未通过校验都会触发回退。主动取消不触发回退。                                                                                                                                  |
+
+用 [提示词验证命令](#验证提示词) 复查。对照 [集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「浏览器按输入容量跳过完整图鉴」和「上下文超限时缩短参考资料并保留请求和约束」，前者检查首次发送的内容，后者比较重试前后的请求。持续失败时看「模型持续返回」用例中的调用次数和回退原因。
 
 #### 各档位的占位符替换内容
 
@@ -150,12 +161,6 @@ flowchart TD
 ##### minimal 仅保留决策信息
 
 删除「游戏规则」和「游戏图鉴」两节，包括标题、引导语和占位符。模型仍能看到当前模式、座位、胜利目标、游玩风格、可见局面、当前问题、合法操作和回复要求。
-
-### 调整决策模板
-
-1. 编辑 [prompt.md](../../../apps/web/application/ai/prompt.md) 的措辞和顺序。保留「游戏规则」「游戏图鉴」「当前决策」三个二级标题及其顺序，`core` 和 `minimal` 按这些标题截取内容。
-2. 增删或重命名占位符时，同步修改 [renderPrompt](../../../apps/web/application/ai/prompt.ts) 的 `fields` 和 [占位符表](#决策模板占位符)。按模板中首次出现的顺序核对名称和含义。未注册的名称会导致渲染报错，替换内容中的占位符不会再次展开。
-3. 将 `{{state}}`、`{{prompt}}`、`{{offers}}` 保留在模板最后一行的 JSON 对象中，供 [集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 解析。运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts` 验证模型收到的内容。
 
 ### 从候选生成 JSON Schema
 
