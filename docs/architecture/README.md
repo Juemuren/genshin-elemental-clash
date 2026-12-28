@@ -20,10 +20,18 @@
 | [`@gec/content`](../../packages/content/README.md)         | 将数据包中的模板和模式定义转换为引擎规则。                           |
 | [`@gec/controllers`](../../packages/controllers/README.md) | 根据决策请求收集本地操作或运行人机策略。                             |
 
+## 从模板到对局
+
+[数据包](../../packages/data/README.md#模板与索引) 按名称加载模板。游戏和出版共用这些定义，输出分别供结算和阅读使用。
+
+- **对局**。[内容层](../../packages/content/README.md#规则转换) 把模板和模式组合成规则。[引擎](../../packages/engine/README.md#注册与测试准备) 注册规则并为每局准备独立实例。若模板能加载但效果不符，先 [区分转换与执行问题](../../packages/content/README.md#定位内容问题)。
+- **出版**。[出版应用](../../apps/publication/README.md#数据流) 提取描述并展开牌面副本。若对局正确而印刷份数不符，查 [印刷清单与拼版](../../apps/publication/README.md#按产物排查)。
+- **高级人机**。[模板渲染器](../../packages/controllers/docs/ai.md#各档位的占位符替换内容) 还会读取规则和图鉴。模板已更新而提示词仍缺资料时，先核对 [生成物](../../apps/publication/docs/publication.md#主要生成命令)，再查 [实际使用的档位](../../packages/controllers/docs/ai.md#排查降档与回退)。
+
 ## 对局边界
 
-应用层通过 [统一的异步入口](../../packages/engine/README.md#公开入口) 等待引擎返回本步状态和有序事件，再决定是否请求控制器。回放直接执行记录中的指令。联机由房主校验操作，按座位投影可见信息。控制器和视图不能直接修改权威状态。
+1. [Web 会话](../../apps/web/README.md#会话与任务) 从已发布的状态构造当前座位的可见请求。[控制器](../../packages/controllers/README.md#架构要求) 只能根据这份请求选择操作。联机时由 [房主](../../apps/web/docs/multiplayer.md#决策与可见信息) 投影可见信息并校验提交。
+2. [引擎入口](../../packages/engine/README.md#公开入口) 按 [当前控制状态](../../packages/engine/README.md#回合流程) 校验动作，在本步独占的草稿上推进结算。遇到需要玩家决定的分支时，保留后续帧，等待下一条指令。
+3. 应用等待引擎返回状态和有序事件，再发布结果并决定是否请求下一位控制器。异步操作期间若已退出会话，旧结果不能写入新局面。
 
-引擎从对局状态派生当前控制状态，使用 [类型化迁移](../../packages/engine/README.md#回合流程) 约束可接受的动作。规则执行仍在本步独占的可变结算上下文中进行。内容模板通过现有 DSL 描述行为，结算帧、调度与恢复由引擎负责。
-
-[Web 会话](../../apps/web/README.md#会话与任务) 负责取消和任务排队。[控制器](../../packages/controllers/README.md#架构要求) 只接收当前座位可见的信息。
+[回放](../../apps/web/docs/store.md#对局记录) 直接执行记录中的指令，不再请求控制器。若回放和原局出现差异，从 [首次分歧的操作](../../packages/engine/docs/resolution.md#核对中断前后的结算) 开始核对。

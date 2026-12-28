@@ -18,6 +18,7 @@
 <p align="center">
   <a href="docs/user/rules.md">游戏规则</a>
   &nbsp;·&nbsp; <a href="docs/user/archives.md">游戏图鉴</a>
+  &nbsp;·&nbsp; <a href="ACCESSIBILITY.md">无障碍说明</a>
 </p>
 
 ## 本地运行
@@ -35,10 +36,9 @@ pnpm dev
 
 ## 开发文档
 
-- [贡献指南](CONTRIBUTING.md)
-- [文档索引](docs/README.md)
-- [架构概览](docs/architecture/README.md)
-- [添加游戏内容](docs/DSL/README.md)
+- 初次参与开发，先看 [贡献指南](CONTRIBUTING.md) 和 [待办清单](TODO.md)。
+- 查找功能由哪个模块负责，见 [架构概览](docs/architecture/README.md#模块与入口)。跟踪一次操作从提交到结算的过程，见 [对局边界](docs/architecture/README.md#对局边界)。
+- 编写角色、技能或关卡，从 [添加游戏内容](docs/DSL/README.md) 开始。其他维护任务和开发规范见 [文档索引](docs/README.md)。
 
 ## 许可证
 
