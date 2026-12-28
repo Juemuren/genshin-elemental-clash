@@ -493,7 +493,10 @@ export function Probe<P>({
         </div>
       </footer>
       {result && (
-        <article aria-live="polite">
+        <div
+          aria-live="polite"
+          css={{ display: "grid", gap: spacing.sm, minWidth: 0 }}
+        >
           <strong>
             {copy(t, `ai.${result.kind}`)}
             {"ms" in result && ` · ${result.ms} ms`}
@@ -515,7 +518,7 @@ export function Probe<P>({
           {"text" in result && (
             <pre>{result.text || copy(t, "ai.emptyResponse")}</pre>
           )}
-        </article>
+        </div>
       )}
     </>
   );

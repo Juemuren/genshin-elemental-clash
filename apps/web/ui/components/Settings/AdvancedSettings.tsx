@@ -65,7 +65,7 @@ const workspace = css({
     background: "var(--panel)",
     color: "var(--accent)",
   },
-  "article,aside": {
+  "pre,aside": {
     display: "grid",
     gap: spacing.sm,
     padding: spacing.md,
