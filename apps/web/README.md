@@ -4,10 +4,11 @@
 
 ## 模块与入口
 
-- [界面入口](ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md) 与 [键盘和手柄控制](docs/controls.md)。
+- [界面入口](ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md)、[面板布局](docs/panels.md) 和 [键盘和手柄控制](docs/controls.md)。
 - [会话](application/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
 - [高级人机](application/ai/) 负责渲染决策模板和调用模型。见 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/controllers/docs/ai.md#排查降档与回退)。
-- [存储](docs/store.md) 说明快照、回放和导入校验。[多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。
+- [存储](docs/store.md) 说明快照、回放和导入校验。读档后出现差异时，按 [验证存档与回放](docs/store.md#验证存档与回放) 复现。
+- [多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。新增对局记录或操作提示时，按 [新增消息](../../packages/engine/docs/message.md#新增消息) 核对文案和可见范围。
 
 ## 会话与任务
 
@@ -15,7 +16,7 @@
 
 [单机与回放](application/match.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停时取消正在等待的人机决策，恢复时按当前局面重新请求。即使旧控制器忽略取消信号，它的结果也不能提交。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
 
-[任务边界](infrastructure/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](infrastructure/services.ts) 的 Layer 提供。控制器决策与最低等待时间并行。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
+[任务边界](infrastructure/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](infrastructure/services.ts) 的 Layer 提供。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
 
 异步服务在 `runTask` 前注入，同步存储通过 `runSync` 使用同组服务，测试可以替换为内存或故障实现。联机协商失败由 `SignalFailure` 表示，关闭房间时需中断等待并关闭底层连接。中断沿用 `AbortSignal` 的原因，程序缺陷不走预期服务错误的恢复分支。
 
