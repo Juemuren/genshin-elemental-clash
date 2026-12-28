@@ -286,22 +286,6 @@ export function useNavigation(
   const skip =
     option?.label.kind === "skipDraw" ||
     (option?.action.kind === "answer" && option.action.option === "pass");
-  let action: UiKey;
-  if (singleTarget) {
-    action = "action.confirmTarget";
-  } else if (skip) {
-    action = "action.skip";
-  } else if (option?.label.kind === "draw") {
-    action = "control.draw";
-  } else if (
-    choice &&
-    view.confirmation.kind === "ready" &&
-    view.confirmation.offer === choice
-  ) {
-    action = "common.confirm";
-  } else {
-    action = "control.select";
-  }
   function commandHints(): HintItem[] {
     if (locked || game.result) return [];
     if (inspect && details.detail) return [[["back"], copy(t, "common.close")]];
@@ -316,6 +300,22 @@ export function useNavigation(
         [["pick", "accept"], copy(t, "control.drop")],
         [["back"], copy(t, "common.cancel")],
       ];
+    let action: UiKey;
+    if (singleTarget) {
+      action = "action.confirmTarget";
+    } else if (skip) {
+      action = "action.skip";
+    } else if (option?.label.kind === "draw") {
+      action = "control.draw";
+    } else if (
+      choice &&
+      view.confirmation.kind === "ready" &&
+      view.confirmation.offer === choice
+    ) {
+      action = "common.confirm";
+    } else {
+      action = "control.select";
+    }
     const browsing =
       area === "log" ||
       area === "public" ||

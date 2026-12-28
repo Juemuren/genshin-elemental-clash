@@ -6,12 +6,13 @@ interface FighterBadge {
   key: UiKey;
   icon: "hand" | "limited" | "erosion" | "life" | "action";
   count: (fighter: PublicFighter, handCount: number) => number;
-  hideZero?: boolean;
+  hideZero: boolean;
 }
-export const fighterBadges: readonly FighterBadge[] = [
+export const fighterBadges = [
   {
     key: "fighter.handCount",
     icon: "hand",
+    hideZero: false,
     count: (_fighter, handCount) => handCount,
   },
   {
@@ -38,4 +39,4 @@ export const fighterBadges: readonly FighterBadge[] = [
     count: (fighter) => fighter.points.行动积分 ?? 0,
     hideZero: true,
   },
-];
+] as const satisfies readonly FighterBadge[];

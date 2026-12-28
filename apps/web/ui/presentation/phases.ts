@@ -3,15 +3,18 @@ import type { UiKey } from "../i18n/text";
 
 interface PhasePresentation {
   heading: UiKey;
-  help?: UiKey;
+  help?: UiKey | undefined;
 }
-const play = { heading: "match.playHeading" } satisfies PhasePresentation;
-export const phasePresentation: Record<Phase, PhasePresentation> = {
+const play = {
+  heading: "match.playHeading",
+  help: undefined,
+} satisfies PhasePresentation;
+export const phasePresentation = {
   prepare: play,
   start: play,
   judgment: play,
   draw: { heading: "match.drawHeading", help: "match.drawHelp" },
   play,
-  discard: { heading: "match.discardHeading" },
+  discard: { heading: "match.discardHeading", help: undefined },
   end: play,
-};
+} satisfies Record<Phase, PhasePresentation>;

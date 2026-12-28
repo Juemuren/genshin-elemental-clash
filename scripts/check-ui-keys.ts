@@ -1,8 +1,11 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  isCallExpression,
+  isIdentifier,
+  isJsxAttribute,
+  isJsxExpression,
   isStringLiteral,
-  isTemplateExpression,
   type Node,
 } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
@@ -38,6 +41,7 @@ function markUsed(key: string) {
   unused.delete(key.replace(/^ui\./, ""));
 }
 
+const total = unused.size;
 const api = new API();
 try {
   const config = resolve("apps/web/tsconfig.json");
@@ -47,10 +51,27 @@ try {
   if (!project) throw new Error(`无法加载 TypeScript 项目：${config}`);
   const { program, checker } = project;
 
-  const templates: Node[] = [];
+  const keys: Node[] = [];
   function visit(node: Node) {
-    if (isStringLiteral(node)) markUsed(node.text);
-    if (isTemplateExpression(node)) templates.push(node);
+    if (
+      isCallExpression(node) &&
+      isIdentifier(node.expression) &&
+      node.expression.text === "copy" &&
+      node.arguments[1]
+    )
+      keys.push(node.arguments[1]);
+    if (
+      isJsxAttribute(node) &&
+      isIdentifier(node.name) &&
+      node.name.text === "i18nKey" &&
+      node.initializer
+    ) {
+      const value = isJsxExpression(node.initializer)
+        ? node.initializer.expression
+        : node.initializer;
+      if (value && isStringLiteral(value)) markUsed(value.text);
+      else if (value) keys.push(value);
+    }
     node.forEachChild(visit);
   }
   for (const path of globSync("apps/web/ui/**/*.{ts,tsx}")) {
@@ -58,8 +79,10 @@ try {
     if (!file) throw new Error(`项目中找不到界面源码：${path}`);
     visit(file);
   }
-  for (const type of checker.getTypeAtLocation(templates)) {
+  for (const type of checker.getTypeAtLocation(keys)) {
     if (!type) continue;
+    if (type.isUnionType() && type.getTypes().length >= total)
+      throw new Error("界面文案引用覆盖全部键，请保留具体键名类型");
     for (const part of type.isUnionType() ? type.getTypes() : [type]) {
       if (part.isStringLiteralType()) markUsed(part.value);
     }
