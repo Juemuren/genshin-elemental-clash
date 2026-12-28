@@ -91,7 +91,9 @@ test("上下文超限时缩短参考资料并保留请求和约束", async () =>
   expect(retry[0].schema).toBe(first[0].schema);
   expect(retry[0].prompt).toContain("每花费 1 点 AP");
   await decide(request);
-  expect(generate.mock.calls[2]?.[0].prompt).toBe(retry[0].prompt);
+  expect(generate.mock.calls[2]?.[0].prompt.split("\n").slice(0, -1)).toEqual(
+    retry[0].prompt.split("\n").slice(0, -1),
+  );
   expect(fallback).not.toHaveBeenCalled();
 });
 
@@ -146,6 +148,42 @@ test("空手且无附着时仍提供完整的手牌、反应、状态和积分�
   expect(prompt).toContain("## 行动积分");
 });
 
+test.each([
+  [0, 3, 2, 0],
+  [4, 1, 2, 3],
+  [0, 1, 1, 0],
+])(
+  "精简上下文保留摸牌预测，手牌 %i HP %i AP %i",
+  async (handCount, hp, ap, overflow) => {
+    const request = await draw();
+    const { player } = request.state;
+    player.handCount = handCount;
+    player.hand = player.hand.slice(0, handCount);
+    Object.assign(player.fighter, { hp, ap });
+    const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
+    await languageBot(
+      model(generate),
+      vi.fn(),
+      30000,
+      undefined,
+      "",
+      "minimal",
+    )(request);
+    const data = JSON.parse(
+      generate.mock.calls[0]?.[0].prompt.split("\n").at(-1) ?? "null",
+    );
+    expect(data.offers).toContainEqual({
+      action: { kind: "draw", count: 1 },
+      preview: {
+        handCount: handCount + 1,
+        remainingAP: ap - 1,
+        handLimit: hp + ap - 1,
+        overflow,
+      },
+    });
+  },
+);
+
 test("指定完整档无需容量预检，超限后降至相关图鉴", async () => {
   const generate = vi
     .fn<TextModel["generate"]>()
@@ -192,13 +230,15 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
   expect(await decide(request)).toEqual({ kind: "draw", count: 1 });
   const prompt = generate.mock.calls[0]?.[0].prompt;
   const serialized = JSON.parse(prompt?.split("\n").at(-1) ?? "null");
-  expect(serialized.prompt).toEqual(request.prompt);
+  expect(serialized.prompt).toEqual({ kind: "draw" });
   expect(serialized.state.player.hand).toEqual(
     request.state.player.hand.map(({ instanceId: _, ...card }) => card),
   );
   expect(serialized.state.fighters[1].fighter).not.toHaveProperty("hand");
   expect(
-    serialized.offers.map((offer: { action: unknown }) => offer.action),
+    serialized.offers
+      .map((offer: { action: unknown }) => offer.action)
+      .sort((a: { count: number }, b: { count: number }) => a.count - b.count),
   ).toEqual(
     request.offers
       .filter(

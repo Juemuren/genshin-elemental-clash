@@ -4,7 +4,8 @@ import {
   languageDecision,
 } from "@gec/controllers";
 import * as Effect from "effect/Effect";
-import { runTask } from "../../infrastructure/tasks";
+import * as Random from "effect/Random";
+import { runSync, runTask } from "../../infrastructure/tasks";
 import { contextLevels, type Settings } from "../settings";
 import type { TextModel } from "./model";
 import { type Detail, renderPrompt } from "./prompt";
@@ -24,7 +25,13 @@ export function languageBot(
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
-    const turn = languageDecision(request);
+    // 同一决策的提示词和输出约束共用一次洗牌，降档时保持顺序。
+    let input = request;
+    if (request.prompt.kind === "draw" && request.offers.length > 1) {
+      const [first, ...rest] = runSync(Random.shuffle(request.offers));
+      if (first) input = { ...request, offers: [first, ...rest] };
+    }
+    const turn = languageDecision(input);
     if (turn.kind === "forced") {
       onForced?.();
       return turn.action;

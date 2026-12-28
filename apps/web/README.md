@@ -6,6 +6,7 @@
 
 - [界面入口](ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md) 与 [键盘和手柄控制](docs/controls.md)。
 - [会话](application/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
+- [高级人机](application/ai/) 负责渲染决策模板和调用模型。修改提示词前查阅 [决策模板占位符](../../packages/controllers/docs/ai.md#决策模板占位符) 和 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板)。档位选择与降档条件见 [上下文管理](../../packages/controllers/docs/ai.md#上下文管理)。
 - [存储](docs/store.md) 说明快照、回放和导入校验。[多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。
 
 ## 会话与任务

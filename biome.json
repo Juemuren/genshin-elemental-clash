@@ -20,6 +20,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/application/ai/prompt.ts"],
+      "plugins": ["./scripts/biome/decision-config.grit"]
+    },
+    {
       "includes": ["apps/web/ui/i18n/**/*.ts"],
       "plugins": ["./scripts/biome/message-branches.grit"]
     },

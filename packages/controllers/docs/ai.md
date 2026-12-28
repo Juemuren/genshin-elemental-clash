@@ -64,7 +64,7 @@ flowchart TD
 ```
 
 1. [Web 对局](../../../apps/web/application/execution.ts) 用 [playerState](../../../apps/web/application/view.ts) 构造当前座位的私有视图。其他座位的手牌、隐藏身份和暗牌由视图层处理。模型只能读取这份视图，不能读取引擎完整状态或存档。
-2. [languageDecision](../ai/llm.ts) 排除投降和主动议和，保留其余候选的原始顺序。只有一个候选且无需选牌时直接执行。
+2. 摸牌时，Web 端先打乱候选顺序，同一次决策降档重试时沿用该顺序。[languageDecision](../ai/llm.ts) 排除投降和主动议和，保留其余候选的传入顺序。只有一个候选且无需选牌时直接执行。
 3. Web 端按 [决策模板占位符](#决策模板占位符) 填入对局风格、规则、图鉴和请求。序列化时省略所有层级的 `instanceId`。生成约束和校验结果使用同一组候选。
 4. [Web 决策服务](../../../apps/web/application/ai/language.ts) 把提示词和 JSON Schema 交给模型。返回值先经过 `@gec/engine/types` 的 `actionSchema` 校验，拒绝额外字段，再用 `@gec/engine/core` 的 `isLegal` 检查当前候选及分组顺序。
 
@@ -86,16 +86,32 @@ flowchart TD
 | `{{statuses}}`   | 状态图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
 | `{{points}}`     | 积分图鉴，详见 [各档位的占位符替换内容](#各档位的占位符替换内容)                 |
 | `{{decision}}`   | 用中文概括当前决策的目标                                                         |
+| `{{guidance}}`   | 当前阶段需要权衡的因素，所有档位都保留，见 [分阶段决策](#分阶段决策)             |
 | `{{elements}}`   | [元素名称与编码的对应关系](../../dsl/encoding.ts)                                |
 | `{{state}}`      | 本座位可见的局面，包括轮次、回合、阶段、自己的手牌、各座位信息和牌堆、弃牌堆数量 |
 | `{{prompt}}`     | 引擎给出的决策类型、选牌要求或响应选项                                           |
 | `{{offers}}`     | 过滤后的合法操作及各自的选牌条件                                                 |
 
+#### 分阶段决策
+
+[模板渲染器](../../../apps/web/application/ai/prompt.ts) 按 `prompt.kind` 从 `decisions` 取出同一份配置。`question` 填入 `{{decision}}`，`guidance` 填入 `{{guidance}}`。前者告诉模型要做什么决定，后者提示模型比较哪些后果。调整某一阶段时，在同一条配置中维护这两个字段、补充规则和候选处理函数。
+
+| 阶段 | 思考维度                                                   |
+| ---- | ---------------------------------------------------------- |
+| 摸牌 | 现有手牌能支持的行动、新牌的价值、剩余 AP 的用途和弃牌压力 |
+| 出牌 | 目标、行动顺序、后续行动和结束出牌后保留的应对手段         |
+| 弃牌 | 保留哪些牌能兼顾回合外响应和下回合的行动                   |
+| 响应 | 受影响的角色、各选项的代价和后果，以及允许放弃时放弃的影响 |
+
+摸牌时，`{{prompt}}` 只保留决策类型。允许跳过时，摸 0 张仍在 `{{offers}}` 中。每个摸牌候选的 `preview` 给出摸牌后的手牌数、剩余 AP、持牌上限和超限张数。后续出牌会改变这些数值，超限张数不等于最终弃牌数。模型只返回 `action`。
+
 ### 上下文管理
 
 [决策服务](../../../apps/web/application/ai/language.ts) 只裁剪 [游戏规则](../../../docs/user/rules.md) 和 [游戏图鉴](../../../docs/user/archives.md)。各档保留相同的胜利目标、风格、可见局面、当前问题、合法操作和输出约束。
 
-[浏览器适配器](../../../apps/web/infrastructure/prompt-api.ts) 能测量输入时，按 `full`、`focused`、`core`、`minimal` 的顺序检查，预留 128 个令牌用于回复，跳过预计放不下的档位。无法测量时从 `focused` 开始。
+在 [模型工作台](#模型工作台) 选择起始档位。默认的「自动」从 `full` 开始检查，无法测量容量时从 `focused` 开始。手动选择后从指定档位开始，即使无法测量也会尝试该档。降档顺序为 `full` → `focused` → `core` → `minimal`，不会改写保存的设置。
+
+[浏览器适配器](../../../apps/web/infrastructure/prompt-api.ts) 能测量输入时，为回复预留 128 个令牌，跳过预计放不下的档位。最低档 `minimal` 直接尝试生成。
 
 实际调用返回 `QuotaExceededError` 时，决策服务在原超时限制内尝试下一档。同一会话会跳过同档中字符数达到上次被拒长度的输入。最后一档仍失败时，本次决策交给基础人机。
 
@@ -138,7 +154,7 @@ flowchart TD
 ### 调整决策模板
 
 1. 编辑 [prompt.md](../../../apps/web/application/ai/prompt.md) 的措辞和顺序。保留「游戏规则」「游戏图鉴」「当前决策」三个二级标题及其顺序，`core` 和 `minimal` 按这些标题截取内容。
-2. 如需新增占位符，在 [renderPrompt](../../../apps/web/application/ai/prompt.ts) 的 `fields` 中注册名称和值。未注册的名称会导致渲染报错，替换内容中的占位符不会再次展开。
+2. 增删或重命名占位符时，同步修改 [renderPrompt](../../../apps/web/application/ai/prompt.ts) 的 `fields` 和 [占位符表](#决策模板占位符)。按模板中首次出现的顺序核对名称和含义。未注册的名称会导致渲染报错，替换内容中的占位符不会再次展开。
 3. 将 `{{state}}`、`{{prompt}}`、`{{offers}}` 保留在模板最后一行的 JSON 对象中，供 [集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 解析。运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts` 验证模型收到的内容。
 
 ### 从候选生成 JSON Schema
@@ -164,6 +180,6 @@ flowchart TD
 - **模型测试**。选择 [内置用例](../../../apps/web/application/ai/presets.ts) 或输入自定义 Prompt。提供 JSON Schema 时，[测试器](../../../apps/web/application/ai/probe.ts) 在发送前编译约束，收到回复后检查 JSON 格式和字段。留空时显示原始文本。测试不附加对局风格，不提交操作，也不触发基础人机回退。
 - **采样**。提供方按会话上报采样能力。浏览器支持采样模式时可选稳定性偏好，提供数值范围时可成对设置温度和 Top-K。应用采样参数会重新创建会话。
 
-自定义提示词、测试内容和采样设置保存在当前浏览器。接入新的提供方时，凭据由提供方单独管理，不写入工作台配置。
+[上下文档位](#上下文管理)、自定义提示词、测试内容和采样设置保存在当前浏览器。接入新的提供方时，凭据由提供方单独管理，不写入工作台配置。
 
 [集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 用 Ajv 检查候选约束，并让模拟提供方返回基础人机选出的操作，验证整局交互。[浏览器测试](../../../apps/web/tests/e2e/advanced-bot.spec.ts) 覆盖模型准备、实际提交摸牌操作和续局回退。模型的策略表现和浏览器支持的 Schema 关键字仍需实机验证。

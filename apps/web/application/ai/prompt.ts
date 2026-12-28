@@ -65,13 +65,79 @@ function relevant(entries: Map<string, string>, names: Set<string>) {
 
 export type Detail = (typeof contextLevels)[number];
 
-export function renderPrompt(
-  data: Pick<DecisionRequest, "state" | "prompt"> & {
-    offers: readonly DecisionRequest["offers"][number][];
+type PromptData = Pick<DecisionRequest, "state" | "prompt"> & {
+  offers: readonly DecisionRequest["offers"][number][];
+};
+
+function drawOptions(data: PromptData) {
+  return {
+    prompt: { kind: "draw" as const },
+    offers: data.offers.map(({ action }) => {
+      if (action.kind !== "draw") return { action };
+      const { fighter, handCount } = data.state.player;
+      const remainingAP = fighter.ap - action.count;
+      const handLimit = fighter.hp + remainingAP;
+      const after = handCount + action.count;
+      return {
+        action,
+        preview: {
+          handCount: after,
+          remainingAP,
+          handLimit,
+          overflow: Math.max(0, after - handLimit),
+        },
+      };
+    }),
+  };
+}
+
+function originalOptions({ prompt, offers }: PromptData) {
+  return { prompt, offers };
+}
+
+const decisions = {
+  draw: {
+    question: "摸几张牌",
+    guidance:
+      "每摸一张牌消耗 1 AP，结束阶段 AP 回复至上限。比较现有手牌能支持的行动、摸到新牌的收益和剩余 AP 的用途。每个选项的 preview 显示摸牌后的手牌数、剩余 AP、持牌上限和超限张数，尚未考虑后续出牌。",
+    rules: [],
+    options: drawOptions,
   },
-  style: string,
-  detail: Detail,
-) {
+  play: {
+    question: "采取什么行动或是否结束出牌",
+    guidance:
+      "比较可选目标和行动顺序。考虑本次行动后还能做什么，以及现在结束出牌能保留哪些手牌和应对手段。",
+    rules: [topics.get("距离与攻击范围")],
+    options: originalOptions,
+  },
+  discard: {
+    question: "弃置哪些牌",
+    guidance:
+      "比较保留不同手牌组合的价值。考虑其他玩家行动时可能需要的响应牌，以及下回合能用上的牌和技能。",
+    rules: [],
+    options: originalOptions,
+  },
+  answer: {
+    question: "如何响应当前请求",
+    guidance:
+      "先判断这次请求会影响谁，再比较各个选项的后果和代价。如果可以放弃响应，也考虑放弃后会发生什么。",
+    rules: [topics.get("阵亡")],
+    options: originalOptions,
+  },
+} satisfies Record<
+  DecisionRequest["prompt"]["kind"],
+  {
+    question: string;
+    guidance: string;
+    rules: readonly (string | undefined)[];
+    options: (data: PromptData) => {
+      prompt: Pick<PromptData["prompt"], "kind">;
+      offers: readonly Pick<PromptData["offers"][number], "action">[];
+    };
+  }
+>;
+
+export function renderPrompt(data: PromptData, style: string, detail: Detail) {
   const names = new Set<string>();
   function serialize(input: unknown) {
     return JSON.stringify(input, (key, value) => {
@@ -81,8 +147,10 @@ export function renderPrompt(
     });
   }
   const state = serialize(data.state);
-  const prompt = serialize(data.prompt);
-  const offers = serialize(data.offers);
+  const decision = decisions[data.prompt.kind];
+  const options = decision.options(data);
+  const prompt = serialize(options.prompt);
+  const offers = serialize(options.offers);
   const visible = new Set<string>();
   for (const { character, deputy, fighter } of data.state.fighters) {
     if (character) visible.add(character);
@@ -97,19 +165,7 @@ export function renderPrompt(
       }
     }
   }
-  const extra = {
-    draw: [],
-    discard: [],
-    play: [topics.get("距离与攻击范围")],
-    answer: [topics.get("阵亡")],
-  }[data.prompt.kind];
   const { seat, objective, mode } = data.state;
-  const decision = {
-    draw: "摸几张牌",
-    play: "采取什么行动或是否结束出牌",
-    discard: "弃置哪些牌",
-    answer: "如何响应当前请求",
-  }[data.prompt.kind];
   const fields = new Map([
     ["seat", String(seat)],
     [
@@ -117,7 +173,8 @@ export function renderPrompt(
       typeof objective === "string" ? objective : JSON.stringify(objective),
     ],
     ["modeName", mode],
-    ["decision", decision],
+    ["decision", decision.question],
+    ["guidance", decision.guidance],
     ["style", style],
     ["rules", common],
     ["elements", JSON.stringify(elementCodes)],
@@ -133,7 +190,7 @@ export function renderPrompt(
   ]);
   let source = template.trim();
   if (detail === "focused") {
-    fields.set("rules", [basicRules, ...extra].join("\n\n"));
+    fields.set("rules", [basicRules, ...decision.rules].join("\n\n"));
     fields.set("cards", relevant(cardEntries, names));
     fields.set("reactions", relevant(reactionEntries, names));
     fields.set("statuses", relevant(statusEntries, names));

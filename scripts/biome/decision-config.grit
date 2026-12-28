@@ -1,0 +1,5 @@
+JsStaticMemberExpression() as $key where {
+  $key <: r".*prompt\.kind",
+  $key <: not within `decisions[$kind]`,
+  register_diagnostic(span=$key, message="按决策类型变化的内容统一声明在 decisions 中，渲染时只查表一次。", severity="error")
+}
