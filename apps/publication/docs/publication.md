@@ -16,9 +16,12 @@ pnpm exec playwright install chromium
 
 ### 主要生成命令
 
-- `pnpm generate:docs` 更新游戏图鉴和规则插图。
+- `pnpm generate:check` 对比仓库中的生成物，发现差异时报告文件名。只想检查是否过期时用这条命令。
+- `pnpm generate:docs` 更新 [模板类型索引](../../../packages/data/registry.generated.d.ts)、游戏图鉴、规则正文中的插图引用和 [示例 SVG](../../../assets/cards/examples/)。
 - `pnpm generate` 同时更新文档并生成全部 PDF。只需要 PDF 时见 [完整出版物](#完整出版物)。
 - 需要嵌入图片时，先配置 [本地插图](#本地插图)，再生成样张检查裁切和换行。
+
+[生成入口](../main.ts) 在生成文档和检查文档时都使用当前模板。若检查失败，先核对 [数据来源](../README.md#按产物排查)。涉及规则或图鉴的改动须事先确认，再重新生成并复查差异。生成物一致仍需通过样张检查排版。
 
 ### 样张
 
@@ -52,7 +55,7 @@ pnpm generate:cards --art
 - 不含本地插图：`artifacts/print/cards/` 和 `artifacts/print/manifest.json`
 - 包含本地插图：`artifacts/print-local/cards/` 和 `artifacts/print-local/manifest.json`
 
-不加 `--art` 时，此命令还会更新图鉴和规则插图。
+不加 `--art` 时，此命令还会写入 [文档生成命令](#主要生成命令) 对应的全部文件。
 
 ### 完整出版物
 

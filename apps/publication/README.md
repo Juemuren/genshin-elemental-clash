@@ -4,62 +4,29 @@
 
 在仓库根目录运行 `pnpm --filter @gec/publication test` 检查出版逻辑，运行 `pnpm generate:check` 核对生成物。
 
-## 目录结构
-
-```text
-assets/                         # 美术资源
-apps/publication/                # 出版系统
-├── content/                    # 内容提取与配置
-├── deck.ts                     # 变体展开与副本统计
-├── card/                       # 单张牌面绘制
-└── print/                      # 排版与文档导出
-artifacts/                      # 出版产物
-```
-
 ## 数据流
 
 ```mermaid
-flowchart TD
-    DSL[游戏内容<br>packages/data/templates/]
-    RulesSource[规则正文<br>rules.md]
-    Templates[牌面模板<br>templates.ts]
-    Artwork[可选本地插图]
-    Catalog[提取游戏内容<br>catalog.ts]
-    Deck[展开变体与统计副本<br>deck.ts]
-    Layout[测量文字与换行<br>layout.ts]
-    Faces[绘制牌面<br>svg.ts]
-    Examples[生成规则插图<br>deck.ts]
-    Preview[样张排版<br>preview.ts]
-    Sheets[双面拼版<br>sheets.ts]
-    ArchivesLayout[图鉴排版<br>book.ts]
-    RulesLayout[规则排版<br>book.ts]
-    Manifest[印刷清单<br>manifest.json]
-    PreviewPDF[试印样张<br>原神杀-实体卡样张.pdf]
-    DeckPDF[实体卡套装<br>原神杀-实体卡套装.pdf]
-    ArchivesPDF[游戏图鉴<br>原神杀-游戏图鉴.pdf]
-    RulesPDF[游戏规则<br>原神杀-游戏规则.pdf]
-
-    DSL --> Catalog
-    Catalog --> Deck
-    Catalog --> Layout
-    Deck --> Manifest
-    Deck --> Faces
-    Layout --> Faces
-    Templates --> Faces
-    Artwork --> Faces
-    Templates --> Examples
-    Faces --> Preview
-    Preview --> PreviewPDF
-    Deck --> Sheets
-    Faces --> Sheets
-    Sheets --> DeckPDF
-    Catalog --> ArchivesLayout
-    Faces --> ArchivesLayout
-    ArchivesLayout --> ArchivesPDF
-    RulesSource --> RulesLayout
-    Examples --> RulesLayout
-    RulesLayout --> RulesPDF
+flowchart LR
+    data[游戏模板] -->|属性与效果| catalog[内容提取]
+    catalog -->|条目| archive[图鉴排版]
+    catalog -->|手牌变体与角色| deck[副本展开]
+    deck -->|牌面数据| faces[牌面绘制]
+    deck -->|各牌面份数| manifest[印刷清单]
+    faces -->|单张牌面| archive
+    faces -->|正反面| sheets[双面拼版]
+    deck -->|副本数| sheets
+    rules[规则正文] -->|章节与插图引用| book[规则排版]
+    archive -->|图鉴| pdf[文档导出]
+    book -->|规则| pdf
+    sheets -->|整套牌页| pdf
 ```
+
+## 按产物排查
+
+- **图鉴或牌面内容缺失**。先核对 [提取游戏内容](#提取游戏内容)，再区分模板描述缺失与 [绘制牌面](#绘制牌面) 时放不下。
+- **牌数或背面位置不对**。先对照 [印刷清单](#展开变体与统计副本) 核对份数。份数正确再查 [双面拼版](#双面拼版)，尤其是最后一行的空位。
+- **换行或页码异常**。用 [样张](#样张排版) 检查 [文字测量](#测量文字与换行) 和字体。规则或图鉴目录跳转不准时查 [文档导出](#文档导出)。
 
 ### 提取游戏内容
 

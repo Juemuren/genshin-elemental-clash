@@ -13,7 +13,7 @@
 | [模式](模式.md)                     | `定义模式`     |
 | [关卡](关卡.md)                     | `定义关卡`     |
 
-先根据 [事件](事件.md) 选择时机，再按 [技能](技能.md) 声明费用和 [原子效果](原子效果.md)。
+为角色或手牌添加技能时，先按 [事件](事件.md) 选择时机，再按 [技能](技能.md#声明式技能) 声明费用和 [原子效果](原子效果.md)。如果效果需要玩家选牌，先区分 [发动时支付](技能.md#发动时选牌和支付) 和 [效果中选择](技能.md#选择与分支)。已有指令无法表达时，见 [扩展指令](../../packages/dsl/README.md#扩展指令)。
 
 ## 公共约定
 
@@ -32,6 +32,8 @@
 
 ## 检查改动
 
-1. 修改上述图鉴内容后，运行 `pnpm generate:docs` 更新 [游戏图鉴](../user/archives.md) 和规则插图。
+模式和关卡分别按 [模式指南](模式.md) 和 [检查关卡](关卡.md#检查关卡) 验证开局、胜负和进度。修改图鉴收录的模板时，从仓库根目录依次检查以下内容。
+
+1. 运行 `pnpm generate:check` 查看生成物是否过期。确认允许更新规则和图鉴后，按 [出版命令](../../apps/publication/docs/publication.md#主要生成命令) 运行 `pnpm generate:docs`，检查差异并重新运行 `pnpm generate:check`。
 2. 运行 `pnpm exec vitest run packages/data/tests/unit/archives.test.ts` 核对模板和文档。状态、积分和反应的描述须与原文逐字一致。
 3. 运行 `pnpm check`、`pnpm test:unit` 和 `pnpm test:integration`。新增机制的测试要求见 [代码质量](../standards/quality.md)。

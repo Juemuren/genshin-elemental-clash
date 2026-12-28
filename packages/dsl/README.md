@@ -14,4 +14,10 @@
 
 [手牌](types/cards.ts) 和 [角色](types/characters.ts) 加载函数为实例分配标识。[对局状态](runtime/game.ts)、[规则程序](runtime/program.ts) 和 [结构化消息](runtime/game-message.ts) 定义结算与恢复所需的数据。
 
-新增指令时同步核对 [引擎解释与恢复](../engine/docs/resolution.md)，运行 `pnpm --filter @gec/dsl test`、`pnpm --filter @gec/engine test` 和 `pnpm typecheck`。完整公开路径见 [包清单](package.json)。
+## 扩展指令
+
+1. 先看 [原子效果](../../docs/DSL/原子效果.md) 能否组合出所需行为。需要新指令时，在 [编写层](language/ast.ts) 表达参数和引用，在 [编译器](language/compiler.ts) 转成可序列化数据。
+2. 在 [IR](ir/index.ts) 定义指令结构，并在 [程序校验](ir/validation.ts) 检查读取的绑定及所需时机权限。对照 [声明式规则构建](../engine/docs/resolution.md#声明式规则构建) 核对反序列化后的约束。
+3. 核对 [引擎解释与恢复](../engine/docs/resolution.md)。如果执行会等待玩家选择，补充 [中断恢复用例](../engine/docs/resolution.md#核对中断前后的结算)，确认恢复后只执行剩余步骤。
+
+从仓库根目录运行 `pnpm --filter @gec/dsl test`、`pnpm --filter @gec/engine test` 和 `pnpm typecheck`。完整公开路径见 [包清单](package.json)。

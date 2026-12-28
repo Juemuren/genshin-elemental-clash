@@ -12,4 +12,6 @@
 
 ## 更新图鉴
 
-调整卡牌或角色后，在仓库根目录运行 `pnpm generate:docs`，由 [出版应用](../../apps/publication/README.md) 更新图鉴、规则插图和 [模板类型索引](registry.generated.d.ts)。运行 `pnpm --filter @gec/data test` 核对模板和图鉴，运行 `pnpm generate:check` 检查生成物。
+按 [内容检查步骤](../../docs/DSL/README.md#检查改动) 更新图鉴和 [模板类型索引](registry.generated.d.ts)。类型索引按 [手牌和角色文件路径](registry.ts) 引用默认导出。新增、移动或删除文件后若索引未同步，先核对扫描目录，再查 [出版命令的写入范围](../../apps/publication/docs/publication.md#主要生成命令)。
+
+从仓库根目录运行 `pnpm --filter @gec/data test` 检查模板与图鉴。模板已加载但实际对局效果不符时，按 [定位内容问题](../content/README.md#定位内容问题) 检查规则转换和引擎执行。
