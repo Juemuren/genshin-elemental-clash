@@ -49,7 +49,8 @@ const workspace = css({
       gridTemplateColumns: "minmax(0,1fr)",
     },
   },
-  "[data-caption]": { color: "var(--text-muted)", marginTop: spacing.xs },
+  "[data-caption]": { marginTop: spacing.xs },
+  "span[data-caption]": { color: "var(--text-muted)" },
   ...choiceField({ width: "100%" }),
   nav: {
     display: "grid",

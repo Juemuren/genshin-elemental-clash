@@ -49,7 +49,7 @@ export function PlayStyle<P>({
           onChange={(style) => setBotProfile({ style })}
         />
       </div>
-      <span data-caption="">{copy(t, "ai.personaPrompt")}</span>
+      <strong data-caption="">{copy(t, "ai.personaPrompt")}</strong>
       <textarea
         rows={8}
         aria-label={copy(t, "ai.personaPrompt")}
@@ -431,7 +431,7 @@ export function Probe<P>({
           }}
         />
       </div>
-      <span data-caption="">{copy(t, "ai.prompt")}</span>
+      <strong data-caption="">{copy(t, "ai.prompt")}</strong>
       <textarea
         aria-label={copy(t, "ai.prompt")}
         rows={6}
@@ -442,7 +442,7 @@ export function Probe<P>({
           setBotProfile({ testPrompt: e.target.value });
         }}
       />
-      <span data-caption="">{copy(t, "ai.constraint")}</span>
+      <strong data-caption="">{copy(t, "ai.constraint")}</strong>
       <textarea
         aria-label={copy(t, "ai.constraint")}
         rows={7}
