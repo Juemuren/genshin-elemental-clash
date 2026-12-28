@@ -91,7 +91,13 @@ function turnPrompt(game: GameQuery): TurnPrompt | undefined {
             count,
           ),
         };
+      break;
     }
+    case "end":
+    case "judgment":
+    case "prepare":
+    case "start":
+      break;
   }
 }
 

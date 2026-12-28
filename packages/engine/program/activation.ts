@@ -142,6 +142,7 @@ export function activationFor(
   const event = c.事件;
   if (!listens(program.时机, event)) return;
 
+  // 部分匹配：只对已订阅且可发动技能的事件检查角色条件。
   switch (event.种类) {
     case "结束阶段":
     case "进入阶段": {

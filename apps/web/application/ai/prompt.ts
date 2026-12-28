@@ -189,20 +189,24 @@ export function renderPrompt(data: PromptData, style: string, detail: Detail) {
     ["offers", offers],
   ]);
   let source = template.trim();
-  if (detail === "focused") {
-    fields.set("rules", [basicRules, ...decision.rules].join("\n\n"));
-    fields.set("cards", relevant(cardEntries, names));
-    fields.set("reactions", relevant(reactionEntries, names));
-    fields.set("statuses", relevant(statusEntries, names));
-    fields.set("points", relevant(pointEntries, names));
-  }
-  if (detail === "core") {
-    fields.set("rules", basicRules);
-    fields.set("mode", "略");
-    source = source.replace(/^## 游戏图鉴[\s\S]*?(?=^## 当前决策)/m, "");
-  }
-  if (detail === "minimal") {
-    source = source.replace(/^## 游戏规则[\s\S]*?(?=^## 当前决策)/m, "");
+  switch (detail) {
+    case "full":
+      break;
+    case "focused":
+      fields.set("rules", [basicRules, ...decision.rules].join("\n\n"));
+      fields.set("cards", relevant(cardEntries, names));
+      fields.set("reactions", relevant(reactionEntries, names));
+      fields.set("statuses", relevant(statusEntries, names));
+      fields.set("points", relevant(pointEntries, names));
+      break;
+    case "core":
+      fields.set("rules", basicRules);
+      fields.set("mode", "略");
+      source = source.replace(/^## 游戏图鉴[\s\S]*?(?=^## 当前决策)/m, "");
+      break;
+    case "minimal":
+      source = source.replace(/^## 游戏规则[\s\S]*?(?=^## 当前决策)/m, "");
+      break;
   }
   return source.replace(/{{(\w+)}}/g, (_, key: string) => {
     const value = fields.get(key);

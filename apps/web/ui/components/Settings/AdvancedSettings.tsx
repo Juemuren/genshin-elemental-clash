@@ -156,7 +156,8 @@ export function AdvancedSettings<P>({
             {copy(t, "ai.recheck")}
           </button>
         );
-      default: {
+      case "downloadable":
+      case "downloading": {
         const labels = {
           downloading: "ai.follow",
           downloadable: "ai.download",

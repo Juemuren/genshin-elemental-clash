@@ -12,13 +12,18 @@ function zone(game: Resolution, name: Zone, seat?: Seat, pile = "角色牌上方
       return game.state.deck;
     case "弃牌堆":
       return game.state.discard;
+    case "手牌区":
+    case "判定区":
+    case "装备区":
+    case "角色牌上方": {
+      if (seat === undefined) throw new Error(`牌区缺少角色：${name}`);
+      const fighter = fighterAt(game.state.fighters, seat);
+      if (name === "手牌区") return fighter.hand;
+      const key = name === "角色牌上方" ? pile : name;
+      fighter.piles[key] ??= [];
+      return fighter.piles[key];
+    }
   }
-  if (seat === undefined) throw new Error(`牌区缺少角色：${name}`);
-  const fighter = fighterAt(game.state.fighters, seat);
-  if (name === "手牌区") return fighter.hand;
-  const key = name === "角色牌上方" ? pile : name;
-  fighter.piles[key] ??= [];
-  return fighter.piles[key];
 }
 
 function removeInstance(cards: Card[], id: string) {

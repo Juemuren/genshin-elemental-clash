@@ -143,7 +143,8 @@ export function About<P>(_props: ExactProps<unknown, P>) {
             {copy(t, "about.install")}
           </Button>
         );
-      default:
+      case "accepted":
+      case "pending":
         return <div role="status">{copy(t, messages[status])}</div>;
     }
   };
@@ -167,7 +168,8 @@ export function About<P>(_props: ExactProps<unknown, P>) {
             </Button>
           </>
         );
-      default:
+      case "checking":
+      case "idle":
         return null;
     }
   };

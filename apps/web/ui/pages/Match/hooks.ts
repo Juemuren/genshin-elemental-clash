@@ -52,7 +52,11 @@ export function useInteraction(
       case "play":
       case "skill":
         return setDraft({ identity, events: [event] });
-      default:
+      case "ap":
+      case "choice":
+      case "select":
+      case "targets":
+      case "toggle":
         return setDraft({ identity, events: [...history, event] });
     }
   }
@@ -192,6 +196,8 @@ export function restoreDraft(
         };
         break;
       }
+      case "reset":
+        break;
     }
     state = transition(state, event);
     history.push(event);

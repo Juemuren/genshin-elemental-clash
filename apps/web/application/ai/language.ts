@@ -10,6 +10,12 @@ import { contextLevels, type Settings } from "../settings";
 import type { TextModel } from "./model";
 import { type Detail, renderPrompt } from "./prompt";
 
+const measurement = {
+  full: { preflight: true, requiredInAuto: true },
+  focused: { preflight: true, requiredInAuto: false },
+  core: { preflight: true, requiredInAuto: false },
+  minimal: { preflight: false, requiredInAuto: false },
+} satisfies Record<Detail, { preflight: boolean; requiredInAuto: boolean }>;
 export type FallbackReason = "timeout" | "invalid" | "failed";
 
 // 同一模型会话内避开已经被拒绝的同档或更长输入，换模型后重新评估。
@@ -43,11 +49,12 @@ export function languageBot(
           const start = context === "auto" ? 0 : contextLevels.indexOf(context);
           for (const detail of contextLevels.slice(start)) {
             abort.throwIfAborted();
-            const requireMeasurement = context === "auto" && detail === "full";
+            const { preflight, requiredInAuto } = measurement[detail];
+            const requireMeasurement = context === "auto" && requiredInAuto;
             if (requireMeasurement && !model.fits) continue;
             const prompt = renderPrompt(turn.data, style, detail);
             const generation = { prompt, schema: turn.schema };
-            if (detail !== "minimal") {
+            if (preflight) {
               const limit = limits.get(detail);
               if (limit !== undefined && prompt.length >= limit) continue;
               const fits = await model.fits?.(generation, abort);
@@ -66,7 +73,7 @@ export function languageBot(
               if (
                 error instanceof Error &&
                 error.name === "QuotaExceededError" &&
-                detail !== "minimal"
+                preflight
               ) {
                 limits.set(detail, prompt.length);
                 rejected.set(model, limits);

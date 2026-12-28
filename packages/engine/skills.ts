@@ -30,7 +30,11 @@ function slotKind(kind: SlotKind) {
       return "number";
     case "paidCard":
       return "card";
-    default:
+    case "card":
+    case "cards":
+    case "character":
+    case "characters":
+    case "number":
       return kind;
   }
 }

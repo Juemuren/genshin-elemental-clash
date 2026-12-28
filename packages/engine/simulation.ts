@@ -56,20 +56,24 @@ function fill(action: Action, offer: Offer | undefined): Action {
 export const defaultPolicy: SimulationPolicy = ({ prompt, offers }) => {
   const legal = offers.filter((offer) => offer.action.kind !== "surrender");
   if (!legal.length) return;
-  if (prompt?.kind === "draw") return prompt.skip;
-  if (prompt?.kind === "play") return prompt.end;
-  if (prompt?.kind === "discard")
-    return {
-      kind: "discard",
-      cards: prompt.selection.cards.slice(0, prompt.selection.count),
-    };
-  if (prompt?.kind === "answer") {
-    const pass = legal.find(
-      (offer) =>
-        offer.action.kind === "answer" && offer.action.option === "pass",
-    );
-    const selected = pass ?? requireAt(legal, 0, "合法操作");
-    return fill(selected.action, selected);
+  switch (prompt?.kind) {
+    case "draw":
+      return prompt.skip;
+    case "play":
+      return prompt.end;
+    case "discard":
+      return {
+        kind: "discard",
+        cards: prompt.selection.cards.slice(0, prompt.selection.count),
+      };
+    case "answer": {
+      const pass = legal.find(
+        (offer) =>
+          offer.action.kind === "answer" && offer.action.option === "pass",
+      );
+      const selected = pass ?? requireAt(legal, 0, "合法操作");
+      return fill(selected.action, selected);
+    }
   }
   return requireAt(legal, 0, "合法操作").action;
 };

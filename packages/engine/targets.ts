@@ -69,7 +69,7 @@ export function selectTargets(spec: TargetSelection, c: Context): Target {
         return 候选.length;
       case "至少一名":
         return { 最少: 1, 最多: 候选.length };
-      default:
+      case 1:
         return spec.数量;
     }
   };

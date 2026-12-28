@@ -310,7 +310,9 @@ export function createTable(random: () => Promise<number>) {
         };
         round++;
         break;
-      default:
+      case "pick":
+      case "play":
+      case "return":
         return false;
     }
     version++;

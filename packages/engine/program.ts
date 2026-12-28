@@ -277,7 +277,41 @@ export function advanceProgram(game: Resolution, state: Execution) {
       return runChoose(game, next, seat, command);
     case "preview":
       return runPreview(game, state, next, seat, command);
-    default:
+    case "attach":
+    case "blockResponses":
+    case "boostAttack":
+    case "cancel":
+    case "clearAura":
+    case "clearStatuses":
+    case "damage":
+    case "discard":
+    case "draw":
+    case "endPhase":
+    case "extraRanges":
+    case "freeCards":
+    case "gain":
+    case "gainPoints":
+    case "heal":
+    case "healTo":
+    case "increaseDamage":
+    case "infuseAttack":
+    case "loseAP":
+    case "loseHp":
+    case "move":
+    case "reduceAPLimit":
+    case "reduceDamage":
+    case "reduceHPLimit":
+    case "replaceJudgment":
+    case "restoreAP":
+    case "restrict":
+    case "restrictOthers":
+    case "reveal":
+    case "shield":
+    case "skip":
+    case "skipPhases":
+    case "status":
+    case "toDiscard":
+    case "turnDistance":
       applyEffect(game, state, next, seat, command);
   }
 }

@@ -277,7 +277,10 @@ test.each([
     case "扩散":
       expect(neighbor.aura).toBe("cryo");
       break;
-    default:
+    case "休眠":
+    case "激发":
+    case "燃烧":
+    case "石化":
       expect(after.statuses).toContain(`${reaction}状态`);
   }
 });

@@ -273,9 +273,14 @@ export function marker(
   group: string,
   name: string,
 ) {
-  if (kind === "点数") return strip(group, Number(name));
-  if (kind === "标记") return token(group, name);
-  return identity(name);
+  switch (kind) {
+    case "点数":
+      return strip(group, Number(name));
+    case "标记":
+      return token(group, name);
+    case "身份":
+      return identity(name);
+  }
 }
 
 export function face(

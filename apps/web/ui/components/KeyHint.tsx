@@ -104,7 +104,10 @@ function buttonShape(command: Command) {
     case "sort":
     case "menu":
       return "menu";
-    default:
+    case "accept":
+    case "back":
+    case "details":
+    case "pick":
       return "face";
   }
 }

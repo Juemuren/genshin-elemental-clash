@@ -210,25 +210,29 @@ test("AI 模拟按策略推进对局并受步数上限约束", async () => {
     policy: ({ prompt, offers }) => {
       const legal = offers.filter((offer) => offer.action.kind !== "surrender");
       if (!legal.length) return;
-      if (prompt?.kind === "draw") return prompt.skip;
-      if (prompt?.kind === "play") return prompt.end;
-      if (prompt?.kind === "discard")
-        return {
-          kind: "discard",
-          cards: prompt.selection.cards.slice(0, prompt.selection.count),
-        };
-      if (prompt?.kind === "answer") {
-        const pass = legal.find(
-          (offer) =>
-            offer.action.kind === "answer" && offer.action.option === "pass",
-        );
-        const picked = pass ?? requireAt(legal, 0, "合法操作");
-        return picked.selection
-          ? {
-              ...picked.action,
-              cards: picked.selection.cards.slice(0, picked.selection.count),
-            }
-          : picked.action;
+      switch (prompt?.kind) {
+        case "draw":
+          return prompt.skip;
+        case "play":
+          return prompt.end;
+        case "discard":
+          return {
+            kind: "discard",
+            cards: prompt.selection.cards.slice(0, prompt.selection.count),
+          };
+        case "answer": {
+          const pass = legal.find(
+            (offer) =>
+              offer.action.kind === "answer" && offer.action.option === "pass",
+          );
+          const picked = pass ?? requireAt(legal, 0, "合法操作");
+          return picked.selection
+            ? {
+                ...picked.action,
+                cards: picked.selection.cards.slice(0, picked.selection.count),
+              }
+            : picked.action;
+        }
       }
       return requireAt(legal, 0, "合法操作").action;
     },

@@ -287,10 +287,15 @@ function readers(
     return ref.value;
   }
   const actor = (a: Extract<Lane, { kind: "hand" }>["owner"]) => {
-    if (a.kind === "variable") return id(a.name, "character");
-    if (a.kind === "self") return state.self;
-    if (!state.source) throw new Error("伤害来源未绑定");
-    return state.source;
+    switch (a.kind) {
+      case "variable":
+        return id(a.name, "character");
+      case "self":
+        return state.self;
+      case "source":
+        if (!state.source) throw new Error("伤害来源未绑定");
+        return state.source;
+    }
   };
   return { actor, number, id };
 }

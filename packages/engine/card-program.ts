@@ -131,7 +131,16 @@ export function applyCard(
             if (!options.hit) throw new Error("缺少伤害响应");
             options.hit.amount -= command.count;
             break;
-          default:
+          case "attach":
+          case "clearAura":
+          case "clearStatuses":
+          case "draw":
+          case "heal":
+          case "loseAP":
+          case "restoreAP":
+          case "shield":
+          case "skipPhases":
+          case "status":
             applyAttribute(game, seatOf(game, command.target), command);
         }
       }
