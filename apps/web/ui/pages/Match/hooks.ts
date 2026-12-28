@@ -58,6 +58,8 @@ export function useInteraction(
       case "targets":
       case "toggle":
         return setDraft({ identity, events: [...history, event] });
+      default:
+        event satisfies never;
     }
   }
   const reset = () => dispatch({ type: "reset", intent });
@@ -198,6 +200,8 @@ export function restoreDraft(
       }
       case "reset":
         break;
+      default:
+        event satisfies never;
     }
     state = transition(state, event);
     history.push(event);

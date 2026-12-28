@@ -30,6 +30,8 @@ export function Lobby({
       case "房间":
       case undefined:
         return <ModeSetup key={selected} mode={selected} enter={enter} />;
+      default:
+        return setup satisfies never;
     }
   };
   return (

@@ -146,6 +146,8 @@ export function About<P>(_props: ExactProps<unknown, P>) {
       case "accepted":
       case "pending":
         return <div role="status">{copy(t, messages[status])}</div>;
+      default:
+        return status satisfies never;
     }
   };
   const updateResult = () => {
@@ -171,6 +173,8 @@ export function About<P>(_props: ExactProps<unknown, P>) {
       case "checking":
       case "idle":
         return null;
+      default:
+        return update.state satisfies never;
     }
   };
   return (

@@ -71,6 +71,8 @@ export function selectTargets(spec: TargetSelection, c: Context): Target {
         return { 最少: 1, 最多: 候选.length };
       case 1:
         return spec.数量;
+      default:
+        return spec.数量 satisfies never;
     }
   };
   return {

@@ -248,6 +248,8 @@ export const useMatch = create<Match>((set, get) => {
         case "start":
           step = await match.start(seed, progress);
           break;
+        default:
+          throw new Error("未知的对局输入", { cause: input satisfies never });
       }
       if (!isActive()) return;
       const saved = snapshot(step);

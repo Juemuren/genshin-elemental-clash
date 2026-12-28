@@ -280,6 +280,8 @@ export function marker(
       return token(group, name);
     case "身份":
       return identity(name);
+    default:
+      return kind satisfies never;
   }
 }
 

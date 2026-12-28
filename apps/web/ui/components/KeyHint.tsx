@@ -109,6 +109,8 @@ function buttonShape(command: Command) {
     case "details":
     case "pick":
       return "face";
+    default:
+      return command satisfies never;
   }
 }
 function GamepadButton({ command }: { command: Command }) {

@@ -23,6 +23,8 @@ function zone(game: Resolution, name: Zone, seat?: Seat, pile = "角色牌上方
       fighter.piles[key] ??= [];
       return fighter.piles[key];
     }
+    default:
+      return name satisfies never;
   }
 }
 

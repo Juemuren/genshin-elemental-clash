@@ -207,6 +207,8 @@ export function renderPrompt(data: PromptData, style: string, detail: Detail) {
     case "minimal":
       source = source.replace(/^## 游戏规则[\s\S]*?(?=^## 当前决策)/m, "");
       break;
+    default:
+      detail satisfies never;
   }
   return source.replace(/{{(\w+)}}/g, (_, key: string) => {
     const value = fields.get(key);

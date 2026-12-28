@@ -84,6 +84,8 @@ function automaticResponse(
           return event.种类 === "进入阶段" ? event.角色 : undefined;
         case "伤害来源":
           return event.种类 === "伤害结算前" ? event.来源 : undefined;
+        default:
+          return 持有者 satisfies never;
       }
     };
     const owner = resolveOwner();

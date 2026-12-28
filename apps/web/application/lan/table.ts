@@ -204,6 +204,8 @@ export function createTable(random: () => Promise<number>) {
           return stage.phase;
         case "selecting":
           return stage.selection.phase();
+        default:
+          return stage satisfies never;
       }
     };
     return {
@@ -314,6 +316,8 @@ export function createTable(random: () => Promise<number>) {
       case "play":
       case "return":
         return false;
+      default:
+        op satisfies never;
     }
     version++;
     return true;

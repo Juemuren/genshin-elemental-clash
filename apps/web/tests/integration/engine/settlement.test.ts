@@ -282,6 +282,9 @@ test.each([
     case "燃烧":
     case "石化":
       expect(after.statuses).toContain(`${reaction}状态`);
+      break;
+    default:
+      reaction satisfies never;
   }
 });
 

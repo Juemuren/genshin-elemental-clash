@@ -233,6 +233,10 @@ test("AI 模拟按策略推进对局并受步数上限约束", async () => {
               }
             : picked.action;
         }
+        case undefined:
+          break;
+        default:
+          prompt satisfies never;
       }
       return requireAt(legal, 0, "合法操作").action;
     },

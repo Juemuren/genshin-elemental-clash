@@ -229,5 +229,7 @@ export function formatEvent(
         skill: named("skills", event.skill),
         distance: event.distance,
       });
+    default:
+      return event satisfies never;
   }
 }

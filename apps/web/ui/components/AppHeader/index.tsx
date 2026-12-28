@@ -113,6 +113,8 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
           onClick={onBack}
         />
       );
+    default:
+      return scene satisfies never;
   }
 }
 interface HeaderProps extends NavigationProps {

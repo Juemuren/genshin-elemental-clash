@@ -142,6 +142,9 @@ export function applyCard(
           case "skipPhases":
           case "status":
             applyAttribute(game, seatOf(game, command.target), command);
+            break;
+          default:
+            command satisfies never;
         }
       }
   }

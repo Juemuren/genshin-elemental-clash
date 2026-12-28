@@ -295,6 +295,8 @@ function readers(
       case "source":
         if (!state.source) throw new Error("伤害来源未绑定");
         return state.source;
+      default:
+        return a satisfies never;
     }
   };
   return { actor, number, id };

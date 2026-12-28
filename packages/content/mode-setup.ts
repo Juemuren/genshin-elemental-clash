@@ -27,6 +27,8 @@ export function characterPool(
       return Object.keys(characters).filter((name) => !devices.includes(name));
     case "所有角色":
       return Object.keys(characters);
+    default:
+      return pool satisfies never;
   }
 }
 

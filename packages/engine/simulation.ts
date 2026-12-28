@@ -74,6 +74,10 @@ export const defaultPolicy: SimulationPolicy = ({ prompt, offers }) => {
       const selected = pass ?? requireAt(legal, 0, "合法操作");
       return fill(selected.action, selected);
     }
+    case undefined:
+      break;
+    default:
+      prompt satisfies never;
   }
   return requireAt(legal, 0, "合法操作").action;
 };

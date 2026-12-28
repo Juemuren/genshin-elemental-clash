@@ -272,6 +272,8 @@ export function offersFor(game: GameQuery, seat: Seat): ActionSet {
         selection: prompt.selection,
       });
       break;
+    default:
+      throw new Error("未知的操作询问", { cause: prompt satisfies never });
   }
   if (game.canUseSkills(seat)) {
     for (const id of game.skillIds(seat)) {

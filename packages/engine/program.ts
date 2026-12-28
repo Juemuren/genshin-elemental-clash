@@ -313,6 +313,9 @@ export function advanceProgram(game: Resolution, state: Execution) {
     case "toDiscard":
     case "turnDistance":
       applyEffect(game, state, next, seat, command);
+      break;
+    default:
+      command satisfies never;
   }
 }
 

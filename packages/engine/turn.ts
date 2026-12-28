@@ -155,6 +155,8 @@ export function advance(game: Resolution) {
             });
       }
       break;
+    default:
+      state.phase satisfies never;
   }
 }
 

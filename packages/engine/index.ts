@@ -278,6 +278,8 @@ export function createEngine(
         return settle(
           applyAction(command.state, command.transition, command.seat),
         );
+      default:
+        return command satisfies never;
     }
   }
 

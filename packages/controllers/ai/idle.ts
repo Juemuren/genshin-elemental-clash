@@ -24,5 +24,7 @@ export function decideIdle({
         cards: option.selection ? firstCards(option.selection) : [],
       };
     }
+    default:
+      return prompt satisfies never;
   }
 }

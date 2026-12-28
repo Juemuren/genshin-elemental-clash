@@ -132,7 +132,7 @@ export function Effects({
     for (const { message: m, seats } of events.slice(count)) {
       const seat = seats?.[0];
       if (seat === undefined) continue;
-      // 部分匹配：只监听需要播放界面特效的消息。
+      // 只监听需要播放界面特效的消息。
       switch (m.kind) {
         case "drew":
           fly(center('[data-zone="deck"]'), hand(seat), m.count);

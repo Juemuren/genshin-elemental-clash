@@ -36,6 +36,8 @@ function slotKind(kind: SlotKind) {
     case "characters":
     case "number":
       return kind;
+    default:
+      return kind satisfies never;
   }
 }
 

@@ -147,7 +147,7 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
   if (prompt.kind !== "answer" || option.id === "pass") return 0;
   const { title } = prompt;
   const kind = "face" in option.label ? option.label.face.kind : "";
-  // 部分匹配：只为影响人机响应评分的提示加权，其他提示不加分。
+  // biome-ignore lint/nursery/useExhaustiveSwitchCases: 只为影响人机响应评分的提示加权，其他提示不加分。
   switch (title.kind) {
     case "rescuePrompt": {
       const dying = state.fighters.findIndex(
@@ -265,6 +265,10 @@ export function decideBasic(request: DecisionRequest): Action {
               points = action.cost ?? fee(kind);
               candidate = action;
               break;
+            default:
+              throw new Error("未知的出牌操作", {
+                cause: action satisfies never,
+              });
           }
           const gain =
             kind === "质变"
@@ -275,5 +279,7 @@ export function decideBasic(request: DecisionRequest): Action {
         },
         { action: prompt.end, score: 0 },
       ).action;
+    default:
+      return prompt satisfies never;
   }
 }

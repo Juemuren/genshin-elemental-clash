@@ -173,6 +173,8 @@ export function AdvancedSettings<P>({
           </button>
         );
       }
+      default:
+        return status satisfies never;
     }
   }
   return (

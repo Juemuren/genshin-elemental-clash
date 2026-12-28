@@ -68,6 +68,8 @@ export function transition(state: Interaction, event: Event): Interaction {
         targets: event.resetTargets ? undefined : state.targets,
       };
     }
+    default:
+      return event satisfies never;
   }
 }
 

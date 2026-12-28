@@ -58,6 +58,8 @@ export function snapshotOf(
       return { ...board, phase, decision: control.decision, stack };
     case "turn":
       return { ...board, phase: control.prompt.kind, stack: [] };
+    default:
+      return control satisfies never;
   }
 }
 
@@ -98,6 +100,8 @@ function turnPrompt(game: GameQuery): TurnPrompt | undefined {
     case "prepare":
     case "start":
       break;
+    default:
+      state.phase satisfies never;
   }
 }
 

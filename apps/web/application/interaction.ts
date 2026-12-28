@@ -31,7 +31,7 @@ export function decisionIntent(input: DecisionInput): Intent {
     };
   if (offers.some((o) => o.selection?.distribution))
     return { kind: "distribution" };
-  // 部分匹配：只识别需要专用交互的提示，其他提示继续根据候选操作判断。
+  // biome-ignore lint/nursery/useExhaustiveSwitchCases: 只识别需要专用交互的提示，其他提示继续根据候选操作判断。
   switch (decision?.kind) {
     case "selectCards":
       return { kind: "chooseCards" };
