@@ -5,6 +5,7 @@ import { colorVariables } from "./theme";
 import { focusOutlineWidth, radius, typography } from "./tokens";
 
 const baseStyles = css({
+  "[role=alert]": { color: "var(--danger)" },
   "@font-face": fontFaceStyle(notoSansSC),
   "@layer base": {
     ":root": {

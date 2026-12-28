@@ -67,7 +67,6 @@ const page = css({
   "article input": { width: 180 },
   "article b": { fontSize: 14, color: "var(--accent)", width: 68 },
   section: { overflowY: "auto", paddingRight: 8 },
-  "[role=alert]": { color: "var(--danger)" },
 });
 export function Summary({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();

@@ -1,0 +1,9 @@
+JsCallExpression(callee=$callee, arguments=$args) as $call where {
+  $callee <: r"^copy$",
+  $args <: r"(?s).*\x22\w+\.(?:invalid\w*|badAddress|fullscreenFailed)\x22.*",
+  $call <: within JsxElement(),
+  $call <: not within JsxElement(opening_element=$tag) where {
+    $tag <: r"(?s).*role\s*=\s*\x22alert\x22.*"
+  },
+  register_diagnostic(span=$call, message="校验错误请使用 role=alert，以便统一应用错误色并通知辅助技术。", severity="error")
+}

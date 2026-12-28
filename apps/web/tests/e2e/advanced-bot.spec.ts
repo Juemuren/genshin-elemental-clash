@@ -52,7 +52,12 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   await page.getByRole("option", { name: "远程 LLM" }).click();
   await page.getByRole("button", { name: "模型测试" }).click();
   const address = page.getByRole("textbox", { name: "基础地址", exact: true });
+  await address.fill("http://model.invalid/v1");
+  const warning = page.getByRole("alert");
+  await expect(address).toHaveAccessibleDescription(/HTTPS/);
+  await expect(warning).toHaveCSS("color", "rgb(243, 139, 168)");
   await address.fill("https://model.invalid/v1/");
+  await expect(warning).toHaveCount(0);
   await page
     .getByRole("textbox", { name: "模型名称", exact: true })
     .fill("example");

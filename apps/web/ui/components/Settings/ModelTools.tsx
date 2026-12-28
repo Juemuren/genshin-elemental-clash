@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import type {
@@ -156,6 +156,8 @@ export function RemoteEditor() {
   const { t } = useTranslation();
   const draft = useStore(remoteSettings);
   const { base, model, key, temperature } = draft;
+  const errorId = useId();
+  const invalidBase = base !== "" && !chatEndpoint(base);
   const ready = useStore(advanced.state, (state) => state.kind === "ready");
   return (
     <aside>
@@ -179,14 +181,18 @@ export function RemoteEditor() {
         </span>
         <input
           aria-label={copy(t, "ai.baseUrl")}
+          aria-invalid={invalidBase}
+          aria-describedby={invalidBase ? errorId : undefined}
           readOnly={draft.preset !== "customApi"}
           type="url"
           value={base}
           placeholder="https://…/v1"
           onChange={(e) => updateRemote({ base: e.target.value })}
         />
-        {base && !chatEndpoint(base) && (
-          <small>{copy(t, "ai.invalidBase")}</small>
+        {invalidBase && (
+          <small id={errorId} role="alert">
+            {copy(t, "ai.invalidBase")}
+          </small>
         )}
         <span>{copy(t, "ai.modelName")}</span>
         <input

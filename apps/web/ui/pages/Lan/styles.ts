@@ -214,6 +214,5 @@ export const DialogContent = styled.div({
   },
   p: { fontSize: 17, lineHeight: 1.55, marginBlock: 14 },
   "p[id]": { padding: 12, background: "var(--inset)", borderRadius: 6 },
-  "[role=alert]": { color: "var(--danger)" },
   footer: { marginTop: 20 },
 });

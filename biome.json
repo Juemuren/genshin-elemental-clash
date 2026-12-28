@@ -49,6 +49,7 @@
     {
       "includes": ["apps/web/ui/**"],
       "plugins": [
+        "./scripts/biome/validation-alert.grit",
         "./scripts/biome/help-tip.grit",
         "./scripts/biome/component-boundaries.grit",
         "./scripts/biome/emotion-selectors.grit",

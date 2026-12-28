@@ -57,10 +57,8 @@ const settings = css({
       minHeight: 56,
       borderBottom: "1px solid var(--border)",
     },
-    small: {
-      color: "var(--text-muted)",
-      lineHeight: typography.lineHeight.relaxed,
-    },
+    small: { lineHeight: typography.lineHeight.relaxed },
+    "small:not([role=alert])": { color: "var(--text-muted)" },
   },
   'label, [role="tabpanel"] > div': {
     display: "flex",
