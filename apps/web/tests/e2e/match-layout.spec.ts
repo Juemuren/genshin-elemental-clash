@@ -582,7 +582,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
-  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
 
   const equipment = page.getByRole("region", { name: "装备区" });
   await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(5);
@@ -636,9 +636,19 @@ test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ pag
   await page.getByRole("button", { name: "开始训练" }).click();
   const controls = page.locator('[data-guide="controls"]');
   const options = controls.getByRole("button", {
-    name: /^(跳过摸牌|摸 [1-8] 张)$/,
+    name: /^摸 [0-8] 张$/,
   });
-  await expect(options).toHaveCount(9);
+  await expect(options).toHaveText([
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+  ]);
   const centers = (await screenBoxes(options)).map(
     (box) => (box.top + box.bottom) / 2,
   );

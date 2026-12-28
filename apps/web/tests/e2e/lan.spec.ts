@@ -157,7 +157,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     await page.getByRole("button", { name: "对局", exact: true }).click();
   }
   for (const page of [host, guest, host, guest]) {
-    await page.getByRole("button", { name: "跳过摸牌" }).click();
+    await page.getByRole("button", { name: "摸 0 张" }).click();
     await expect(page.getByRole("button", { name: "结束出牌" })).toBeVisible();
     const key = page === host ? hostKey : guestKey;
     await key("e", 7);
@@ -166,7 +166,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
     await key("e", 7);
     await key("Enter", 3);
   }
-  await host.getByRole("button", { name: "跳过摸牌" }).click();
+  await host.getByRole("button", { name: "摸 0 张" }).click();
   await host.getByRole("button", { name: "雷樱", exact: true }).click();
   await host
     .locator('[data-zone="hand"] button[aria-disabled=false]')

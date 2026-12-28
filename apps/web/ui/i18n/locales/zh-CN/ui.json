@@ -404,7 +404,6 @@
     "deck": "牌堆 <strong>{{count}}</strong>",
     "discard": "弃牌堆 <strong>{{count}}</strong>",
     "discardHeading": "弃牌阶段",
-    "drawCount": "摸牌张数",
     "drawHeading": "摸牌阶段",
     "drawHelp": "每摸 1 张牌消耗 1 AP。",
     "apCost": "消耗 {{cost}} AP",

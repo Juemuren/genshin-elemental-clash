@@ -103,8 +103,8 @@ test.describe("触屏角色牌堆", () => {
       expect((await renderedTypography(skill)).fontSize).toBeGreaterThanOrEqual(
         11.9,
       );
-      const skip = page.getByRole("button", { name: "跳过摸牌", exact: true });
-      await expectInVisibleArea(skip, "跳过摸牌");
+      const skip = page.getByRole("button", { name: "摸 0 张", exact: true });
+      await expectInVisibleArea(skip, "摸 0 张");
       await expectTouchTarget(skip, 28);
     }
   });

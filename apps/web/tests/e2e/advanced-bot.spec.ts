@@ -42,7 +42,7 @@ async function startAdvancedGame(page: Page) {
     .click();
   await bot.getByRole("button", { name: "确认选角" }).click();
   await page.getByRole("button", { name: "开始训练" }).click();
-  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "结束出牌", exact: true }).click();
 }
 test("同一远程模型校验样本并在启用后接管高级人机座位", async ({ page }) => {
@@ -167,7 +167,7 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   await page.keyboard.press("Escape");
   await expect(stats).not.toBeVisible();
   await page.getByRole("button", { name: "继续对局", exact: true }).click();
-  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "结束出牌", exact: true }).click();
   await page.getByRole("button", { name: "投降", exact: true }).click();
   await page.getByRole("button", { name: "确认投降" }).click();

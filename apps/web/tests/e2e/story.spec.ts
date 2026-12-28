@@ -10,7 +10,7 @@ test("完成首关后刷新大厅仍可挑战下一关", async ({ page }) => {
     await button("故事模式").click();
   }
   async function attack() {
-    await button("跳过摸牌").click();
+    await button("摸 0 张").click();
     await page
       .getByRole("region", { name: "卡牌区" })
       .getByRole("button", { name: /元素攻击/ })

@@ -69,7 +69,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await expect(page.getByRole("log")).toContainText(
     "【一号位 · 莫娜】发动【观星】",
   );
-  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  await page.getByRole("button", { name: "摸 0 张" }).click();
   const attack = page
     .getByRole("region", { name: "卡牌区" })
     .getByRole("button", { name: /普通攻击|元素攻击/ })
@@ -134,7 +134,7 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
     page.getByRole("heading", { name: "等待 2 号位行动…" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "跳过", exact: true }).click();
-  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  await page.getByRole("button", { name: "摸 0 张" }).click();
   await page.getByRole("button", { name: "结束出牌" }).click();
   await page.getByRole("button", { name: "投降", exact: true }).click();
   await page.getByRole("button", { name: "确认投降" }).click();
@@ -156,7 +156,7 @@ test("自动选中技能的唯一目标并保留确认", async ({ page }) => {
   await page.getByRole("button", { name: "新建对局" }).click();
   await selectTrainingCharacters(page, "摩拉克斯");
   await page.getByRole("button", { name: "开始训练" }).click();
-  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "天星", exact: true }).click();
   const target = page.getByRole("button", { name: "选择木桩为目标" });
   const confirm = page.getByRole("button", { name: "发动天星", exact: true });
@@ -209,7 +209,7 @@ test("同组选牌和指定目标可按任意顺序完成", async ({ page }) => 
     .getByRole("button", { name: "邪眼", exact: true })
     .click();
   await controls.getByRole("button", { name: "发动邪眼" }).click();
-  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  await page.getByRole("button", { name: "摸 0 张" }).click();
   const settings = page.getByRole("button", { name: "设置", exact: true });
   await settings.click();
   await page.getByRole("tab", { name: "操作" }).click();
@@ -693,7 +693,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await press("Space");
   await press("Enter");
   await expect(preview).toBeHidden();
-  await page.getByRole("button", { name: "跳过摸牌" }).click();
+  await page.getByRole("button", { name: "摸 0 张" }).click();
   const hand = page.getByRole("region", { name: "卡牌区" });
   const cursor = hand.locator("[data-cursor=true]");
   await expect(cursor).toHaveCount(1);
@@ -814,9 +814,7 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await down();
       await pick();
       await accept();
-      await expect(
-        page.getByRole("button", { name: "跳过摸牌" }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "摸 0 张" })).toBeVisible();
       await pick();
       await expect(
         page.getByRole("button", { name: "结束出牌" }),
@@ -890,9 +888,7 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       ).toBeVisible();
       await down();
       await pick();
-      await expect(
-        page.getByRole("button", { name: "跳过摸牌" }),
-      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "摸 0 张" })).toBeVisible();
       await pick();
       await expect(
         page.getByRole("button", { name: "结束出牌" }),
@@ -995,7 +991,7 @@ test.describe("全屏触摸出牌", () => {
     await button("新建对局").tap();
     await selectTrainingCharacters(page);
     await button("开始训练").tap();
-    await button("跳过摸牌").tap();
+    await button("摸 0 张").tap();
     const attack = page
       .locator("[data-zone=hand]")
       .getByRole("button", { name: /普通攻击|元素攻击/ })

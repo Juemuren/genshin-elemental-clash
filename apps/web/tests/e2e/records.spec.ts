@@ -72,7 +72,7 @@ test("等待技能响应时刷新、另存、导出并重新导入", async ({ pa
   await button("另存").click();
   await expect(prompt).toBeVisible();
   await button("跳过").click();
-  await expect(button("跳过摸牌")).toBeVisible();
+  await expect(button("摸 0 张")).toBeVisible();
 });
 test("暂停人机后保存并恢复，结算自动归档并逐步回放", async ({ page }) => {
   const button = (name: string) =>
@@ -114,7 +114,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await expectInVisibleArea(button("继续对局"), "存档摘要");
   await expectInVisibleArea(button("对局记录"), "有自动存档时的末项");
   await button("继续对局").click();
-  await button("跳过摸牌").click();
+  await button("摸 0 张").click();
   await button("结束出牌").click();
   await button("投降").click();
   await button("确认投降").click();
@@ -182,7 +182,7 @@ test("存储写入失败时保存退出保留当前对局", async ({ page }) => 
   );
   await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await page.getByRole("button", { name: "继续对局" }).click();
-  await expect(page.getByRole("button", { name: "跳过摸牌" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "摸 0 张" })).toBeVisible();
 });
 
 test("普通记录被隔离后可从提示直接查看异常记录", async ({ page }) => {
@@ -216,7 +216,7 @@ test("隔离损坏的自动存档，刷新不再重复报错，保留手动存�
   await page.getByLabel("存档名称").fill("第一轮");
   await button("新建存档").click();
   await button("继续对局").click();
-  await button("跳过摸牌").click();
+  await button("摸 0 张").click();
   await button("暂停").click();
   await button("手动存档").click();
   await page.getByRole("combobox", { name: "存档位置" }).click();

@@ -5,7 +5,6 @@ import {
   isKnownCard,
   type Seat,
 } from "@gec/engine/types";
-import { Fragment } from "react";
 import { Trans } from "react-i18next";
 import { Button } from "../../components/Button";
 import { copy, entity, formatMessage } from "../../i18n";
@@ -473,24 +472,22 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
               }
               return renderPrompt(offer.label, offerTargets(offer));
             };
-            if (offer.label.kind === "draw") {
-              const { count } = offer.label;
-              const label = formatMessage(t, offer.label);
+            if (offer.action.kind === "draw") {
+              const { count } = offer.action;
+              const label = formatMessage(t, { kind: "draw", count });
               return (
-                <Fragment key={offer.key}>
-                  {count === 1 && <span>{copy(t, "match.drawCount")}</span>}
-                  <OptionButton
-                    {...optionProps}
-                    draw
-                    preview={apPreview(label, count)}
-                    cursor={nav.at("action", offer.key)}
-                    type="button"
-                    aria-label={label}
-                    onClick={() => choose(offer)}
-                  >
-                    {count}
-                  </OptionButton>
-                </Fragment>
+                <OptionButton
+                  key={offer.key}
+                  {...optionProps}
+                  draw
+                  preview={apPreview(label, count)}
+                  cursor={nav.at("action", offer.key)}
+                  type="button"
+                  aria-label={label}
+                  onClick={() => choose(offer)}
+                >
+                  {count}
+                </OptionButton>
               );
             }
             return (

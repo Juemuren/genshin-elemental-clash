@@ -48,7 +48,7 @@ async function enter(page: Page, scene: string, showHints: boolean) {
       }
       await startTrainingFromLobby(page);
       if (scene === "对局") {
-        await button("跳过摸牌").click();
+        await button("摸 0 张").click();
         return;
       }
       if (scene === "牌堆分配") {
