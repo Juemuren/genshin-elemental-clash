@@ -23,6 +23,7 @@
     "title": "关于"
   },
   "ai": {
+    "answer": "响应或放弃",
     "apply": "应用参数",
     "balanced": "均衡",
     "beforeDownload": "首次下载约需数 GB 流量。",

@@ -1,4 +1,4 @@
-import { actionConstraint } from "@gec/controllers";
+import { actionConstraint, type DecisionRequest } from "@gec/controllers";
 import type { Offer } from "@gec/engine/types";
 import type { Generation } from "./model";
 
@@ -39,4 +39,11 @@ export const examples = {
     { action: { kind: "play", card: 3, target: 1 } },
     { action: { kind: "end" } },
   ]),
-};
+  answer: example("选择一张可选牌响应，或选择 pass 放弃响应。", [
+    {
+      action: { kind: "answer", option: "confirm", cards: [] },
+      selection: { cards: [2, 5], count: 1 },
+    },
+    { action: { kind: "answer", option: "pass", cards: [] } },
+  ]),
+} satisfies Record<DecisionRequest["prompt"]["kind"], Generation>;

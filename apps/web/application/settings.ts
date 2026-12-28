@@ -5,7 +5,7 @@ export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
   context: { values: ["auto", ...contextLevels] },
   style: { values: ["sport", "business", "defensive", "custom"] },
-  example: { values: ["draw", "discard", "play", "custom"] },
+  example: { values: ["draw", "discard", "play", "answer", "custom"] },
   sampling: { values: ["default", ...samplingModes] },
 } as const;
 
