@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { expect, test } from "vitest";
 import { scan } from "../../scripts/scan-unions";
 
-test("按表达式所在位置的类型查找成员比较和缺失的 case", () => {
+function inspect(source: string) {
   mkdirSync(".tmp", { recursive: true });
   const dir = mkdtempSync(resolve(".tmp/unions-"));
   try {
@@ -15,42 +15,56 @@ test("按表达式所在位置的类型查找成员比较和缺失的 case", () 
         files: ["input.tsx"],
       }),
     );
-    writeFileSync(
-      resolve(dir, "input.tsx"),
-      `
- type Action={kind:"a"}|{kind:"b"}|{kind:"c"};
- declare const action:Action, optional:Action|undefined, busy:boolean, n:number, input:unknown;
- enum Mode { First, Second }
- declare const mode:Mode;
- const enabled={a:true,b:false,c:true} satisfies Record<Action["kind"],boolean>;
- function run(){
- if(busy || n===0 || typeof input==="string" || input==="a")return;
- if(!enabled[action.kind])return;
- if("a"===optional?.kind)return;
- if(mode!==Mode.First)return;
- const kind=action.kind;
- if(kind==="a")return;
- const flag=kind==="b";
- switch(kind){case "b":return;case "c":return;}
- }
- switch(action.kind){case "a":case "b":break;default:break;}
- const view=<div>{action.kind==="b" && "b"}</div>;
- [action].map(x=>x.kind==="c"?1:2);
- `,
-    );
-    const { findings } = scan([config]);
-    expect(findings.map((f) => f.expression)).toEqual([
-      '"a"===optional?.kind',
-      "mode!==Mode.First",
-      'kind==="a"',
-      'kind==="b"',
-      "action.kind",
-      'action.kind==="b"',
-      'x.kind==="c"',
+    writeFileSync(resolve(dir, "input.tsx"), source);
+    return scan([config]).findings.map(({ expression, missing }) => [
+      expression,
+      missing,
     ]);
-    expect(findings[3]?.values).toEqual(["b", "c"]);
-    expect(findings[4]?.missing).toEqual(["c"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+test("完整分派必须点名新增成员，default 不能替代缺失分支", () => {
+  expect(
+    inspect(`
+ type Action={kind:"a"}|{kind:"b"}|{kind:"c"};
+ declare const action:Action, optional:Action|undefined;
+ enum Mode { First, Second }
+ declare const mode:Mode;
+ switch(mode){case Mode.First: break;}
+ switch(optional?.kind){case "a":case "b":break;default:break;}
+ function run(){
+   const kind=action.kind;
+   if(kind==="a")return;
+   switch(kind){case "b":return;}
+ }
+ switch(action.kind){case "a":case "b":case "c": break;}
+ `),
+  ).toEqual([
+    ["mode", [1]],
+    ["optional?.kind", ["c"]],
+    ["kind", ["c"]],
+  ]);
+});
+
+test("允许守卫、过滤、局部匹配、临时推断和浏览器类型", () => {
+  expect(
+    inspect(`
+ type Level="full"|"minimal";
+ declare const level:Level, busy:boolean, request:Request, mode:RequestMode;
+ function run(){
+   if(busy||level==="minimal")return;
+ }
+ [level].filter(x=>x==="full");
+ const view=<div>{level==="full" && "full"}</div>;
+ const temporary=busy?"start":"stop";
+ switch(temporary){case "start":break;}
+ switch(request.mode){case "navigate":break;}
+ switch(mode){case "navigate":break;}
+ // 部分匹配：只记录完整模式。
+ switch(level){case "full":break;}
+ switch(level){case "full":break;}
+ `),
+  ).toEqual([["level", ["minimal"]]]);
 });

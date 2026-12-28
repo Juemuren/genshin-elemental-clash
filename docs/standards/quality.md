@@ -44,10 +44,14 @@
 使用 Biome 检查和格式化源码，使用 rumdl 检查和格式化 Markdown。
 
 ```sh
-pnpm check  # 检查规则、格式、工作区边界和界面文案引用，不写入文件
+pnpm check  # 检查规则、格式、工作区边界、界面文案引用和联合分支，不写入文件
 pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
+
+运行 `pnpm check:unions` 可单独检查 [完整分派](coding.md#条件分支)。[检查脚本](../../scripts/scan-unions.ts) 扫描各 TypeScript 项目及其引用的仓库源码，根据声明来源和当前位置已收窄的类型，检查 `switch` 是否显式覆盖项目定义的字符串和数字字面量联合，包括枚举和判别字段。即使有 `default`，缺少 `case` 也会报错。可选值中的 `null` 和 `undefined` 不计入成员。运行 `node scripts/scan-unions.ts --json` 可查看文件清单和遗漏详情。
+
+运行 `pnpm typecheck` 验证 `Record` 映射。审阅时确认键集独立于待检查的表，并检查连续的 `if`、跨函数传递的判断和动态映射是否承担完整分派。脚本无法从这些写法推断业务职责，也可能无法追溯复杂推断类型的来源。审阅部分匹配时，确认新增成员可以安全沿用未命中时的行为。
 
 运行 `pnpm check:ui-keys` 可单独检查未使用的 [界面文案](../../apps/web/docs/ui.md#文案)。[检查脚本](../../scripts/check-ui-keys.ts) 从字符串字面量和 TypeScript 能静态推导出完整键名的模板字符串中收集引用。
 

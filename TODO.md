@@ -27,7 +27,6 @@
 
 ### 工程与维护
 
-- [ ] [联合类型分支穷尽检查](docs/proposals/联合类型分支穷尽检查.md)
 - [ ] [项目文档重构](docs/proposals/项目文档重构.md)
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)

@@ -1,20 +1,53 @@
 import { globSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import {
-  isBinaryExpression,
   isCaseClause,
+  isConditionalExpression,
   isSwitchStatement,
+  isVariableDeclaration,
   type Node,
-  SyntaxKind,
+  type SwitchStatement,
 } from "typescript/unstable/ast";
-import { API, type Type, TypeFlags } from "typescript/unstable/sync";
+import {
+  API,
+  type Project,
+  type Type,
+  TypeFlags,
+} from "typescript/unstable/sync";
 
-const equality = new Set<SyntaxKind>([
-  SyntaxKind.EqualsEqualsToken,
-  SyntaxKind.EqualsEqualsEqualsToken,
-  SyntaxKind.ExclamationEqualsToken,
-  SyntaxKind.ExclamationEqualsEqualsToken,
-]);
+function localPath(name: string) {
+  const path = relative(process.cwd(), name).replaceAll("\\", "/");
+  if (
+    isAbsolute(path) ||
+    path.startsWith("../") ||
+    path.includes("node_modules/") ||
+    !/\.tsx?$/.test(path)
+  )
+    return;
+  return path;
+}
+
+// 优先看联合本身的声明，避免把引用浏览器类型的本地参数算成项目定义。
+function projectUnion(project: Project, expression: Node, type: Type) {
+  const reference = project.checker.getSymbolAtLocation(expression);
+  const declared = reference && project.checker.getTypeOfSymbol(reference);
+  const symbol =
+    type.getAliasSymbol() ??
+    type.getSymbol() ??
+    declared?.getAliasSymbol() ??
+    reference;
+  return symbol?.declarations.some((handle) => {
+    if (!localPath(handle.path)) return false;
+    const declaration = handle.resolve();
+    return !(
+      declaration &&
+      isVariableDeclaration(declaration) &&
+      !declaration.type &&
+      declaration.initializer &&
+      isConditionalExpression(declaration.initializer)
+    );
+  });
+}
 
 function literal(type: Type | undefined) {
   if (type?.isStringLiteralType() || type?.isNumberLiteralType())
@@ -33,16 +66,32 @@ function members(type: Type | undefined) {
   if (values.size > 1) return [...values].sort();
 }
 
+function missingCases(project: Project, node: SwitchStatement) {
+  const file = node.getSourceFile();
+  const comment = file.text.slice(node.getFullStart(), node.getStart());
+  if (/(?:^|\n)[ \t]*\/\/ 部分匹配：[ \t]*\S[^\n]*\n[ \t]*$/.test(comment))
+    return;
+  const cases = node.caseBlock.clauses.filter(isCaseClause);
+  const [subject, ...labels] = project.checker.getTypeAtLocation([
+    node.expression,
+    ...cases.map((c) => c.expression),
+  ]);
+  const values = members(subject);
+  if (!subject || !values) return;
+  const covered = new Set(labels.map(literal));
+  const missing = values.filter((value) => !covered.has(value));
+  if (missing.length && projectUnion(project, node.expression, subject))
+    return missing;
+}
+
 export function scan(configs: string[]) {
   const api = new API();
   const files = new Set<string>();
   const findings: {
     path: string;
     line: number;
-    form: string;
     expression: string;
-    values: (string | number)[];
-    missing?: (string | number)[];
+    missing: (string | number)[];
   }[] = [];
   try {
     const snapshot = api.updateSnapshot({ openProjects: configs });
@@ -57,83 +106,26 @@ export function scan(configs: string[]) {
       for (const name of project.program.getSourceFileNames()) {
         // 优先用源码所属项目的配置，只被间接引用的文件随引用方扫描。
         if (owners.has(name) && owners.get(name) !== config) continue;
-        const path = relative(process.cwd(), name).replaceAll("\\", "/");
-        if (
-          files.has(path) ||
-          path.startsWith("../") ||
-          path.includes("node_modules/") ||
-          !/\.tsx?$/.test(path)
-        )
-          continue;
+        const path = localPath(name);
+        if (!path || files.has(path)) continue;
         files.add(path);
         const file = project.program.getSourceFile(name);
         if (!file) throw new Error(path);
-        // 每个文件批量查询一次，避免逐个表达式与 TypeScript 服务通信。
-        const nodes: Node[] = [];
-        const checks: (() => void)[] = [];
-        function query(node: Node) {
-          const index = nodes.push(node) - 1;
-          return () => types[index];
-        }
         const visit = (node: Node) => {
-          if (
-            isBinaryExpression(node) &&
-            equality.has(node.operatorToken.kind) &&
-            node.left.kind !== SyntaxKind.TypeOfExpression &&
-            node.right.kind !== SyntaxKind.TypeOfExpression
-          ) {
-            const left = query(node.left),
-              right = query(node.right);
-            checks.push(() => {
-              for (const [subject, target] of [
-                [left(), right()],
-                [right(), left()],
-              ]) {
-                const value = literal(target);
-                if (value === undefined) continue;
-                const values = members(subject);
-                if (values?.includes(value)) {
-                  findings.push({
-                    path,
-                    line:
-                      file.getLineAndCharacterOfPosition(node.getStart()).line +
-                      1,
-                    form: "comparison",
-                    expression: node.getText(),
-                    values,
-                  });
-                }
-              }
-            });
-          }
           if (isSwitchStatement(node)) {
-            const subject = query(node.expression);
-            const cases = node.caseBlock.clauses
-              .filter(isCaseClause)
-              .map((c) => query(c.expression));
-            checks.push(() => {
-              const values = members(subject());
-              if (!values) return;
-              const covered = new Set(cases.map((c) => literal(c())));
-              const missing = values.filter((value) => !covered.has(value));
-              if (missing.length)
-                findings.push({
-                  path,
-                  line:
-                    file.getLineAndCharacterOfPosition(node.getStart()).line +
-                    1,
-                  form: "switch",
-                  expression: node.expression.getText(),
-                  values,
-                  missing,
-                });
-            });
+            const missing = missingCases(project, node);
+            if (missing)
+              findings.push({
+                path,
+                line:
+                  file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+                expression: node.expression.getText(),
+                missing,
+              });
           }
           node.forEachChild(visit);
         };
         visit(file);
-        const types = project.checker.getTypeAtLocation(nodes);
-        for (const check of checks) check();
       }
     }
     return { files: [...files], findings };
@@ -152,16 +144,13 @@ if (import.meta.main) {
   );
   if (process.argv.includes("--json")) console.log(JSON.stringify(result));
   else {
-    console.log(result.files.length, "files");
-    const counts = new Map<string, number>();
-    for (const { path, form } of result.findings) {
-      const group = path
-        .split("/")
-        .slice(0, /^(apps|packages)\//.test(path) ? 2 : 1)
-        .join("/");
-      const key = `${group} ${form}`;
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    for (const [key, count] of [...counts].sort()) console.log(key, count);
+    for (const { path, line, expression, missing } of result.findings)
+      console.error(
+        `${path}:${line} switch (${expression}) 缺少分支：${missing.join("、")}`,
+      );
+    console.log(
+      `已检查 ${result.files.length} 个文件，发现 ${result.findings.length} 处未穷尽的分派。`,
+    );
   }
+  if (result.findings.length) process.exitCode = 1;
 }
