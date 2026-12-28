@@ -56,6 +56,8 @@ export const SeatSlot = styled.div({
   transform: "translateX(-50%)",
   zIndex: matchLayers.content,
 });
+const touchActionSize = stageSize(36, 58, 28);
+
 export const Controls = styled.section({
   // 按钮留在牌桌中间，提示行可以使用两侧空白，不参与按钮区的宽度计算。
   "&:not([data-card-preview=true]):has(> [data-command-hints])": {
@@ -73,7 +75,7 @@ export const Controls = styled.section({
     "@media (pointer: coarse)": {
       fontSize: stageSize(16, 27, 13),
       button: {
-        minHeight: `max(${stageSize(36, 58, 28)}, ${stageTouchSize})`,
+        minHeight: `max(${touchActionSize}, ${stageTouchSize})`,
         minWidth: stageTouchSize,
       },
     },
@@ -124,6 +126,7 @@ export const Actions = styled.div({
 export const DrawButton = styled.button({
   "&&": {
     width: stageSize(36, 54),
+    "@media (pointer: coarse)": { width: touchActionSize },
     height: 36,
     padding: 0,
     fontVariantNumeric: typography.numeric,
