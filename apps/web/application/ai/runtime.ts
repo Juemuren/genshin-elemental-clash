@@ -33,30 +33,51 @@ type Status =
       fallback?: FallbackReason;
     };
 
-type RemotePreset = { base: string; model: string; jsonMode: boolean };
+type Effort = (typeof workbenchChoices.effort.values)[number];
+type RemotePreset = {
+  base: string;
+  model: string;
+  jsonMode: boolean;
+  efforts: readonly Effort[];
+  limitField: "max_tokens" | "max_completion_tokens";
+};
 type PresetId = (typeof workbenchChoices.remotePreset.values)[number];
 const remotePresets = {
   deepseek: {
     base: "https://api.deepseek.com",
     model: "deepseek-flash",
     jsonMode: true,
+    efforts: ["default", "disabled", "low", "high", "max"],
+    limitField: "max_tokens",
   },
   openai: {
     base: "https://api.openai.com/v1",
     model: "gpt-5.4-mini",
     jsonMode: false,
+    efforts: ["default", "disabled", "low", "medium", "high", "xhigh"],
+    limitField: "max_completion_tokens",
   },
-  customApi: { base: "", model: "", jsonMode: false },
+  customApi: {
+    base: "",
+    model: "",
+    jsonMode: false,
+    efforts: ["default", "disabled", "low", "medium", "high"],
+    limitField: "max_tokens",
+  },
 } satisfies Record<PresetId, RemotePreset>;
 const initialRemote: RemotePreset & {
   preset: PresetId;
   key: string;
   temperature: string;
+  effort: Effort;
+  tokenLimit: string;
 } = {
   preset: "customApi",
   ...remotePresets.customApi,
   key: "",
   temperature: "",
+  effort: "default",
+  tokenLimit: "",
 };
 export const remoteSettings = createStore(() => initialRemote);
 export function selectRemotePreset(preset: PresetId) {
@@ -68,16 +89,24 @@ export function selectRemotePreset(preset: PresetId) {
   );
 }
 export function remoteConfig(draft: typeof initialRemote) {
-  const { base, key, model, temperature } = draft;
+  const { base, key, model, temperature, effort, tokenLimit } = draft;
   if (
     !chatEndpoint(base) ||
     !model.trim() ||
     !key.trim() ||
+    !draft.efforts.includes(effort) ||
+    (tokenLimit !== "" &&
+      (!Number.isSafeInteger(Number(tokenLimit)) || Number(tokenLimit) < 1)) ||
     !(Number(temperature) >= 0 && Number(temperature) <= 2)
   )
     return;
+  const reasoning = effort === "disabled" ? "none" : effort;
   return {
     base,
+    effort: reasoning === "default" ? undefined : reasoning,
+    limit: tokenLimit
+      ? { field: draft.limitField, value: Number(tokenLimit) }
+      : undefined,
     jsonMode: draft.jsonMode,
     key,
     model,

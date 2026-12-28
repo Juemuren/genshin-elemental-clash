@@ -33,7 +33,13 @@ export class ChatFailure extends Error {
 const reply = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
   usage: z
-    .object({ total_tokens: z.number().int().nonnegative() })
+    .object({
+      total_tokens: z.number().int().nonnegative(),
+      completion_tokens_details: z
+        .object({ reasoning_tokens: z.number().int().nonnegative() })
+        .nullish()
+        .catch(undefined),
+    })
     .nullish()
     .catch(undefined),
 });
@@ -44,6 +50,8 @@ export async function chatCompletion(
     key: string;
     model: string;
     temperature?: number;
+    effort?: string;
+    limit?: { field: "max_tokens" | "max_completion_tokens"; value: number };
     jsonMode?: boolean;
     timeoutMs?: number;
   },
@@ -100,6 +108,8 @@ export async function chatCompletion(
         model: config.model.trim(),
         messages: [{ role: "user", content }],
         temperature: config.temperature,
+        reasoning_effort: config.effort,
+        ...(config.limit && { [config.limit.field]: config.limit.value }),
         response_format: responseFormat,
       }),
     });
@@ -110,6 +120,11 @@ export async function chatCompletion(
     const result = reply.safeParse(await response.json());
     combined.throwIfAborted();
     const text = result.data?.choices[0]?.message.content;
+    const usage = {
+      tokens: result.data?.usage?.total_tokens,
+      reasoningTokens:
+        result.data?.usage?.completion_tokens_details?.reasoning_tokens,
+    };
     if (text === undefined || (key.length >= 8 && text.includes(key)))
       throw new ChatFailure("badReply");
     if (wrap) {
@@ -123,10 +138,10 @@ export async function chatCompletion(
         throw new ChatFailure("badReply");
       return {
         text: JSON.stringify(value.action),
-        tokens: result.data?.usage?.total_tokens,
+        ...usage,
       };
     }
-    return { text, tokens: result.data?.usage?.total_tokens };
+    return { text, ...usage };
   } catch (error) {
     signal.throwIfAborted();
     if (timeout?.aborted) throw new ChatFailure("testTimeout");

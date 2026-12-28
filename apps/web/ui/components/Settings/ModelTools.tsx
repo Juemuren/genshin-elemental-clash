@@ -210,6 +210,38 @@ export function RemoteEditor() {
           onChange={(e) => updateRemote({ key: e.target.value })}
         />
         <span>
+          {copy(t, "ai.effort")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", { label: copy(t, "ai.effort") })}
+            text={copy(t, "ai.effortHelp")}
+          />
+        </span>
+        <SettingChoice
+          name="effort"
+          label={copy(t, "ai.effort")}
+          value={draft.effort}
+          allowed={draft.efforts}
+          format={(key) => copy(t, `ai.${key}`)}
+          onChange={(effort) => updateRemote({ effort })}
+        />
+        <span>
+          {copy(t, "ai.tokenLimit")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "ai.tokenLimit"),
+            })}
+            text={copy(t, "ai.limitHelp")}
+          />
+        </span>
+        <input
+          aria-label={copy(t, "ai.tokenLimit")}
+          type="number"
+          min={1}
+          step={1}
+          value={draft.tokenLimit}
+          onChange={(e) => updateRemote({ tokenLimit: e.target.value })}
+        />
+        <span>
           {copy(t, "ai.temperature")}
           <HelpTip
             label={copy(t, "common.helpLabel", {
@@ -258,7 +290,7 @@ export function RemoteEditor() {
 type ProbeResult = (
   | Awaited<ReturnType<typeof runProbe>>
   | { kind: "probeFailed"; detail: string }
-) & { tokens?: number; legal?: boolean };
+) & { tokens?: number; reasoningTokens?: number; legal?: boolean };
 export function Probe<P>({
   botProfile,
   setBotProfile,
@@ -329,6 +361,7 @@ export function Probe<P>({
     setBusy(true);
     try {
       let tokens: number | undefined;
+      let reasoningTokens: number | undefined;
       const generate: typeof advanced.test = async (request, signal) => {
         if (!config) throw new ChatFailure("networkError");
         const reply = await chatCompletion(
@@ -337,6 +370,7 @@ export function Probe<P>({
           signal,
         );
         tokens = reply.tokens;
+        reasoningTokens = reply.reasoningTokens;
         return reply.text;
       };
       const value = await runProbe(
@@ -350,7 +384,8 @@ export function Probe<P>({
         isSample && sample && value.kind === "passed"
           ? await sample.accepts(value.text)
           : undefined;
-      if (!task.signal.aborted) show({ ...value, tokens, legal });
+      if (!task.signal.aborted)
+        show({ ...value, tokens, reasoningTokens, legal });
     } catch (error) {
       if (!task.signal.aborted)
         show({
@@ -462,6 +497,8 @@ export function Probe<P>({
             <small>
               {copy(t, "ai.tokens")}{" "}
               {result.tokens ?? copy(t, "ai.unknownUsage")}
+              {result.reasoningTokens !== undefined &&
+                ` · ${copy(t, "ai.reasoningTokens", { count: result.reasoningTokens })}`}
             </small>
           )}
           {result.legal !== undefined && (

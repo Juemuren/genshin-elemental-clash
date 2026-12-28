@@ -82,7 +82,10 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
       await route.fulfill({
         json: {
           choices: [{ message: { content } }],
-          usage: { total_tokens: 123 },
+          usage: {
+            total_tokens: 123,
+            completion_tokens_details: { reasoning_tokens: 45 },
+          },
         },
       });
     },
@@ -91,6 +94,7 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   await send.click();
   await expect(page.getByText("引擎校验通过")).toBeVisible();
   await expect(page.getByText("总 Token 用量 123")).toBeVisible();
+  await expect(page.getByText(/其中思考 45/)).toBeVisible();
   await expect(provider).toContainText("远程 LLM");
   const apply = page.getByRole("button", { name: "应用配置" });
   await apply.click();
@@ -174,9 +178,22 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
       );
     }
     await key.fill("mock-secret");
+    const temp = page.getByRole("spinbutton", { name: "温度" });
+    expectWithin(
+      (await screenBox(temp)).right,
+      (await screenBox(address)).right,
+      tolerance.contract,
+    );
+    await page.getByRole("combobox", { name: "思考强度" }).click();
+    await page.getByRole("option", { name: "关闭", exact: true }).click();
+    await page.getByRole("spinbutton", { name: "输出上限" }).fill("512");
     await page.route(`${base}/chat/completions`, async (route) => {
       const body = route.request().postDataJSON();
       expect(body.model).toBe(name);
+      expect(body.reasoning_effort).toBe("none");
+      expect(
+        body[provider === "DeepSeek" ? "max_tokens" : "max_completion_tokens"],
+      ).toBe(512);
       expect(body.response_format.type).toBe(format);
       if (format === "json_object")
         expect(body.messages[0].content).toContain("JSON Schema");

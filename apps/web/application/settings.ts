@@ -3,6 +3,9 @@ import { samplingModes, samplingSchema } from "./ai/model";
 
 export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
+  effort: {
+    values: ["default", "disabled", "low", "medium", "high", "xhigh", "max"],
+  },
   remotePreset: { values: ["deepseek", "openai", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
   style: { values: ["sport", "business", "defensive", "custom"] },
