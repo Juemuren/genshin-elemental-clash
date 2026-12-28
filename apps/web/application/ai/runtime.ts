@@ -1,11 +1,17 @@
 import { type BotController, decideBasic } from "@gec/controllers";
-import * as Effect from "effect/Effect";
 import { createStore } from "zustand/vanilla";
 import { promptApi } from "../../infrastructure/prompt-api";
-import { runTask } from "../../infrastructure/tasks";
 import type { Settings } from "../settings";
-import { type FallbackReason, languageBot, verifyModel } from "./language";
-import type { Availability, ModelProvider, TextModel } from "./model";
+import { type FallbackReason, languageBot } from "./language";
+import type {
+  Availability,
+  Generation,
+  ModelProvider,
+  Sampling,
+  SamplingCapabilities,
+  TextModel,
+} from "./model";
+import { styles } from "./presets";
 
 type Status =
   | {
@@ -13,14 +19,15 @@ type Status =
         | "off"
         | "checking"
         | Exclude<Availability, "available">
-        | "verifying"
-        | "verificationFailed"
         | "failed"
         | "cancelled";
     }
-  | { kind: "invalidResponse"; text: string }
   | { kind: "loading"; progress?: number }
-  | { kind: "ready"; text: string; fallback?: FallbackReason };
+  | {
+      kind: "ready";
+      sampling?: SamplingCapabilities;
+      fallback?: FallbackReason;
+    };
 
 type ProviderId = Exclude<Settings["botProvider"], "none">;
 const providers: Record<ProviderId, ModelProvider> = { browser: promptApi };
@@ -30,6 +37,25 @@ export function createRuntime() {
   let timeoutMs = 30000;
   function setTimeoutSeconds(seconds: Settings["botTimeout"]) {
     timeoutMs = Number(seconds) * 1000;
+  }
+  let style: string = styles.sport;
+  function setStyle(profile: Settings["botProfile"]) {
+    style =
+      profile.style === "custom"
+        ? profile.custom.trim()
+        : styles[profile.style];
+  }
+  async function test(request: Generation, signal: AbortSignal) {
+    const current = active;
+    if (!current) throw new Error("模型未就绪");
+    const combined = AbortSignal.any([
+      signal,
+      current.signal,
+      AbortSignal.timeout(timeoutMs),
+    ]);
+    const text = await current.model.generate(request, combined);
+    combined.throwIfAborted();
+    return text;
   }
   let lifetime: AbortController | undefined;
   let active: { model: TextModel; signal: AbortSignal } | undefined;
@@ -41,7 +67,11 @@ export function createRuntime() {
     state.setState({ kind: "off" }, true);
   }
 
-  async function prepare(provider: ModelProvider, download = false) {
+  async function prepare(
+    provider: ModelProvider,
+    download = false,
+    sampling?: Sampling,
+  ) {
     stop();
     lifetime = new AbortController();
     const { signal } = lifetime;
@@ -49,7 +79,7 @@ export function createRuntime() {
     try {
       if (!download) {
         state.setState({ kind: "checking" }, true);
-        const status = await provider.availability();
+        const status = await provider.availability(sampling);
         if (signal.aborted) return;
         if (status !== "available") {
           state.setState({ kind: status }, true);
@@ -57,34 +87,25 @@ export function createRuntime() {
         }
       }
       state.setState({ kind: "loading" }, true);
-      model = await provider.open(signal, (fraction) => {
-        if (!signal.aborted && state.getState().kind === "loading")
-          state.setState(
-            { kind: "loading", progress: Math.round(fraction * 100) },
-            true,
-          );
-      });
-      signal.throwIfAborted();
-      state.setState({ kind: "verifying" }, true);
-      const session = model;
-      const verification = await runTask(
-        Effect.tryPromise((abort) => verifyModel(session, abort)).pipe(
-          Effect.timeout(30000),
-        ),
+      model = await provider.open(
         signal,
+        (fraction) => {
+          if (!signal.aborted && state.getState().kind === "loading")
+            state.setState(
+              { kind: "loading", progress: Math.round(fraction * 100) },
+              true,
+            );
+        },
+        sampling,
       );
       signal.throwIfAborted();
-      if (verification.kind !== "verified") {
-        state.setState(verification, true);
-        return;
-      }
-      active = { model: session, signal };
+      active = { model, signal };
+      state.setState({ kind: "ready", sampling: model.sampling }, true);
       model = undefined;
-      state.setState({ kind: "ready", text: verification.text }, true);
     } catch (error) {
       if (!signal.aborted) {
         console.warn("高级人机准备失败", error);
-        state.setState({ kind: model ? "verificationFailed" : "failed" }, true);
+        state.setState({ kind: "failed" }, true);
       }
     } finally {
       model?.close();
@@ -127,6 +148,7 @@ export function createRuntime() {
         () => {
           source = "唯一操作";
         },
+        style,
       );
       const action = await controller(request, combined);
       combined.throwIfAborted();
@@ -139,12 +161,25 @@ export function createRuntime() {
       throw error;
     }
   };
-  return { state, stop, cancel, prepare, decide, setTimeoutSeconds };
+  return {
+    state,
+    stop,
+    cancel,
+    prepare,
+    decide,
+    setTimeoutSeconds,
+    test,
+    setStyle,
+  };
 }
 
 export const advanced = createRuntime();
 
-export function configureModel(id: Settings["botProvider"], download = false) {
+export function configureModel(
+  id: Settings["botProvider"],
+  download = false,
+  sampling?: Sampling,
+) {
   if (id === "none") advanced.stop();
-  else void advanced.prepare(providers[id], download);
+  else void advanced.prepare(providers[id], download, sampling);
 }

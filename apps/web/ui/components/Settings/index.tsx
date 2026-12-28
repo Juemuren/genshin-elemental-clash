@@ -167,6 +167,8 @@ export function Settings({
   setBotProvider,
   botTimeout,
   setBotTimeout,
+  botProfile,
+  setBotProfile,
 }: SettingsState) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
@@ -344,6 +346,8 @@ export function Settings({
               setBotProvider,
               botTimeout,
               setBotTimeout,
+              botProfile,
+              setBotProfile,
             }}
           />
         </PanelScrollBody>

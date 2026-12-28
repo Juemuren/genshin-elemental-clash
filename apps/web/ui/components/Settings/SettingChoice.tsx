@@ -1,22 +1,33 @@
-import { type Settings, settingSpecs } from "../../../application/settings";
+import {
+  type Settings as Stored,
+  settingSpecs,
+  workbenchChoices,
+} from "../../../application/settings";
 import { Choice } from "../Choice";
 
+type Settings = Stored & {
+  [K in keyof typeof workbenchChoices]: (typeof workbenchChoices)[K]["values"][number];
+};
 type EnumName = {
   [K in keyof Settings]: Settings[K] extends string ? K : never;
 }[keyof Settings];
 
 const choices: {
   [K in EnumName]: { values: readonly Settings[K][] };
-} = settingSpecs;
+} = { ...settingSpecs, ...workbenchChoices };
 
 export function SettingChoice<K extends EnumName>({
   name,
+  disabled,
+  allowed,
   label,
   value,
   format,
   onChange,
 }: {
   name: K;
+  disabled?: boolean;
+  allowed?: readonly Settings[K][];
   label: string;
   value: NoInfer<Settings[K]>;
   format: (value: Settings[K]) => string;
@@ -24,9 +35,12 @@ export function SettingChoice<K extends EnumName>({
 }) {
   return (
     <Choice
+      disabled={disabled}
       label={label}
       value={value}
-      options={choices[name].values.map((key) => [key, format(key)] as const)}
+      options={choices[name].values
+        .filter((key) => !allowed || allowed.includes(key))
+        .map((key) => [key, format(key)] as const)}
       onChange={onChange}
     />
   );

@@ -4,6 +4,7 @@ import { parseSettings } from "../../application/settings";
 const defaults = {
   advancedBot: false,
   botProvider: "none",
+  botProfile: { style: "sport", custom: "", testPrompt: "", testSchema: "" },
   botTimeout: "30",
   ratio: "auto",
   landscape: true,
@@ -32,6 +33,7 @@ test("按存储键读取并解析已保存的设置", () => {
   expect(parseSettings((key) => stored[key] ?? null)).toEqual({
     advancedBot: true,
     botProvider: "browser",
+    botProfile: defaults.botProfile,
     botTimeout: "60",
     ratio: "20:9",
     landscape: false,
@@ -47,4 +49,13 @@ test("未知取值回退到默认值", () => {
   expect(
     parseSettings((key) => (key === "display-ratio" ? "40:9" : null)),
   ).toEqual(defaults);
+});
+
+test("损坏的工作台配置不会阻止加载设置", () => {
+  for (const raw of ["{", '{"sampling":{"topK":0,"temperature":-1}}']) {
+    const settings = parseSettings((key) =>
+      key === "bot-profile" ? raw : null,
+    );
+    expect(settings.botProfile).toEqual(defaults.botProfile);
+  }
 });

@@ -1,9 +1,8 @@
 import { css } from "@emotion/react";
 import { SlidersHorizontal } from "lucide-react";
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { verificationRequest } from "../../../application/ai/language";
 import { advanced, configureModel } from "../../../application/ai/runtime";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
@@ -12,43 +11,80 @@ import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
+import { PlayStyle, Probe, SamplingEditor } from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
+const panel = css({ container: "workbench / inline-size" });
 const workspace = css({
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 250px),1fr))",
+  gridTemplateColumns: "minmax(240px, 32%) minmax(0, 1fr)",
   gap: spacing.section,
   alignContent: "start",
+  "@container workbench (max-width: 660px)": {
+    gridTemplateColumns: "minmax(0,1fr)",
+  },
   section: {
     display: "grid",
     alignContent: "start",
     gap: spacing.sm,
     minWidth: 0,
   },
-  "section > span": { color: "var(--text-muted)" },
+  "section > span": { color: "var(--text-muted)", marginTop: spacing.xs },
   ...choiceField({ width: "100%" }),
-});
-const instructions = css({
-  padding: spacing.md,
-  background: "var(--inset)",
-  borderRadius: radius.lg,
-  summary: { cursor: "pointer" },
-  details: { minWidth: 0 },
-  pre: {
-    marginBlock: spacing.sm,
+  nav: {
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    gap: spacing.xs,
+    padding: spacing.xs,
+    background: "var(--inset)",
+    borderRadius: radius.lg,
+  },
+  "nav button": { border: "1px solid transparent", background: "transparent" },
+  "nav button[aria-pressed=true]": {
+    borderColor: "var(--border)",
+    background: "var(--panel)",
+    color: "var(--accent)",
+  },
+  "article,aside": {
+    display: "grid",
+    gap: spacing.sm,
+    padding: spacing.md,
+    background: "var(--inset)",
+    borderRadius: radius.lg,
+    minWidth: 0,
+  },
+  strong: { color: "var(--accent)" },
+  "pre,p": {
+    margin: 0,
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
     userSelect: "text",
+    lineHeight: typography.lineHeight.reading,
   },
-  lineHeight: typography.lineHeight.relaxed,
-  strong: { color: "var(--accent)" },
-  p: {
-    margin: 0,
-    whiteSpace: "pre-line",
-    overflowWrap: "anywhere",
-    textWrap: "pretty",
+  "textarea,input": {
+    width: "100%",
+    minWidth: 0,
+    boxSizing: "border-box",
+    padding: spacing.sm,
+    background: "var(--inset)",
+    border: "1px solid var(--control-border)",
+    borderRadius: radius.md,
+    color: "var(--text)",
+    font: "inherit",
+    lineHeight: typography.lineHeight.reading,
+    userSelect: "text",
   },
+  textarea: { resize: "vertical" },
+  "textarea:read-only": { color: "var(--text-muted)" },
+  "input[type=number]": { width: 96 },
   progress: { width: "100%", accentColor: "var(--accent)" },
+  footer: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    justifyContent: "flex-end",
+  },
+  form: { display: "grid", gap: spacing.sm },
 });
 
 const guidance = {
@@ -60,11 +96,8 @@ const guidance = {
   downloadable: "ai.beforeDownload",
   downloading: "ai.inProgress",
   loading: "ai.wait",
-  verifying: "ai.test",
   cancelled: "ai.resume",
   failed: "ai.loadError",
-  verificationFailed: "ai.testError",
-  invalidResponse: "ai.formatError",
   ready: "ai.start",
 } as const;
 
@@ -74,6 +107,8 @@ type Props = Pick<
   | "botProvider"
   | "setAdvancedBot"
   | "setBotProvider"
+  | "botProfile"
+  | "setBotProfile"
   | "botTimeout"
   | "setBotTimeout"
 >;
@@ -83,6 +118,8 @@ export function AdvancedSettings({
   botProvider,
   setAdvancedBot,
   setBotProvider,
+  botProfile,
+  setBotProfile,
   botTimeout,
   setBotTimeout,
 }: Props) {
@@ -90,6 +127,7 @@ export function AdvancedSettings({
   const id = useId();
   const workbench = useRef<HTMLDialogElement>(null);
   const status = useStore(advanced.state);
+  const [testing, setTesting] = useState(false);
   const provider = copy(t, "ai.provider");
   function action() {
     switch (status.kind) {
@@ -97,7 +135,6 @@ export function AdvancedSettings({
       case "checking":
         return null;
       case "loading":
-      case "verifying":
         return (
           <button type="button" onClick={advanced.cancel}>
             {copy(t, "common.cancel")}
@@ -110,7 +147,12 @@ export function AdvancedSettings({
       case "cancelled":
       case "failed":
         return (
-          <button type="button" onClick={() => configureModel(botProvider)}>
+          <button
+            type="button"
+            onClick={() =>
+              configureModel(botProvider, false, botProfile.sampling)
+            }
+          >
             {copy(t, "ai.recheck")}
           </button>
         );
@@ -118,15 +160,13 @@ export function AdvancedSettings({
         const labels = {
           downloading: "ai.follow",
           downloadable: "ai.download",
-
-          verificationFailed: "ai.retry",
-
-          invalidResponse: "ai.retry",
         } as const;
         return (
           <button
             type="button"
-            onClick={() => configureModel(botProvider, true)}
+            onClick={() =>
+              configureModel(botProvider, true, botProfile.sampling)
+            }
           >
             {copy(t, labels[status.kind])}
           </button>
@@ -153,19 +193,21 @@ export function AdvancedSettings({
       {advancedBot && (
         <>
           <div>
-            {copy(t, `ai.${botProvider}`)}
+            {copy(t, "ai.llm")}
             <button
               type="button"
               aria-haspopup="dialog"
               onClick={() => workbench.current?.showModal()}
             >
               <ButtonIcon icon={SlidersHorizontal} size="inline" />
-              {copy(t, "ai.title")}
+              {copy(t, "ai.configure")}
             </button>
           </div>
           <Panel
             ref={workbench}
-            layout={{ width: 680, height: "content", scroll: "body" }}
+            css={panel}
+            layout={{ width: 960, height: 680, scroll: "body" }}
+            onClose={() => setTesting(false)}
             aria-label={copy(t, "ai.title")}
           >
             <PanelHeader>
@@ -193,41 +235,63 @@ export function AdvancedSettings({
                   format={(seconds) => copy(t, "ai.seconds", { seconds })}
                   onChange={setBotTimeout}
                 />
-              </section>
-              <section css={instructions}>
-                <strong role="status">
-                  {copy(t, `ai.${status.kind}`)}
-                  {status.kind === "loading" &&
-                    status.progress !== undefined &&
-                    ` ${status.progress}%`}
-                </strong>
-                <p>{copy(t, guidance[status.kind])}</p>
-                {("text" in status ||
-                  status.kind === "verificationFailed" ||
-                  status.kind === "verifying") && (
-                  <details>
-                    <summary>{copy(t, "ai.verificationRequest")}</summary>
-                    <pre>{verificationRequest.prompt}</pre>
-                    <strong>{copy(t, "ai.constraint")}</strong>
-                    <pre>
-                      {JSON.stringify(verificationRequest.schema, null, 2)}
-                    </pre>
-                  </details>
-                )}
-                {"text" in status && (
-                  <details>
-                    <summary>{copy(t, "ai.rawResponse")}</summary>
-                    <pre>{status.text || copy(t, "ai.emptyResponse")}</pre>
-                  </details>
-                )}
-                {status.kind === "loading" && (
-                  <progress
-                    aria-label={copy(t, "ai.progress")}
-                    max={100}
-                    value={status.progress}
+                <aside>
+                  <strong role="status">
+                    {copy(t, `ai.${status.kind}`)}
+                    {status.kind === "loading" &&
+                      status.progress !== undefined &&
+                      ` ${status.progress}%`}
+                  </strong>
+                  <p>{copy(t, guidance[status.kind])}</p>
+                  {status.kind === "loading" && (
+                    <progress
+                      aria-label={copy(t, "ai.progress")}
+                      max={100}
+                      value={status.progress}
+                    />
+                  )}
+                  {action()}
+                </aside>
+                {(status.kind === "ready" || botProfile.sampling) && (
+                  <SamplingEditor
+                    key={JSON.stringify([status.kind, botProfile.sampling])}
+                    botProfile={botProfile}
+                    setBotProfile={setBotProfile}
+                    capabilities={
+                      status.kind === "ready" ? status.sampling : undefined
+                    }
                   />
                 )}
-                {action()}
+              </section>
+              <section>
+                <nav>
+                  <button
+                    type="button"
+                    aria-pressed={!testing}
+                    onClick={() => setTesting(false)}
+                  >
+                    {copy(t, "ai.style")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={testing}
+                    onClick={() => setTesting(true)}
+                  >
+                    {copy(t, "ai.probe")}
+                  </button>
+                </nav>
+                {testing ? (
+                  <Probe
+                    botProfile={botProfile}
+                    setBotProfile={setBotProfile}
+                    ready={status.kind === "ready"}
+                  />
+                ) : (
+                  <PlayStyle
+                    botProfile={botProfile}
+                    setBotProfile={setBotProfile}
+                  />
+                )}
               </section>
             </PanelScrollBody>
           </Panel>

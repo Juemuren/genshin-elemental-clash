@@ -6,8 +6,10 @@ import {
 } from "@gec/controllers";
 import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
-import { languageBot, verifyModel } from "../../../application/ai/language";
+import { languageBot } from "../../../application/ai/language";
 import type { TextModel } from "../../../application/ai/model";
+import { examples, styles } from "../../../application/ai/presets";
+import { runProbe } from "../../../application/ai/probe";
 import { createRuntime } from "../../../application/ai/runtime";
 import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
@@ -199,7 +201,7 @@ test("模拟提供方通过结构化接口完成整局，不依赖浏览器", as
       return languageBot(
         model(async ({ schema }) => {
           expect(
-            validator.validate(schema, expected),
+            validator.validate(schema ?? false, expected),
             validator.errorsText(),
           ).toBe(true);
           return JSON.stringify(expected);
@@ -236,28 +238,35 @@ test("下载需要主动确认，取消后忽略晚到的进度并关闭模型",
   expect(loaded.close).toHaveBeenCalledOnce();
 });
 
-test("验证回复超出候选范围时释放模型", async () => {
+test("准备模型不消耗测试请求，手动测试独立于对局风格", async () => {
   const runtime = createRuntime();
-  const incompatible = model(async () => '{"kind":"draw","count":3}');
+  const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   await runtime.prepare({
     availability: async () => "available",
-    open: async () => incompatible,
+    open: async () => model(generate),
   });
-  expect(runtime.state.getState().kind).toBe("invalidResponse");
-  expect(incompatible.close).toHaveBeenCalledOnce();
+  expect(generate).not.toHaveBeenCalled();
+  runtime.setStyle({
+    style: "business",
+    custom: "",
+    testPrompt: "",
+    testSchema: "",
+  });
+  await runtime.test({ prompt: "测试" }, new AbortController().signal);
+  expect(generate.mock.calls[0]?.[0]).toEqual({ prompt: "测试" });
+  await runtime.decide(await draw());
+  expect(generate.mock.calls[1]?.[0].prompt).toContain(styles.business);
+  runtime.stop();
 });
 
 test("在推理时关闭功能会中断副本并由基础人机接替", async () => {
   const runtime = createRuntime();
   const started = Promise.withResolvers<AbortSignal>();
   const session = model(
-    vi
-      .fn<TextModel["generate"]>()
-      .mockResolvedValueOnce(valid)
-      .mockImplementation((_, signal) => {
-        started.resolve(signal);
-        return new Promise(() => {});
-      }),
+    vi.fn<TextModel["generate"]>().mockImplementation((_, signal) => {
+      started.resolve(signal);
+      return new Promise(() => {});
+    }),
   );
   await runtime.prepare({
     availability: async () => "available",
@@ -273,18 +282,23 @@ test("在推理时关闭功能会中断副本并由基础人机接替", async ()
 });
 
 test.each([
-  ['{"kind":"draw","count":0}', "verified"],
-  ['{"kind":"draw","count":1}', "verified"],
-  ['{"kind":"draw","count":2}', "verified"],
-  ['{"kind":"end"}', "invalidResponse"],
-  ['{"kind":"draw","count":1,"cards":[1]}', "invalidResponse"],
-  ['{"kind":"draw","count":3}', "invalidResponse"],
-  ["不是 JSON", "invalidResponse"],
-])("初始校验仅接受候选操作并保留原始回复 %s", async (text, kind) => {
+  ['{"kind":"draw","count":0}', "passed"],
+  ['{"kind":"draw","count":1}', "passed"],
+  ['{"kind":"draw","count":2}', "passed"],
+  ['{"kind":"end"}', "mismatch"],
+  ['{"kind":"draw","count":1,"cards":[1]}', "mismatch"],
+  ['{"kind":"draw","count":3}', "mismatch"],
+  ["不是 JSON", "notJson"],
+])("手动测试验证 Schema 并保留原始回复 %s", async (text, kind) => {
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(text);
   expect(
-    await verifyModel(model(generate), new AbortController().signal),
-  ).toEqual({ kind, text });
+    await runProbe(
+      generate,
+      examples.draw.prompt,
+      JSON.stringify(examples.draw.schema),
+      new AbortController().signal,
+    ),
+  ).toMatchObject({ kind, text });
   expect(generate.mock.calls[0]?.[0].schema).toMatchObject({
     properties: { kind: { const: "draw" }, count: { enum: [0, 1, 2] } },
   });
@@ -295,7 +309,6 @@ test("开发日志区分唯一操作、模型决策与无效操作回退", async
   const request = await draw();
   const generate = vi
     .fn<TextModel["generate"]>()
-    .mockResolvedValueOnce(valid)
     .mockResolvedValueOnce(valid)
     .mockResolvedValue("invalid");
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -399,12 +412,12 @@ test("按候选生成选牌约束，保留原始消息和展示区域", async ()
   expect(generation?.prompt).toContain("previewZones");
   for (const kind of ["dodgePrompt", "guardPrompt", "confirmCardSelection"])
     expect(generation?.prompt).toContain(kind);
-  if (!generation) throw new Error("缺少模型请求");
+  if (!generation?.schema) throw new Error("缺少模型请求");
   const matches = validator.compile(generation.schema);
   expect(matches(action)).toBe(true);
   expect(matches(pass.action)).toBe(true);
   expect(matches({ ...pass.action, cards: [7, 23] })).toBe(false);
-  for (const cards of [[7], [7, 7], [7, 8]])
+  for (const cards of [[7], [7, 8]])
     expect(matches({ ...choose.action, cards })).toBe(false);
   expect(generation.schema).toMatchObject({
     anyOf: [
@@ -414,7 +427,6 @@ test("按候选生成选牌约束，保留原始消息和展示区域", async ()
           cards: {
             minItems: 2,
             maxItems: 2,
-            uniqueItems: true,
             items: { enum: [7, 12, 23] },
           },
         },
@@ -422,4 +434,44 @@ test("按候选生成选牌约束，保留原始消息和展示区域", async ()
       { properties: { option: { const: "pass" }, cards: { const: [] } } },
     ],
   });
+});
+
+test("无约束测试保留纯文本，无效 Schema 不调用模型", async () => {
+  const generate = vi.fn<TextModel["generate"]>().mockResolvedValue("你好");
+  const { signal } = new AbortController();
+  expect(await runProbe(generate, "测试", "{", signal)).toMatchObject({
+    kind: "schemaError",
+  });
+  expect(generate).not.toHaveBeenCalled();
+  expect(await runProbe(generate, "测试", "", signal)).toMatchObject({
+    kind: "received",
+    text: "你好",
+  });
+  expect(generate).toHaveBeenCalledWith({ prompt: "测试" }, signal);
+});
+
+test("浏览器拒绝约束时只请求一次，保留原错误", async () => {
+  const error = new DOMException("The request is invalid", "NotSupportedError");
+  const prompt = vi.fn(async () => {
+    throw error;
+  });
+  const destroy = vi.fn();
+  const clone = vi.fn(async () => ({ clone, prompt, destroy }));
+  const provider = browserModel({
+    LanguageModel: {
+      availability: async () => "available",
+      create: async () => ({ clone, prompt, destroy }),
+    },
+  });
+  const { signal } = new AbortController();
+  const session = await provider.open(signal, () => {});
+  try {
+    await expect(session.generate(examples.discard, signal)).rejects.toBe(
+      error,
+    );
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(destroy).toHaveBeenCalledOnce();
+  } finally {
+    session.close();
+  }
 });

@@ -10,6 +10,7 @@
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
     "@gec/engine": "workspace:*",
+    "ajv": "^8.20.0",
     "effect": "^4.2.0",
     "github-slugger": "^2.0.0",
     "i18next": "^27.2.10",
@@ -30,7 +31,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "ajv": "^8.20.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }

@@ -1,4 +1,32 @@
 import { z } from "zod";
+import { samplingModes, samplingSchema } from "./ai/model";
+
+export const workbenchChoices = {
+  style: { values: ["sport", "business", "defensive", "custom"] },
+  example: { values: ["draw", "discard", "play", "custom"] },
+  sampling: { values: ["default", ...samplingModes] },
+} as const;
+
+const profile = z.object({
+  style: z.enum(workbenchChoices.style.values).default("sport"),
+  custom: z.string().default(""),
+  sampling: samplingSchema.optional(),
+  testPrompt: z.string().default(""),
+  testSchema: z.string().default(""),
+});
+const storedProfile = z.preprocess(
+  (value) => {
+    if (typeof value === "string") {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  },
+  profile.catch(() => profile.parse({})),
+);
 
 export const ratios = {
   "4:3": 960,
@@ -28,6 +56,7 @@ function enumSpec<const V extends readonly string[]>(
 
 export const settingSpecs = {
   advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
+  botProfile: spec("bot-profile", storedProfile),
   botTimeout: enumSpec("bot-timeout", ["10", "30", "60", "120"], "30"),
   botProvider: enumSpec("bot-provider", ["none", "browser"], "none"),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
@@ -58,6 +87,10 @@ export function parseSettings(read: (key: string) => string | null): Settings {
     advancedBot: parseSetting(
       settingSpecs.advancedBot,
       read(settingSpecs.advancedBot.key),
+    ),
+    botProfile: parseSetting(
+      settingSpecs.botProfile,
+      read(settingSpecs.botProfile.key),
     ),
     botTimeout: parseSetting(
       settingSpecs.botTimeout,

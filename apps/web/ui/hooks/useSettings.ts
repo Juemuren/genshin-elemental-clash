@@ -32,7 +32,10 @@ function writeSetting<K extends SettingName>(name: K, value: Settings[K]) {
     runSync(
       Effect.provide(
         Effect.flatMap(Storage, (storage) =>
-          storage.setItem(settingSpecs[name].key, String(value)),
+          storage.setItem(
+            settingSpecs[name].key,
+            typeof value === "object" ? JSON.stringify(value) : String(value),
+          ),
         ),
         browserStorage,
       ),
@@ -45,13 +48,23 @@ function writeSetting<K extends SettingName>(name: K, value: Settings[K]) {
 export function useSettings() {
   const [settings, setSettings] = useState(() => parseSettings(readSetting));
   useEffect(() => {
-    if (settings.advancedBot) configureModel(settings.botProvider);
+    if (settings.advancedBot)
+      configureModel(settings.botProvider, false, settings.botProfile.sampling);
     return advanced.stop;
-  }, [settings.advancedBot, settings.botProvider]);
+  }, [
+    settings.advancedBot,
+    settings.botProvider,
+    settings.botProfile.sampling,
+  ]);
 
   useEffect(
     () => advanced.setTimeoutSeconds(settings.botTimeout),
     [settings.botTimeout],
+  );
+
+  useEffect(
+    () => advanced.setStyle(settings.botProfile),
+    [settings.botProfile],
   );
 
   function update<K extends SettingName>(name: K, value: Settings[K]) {
@@ -63,6 +76,9 @@ export function useSettings() {
     ...settings,
     setAdvancedBot(value: boolean) {
       update("advancedBot", value);
+    },
+    setBotProfile(patch: Partial<Settings["botProfile"]>) {
+      update("botProfile", { ...settings.botProfile, ...patch });
     },
     setBotTimeout(value: Settings["botTimeout"]) {
       update("botTimeout", value);

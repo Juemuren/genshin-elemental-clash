@@ -1,0 +1,42 @@
+import { actionConstraint } from "@gec/controllers";
+import type { Offer } from "@gec/engine/types";
+import type { Generation } from "./model";
+
+export const styles = {
+  sport:
+    "全力争胜。评估胜利条件、手牌、行动点和对手威胁，优先选择最有利于获胜的合法操作。",
+  business:
+    "陪玩家打出一场有来有回的对局，最终让玩家获胜。保持合理的攻防节奏，给对方留下能通过判断和操作抓住的机会。避免明显失误、无故跳过和刻意放水，让玩家感到胜利源于自己的策略。",
+  defensive: "稳健防守。优先保留应对威胁的资源，保护队友，确认安全后再反击。",
+};
+
+function example(
+  instruction: string,
+  offers: Pick<Offer, "action" | "selection">[],
+): Generation {
+  return {
+    prompt: [
+      instruction,
+      "只返回所选的 action 对象。",
+      JSON.stringify({ offers }),
+    ].join("\n"),
+    schema: actionConstraint(offers),
+  };
+}
+
+export const examples = {
+  draw: example(
+    "从 offers 中任选一个摸牌操作。",
+    [0, 1, 2].map((count) => ({ action: { kind: "draw", count } })),
+  ),
+  discard: example("从可选牌中弃两张不同的牌，将编号填入 cards。", [
+    {
+      action: { kind: "discard", cards: [] },
+      selection: { cards: [2, 5, 9], count: 2 },
+    },
+  ]),
+  play: example("从出牌和结束出牌中选择一个操作。", [
+    { action: { kind: "play", card: 3, target: 1 } },
+    { action: { kind: "end" } },
+  ]),
+};

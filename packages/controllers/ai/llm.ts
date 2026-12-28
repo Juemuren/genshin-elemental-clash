@@ -21,7 +21,6 @@ function branch(
             type: "array",
             minItems: selection.count,
             maxItems: selection.count,
-            uniqueItems: true,
             items: { type: "integer", enum: selection.cards },
           },
         ];
