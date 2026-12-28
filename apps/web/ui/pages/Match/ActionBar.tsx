@@ -154,7 +154,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   };
   if (nav.ending) {
     return (
-      <S.Controls data-hint-area="" data-guide="controls">
+      <S.Controls data-hint-area="controls" data-guide="controls">
         <h2>{copy(t, "control.end")}</h2>
         <S.Actions>
           <Button
@@ -232,7 +232,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   if (game.waitingFor !== undefined) {
     return (
       <S.Controls
-        data-hint-area=""
+        data-hint-area="controls"
         data-guide="controls"
         data-card-preview={hasPreview || undefined}
         aria-label={hasPreview ? copy(t, "action.preview") : undefined}
@@ -267,7 +267,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   }
   if (choosingTarget) {
     return (
-      <S.Controls data-hint-area="" data-guide="controls" inert={help}>
+      <S.Controls data-hint-area="controls" data-guide="controls" inert={help}>
         <h2 aria-live="polite">
           {cardPlay.ready || !selectedCard ? (
             copy(t, "action.confirmCardUse")
@@ -320,7 +320,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
   }
   return (
     <S.Controls
-      data-hint-area=""
+      data-hint-area="controls"
       inert={help}
       data-guide="controls"
       data-card-preview={hasPreview || undefined}

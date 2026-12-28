@@ -57,11 +57,6 @@ export const SeatSlot = styled.div({
   zIndex: matchLayers.content,
 });
 export const Controls = styled.section({
-  "& > [data-command-hints]": {
-    flexWrap: "nowrap",
-    minHeight: 22,
-    columnGap: 10,
-  },
   // 按钮留在牌桌中间，提示行可以使用两侧空白，不参与按钮区的宽度计算。
   "&:not([data-card-preview=true]):has(> [data-command-hints])": {
     gridTemplateColumns: "minmax(0, 1fr)",

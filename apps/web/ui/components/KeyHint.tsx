@@ -1,5 +1,6 @@
 import { css } from "@emotion/react";
 import { Fragment } from "react";
+import type { ExactProps } from "../exactProps";
 import { bindings, type Command, useControls } from "../hooks/controls";
 import { palette } from "../styles/theme";
 import { typography } from "../styles/tokens";
@@ -125,7 +126,7 @@ function GamepadButton({ command }: { command: Command }) {
   );
 }
 
-export function KeyHint({ command }: { command: Command }) {
+export function KeyHint<P>({ command }: ExactProps<{ command: Command }, P>) {
   const { hints } = useControls();
   if (hints === "none") return null;
   return hints === "keyboard" ? (
@@ -205,7 +206,9 @@ function DirectionKeys({ keys }: { keys: readonly Command[] }) {
   );
 }
 
-export function KeyGroup({ keys }: { keys: readonly Command[] }) {
+export function KeyGroup<P>({
+  keys,
+}: ExactProps<{ keys: readonly Command[] }, P>) {
   if (
     keys.length > 1 &&
     keys.every((key) => directions.some(([name]) => name === key))
@@ -247,6 +250,11 @@ const row = css({
     whiteSpace: "nowrap",
   },
   '[data-hint-area="compact"] > &': compact,
+  '[data-hint-area="controls"] > &': {
+    flexWrap: "nowrap",
+    minHeight: 22,
+    columnGap: 10,
+  },
 });
 
 const footerRow = css({
@@ -259,13 +267,16 @@ const footerRow = css({
   "@container (width < 660px)": compact,
 });
 
-export function CommandHints({
+export function CommandHints<P>({
   items,
   footer = false,
-}: {
-  items: HintItem[];
-  footer?: boolean;
-}) {
+}: ExactProps<
+  {
+    items: readonly HintItem[];
+    footer?: boolean;
+  },
+  P
+>) {
   const { hints } = useControls();
   if (hints === "none" || !items.some(Boolean)) return null;
   return (

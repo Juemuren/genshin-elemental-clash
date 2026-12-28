@@ -72,7 +72,6 @@ export function Playback() {
           backgroundColor: "var(--panel)",
           color: "var(--text)",
         }),
-        "& [data-command-hints]": { whiteSpace: "nowrap" },
         input: { width: 86, accentColor: "var(--accent)" },
       }}
     >

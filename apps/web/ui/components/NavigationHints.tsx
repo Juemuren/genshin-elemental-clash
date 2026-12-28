@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../exactProps";
 import { useControls } from "../hooks/controls";
 import type { createRouter } from "../hooks/scene";
 import { copy } from "../i18n";
@@ -199,13 +200,16 @@ function localHints(
   });
 }
 
-export function NavigationHints({
+export function NavigationHints<P>({
   router,
   inlineOnly,
-}: {
-  router: Router;
-  inlineOnly: boolean;
-}) {
+}: ExactProps<
+  {
+    router: Router;
+    inlineOnly: boolean;
+  },
+  P
+>) {
   const { hints } = useControls();
   const { t } = useTranslation();
   const [view, setView] = useState<{
