@@ -75,14 +75,19 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
   const { player } = state;
   const self = player.fighter;
   const template = cards[kind]?.template;
-  if (template?.类型 === "装备牌") {
-    const equipped = self.piles.装备区 ?? [];
-    return equipped.some(
-      (c) =>
-        isKnownCard(c) && cards[c.kind]?.template?.子类型 === template.子类型,
-    )
-      ? 0
-      : 2;
+  switch (template?.类型) {
+    case "基本牌":
+    case "锦囊牌":
+      break;
+    case "装备牌": {
+      const equipped = self.piles.装备区 ?? [];
+      return equipped.some(
+        (c) =>
+          isKnownCard(c) && cards[c.kind]?.template?.子类型 === template.子类型,
+      )
+        ? 0
+        : 2;
+    }
   }
   if (kind === "纠缠之缘") return 3;
   if (kind === "固若金汤") return 2;
@@ -120,7 +125,15 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
         return (
           sum -
           enemy *
-            Math.min(kind === "七天神像" ? 2 : 1, target.hp - hp) *
+            Math.min(
+              (
+                { 七天神像: 2, 椰奶: 1, 甜甜花酿鸡: 1 } satisfies Record<
+                  typeof kind,
+                  number
+                >
+              )[kind],
+              target.hp - hp,
+            ) *
             (hp <= 1 ? 7 : 3)
         );
       case "跟随仙灵":
@@ -144,7 +157,15 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
 }
 
 function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
-  if (prompt.kind !== "answer" || option.id === "pass") return 0;
+  switch (prompt.kind) {
+    case "answer":
+      break;
+    case "discard":
+    case "draw":
+    case "play":
+      return 0;
+  }
+  if (option.id === "pass") return 0;
   const { title } = prompt;
   const kind = "face" in option.label ? option.label.face.kind : "";
   switch (title.kind) {
@@ -173,7 +194,79 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
       return kind === "净化重置" ? 1 : 4;
     case "modePrompt":
       return title.prompt === "选择是否亮将" ? 2 : 0;
-    default:
+    case "attached":
+    case "autoDiscard":
+    case "card":
+    case "chooseEffectOption":
+    case "chooseSkillTarget":
+    case "confirmCardSelection":
+    case "confirmDiscard":
+    case "confirmOrder":
+    case "convertedResponse":
+    case "convertedUse":
+    case "damagePrevented":
+    case "damaged":
+    case "deckExhausted":
+    case "deckOrderPrompt":
+    case "deckSplit":
+    case "died":
+    case "discarded":
+    case "discardedCard":
+    case "distanceSet":
+    case "dodged":
+    case "draw":
+    case "drew":
+    case "duel":
+    case "dying":
+    case "effectOption":
+    case "endPlay":
+    case "finished":
+    case "gainedCardsFrom":
+    case "healed":
+    case "illegalAction":
+    case "judged":
+    case "judgmentReplaced":
+    case "missingObjective":
+    case "modeOption":
+    case "orderCards":
+    case "pass":
+    case "phase":
+    case "placedAbove":
+    case "placedAboveHidden":
+    case "playCard":
+    case "playCardAtTarget":
+    case "played":
+    case "playedResponse":
+    case "pointHpLost":
+    case "pointsGained":
+    case "pointsLost":
+    case "reacted":
+    case "replaceJudgmentPrompt":
+    case "rescued":
+    case "reshuffled":
+    case "restored":
+    case "revealed":
+    case "roundLimit":
+    case "selectCards":
+    case "showCards":
+    case "skill":
+    case "skillActivated":
+    case "skillApOption":
+    case "skillCardCount":
+    case "skillCardsGained":
+    case "skillDraw":
+    case "skillTargetOption":
+    case "skipDraw":
+    case "skippedTurn":
+    case "started":
+    case "statusApplied":
+    case "statusCleared":
+    case "surrender":
+    case "surrendered":
+    case "targetOption":
+    case "truce":
+    case "usePoint":
+    case "useTrickResponse":
       return 0;
   }
 }
@@ -203,22 +296,20 @@ export function decideBasic(request: DecisionRequest): Action {
     case "discard":
       return { kind: "discard", cards: select(prompt.selection) };
     case "answer": {
-      const candidates = prompt.options.map((option): Candidate => {
+      const candidates = prompt.options.map((option) => {
         const cards = select(option.selection);
         const spent =
           option.responseCard === undefined
             ? cards
             : [...cards, option.responseCard];
         return {
-          action: { kind: "answer", option: option.id, cards },
+          action: { kind: "answer" as const, option: option.id, cards },
           score: response(request, option) - cost(spent),
         };
       });
       return candidates.reduce((best, next) =>
         next.score > best.score ||
-        (next.score === best.score &&
-          next.action.kind === "answer" &&
-          next.action.option === "pass")
+        (next.score === best.score && next.action.option === "pass")
           ? next
           : best,
       ).action;
@@ -230,7 +321,19 @@ export function decideBasic(request: DecisionRequest): Action {
       );
       return offers.reduce<Candidate>(
         (best, { action }) => {
-          if (action.kind !== "draw") return best;
+          switch (action.kind) {
+            case "draw":
+              break;
+            case "answer":
+            case "discard":
+            case "play":
+            case "skill":
+            case "end":
+            case "mode":
+            case "point":
+            case "surrender":
+              return best;
+          }
           const left = ap - action.count;
           const overflow = Math.max(
             0,
@@ -248,24 +351,38 @@ export function decideBasic(request: DecisionRequest): Action {
     case "play":
       return offers.reduce<Candidate>(
         (best, { action, selection }) => {
-          if (action.kind !== "play" && action.kind !== "skill") return best;
-          const skill = action.kind === "skill";
-          const kind = skill
-            ? (action.当作 ?? action.skill)
-            : (faces.get(action.card) ?? "");
-          const targets = action.targets ?? (skill ? [] : [action.target]);
-          let cards: number[] | undefined;
-          if (skill) cards = selection ? select(selection) : action.cards;
-          else cards = [action.card];
-          const points = skill ? fee(kind) : (action.cost ?? fee(kind));
+          let kind: string, targets: number[], cards: number[], points: number;
+          let candidate: Action;
+          switch (action.kind) {
+            case "answer":
+            case "discard":
+            case "draw":
+            case "end":
+            case "mode":
+            case "point":
+            case "surrender":
+              return best;
+            case "skill":
+              kind = action.当作 ?? action.skill;
+              targets = action.targets ?? [];
+              cards = selection ? select(selection) : action.cards;
+              points = fee(kind);
+              candidate = { ...action, cards };
+              break;
+            case "play":
+              kind = faces.get(action.card) ?? "";
+              targets = action.targets ?? [action.target];
+              cards = [action.card];
+              points = action.cost ?? fee(kind);
+              candidate = action;
+              break;
+          }
           const gain =
             kind === "质变"
               ? cards.length * 0.6
               : benefit(state, kind, targets);
           const score = gain - cost(cards) - points * 0.35;
-          return score > best.score
-            ? { action: skill ? { ...action, cards } : action, score }
-            : best;
+          return score > best.score ? { action: candidate, score } : best;
         },
         { action: prompt.end, score: 0 },
       ).action;

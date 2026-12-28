@@ -94,11 +94,23 @@ export function parseModelAction(text: string) {
 }
 
 export function languageDecision({ state, prompt, offers }: DecisionRequest) {
-  const candidates = offers.filter(
-    ({ action }) =>
-      action.kind !== "surrender" &&
-      !(action.kind === "mode" && action.option === "offerTruce"),
-  );
+  const candidates = offers.filter(({ action }) => {
+    switch (action.kind) {
+      case "surrender":
+        return false;
+      case "mode":
+        return action.option !== "offerTruce";
+      case "answer":
+      case "discard":
+      case "draw":
+      case "end":
+      case "play":
+      case "point":
+      case "skill":
+        break;
+    }
+    return true;
+  });
   const [first] = candidates;
   if (!first) throw new Error("缺少可执行的候选操作");
   if (candidates.length === 1 && !first.selection)
