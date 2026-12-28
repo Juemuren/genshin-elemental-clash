@@ -19,7 +19,7 @@ export const Backdrop = styled.div({
   display: "grid",
   placeItems: "center",
   background: "var(--scrim)",
-  padding: 12,
+  padding: spacing.md,
   gridTemplateRows: "minmax(0,1fr)",
   gridTemplateColumns: "minmax(0,1fr)",
 });
@@ -83,11 +83,11 @@ export const Columns = styled.div({
 export const Lane = styled.section({
   containerType: "inline-size",
   borderRadius: radius.lg,
-  padding: 8,
+  padding: spacing.sm,
   background: "var(--inset-translucent)",
   border: "1px solid transparent",
   display: "grid",
-  gap: 8,
+  gap: spacing.sm,
   alignContent: "start",
   gridTemplateColumns: "minmax(0,1fr)",
   justifyItems: "center",

@@ -1,0 +1,10 @@
+JsPropertyObjectMember(name=$key, value=$value) where {
+  or {
+    and {
+      $key <: r"^(?:gap|rowGap|columnGap|(?:margin|padding)(?:Top|Bottom|Left|Right|Block|Inline|BlockStart|BlockEnd|InlineStart|InlineEnd)?)$",
+      $value <: r"^(?:4|8|12)$"
+    },
+    and { $key <: r"^borderRadius$", $value <: r"^(?:4|5|6|8|9|10|12)$" }
+  },
+  register_diagnostic(span=$value, message="页面间距和圆角请复用 styles/tokens.ts 中对应的 spacing 或 radius。", severity="error")
+}

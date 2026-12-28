@@ -1,5 +1,8 @@
 import { spacing } from "./tokens";
 
+// 密集操作的可点击边长最多补偿到三倍，舞台缩放低于 1/3 后随舞台缩小。
+export const denseTouchTarget = { screenMin: 24, maxScale: 3 } as const;
+
 // 按钮边框同时界定可见范围和点击范围，尺寸随舞台字号缩放。
 export const choiceButtonContract = {
   height: "2.5em",

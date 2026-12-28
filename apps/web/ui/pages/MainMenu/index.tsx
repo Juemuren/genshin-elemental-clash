@@ -9,6 +9,7 @@ import { ButtonIcon } from "../../components/Button";
 import { FourPointStar } from "../../components/FourPointStar";
 import { copy } from "../../i18n";
 import { stageSize } from "../../styles/mixins";
+import { spacing } from "../../styles/tokens";
 import { Summary } from "../Records";
 
 const scene = css({
@@ -27,17 +28,17 @@ const scene = css({
   p: {
     letterSpacing: ".36em",
     color: "var(--menu-starlight)",
-    fontSize: stageSize(14, 18),
+    fontSize: stageSize({ base: 14, limit: 18 }),
     margin: "8px 0 58px 4px",
   },
   "button:where(:not([role]))": {
     position: "relative",
     display: "block",
-    marginBottom: 12,
+    marginBottom: spacing.md,
     small: {
       display: "block",
       margin: "6px 0 0 35px",
-      fontSize: stageSize(13, 21, 10),
+      fontSize: stageSize({ base: 13, limit: 21, screenMin: 10 }),
       letterSpacing: 0,
     },
     "&[data-secondary]": {
@@ -52,7 +53,7 @@ const scene = css({
     },
     width: 310,
     padding: "16px 24px",
-    fontSize: stageSize(21, 30, 15),
+    fontSize: stageSize({ base: 21, limit: 30, screenMin: 15 }),
     letterSpacing: ".2em",
     textAlign: "left",
     background: "var(--accent)",

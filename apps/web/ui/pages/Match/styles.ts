@@ -8,6 +8,7 @@ import {
   spacing,
   typography,
 } from "../../styles/tokens";
+import { actionSize, boardLayout, seatWidth } from "./layout";
 
 export const EventFace = styled.span({
   whiteSpace: "nowrap",
@@ -22,8 +23,8 @@ export const EventFace = styled.span({
 export const Board = styled.section({
   isolation: "isolate",
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) 228px",
-  gridTemplateRows: "minmax(0, 1fr) 174px",
+  gridTemplateColumns: `minmax(0, 1fr) ${boardLayout.sidebarWidth}px`,
+  gridTemplateRows: `minmax(0, 1fr) ${boardLayout.footerHeight}px`,
   position: "relative",
   background:
     "radial-gradient(ellipse at 42% 38%, var(--arena-glow) 0%, var(--panel) 45%, var(--header) 85%)",
@@ -52,11 +53,10 @@ export const Arena = styled.section({
 });
 export const SeatSlot = styled.div({
   position: "absolute",
-  width: 122,
+  width: seatWidth,
   transform: "translateX(-50%)",
   zIndex: matchLayers.content,
 });
-const touchActionSize = stageSize(36, 58, 28);
 
 export const Controls = styled.section({
   // 按钮留在牌桌中间，提示行可以使用两侧空白，不参与按钮区的宽度计算。
@@ -70,17 +70,17 @@ export const Controls = styled.section({
     },
   },
   "&:not([data-card-preview=true])": {
-    fontSize: stageSize(14, 22),
-    button: { minHeight: stageSize(36, 54) },
+    fontSize: stageSize({ base: 14, limit: 22 }),
+    button: { minHeight: actionSize.normal },
     "@media (pointer: coarse)": {
-      fontSize: stageSize(16, 27, 13),
+      fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
       button: {
-        minHeight: `max(${touchActionSize}, ${stageTouchSize})`,
+        minHeight: `max(${actionSize.touch}, ${stageTouchSize})`,
         minWidth: stageTouchSize,
       },
     },
-    h2: { fontSize: stageSize(16, 24) },
-    p: { fontSize: stageSize(12, 18) },
+    h2: { fontSize: stageSize({ base: 16, limit: 24 }) },
+    p: { fontSize: stageSize({ base: 12, limit: 18 }) },
   },
   gridColumn: "1 / 2",
   gridRow: "1 / 2",
@@ -125,9 +125,9 @@ export const Actions = styled.div({
 });
 export const DrawButton = styled.button({
   "&&": {
-    width: stageSize(36, 54),
-    "@media (pointer: coarse)": { width: touchActionSize },
-    height: 36,
+    width: actionSize.normal,
+    "@media (pointer: coarse)": { width: actionSize.touch },
+    height: actionSize.base,
     padding: 0,
     fontVariantNumeric: typography.numeric,
   },
@@ -136,7 +136,7 @@ export const Footer = styled.footer({
   zIndex: matchLayers.content,
   gridColumn: "1 / -1",
   display: "grid",
-  gridTemplateColumns: "158px minmax(0, 1fr) 295px",
+  gridTemplateColumns: `${boardLayout.equipmentWidth}px minmax(0, 1fr) ${boardLayout.localFighterWidth}px`,
   gap: 20,
   alignItems: "end",
   padding: "0 10px 6px",
@@ -162,7 +162,7 @@ export const Surrender = styled.div({
 export const LocalFighter = styled.div({
   display: "grid",
   gridTemplateAreas: '"meta skills card"',
-  gridTemplateColumns: "minmax(0, 1fr) 86px 110px",
+  gridTemplateColumns: `minmax(0, 1fr) ${boardLayout.skillsWidth}px ${boardLayout.portraitWidth}px`,
   alignItems: "end",
   gap: 7,
 });

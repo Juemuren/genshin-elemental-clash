@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { useMatch } from "../../../application/match";
 import { FourPointStar } from "../../components/FourPointStar";
 import { copy, entity } from "../../i18n";
-import { matchLayers } from "../../styles/tokens";
+import { matchLayers, radius } from "../../styles/tokens";
 import { localPointer } from "./localPointer";
 
 type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
@@ -37,7 +37,7 @@ const Layer = styled.div({
     width: 28,
     height: 40,
     border: "2px solid currentColor",
-    borderRadius: 5,
+    borderRadius: radius.sm,
     background: "linear-gradient(135deg,#354563,#111c34)",
     boxShadow:
       "0 4px 10px #0006,inset 0 0 0 2px #172035,inset 0 0 0 3px #dfbf78",

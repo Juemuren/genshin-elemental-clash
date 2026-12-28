@@ -1,9 +1,20 @@
 import { css } from "@emotion/react";
-import { choiceButtonContract } from "./contracts";
+import { choiceButtonContract, denseTouchTarget } from "./contracts";
 import { focusOutlineWidth } from "./tokens";
 
 // 仅放大指定尺寸，保留舞台坐标、分栏和留白。
-export function stageSize(base: number, limit: number, screenMin?: number) {
+export function stageSize({
+  base,
+  limit,
+  screenMin,
+}: {
+  /** 舞台未缩放时的基础尺寸（px）。 */
+  base: number;
+  /** 补偿后的舞台布局上限（px）。 */
+  limit: number;
+  /** 屏幕上的目标下限（px），仍受布局上限约束。 */
+  screenMin?: number;
+}) {
   const scale = "var(--stage-scale, 1)";
   const preferred = `${base}px * sqrt(1 / ${scale})`;
   // 屏幕下限只补偿指定尺寸，极小视口仍由布局上限约束。
@@ -14,8 +25,8 @@ export function stageSize(base: number, limit: number, screenMin?: number) {
   return `clamp(${base}px, ${size}, ${limit}px)`;
 }
 
-// 密集操作保留至少 24px 的可点击边长，达到三倍补偿上限后随舞台缩放。
-export const stageTouchSize = "clamp(24px, 24px / var(--stage-scale, 1), 72px)";
+const { screenMin, maxScale } = denseTouchTarget;
+export const stageTouchSize = `clamp(${screenMin}px, ${screenMin}px / var(--stage-scale, 1), ${screenMin * maxScale}px)`;
 
 // 舞台内的面板按屏幕上的实际尺寸排版，抵消舞台整体缩放。
 export const stageZoom = "clamp(1, calc(1 / var(--stage-scale, 1)), 3)";

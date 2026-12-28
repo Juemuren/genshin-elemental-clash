@@ -88,6 +88,10 @@
       "plugins": ["./scripts/biome/viewport-sizing.grit"]
     },
     {
+      "includes": ["apps/web/ui/pages/**"],
+      "plugins": ["./scripts/biome/page-tokens.grit"]
+    },
+    {
       "includes": ["apps/web/tests/e2e/**/*.spec.ts"],
       "plugins": ["./scripts/biome/test-geometry.grit"]
     }

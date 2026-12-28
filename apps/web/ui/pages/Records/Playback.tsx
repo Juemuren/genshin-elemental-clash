@@ -66,7 +66,7 @@ export function Playback() {
         display: "flex",
         gap: 5,
         alignItems: "center",
-        fontSize: stageSize(13, 20),
+        fontSize: stageSize({ base: 13, limit: 20 }),
         "button:where(:not([data-icon-button]))": { padding: "4px 6px" },
         ...choiceField({
           backgroundColor: "var(--panel)",

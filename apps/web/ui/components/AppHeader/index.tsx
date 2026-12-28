@@ -25,7 +25,7 @@ import { Settings } from "../Settings";
 
 const header = css({
   position: "relative",
-  fontSize: stageSize(16, 27, 13),
+  fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
   "@media (pointer: coarse)": {
     "& > div > button": {
       minHeight: "var(--header-height)",

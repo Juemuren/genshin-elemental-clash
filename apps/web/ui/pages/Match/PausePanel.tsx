@@ -7,7 +7,7 @@ import { Choice } from "../../components/Choice";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { scrollBody, stageZoom } from "../../styles/mixins";
-import { radius, shadow, typography } from "../../styles/tokens";
+import { radius, shadow, spacing, typography } from "../../styles/tokens";
 import { StatisticsButton } from "./Statistics";
 
 const overlay = css({
@@ -34,7 +34,7 @@ const panel = css({
   borderRadius: 18,
   boxShadow: shadow.floating,
   display: "grid",
-  gap: 12,
+  gap: spacing.md,
   h2: {
     display: "flex",
     alignItems: "center",
@@ -80,28 +80,28 @@ const panel = css({
   form: {
     display: "grid",
     gridTemplateColumns: "minmax(0,1fr)",
-    gap: 12,
+    gap: spacing.md,
     paddingTop: 6,
     ...choiceField(
       {
         width: "100%",
-        padding: 12,
+        padding: spacing.md,
         backgroundColor: "var(--inset)",
         border: "1px solid var(--border)",
-        borderRadius: 8,
+        borderRadius: radius.lg,
         color: "var(--text)",
         font: "inherit",
       },
       "input",
     ),
-    div: { display: "grid", gap: 12, gridTemplateColumns: "1fr 1fr" },
+    div: { display: "grid", gap: spacing.md, gridTemplateColumns: "1fr 1fr" },
   },
   footer: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 18,
-    marginTop: 8,
+    marginTop: spacing.sm,
     borderTop: "1px solid var(--hud-border)",
     fontSize: typography.size.compact,
     color: "var(--text-muted)",
@@ -161,7 +161,9 @@ export function PausePanel({
           </h2>
           <p>
             {mode} · {copy(t, "match.round", { round })}
-            {!editing && <span data-menu-hints="" css={{ marginLeft: 12 }} />}
+            {!editing && (
+              <span data-menu-hints="" css={{ marginLeft: spacing.md }} />
+            )}
           </p>
           {editing ? (
             <form

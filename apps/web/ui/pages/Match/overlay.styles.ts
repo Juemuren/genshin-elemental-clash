@@ -51,7 +51,7 @@ export const HelpNote = styled.section({
     fontSize: typography.size.small,
     lineHeight: typography.lineHeight.reading,
     whiteSpace: "pre-line",
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
 });
 export const PanelHeader = styled.header({
@@ -86,8 +86,8 @@ export const PileLayer = styled(HelpLayer)({
 export const CharacterPile = styled(PileLayer)({
   "@media (pointer: coarse)": {
     zoom: stageZoom,
-    padding: 4,
-    "& > section": { paddingBlock: 4, gap: 4 },
+    padding: spacing.xs,
+    "& > section": { paddingBlock: spacing.xs, gap: spacing.xs },
     "& [role=tooltip]:not([popover])": {
       fontSize: 14,
       maxHeight: "calc(100% - 16px)",

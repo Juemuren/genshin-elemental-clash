@@ -8,6 +8,7 @@ import { Button, ButtonIcon, IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { copy, entity } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
+import { radius, spacing } from "../../styles/tokens";
 
 const categoryLabels = {
   all: "records.all",
@@ -23,8 +24,16 @@ const page = css({
   display: "grid",
   gridTemplateRows: "auto auto minmax(0,1fr)",
   gap: 16,
-  "header,article,nav": { display: "flex", alignItems: "center", gap: 12 },
-  header: { flexDirection: "column", alignItems: "flex-start", gap: 4 },
+  "header,article,nav": {
+    display: "flex",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  header: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: spacing.xs,
+  },
   h1: { margin: 0, fontSize: 32, color: "var(--accent)", letterSpacing: 3 },
   "p,small": { color: "var(--text-muted)" },
   article: { padding: "18px 12px", borderBottom: "1px solid var(--border)" },
@@ -44,7 +53,7 @@ const page = css({
       backgroundColor: "var(--inset)",
       color: "var(--text)",
       border: "1px solid var(--border)",
-      borderRadius: 8,
+      borderRadius: radius.lg,
     },
     "input",
   ),
@@ -52,7 +61,7 @@ const page = css({
     marginLeft: "auto",
     display: "flex",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
   "nav button[aria-pressed]": {
     background: "transparent",
@@ -63,10 +72,10 @@ const page = css({
     background: "var(--selection)",
     color: "var(--accent)",
   },
-  "article form": { display: "flex", gap: 8, alignItems: "center" },
+  "article form": { display: "flex", gap: spacing.sm, alignItems: "center" },
   "article input": { width: 180 },
   "article b": { fontSize: 14, color: "var(--accent)", width: 68 },
-  section: { overflowY: "auto", paddingRight: 8 },
+  section: { overflowY: "auto", paddingRight: spacing.sm },
 });
 export function Summary({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();

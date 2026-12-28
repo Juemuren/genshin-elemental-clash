@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import { dialogBoundHeight } from "../../styles/mixins";
+import { radius, spacing } from "../../styles/tokens";
 
 export const Scene = styled.section({
   display: "grid",
@@ -87,7 +88,7 @@ export const Content = styled.div({
     alignItems: "center",
     justifyContent: "space-between",
     borderTop: "1px solid var(--border)",
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
   h2: {
     fontSize: 17,
@@ -109,7 +110,7 @@ export const Actions = styled.div({
     gap: 10,
     fontSize: 18,
     padding: "17px 6px",
-    borderRadius: 8,
+    borderRadius: radius.lg,
     transition: "transform .16s, border-color .16s",
   },
   "button:where(:not([role])):hover:not(:disabled)": {
@@ -127,7 +128,7 @@ export const Count = styled.small({
   fontWeight: 400,
 });
 export const Diagnose = styled.button({ marginLeft: "auto" });
-export const Reply = styled.div({ display: "flex", gap: 8 });
+export const Reply = styled.div({ display: "flex", gap: spacing.sm });
 export const Dot = styled.i({
   display: "inline-block",
   width: 9,
@@ -151,9 +152,9 @@ export const Progress = styled.ol({
   li: {
     display: "grid",
     padding: "8px 10px",
-    gap: 4,
+    gap: spacing.xs,
     background: "var(--panel)",
-    borderRadius: 10,
+    borderRadius: radius["2xl"],
     border: "1px solid var(--border)",
   },
   span: { color: "var(--text-muted)", fontSize: "0.85rem" },
@@ -193,17 +194,17 @@ export const DialogContent = styled.div({
   header: {
     justifyContent: "flex-start",
     "button:last-of-type": { marginLeft: "auto" },
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   "input,textarea": {
     display: "block",
     width: "100%",
-    marginBlock: 12,
-    padding: 12,
+    marginBlock: spacing.md,
+    padding: spacing.md,
     background: "var(--inset)",
     color: "var(--text)",
     fontSize: 16,
-    borderRadius: 6,
+    borderRadius: radius.md,
     border: "1px solid var(--control-border)",
   },
   textarea: {
@@ -213,6 +214,10 @@ export const DialogContent = styled.div({
     overflowWrap: "anywhere",
   },
   p: { fontSize: 17, lineHeight: 1.55, marginBlock: 14 },
-  "p[id]": { padding: 12, background: "var(--inset)", borderRadius: 6 },
+  "p[id]": {
+    padding: spacing.md,
+    background: "var(--inset)",
+    borderRadius: radius.md,
+  },
   footer: { marginTop: 20 },
 });

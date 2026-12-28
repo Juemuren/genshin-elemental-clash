@@ -1,5 +1,11 @@
 import { observeLayout } from "../../ui/hooks/observeLayout";
 import { choiceField } from "../../ui/styles/choiceField";
+import { stageSize } from "../../ui/styles/mixins";
+
+// @ts-expect-error 舞台尺寸必须区分基础值、布局上限和屏幕下限。
+stageSize(36, 58, 28);
+// @ts-expect-error 屏幕目标不能替代布局上限。
+stageSize({ base: 36, screenMin: 28 });
 
 const decorated = { minWidth: 112, backgroundImage: "url(arrow.svg)" };
 // @ts-expect-error 即使样式来自变量，页面也不能给下拉框叠加图标。

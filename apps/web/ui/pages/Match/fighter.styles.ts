@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import { stageSize } from "../../styles/mixins";
 import { cardLayers, radius, spacing, typography } from "../../styles/tokens";
+import { seatWidth } from "./layout";
 
 export const Speech = styled.div({
   position: "absolute",
@@ -14,7 +15,7 @@ export const Speech = styled.div({
   boxShadow: "0 2px 10px var(--shadow-soft)",
   pointerEvents: "none",
   zIndex: cardLayers.raised,
-  fontSize: stageSize(14, 20),
+  fontSize: stageSize({ base: 14, limit: 20 }),
   lineHeight: 1.4,
   overflowWrap: "anywhere",
   '[data-tight="true"] &': {
@@ -49,7 +50,7 @@ export const Speech = styled.div({
 
 export const FighterPosition = styled.div({
   position: "relative",
-  width: 122,
+  width: seatWidth,
   '&[data-focused="true"]': { display: "contents" },
 });
 export const Fighter = styled.section({
@@ -64,7 +65,7 @@ export const Fighter = styled.section({
     gridTemplateColumns: "10px minmax(0,1fr) 10px",
     gridTemplateRows: "18px minmax(47px,auto) auto",
     gridTemplateAreas: '"header header header" "hp identity ap" "hp gear ap"',
-    columnGap: 4,
+    columnGap: spacing.xs,
     rowGap: 2,
     "& [data-point]:not([data-point=SP])": {
       flexDirection: "column-reverse",
@@ -136,7 +137,7 @@ export const Identity = styled.div({
     justifyItems: "center",
     textAlign: "center",
     "& h2": {
-      fontSize: stageSize(11, 17),
+      fontSize: stageSize({ base: 11, limit: 17 }),
       lineHeight: 1.1,
       overflowWrap: "anywhere",
     },
@@ -218,7 +219,7 @@ export const FighterExtras = styled.div({
     textAlign: "right",
     alignSelf: "end",
     gap: 5,
-    paddingBottom: 4,
+    paddingBottom: spacing.xs,
     "& > div": { flexWrap: "wrap", justifyContent: "flex-end" },
   },
 });
@@ -307,9 +308,12 @@ export const SkillShelf = styled.div({
   gridArea: "skills",
   position: "relative",
 });
+const skillViewportHeight = 141;
 export const SkillViewport = styled.div({
-  height: 141,
-  "@media (pointer: coarse)": { height: stageSize(141, 162) },
+  height: skillViewportHeight,
+  "@media (pointer: coarse)": {
+    height: stageSize({ base: skillViewportHeight, limit: 162 }),
+  },
   overflow: "auto",
   overscrollBehavior: "contain",
   scrollbarWidth: "none",
@@ -334,10 +338,13 @@ export const SkillCue = styled.span({
 });
 export const Skills = styled.div({
   display: "grid",
-  gridAutoRows: `minmax(${stageSize(30, 42)}, auto)`,
+  gridAutoRows: `minmax(${stageSize({ base: 30, limit: 42 })}, auto)`,
   "@media (pointer: coarse)": {
-    gridAutoRows: `minmax(${stageSize(36, 56, 26)}, auto)`,
-    "&& button": { fontSize: stageSize(15, 24, 12), paddingInline: 2 },
+    gridAutoRows: `minmax(${stageSize({ base: 36, limit: 56, screenMin: 26 })}, auto)`,
+    "&& button": {
+      fontSize: stageSize({ base: 15, limit: 24, screenMin: 12 }),
+      paddingInline: 2,
+    },
   },
   alignContent: "start",
   gap: spacing.xs,
@@ -347,7 +354,7 @@ export const Skills = styled.div({
     border: "1px solid var(--hud-border)",
     borderRadius: radius.sm,
     color: "var(--text)",
-    fontSize: stageSize(12, 18),
+    fontSize: stageSize({ base: 12, limit: 18 }),
     lineHeight: typography.lineHeight.tight,
     overflowWrap: "anywhere",
     boxShadow: "inset 0 1px var(--control-highlight)",

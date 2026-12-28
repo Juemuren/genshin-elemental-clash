@@ -136,7 +136,7 @@ export const Log = styled.div(panelScrollbar, {
   overscrollBehavior: "contain",
   paddingRight: 5,
   color: "var(--text-muted)",
-  fontSize: stageSize(12, 17),
+  fontSize: stageSize({ base: 12, limit: 17 }),
   lineHeight: 1.4,
   "& > div": { padding: "4px 0" },
   small: { display: "block", color: "var(--info)" },

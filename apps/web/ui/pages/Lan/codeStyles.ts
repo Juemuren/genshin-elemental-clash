@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import { dialogViewport, physicalViewport } from "../../styles/mixins";
+import { radius, spacing } from "../../styles/tokens";
 
 export const Modal = styled.dialog({
   "--w": dialogViewport.width,
@@ -26,12 +27,12 @@ export const Modal = styled.dialog({
     position: "absolute",
     zIndex: 1,
     background: "var(--panel)",
-    borderRadius: 12,
+    borderRadius: radius["3xl"],
     top: 12,
     right: "max(12px,env(safe-area-inset-right))",
     display: "flex",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     color: "var(--accent)",
   },
   button: { minHeight: 44, minWidth: 44 },

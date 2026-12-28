@@ -19,7 +19,10 @@ export const Modes = styled.nav({
   flexWrap: "wrap",
   gap: "0.55rem",
   marginBottom: "1.25rem",
-  button: { minHeight: stageSize(44, 64, 32), paddingInline: "0.9rem" },
+  button: {
+    minHeight: stageSize({ base: 44, limit: 64, screenMin: 32 }),
+    paddingInline: "0.9rem",
+  },
   'button[aria-pressed="true"]': {
     borderColor: "var(--accent)",
     color: "var(--accent)",
@@ -42,9 +45,11 @@ export const ModeHeading = styled.div({
   "@media (pointer: coarse)": { marginBottom: 6 },
 });
 
+const rulesButtonSize = stageSize({ base: 40, limit: 54, screenMin: 26 });
+
 export const RulesButton = styled.button({
-  width: stageSize(40, 54, 26),
-  height: stageSize(40, 54, 26),
+  width: rulesButtonSize,
+  height: rulesButtonSize,
   padding: 0,
   borderRadius: radius.round,
   color: "var(--accent)",
@@ -106,9 +111,12 @@ export const RoomSeat = styled.article({
   border: "1px solid var(--border)",
   borderRadius: radius["2xl"],
   background: "linear-gradient(145deg, var(--arena-glow), var(--panel) 75%)",
-  "& > span": { color: "var(--text-muted)", fontSize: stageSize(14, 21, 10) },
+  "& > span": {
+    color: "var(--text-muted)",
+    fontSize: stageSize({ base: 14, limit: 21, screenMin: 10 }),
+  },
   strong: {
-    fontSize: stageSize(18, 27, 14),
+    fontSize: stageSize({ base: 18, limit: 27, screenMin: 14 }),
     overflowWrap: "anywhere",
     minWidth: 0,
   },
@@ -168,10 +176,10 @@ export const LobbyLayout = styled.section({
   minHeight: 0,
   padding: "20px 28px",
   "@media (pointer: coarse)": {
-    paddingBlock: 12,
-    "& > nav": { marginBottom: 12 },
+    paddingBlock: spacing.md,
+    "& > nav": { marginBottom: spacing.md },
   },
-  fontSize: stageSize(16, 26, 13),
+  fontSize: stageSize({ base: 16, limit: 26, screenMin: 13 }),
   overflow: "clip",
   "&:not([hidden])": {
     display: "grid",

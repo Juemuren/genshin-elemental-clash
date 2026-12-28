@@ -132,7 +132,7 @@ const stage = css({
   display: "grid",
   "--header-height": "46px",
   "@media (pointer: coarse)": {
-    "--header-height": `max(${stageSize(46, 58)}, ${stageTouchSize})`,
+    "--header-height": `max(${stageSize({ base: 46, limit: 58 })}, ${stageTouchSize})`,
   },
   gridTemplateRows: "var(--header-height) minmax(0, 1fr)",
   overflow: "clip",
