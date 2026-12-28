@@ -57,6 +57,8 @@ pnpm format # 写入格式化结果
 
 界面布局使用 Grit 检查。[emotion-selectors](../../scripts/biome/emotion-selectors.grit) 禁止用 `:first-child`、`:nth-child` 等位置选择器，[viewport-media](../../scripts/biome/viewport-media.grit) 禁止按物理视口宽高断点排版，[viewport-sizing](../../scripts/biome/viewport-sizing.grit) 禁止在公共样式外手写弹窗或物理视口尺寸计算。
 
+[component-boundaries](../../scripts/biome/component-boundaries.grit) 按组件名检查直接传入的 `css`、`className`、`style` 和 `styled(组件)`，并检查直接覆盖图标按钮或快捷键提示行的常见样式。新增或重命名公共组件时，同步更新规则中的名称和 [编译期契约](../../apps/web/tests/unit/component-contract.tsx)。别名和动态写法按 [组件接口与验收](../../apps/web/docs/ui.md#组件接口与验收) 审阅。
+
 [choice-field](../../scripts/biome/choice-field.grit) 要求通过 [choiceField](../../apps/web/ui/styles/choiceField.ts) 设置下拉框样式，检查样式键和直接 DOM 查询中的下拉框角色选择器及通用的 `button svg` 选择器。参数和选项约束见 [Choice 编译期契约](../../apps/web/tests/unit/choice-contract.tsx)。
 
 [help-tip](../../scripts/biome/help-tip.grit) 检查直接覆盖或查询帮助按钮和提示框的常见选择器。普通详情框与帮助浮层共用 `tooltip` 角色，样式只针对普通详情框时用 `:not([popover])` 限定范围。帮助提示的参数限制见 [编译期契约](../../apps/web/tests/unit/help-tip-contract.tsx)。

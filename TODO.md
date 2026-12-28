@@ -19,7 +19,6 @@
 
 ### 工程与维护
 
-- [ ] [UI 组件封装与约束](docs/proposals/UI组件封装与约束.md)
 - [ ] [联合类型分支穷尽检查](docs/proposals/联合类型分支穷尽检查.md)
 - [ ] [项目文档重构](docs/proposals/项目文档重构.md)
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
