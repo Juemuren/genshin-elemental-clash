@@ -53,6 +53,7 @@ const workspace = css({
     borderRadius: radius.lg,
     minWidth: 0,
   },
+  "aside a": { color: "var(--accent)", textDecoration: "underline" },
   strong: { color: "var(--accent)" },
   "pre,p": {
     margin: 0,
@@ -90,7 +91,7 @@ const workspace = css({
 const guidance = {
   off: "ai.selectProvider",
   insecure: "ai.securePage",
-  missingApi: "ai.edgeSetup",
+  missingApi: "ai.browserSetup",
   unavailable: "ai.diagnostics",
   checking: "ai.detect",
   downloadable: "ai.beforeDownload",
@@ -270,6 +271,35 @@ export function AdvancedSettings<P>({
                         ` ${status.progress}%`}
                     </strong>
                     <p>{copy(t, guidance[status.kind])}</p>
+                    {(status.kind === "missingApi" ||
+                      status.kind === "unavailable") && (
+                      <ul
+                        css={{
+                          margin: 0,
+                          paddingInlineStart: "1.5em",
+                          "li + li": { marginTop: spacing.xs },
+                        }}
+                      >
+                        <li>
+                          <a
+                            href="https://developer.chrome.com/docs/ai/prompt-api?hl=zh-cn"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {copy(t, "ai.chrome")}
+                          </a>
+                        </li>
+                        <li>
+                          <a
+                            href="https://learn.microsoft.com/zh-cn/microsoft-edge/web-platform/prompt-api"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {copy(t, "ai.edge")}
+                          </a>
+                        </li>
+                      </ul>
+                    )}
                     {status.kind === "loading" && (
                       <progress
                         aria-label={copy(t, "ai.progress")}

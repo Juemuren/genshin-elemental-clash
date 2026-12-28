@@ -151,7 +151,9 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   await openApp(page);
   await chooseProvider(page);
   await expect(page.getByText(/数 GB/)).toBeVisible();
-  await expect(page.getByText(/edge:\/\/flags/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Google Chrome" })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "下载模型" }).click();
   await expect(
     page.getByRole("dialog", { name: /模型工作台/ }).getByRole("status"),
@@ -218,6 +220,28 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   ).toBeVisible();
 });
 
+test("模型不可用时提供浏览器官方指南", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, "LanguageModel", {
+      value: {
+        availability: async () => "unavailable",
+        create: async () => ({}),
+      },
+    });
+  });
+  await openApp(page);
+  await chooseProvider(page);
+  await expect(page.getByRole("status")).toContainText("模型不可用");
+  await expect(page.locator("aside ul").getByRole("listitem")).toHaveText([
+    "Google Chrome",
+    "Microsoft Edge",
+  ]);
+  await expect(page.getByRole("link", { name: "Google Chrome" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Microsoft Edge" }),
+  ).toBeVisible();
+});
+
 test("接口缺失时提供指引，重新检测后可查看进度并取消", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(globalThis, "LanguageModel", {
@@ -229,14 +253,30 @@ test("接口缺失时提供指引，重新检测后可查看进度并取消", as
   await chooseProvider(page);
   const status = page.getByRole("status");
   await expect(status).toContainText("Prompt API");
+  await expect(page.locator("aside ul").getByRole("listitem")).toHaveText([
+    "Google Chrome",
+    "Microsoft Edge",
+  ]);
+  await expect(
+    page.getByRole("link", { name: "Google Chrome" }),
+  ).toHaveAttribute(
+    "href",
+    "https://developer.chrome.com/docs/ai/prompt-api?hl=zh-cn",
+  );
+  await expect(
+    page.getByRole("link", { name: "Microsoft Edge" }),
+  ).toHaveAttribute(
+    "href",
+    "https://learn.microsoft.com/zh-cn/microsoft-edge/web-platform/prompt-api",
+  );
   await page.keyboard.press("Escape");
   const help = page.getByRole("button", { name: "高级人机说明" });
   await help.click();
   await expect(page.getByRole("tooltip")).toContainText("基础人机");
   await help.click();
-  await expect(page.getByText(/edge:\/\/flags/)).toBeHidden();
+  await expect(page.getByRole("link", { name: "Google Chrome" })).toBeHidden();
   await page.getByRole("button", { name: "配置", exact: true }).click();
-  await expect(page.getByText(/edge:\/\/flags/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Google Chrome" })).toBeVisible();
   await expect(page.getByText(/数 GB/)).toHaveCount(0);
   await page.evaluate(() => {
     Object.defineProperty(globalThis, "LanguageModel", {
@@ -263,6 +303,9 @@ test("接口缺失时提供指引，重新检测后可查看进度并取消", as
   });
   await page.getByRole("button", { name: "重新检测" }).click();
   await page.getByRole("button", { name: "查看进度" }).click();
+  await expect(page.getByRole("link", { name: "Microsoft Edge" })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole("progressbar")).toHaveAttribute("value", "42");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await expect(status).toContainText("已取消");
