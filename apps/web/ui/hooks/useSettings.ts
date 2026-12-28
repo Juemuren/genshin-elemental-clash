@@ -1,6 +1,10 @@
 import * as Effect from "effect/Effect";
 import { useEffect, useState } from "react";
-import { advanced, configureModel } from "../../application/ai/runtime";
+import {
+  advanced,
+  configureModel,
+  remoteSettings,
+} from "../../application/ai/runtime";
 import { storageIssue, useSaves } from "../../application/saves";
 import {
   type Hints,
@@ -50,7 +54,10 @@ export function useSettings() {
   useEffect(() => {
     if (settings.advancedBot)
       configureModel(settings.botProvider, false, settings.botProfile.sampling);
-    return advanced.stop;
+    return () => {
+      advanced.stop();
+      remoteSettings.setState({ key: "" });
+    };
   }, [
     settings.advancedBot,
     settings.botProvider,

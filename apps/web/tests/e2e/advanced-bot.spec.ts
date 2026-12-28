@@ -21,6 +21,175 @@ async function openProvider(page: Page) {
   return choice;
 }
 
+async function startAdvancedGame(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await page.getByRole("button", { name: "切换人机" }).click();
+  await page.getByRole("button", { name: "高级人机", exact: true }).click();
+  await selectTrainingCharacters(page);
+  await page
+    .getByRole("article", { name: "2 号位" })
+    .getByRole("button", { name: "选择角色" })
+    .click();
+  const bot = page.getByRole("dialog", { name: "选择人机角色" });
+  await bot
+    .getByRole("region", { name: "选择角色" })
+    .getByRole("button")
+    .filter({ hasText: "琴" })
+    .first()
+    .click();
+  await bot.getByRole("button", { name: "确认选角" }).click();
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "结束出牌", exact: true }).click();
+}
+test("同一远程模型校验样本并在启用后接管高级人机座位", async ({ page }) => {
+  await openApp(page);
+  const provider = await openProvider(page);
+  await provider.click();
+  await page.getByRole("option", { name: "远程 LLM" }).click();
+  await page.getByRole("button", { name: "模型测试" }).click();
+  const address = page.getByRole("textbox", { name: "API 地址", exact: true });
+  await address.fill("https://model.invalid/v1/");
+  await page
+    .getByRole("textbox", { name: "模型", exact: true })
+    .fill("example");
+  const key = page.getByLabel("API Key").and(page.locator("input"));
+  await key.fill("fake-secret");
+  await page.getByRole("combobox", { name: "测试用例" }).click();
+  await page.getByRole("option", { name: "实战样本" }).click();
+  await page.route(
+    "https://model.invalid/v1/chat/completions",
+    async (route) => {
+      const request = route.request();
+      expect(request.headers().authorization).toBe("Bearer fake-secret");
+      expect(request.postData()).not.toContain("fake-secret");
+      expect(request.postDataJSON()).toMatchObject({
+        model: "example",
+        messages: [
+          { role: "user", content: expect.stringContaining("offers") },
+        ],
+        response_format: { type: "json_schema" },
+      });
+      const body = request.postDataJSON();
+      const phase = JSON.parse(body.messages[0].content.split("\n").at(-1))
+        .prompt.kind;
+      const action =
+        phase === "draw" ? { kind: "draw", count: 1 } : { kind: "end" };
+      const wrapped = body.response_format.json_schema.schema.properties.action;
+      const content = JSON.stringify(wrapped ? { action } : action);
+      await route.fulfill({
+        json: {
+          choices: [{ message: { content } }],
+          usage: { total_tokens: 123 },
+        },
+      });
+    },
+  );
+  const send = page.getByRole("button", { name: "发送远程测试" });
+  await send.click();
+  await expect(page.getByText("引擎校验通过")).toBeVisible();
+  await expect(page.getByText("总 Token 用量 123")).toBeVisible();
+  await expect(provider).toContainText("远程 LLM");
+  const apply = page.getByRole("button", { name: "应用配置" });
+  await apply.click();
+  await expect(page.getByRole("status")).toContainText("已就绪");
+  await expect(apply).toBeDisabled();
+  await page.getByRole("button", { name: "清除密钥" }).click();
+  await expect(key).toHaveValue("");
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await key.fill("fake-secret");
+  await apply.click();
+  await address.fill("https://other.invalid/v1");
+  await expect(key).toHaveValue("");
+  await expect(send).toBeDisabled();
+  await expect(apply).toBeDisabled();
+  await address.fill("https://model.invalid/v1");
+  await key.fill("fake-secret");
+  await apply.click();
+  await expect(page.getByRole("status")).toContainText("已就绪");
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+    )
+    .not.toContain("fake-secret");
+  await page.keyboard.press("Escape");
+  const logs: string[] = [];
+  page.on("console", (message) => logs.push(message.text()));
+  await startAdvancedGame(page);
+  await expect
+    .poll(() =>
+      logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · 摸 1 张")),
+    )
+    .toBe(true);
+  await expect
+    .poll(() =>
+      logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · end")),
+    )
+    .toBe(true);
+});
+
+test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 JSON 格式", async ({
+  page,
+}) => {
+  await openApp(page);
+  const source = await openProvider(page);
+  await source.click();
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await page.getByRole("option", { name: "远程 LLM" }).click();
+  await page.getByRole("button", { name: "模型测试" }).click();
+  const key = page.getByLabel("API Key", { exact: true });
+  const model = page.getByRole("textbox", { name: "模型", exact: true });
+  const address = page.getByRole("textbox", { name: "API 地址", exact: true });
+  for (const [provider, base, name, format, width, height] of [
+    [
+      "DeepSeek",
+      "https://api.deepseek.com",
+      "deepseek-flash",
+      "json_object",
+      1440,
+      900,
+    ],
+    [
+      "OpenAI",
+      "https://api.openai.com/v1",
+      "gpt-5.4-mini",
+      "json_schema",
+      844,
+      390,
+    ],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("combobox", { name: "服务预设" }).click();
+    await page.getByRole("option", { name: provider }).click();
+    await expect(address).toHaveValue(base);
+    await expect(model).toHaveValue(name);
+    await expect(key).toHaveValue("");
+    for (const input of [model, key]) {
+      expectWithin(
+        (await screenBox(input)).left,
+        (await screenBox(address)).left,
+        tolerance.contract,
+      );
+    }
+    await key.fill("mock-secret");
+    await page.route(`${base}/chat/completions`, async (route) => {
+      const body = route.request().postDataJSON();
+      expect(body.model).toBe(name);
+      expect(body.response_format.type).toBe(format);
+      if (format === "json_object")
+        expect(body.messages[0].content).toContain("JSON Schema");
+      await route.fulfill({
+        json: {
+          choices: [{ message: { content: '{"kind":"draw","count":1}' } }],
+        },
+      });
+    });
+    await page.getByRole("button", { name: "发送远程测试" }).click();
+    await expect(page.getByText(/符合 Schema/)).toBeVisible();
+  }
+});
+
 test("模型来源按钮居中且菜单紧贴按钮", async ({ page }) => {
   await openApp(page);
   const choice = await openProvider(page);
@@ -182,26 +351,7 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   await expect(page.getByRole("status")).toHaveCount(0);
   const logs: string[] = [];
   page.on("console", (message) => logs.push(message.text()));
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "新建对局" }).click();
-  await page.getByRole("button", { name: "切换人机" }).click();
-  await page.getByRole("button", { name: "高级人机", exact: true }).click();
-  await selectTrainingCharacters(page);
-  await page
-    .getByRole("article", { name: "2 号位" })
-    .getByRole("button", { name: "选择角色" })
-    .click();
-  const bot = page.getByRole("dialog", { name: "选择人机角色" });
-  await bot
-    .getByRole("region", { name: "选择角色" })
-    .getByRole("button")
-    .filter({ hasText: "琴" })
-    .first()
-    .click();
-  await bot.getByRole("button", { name: "确认选角" }).click();
-  await page.getByRole("button", { name: "开始训练" }).click();
-  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
-  await page.getByRole("button", { name: "结束出牌", exact: true }).click();
+  await startAdvancedGame(page);
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("decision")))
     .toBe("yes");

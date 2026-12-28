@@ -1,7 +1,11 @@
 import { type BotController, decideBasic } from "@gec/controllers";
 import { createStore } from "zustand/vanilla";
+import {
+  chatCompletion,
+  chatEndpoint,
+} from "../../infrastructure/chat-completions";
 import { promptApi } from "../../infrastructure/prompt-api";
-import type { Settings } from "../settings";
+import type { Settings, workbenchChoices } from "../settings";
 import { type FallbackReason, languageBot } from "./language";
 import type {
   Availability,
@@ -29,8 +33,75 @@ type Status =
       fallback?: FallbackReason;
     };
 
-type ProviderId = Exclude<Settings["botProvider"], "none">;
-const providers: Record<ProviderId, ModelProvider> = { browser: promptApi };
+type RemotePreset = { base: string; model: string; jsonMode: boolean };
+type PresetId = (typeof workbenchChoices.remotePreset.values)[number];
+const remotePresets = {
+  deepseek: {
+    base: "https://api.deepseek.com",
+    model: "deepseek-flash",
+    jsonMode: true,
+  },
+  openai: {
+    base: "https://api.openai.com/v1",
+    model: "gpt-5.4-mini",
+    jsonMode: false,
+  },
+  customApi: { base: "", model: "", jsonMode: false },
+} satisfies Record<PresetId, RemotePreset>;
+const initialRemote: RemotePreset & {
+  preset: PresetId;
+  key: string;
+  temperature: string;
+} = {
+  preset: "customApi",
+  ...remotePresets.customApi,
+  key: "",
+  temperature: "",
+};
+export const remoteSettings = createStore(() => initialRemote);
+export function selectRemotePreset(preset: PresetId) {
+  if (preset === remoteSettings.getState().preset) return;
+  advanced.stop();
+  remoteSettings.setState(
+    { ...initialRemote, ...remotePresets[preset], preset },
+    true,
+  );
+}
+export function remoteConfig(draft: typeof initialRemote) {
+  const { base, key, model, temperature } = draft;
+  if (
+    !chatEndpoint(base) ||
+    !model.trim() ||
+    !key.trim() ||
+    !(Number(temperature) >= 0 && Number(temperature) <= 2)
+  )
+    return;
+  return {
+    base,
+    jsonMode: draft.jsonMode,
+    key,
+    model,
+    temperature: temperature ? Number(temperature) : undefined,
+  };
+}
+export function updateRemote(change: Partial<typeof initialRemote>) {
+  advanced.stop();
+  remoteSettings.setState(
+    change.base === undefined ? change : { ...change, key: "" },
+  );
+}
+export function applyRemoteConfig() {
+  const config = remoteConfig(remoteSettings.getState());
+  if (!config) return;
+  return advanced.prepare({
+    availability: async () => "available",
+    open: async () => ({
+      generate: async (request, signal) =>
+        (await chatCompletion(config, request, signal)).text,
+      close: () => {},
+    }),
+  });
+}
 
 export function createRuntime() {
   const state = createStore<Status>(() => ({ kind: "off" }));
@@ -183,6 +254,9 @@ export function configureModel(
   download = false,
   sampling?: Sampling,
 ) {
-  if (id === "none") advanced.stop();
-  else void advanced.prepare(providers[id], download, sampling);
+  if (id === "browser") void advanced.prepare(promptApi, download, sampling);
+  else {
+    advanced.stop();
+    if (id === "remote") remoteSettings.setState(initialRemote, true);
+  }
 }

@@ -3,9 +3,12 @@ import { samplingModes, samplingSchema } from "./ai/model";
 
 export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
+  remotePreset: { values: ["deepseek", "openai", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
   style: { values: ["sport", "business", "defensive", "custom"] },
-  example: { values: ["draw", "discard", "play", "answer", "custom"] },
+  example: {
+    values: ["draw", "discard", "play", "answer", "sample", "custom"],
+  },
   sampling: { values: ["default", ...samplingModes] },
 } as const;
 
@@ -61,7 +64,7 @@ export const settingSpecs = {
   advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
   botProfile: spec("bot-profile", storedProfile),
   botTimeout: enumSpec("bot-timeout", ["10", "30", "60", "120"], "30"),
-  botProvider: enumSpec("bot-provider", ["none", "browser"], "none"),
+  botProvider: enumSpec("bot-provider", ["none", "browser", "remote"], "none"),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),

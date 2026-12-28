@@ -1,15 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useStore } from "zustand";
 import type {
   Sampling,
   SamplingCapabilities,
 } from "../../../application/ai/model";
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
-import { advanced } from "../../../application/ai/runtime";
+import {
+  advanced,
+  applyRemoteConfig,
+  remoteConfig,
+  remoteSettings,
+  selectRemotePreset,
+  updateRemote,
+} from "../../../application/ai/runtime";
+import { decisionSample } from "../../../application/ai/sample";
+import {
+  ChatFailure,
+  chatCompletion,
+  chatEndpoint,
+} from "../../../infrastructure/chat-completions";
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { HelpTip } from "../HelpTip";
 import { SettingChoice } from "./SettingChoice";
 
 type ProfileProps = Pick<SettingsState, "botProfile" | "setBotProfile">;
@@ -135,24 +150,169 @@ export function SamplingEditor<P>({
   );
 }
 
-type ProbeResult =
+export function RemoteEditor() {
+  const { t } = useTranslation();
+  const draft = useStore(remoteSettings);
+  const { base, model, key, temperature } = draft;
+  const ready = useStore(advanced.state, (state) => state.kind === "ready");
+  return (
+    <aside>
+      <div data-fields="">
+        <span>{copy(t, "ai.remotePreset")}</span>
+        <SettingChoice
+          name="remotePreset"
+          label={copy(t, "ai.remotePreset")}
+          value={draft.preset}
+          format={(key) => copy(t, `ai.${key}`)}
+          onChange={selectRemotePreset}
+        />
+        <span>
+          {copy(t, "ai.baseUrl")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "ai.baseUrl"),
+            })}
+            text={copy(t, "ai.baseHelp")}
+          />
+        </span>
+        <input
+          aria-label={copy(t, "ai.baseUrl")}
+          readOnly={draft.preset !== "customApi"}
+          type="url"
+          value={base}
+          placeholder="https://…/v1"
+          onChange={(e) => updateRemote({ base: e.target.value })}
+        />
+        {base && !chatEndpoint(base) && (
+          <small>{copy(t, "ai.invalidBase")}</small>
+        )}
+        <span>{copy(t, "ai.modelName")}</span>
+        <input
+          aria-label={copy(t, "ai.modelName")}
+          value={model}
+          onChange={(e) => updateRemote({ model: e.target.value })}
+        />
+        <span>
+          {copy(t, "ai.apiKey")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", { label: copy(t, "ai.apiKey") })}
+            text={copy(t, "ai.keyHelp")}
+          />
+        </span>
+        <input
+          aria-label={copy(t, "ai.apiKey")}
+          type="password"
+          autoComplete="off"
+          value={key}
+          onChange={(e) => updateRemote({ key: e.target.value })}
+        />
+        <span>
+          {copy(t, "ai.temperature")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "ai.temperature"),
+            })}
+            text={copy(t, "ai.tempHelp")}
+          />
+        </span>
+        <input
+          aria-label={copy(t, "ai.temperature")}
+          type="number"
+          min={0}
+          max={2}
+          step="any"
+          value={temperature}
+          onChange={(e) => updateRemote({ temperature: e.target.value })}
+        />
+      </div>
+      <footer>
+        {ready && (
+          <strong
+            role="status"
+            css={{ alignSelf: "center", marginRight: "auto" }}
+          >
+            {copy(t, "ai.ready")}
+          </strong>
+        )}
+        <button
+          type="button"
+          disabled={!key}
+          onClick={() => updateRemote({ key: "" })}
+        >
+          {copy(t, "ai.clearKey")}
+        </button>
+        <button
+          type="button"
+          disabled={ready || !remoteConfig(draft)}
+          onClick={() => void applyRemoteConfig()}
+        >
+          {copy(t, "ai.applyConfig")}
+        </button>
+      </footer>
+    </aside>
+  );
+}
+type ProbeResult = (
   | Awaited<ReturnType<typeof runProbe>>
-  | { kind: "probeFailed"; detail: string };
+  | { kind: "probeFailed"; detail: string }
+) & { tokens?: number; legal?: boolean };
 export function Probe<P>({
   botProfile,
   setBotProfile,
   ready,
-}: ExactProps<ProfileProps & { ready: boolean }, P>) {
+  remote,
+  botTimeout,
+}: ExactProps<
+  ProfileProps &
+    Pick<SettingsState, "botTimeout"> & { ready: boolean; remote: boolean },
+  P
+>) {
   const { t } = useTranslation();
-  const [selected, select] = useState<keyof typeof examples | "custom">("draw");
+  const [selected, select] = useState<
+    keyof typeof examples | "sample" | "custom"
+  >("draw");
+  const draft = useStore(remoteSettings);
+  const config = remoteConfig(draft);
+  const [sample, setSample] =
+    useState<Awaited<ReturnType<typeof decisionSample>>>();
   const [result, show] = useState<ProbeResult>();
   const pending = useRef<AbortController | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const preset = selected === "custom" ? undefined : examples[selected];
-  const prompt = preset?.prompt ?? botProfile.testPrompt;
-  const schema = preset
-    ? JSON.stringify(preset.schema, null, 2)
-    : botProfile.testSchema;
+  const isSample = selected === "sample";
+  const presets = { ...examples, sample, custom: undefined };
+  const preset = presets[selected];
+  const prompt = preset?.prompt ?? (isSample ? "" : botProfile.testPrompt);
+  const customSchema = isSample ? "" : botProfile.testSchema;
+  const schema = preset ? JSON.stringify(preset.schema, null, 2) : customSchema;
+  const available = remote ? !!config : ready;
+  useEffect(
+    () =>
+      remoteSettings.subscribe(() => {
+        pending.current?.abort();
+        setBusy(false);
+        show(undefined);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!isSample) return;
+    pending.current?.abort();
+    setBusy(false);
+    let current = true;
+    setSample(undefined);
+    show(undefined);
+    decisionSample(botProfile).then(
+      (value) => {
+        if (current) setSample(value);
+      },
+      () => {
+        if (current) show({ kind: "probeFailed", detail: "" });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [isSample, botProfile]);
   useEffect(() => () => pending.current?.abort(), []);
   function cancel() {
     pending.current?.abort();
@@ -165,11 +325,38 @@ export function Probe<P>({
     show(undefined);
     setBusy(true);
     try {
-      const value = await runProbe(advanced.test, prompt, schema, task.signal);
-      if (!task.signal.aborted) show(value);
+      let tokens: number | undefined;
+      const generate: typeof advanced.test = async (request, signal) => {
+        if (!config) throw new ChatFailure("networkError");
+        const reply = await chatCompletion(
+          { ...config, timeoutMs: Number(botTimeout) * 1000 },
+          request,
+          signal,
+        );
+        tokens = reply.tokens;
+        return reply.text;
+      };
+      const value = await runProbe(
+        remote ? generate : advanced.test,
+        prompt,
+        schema,
+        task.signal,
+      );
+      task.signal.throwIfAborted();
+      const legal =
+        isSample && sample && value.kind === "passed"
+          ? await sample.accepts(value.text)
+          : undefined;
+      if (!task.signal.aborted) show({ ...value, tokens, legal });
     } catch (error) {
       if (!task.signal.aborted)
-        show({ kind: "probeFailed", detail: String(error) });
+        show({
+          kind: "probeFailed",
+          detail:
+            error instanceof ChatFailure
+              ? [copy(t, `ai.${error.kind}`), error.status].join(" ")
+              : String(error),
+        });
     } finally {
       if (!task.signal.aborted && pending.current === task) {
         pending.current = undefined;
@@ -179,23 +366,34 @@ export function Probe<P>({
   }
   return (
     <>
-      <SettingChoice
-        name="example"
-        label={copy(t, "ai.example")}
-        disabled={busy}
-        value={selected}
-        format={(key) => copy(t, `ai.${key}`)}
-        onChange={(key) => {
-          select(key);
-          show(undefined);
-        }}
-      />
+      <div data-fields="">
+        <span>
+          {copy(t, "ai.example")}
+          <HelpTip
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "ai.example"),
+            })}
+            text={copy(t, "ai.sampleHelp")}
+          />
+        </span>
+        <SettingChoice
+          name="example"
+          label={copy(t, "ai.example")}
+          disabled={busy}
+          value={selected}
+          format={(key) => copy(t, `ai.${key}`)}
+          onChange={(key) => {
+            select(key);
+            show(undefined);
+          }}
+        />
+      </div>
       <span>{copy(t, "ai.prompt")}</span>
       <textarea
         aria-label={copy(t, "ai.prompt")}
         rows={4}
         value={prompt}
-        readOnly={!!preset || busy}
+        readOnly={selected !== "custom" || busy}
         onChange={(e) => {
           show(undefined);
           setBotProfile({ testPrompt: e.target.value });
@@ -208,13 +406,18 @@ export function Probe<P>({
         spellCheck={false}
         value={schema}
         placeholder={copy(t, "ai.optional")}
-        readOnly={!!preset || busy}
+        readOnly={selected !== "custom" || busy}
         onChange={(e) => {
           show(undefined);
           setBotProfile({ testSchema: e.target.value });
         }}
       />
       <footer>
+        {remote && (
+          <small css={{ alignSelf: "center", marginRight: "auto" }}>
+            {copy(t, "ai.remoteNotice")}
+          </small>
+        )}
         {preset && (
           <button
             type="button"
@@ -235,14 +438,14 @@ export function Probe<P>({
         ) : (
           <button
             type="button"
-            disabled={!ready || !prompt.trim()}
+            disabled={!available || !prompt.trim()}
             onClick={run}
           >
-            {copy(t, "ai.run")}
+            {remote ? copy(t, "ai.sendTest") : copy(t, "ai.run")}
           </button>
         )}
       </footer>
-      {!ready && <small>{copy(t, "ai.notReady")}</small>}
+      {!remote && !ready && <small>{copy(t, "ai.notReady")}</small>}
       {busy && <strong>{copy(t, "ai.running")}</strong>}
       {result && (
         <article aria-live="polite">
@@ -250,6 +453,17 @@ export function Probe<P>({
             {copy(t, `ai.${result.kind}`)}
             {"ms" in result && ` · ${result.ms} ms`}
           </strong>
+          {remote && "ms" in result && (
+            <small>
+              {copy(t, "ai.tokens")}{" "}
+              {result.tokens ?? copy(t, "ai.unknownUsage")}
+            </small>
+          )}
+          {result.legal !== undefined && (
+            <strong>
+              {result.legal ? copy(t, "ai.legal") : copy(t, "ai.illegal")}
+            </strong>
+          )}
           {"detail" in result && result.detail && <pre>{result.detail}</pre>}
           {"text" in result && (
             <pre>{result.text || copy(t, "ai.emptyResponse")}</pre>
