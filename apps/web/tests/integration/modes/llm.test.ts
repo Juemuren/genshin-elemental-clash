@@ -146,6 +146,25 @@ test("空手且无附着时仍提供完整的手牌、反应、状态和积分�
   expect(prompt).toContain("## 行动积分");
 });
 
+test("指定完整档无需容量预检，超限后降至相关图鉴", async () => {
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockRejectedValueOnce(new DOMException("too long", "QuotaExceededError"))
+    .mockResolvedValue(valid);
+  await languageBot(
+    model(generate),
+    vi.fn(),
+    30000,
+    undefined,
+    "",
+    "full",
+  )(await draw());
+  expect(generate.mock.calls[0]?.[0].prompt).toContain("### 融化反应情况 1");
+  expect(generate.mock.calls[1]?.[0].prompt).not.toContain(
+    "### 融化反应情况 1",
+  );
+});
+
 test("角色图鉴仅收录可见的主将和副将", async () => {
   const request = await draw();
   const other = request.state.fighters[1];
@@ -399,7 +418,8 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
     open: async () => model(generate),
   });
   expect(generate).not.toHaveBeenCalled();
-  runtime.setStyle({
+  runtime.setProfile({
+    context: "minimal",
     style: "business",
     custom: "",
     testPrompt: "",
@@ -409,6 +429,7 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
   expect(generate.mock.calls[0]?.[0]).toEqual({ prompt: "测试" });
   await runtime.decide(await draw());
   expect(generate.mock.calls[1]?.[0].prompt).toContain(styles.business);
+  expect(generate.mock.calls[1]?.[0].prompt).not.toContain("## 游戏规则");
   runtime.stop();
 });
 

@@ -2,6 +2,7 @@ import type { DecisionRequest } from "@gec/controllers";
 import { elementCodes, elementName } from "@gec/dsl/encoding";
 import archives from "../../../../docs/user/archives.md?raw";
 import rules from "../../../../docs/user/rules.md?raw";
+import type { contextLevels } from "../settings";
 import template from "./prompt.md?raw";
 
 function sections(source: string, level: number) {
@@ -62,7 +63,7 @@ function relevant(entries: Map<string, string>, names: Set<string>) {
   );
 }
 
-export type Detail = "full" | "focused" | "core" | "minimal";
+export type Detail = (typeof contextLevels)[number];
 
 export function renderPrompt(
   data: Pick<DecisionRequest, "state" | "prompt"> & {

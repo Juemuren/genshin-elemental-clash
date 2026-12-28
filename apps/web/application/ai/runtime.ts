@@ -39,7 +39,9 @@ export function createRuntime() {
     timeoutMs = Number(seconds) * 1000;
   }
   let style: string = styles.sport;
-  function setStyle(profile: Settings["botProfile"]) {
+  let context: Settings["botProfile"]["context"] = "auto";
+  function setProfile(profile: Settings["botProfile"]) {
+    context = profile.context;
     style =
       profile.style === "custom"
         ? profile.custom.trim()
@@ -149,6 +151,7 @@ export function createRuntime() {
           source = "唯一操作";
         },
         style,
+        context,
       );
       const action = await controller(request, combined);
       combined.throwIfAborted();
@@ -169,7 +172,7 @@ export function createRuntime() {
     decide,
     setTimeoutSeconds,
     test,
-    setStyle,
+    setProfile,
   };
 }
 

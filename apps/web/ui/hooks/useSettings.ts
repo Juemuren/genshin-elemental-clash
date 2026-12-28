@@ -63,7 +63,7 @@ export function useSettings() {
   );
 
   useEffect(
-    () => advanced.setStyle(settings.botProfile),
+    () => advanced.setProfile(settings.botProfile),
     [settings.botProfile],
   );
 

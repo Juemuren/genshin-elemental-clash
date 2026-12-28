@@ -1,13 +1,16 @@
 import { z } from "zod";
 import { samplingModes, samplingSchema } from "./ai/model";
 
+export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
+  context: { values: ["auto", ...contextLevels] },
   style: { values: ["sport", "business", "defensive", "custom"] },
   example: { values: ["draw", "discard", "play", "custom"] },
   sampling: { values: ["default", ...samplingModes] },
 } as const;
 
 const profile = z.object({
+  context: z.enum(workbenchChoices.context.values).catch("auto"),
   style: z.enum(workbenchChoices.style.values).default("sport"),
   custom: z.string().default(""),
   sampling: samplingSchema.optional(),

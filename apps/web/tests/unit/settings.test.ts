@@ -4,7 +4,13 @@ import { parseSettings } from "../../application/settings";
 const defaults = {
   advancedBot: false,
   botProvider: "none",
-  botProfile: { style: "sport", custom: "", testPrompt: "", testSchema: "" },
+  botProfile: {
+    context: "auto",
+    style: "sport",
+    custom: "",
+    testPrompt: "",
+    testSchema: "",
+  },
   botTimeout: "30",
   ratio: "auto",
   landscape: true,

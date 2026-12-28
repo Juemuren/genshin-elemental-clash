@@ -5,6 +5,7 @@ import {
 } from "@gec/controllers";
 import * as Effect from "effect/Effect";
 import { runTask } from "../../infrastructure/tasks";
+import { contextLevels, type Settings } from "../settings";
 import type { TextModel } from "./model";
 import { type Detail, renderPrompt } from "./prompt";
 
@@ -19,6 +20,7 @@ export function languageBot(
   timeoutMs = 30000,
   onForced?: () => void,
   style = "",
+  context: Settings["botProfile"]["context"] = "auto",
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
@@ -31,14 +33,11 @@ export function languageBot(
       Effect.tryPromise({
         try: async (abort) => {
           const limits = rejected.get(model) ?? new Map<Detail, number>();
-          for (const detail of [
-            "full",
-            "focused",
-            "core",
-            "minimal",
-          ] as const) {
+          const start = context === "auto" ? 0 : contextLevels.indexOf(context);
+          for (const detail of contextLevels.slice(start)) {
             abort.throwIfAborted();
-            if (detail === "full" && !model.fits) continue;
+            const requireMeasurement = context === "auto" && detail === "full";
+            if (requireMeasurement && !model.fits) continue;
             const prompt = renderPrompt(turn.data, style, detail);
             const generation = { prompt, schema: turn.schema };
             if (detail !== "minimal") {
@@ -46,7 +45,7 @@ export function languageBot(
               if (limit !== undefined && prompt.length >= limit) continue;
               const fits = await model.fits?.(generation, abort);
               abort.throwIfAborted();
-              if (fits === false || (detail === "full" && !fits)) continue;
+              if (fits === false || (requireMeasurement && !fits)) continue;
             }
             try {
               return await model.generate(generation, abort);

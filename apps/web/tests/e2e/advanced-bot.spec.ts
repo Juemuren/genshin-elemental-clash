@@ -230,6 +230,18 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     await page.getByRole("combobox", { name }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   }
+  const context = page.getByRole("combobox", { name: "上下文档位" });
+  const help = page.getByRole("button", { name: "上下文档位说明" });
+  const hint = page.locator(
+    `[id="${await help.getAttribute("aria-describedby")}"]`,
+  );
+  await expect(hint).toBeHidden();
+  await help.click();
+  await expect(hint).toBeVisible();
+  await help.click();
+  await expect(hint).toBeHidden();
+  await expect(context).toContainText("自动");
+  await choose("上下文档位", "核心规则");
   await choose("采样", "创意");
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("mode")))
@@ -265,6 +277,7 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
   await expect(page.getByRole("textbox", { name: "对局提示词" })).toHaveValue(
     "稳健反击",
   );
+  await expect(context).toContainText("核心规则");
   await expect(page.getByRole("combobox", { name: "采样" })).toContainText(
     "创意",
   );

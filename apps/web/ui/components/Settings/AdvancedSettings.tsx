@@ -227,6 +227,22 @@ export function AdvancedSettings({
                   format={(key) => copy(t, `ai.${key}`)}
                   onChange={setBotProvider}
                 />
+                <span
+                  css={{ display: "flex", alignItems: "center", height: "1lh" }}
+                >
+                  {copy(t, "ai.context")}
+                  <HelpTip
+                    label={copy(t, "ai.contextHelp")}
+                    text={copy(t, "ai.contextHint")}
+                  />
+                </span>
+                <SettingChoice
+                  name="context"
+                  label={copy(t, "ai.context")}
+                  value={botProfile.context}
+                  format={(key) => copy(t, `ai.context_${key}`)}
+                  onChange={(context) => setBotProfile({ context })}
+                />
                 <span>{copy(t, "ai.timeout")}</span>
                 <SettingChoice
                   label={copy(t, "ai.timeout")}
