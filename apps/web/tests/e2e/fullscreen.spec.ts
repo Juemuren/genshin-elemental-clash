@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp } from "./app";
-import { expectCenteredMenu, screenBox } from "./geometry";
+import { expectCenteredMenu, screenBox, tolerance } from "./geometry";
 import {
   expectPanelLayout,
   expectTouchTarget,
@@ -144,6 +144,18 @@ for (const touch of [false, true]) {
       expect(await screenBox(toggle)).toEqual(toggleBounds);
       expect(await screenBox(dialog)).toEqual(bounds);
       await expect(toggle).toBeChecked();
+      if (touch) {
+        await expectTouchTarget(help);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(hint).toBeInViewport({ ratio: 1 });
+        await expect
+          .poll(async () => {
+            const button = await screenBox(help);
+            const bubble = await screenBox(hint);
+            return Math.abs(button.left - bubble.right - 6);
+          })
+          .toBeLessThan(tolerance.contract);
+      }
       await help[action]();
       await expect(hint).toBeHidden();
     });

@@ -1,0 +1,10 @@
+or {
+  JsPropertyObjectMember(name=$key),
+  JsCallExpression(callee=$method, arguments=$key) where {
+    $method <: r".*\.(?:querySelector(?:All)?|closest|matches)"
+  }
+} where {
+  $key <: r"(?is).*(?:button\s*\[aria-describedby|\[role\s*=\s*[^a-z]?tooltip\b).*",
+  $key <: not r".*:not\(\[popover\]\).*",
+  register_diagnostic(span=$key, message="帮助按钮和提示浮层由 HelpTip 管理，页面只安排外部布局。", severity="error")
+}

@@ -20,6 +20,8 @@ import {
 export const openMenuSelector =
   ":is([role=listbox],[role=tree],[role=group]):popover-open";
 
+const openTipSelector = "[role=tooltip]:popover-open";
+
 type Scene = "room" | "match" | "picker" | "distribution" | "playback";
 type Handler = (key: Command) => void;
 type SceneInput = {
@@ -299,9 +301,7 @@ export function createRouter(
       return true;
     }
     if (key === "back") {
-      const tip = root.querySelector<HTMLElement>(
-        "[role=tooltip]:popover-open",
-      );
+      const tip = root.querySelector<HTMLElement>(openTipSelector);
       if (tip) {
         tip.hidePopover();
         return true;
@@ -515,7 +515,7 @@ export function createRouter(
       inspecting: !!(
         described ||
         inspecting ||
-        root.querySelector("[role=tooltip]:popover-open")
+        root.querySelector(openTipSelector)
       ),
       back: !!modal || !!input || root.dataset.scene !== "home",
     };

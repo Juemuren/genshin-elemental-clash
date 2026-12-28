@@ -8,9 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-
-import { observeLayout } from "../../hooks/observeLayout";
-import type { ExactProps } from "../../styles/choiceField";
+import type { ExactProps } from "../../exactProps";
+import { observeAnchor } from "../../hooks/observeAnchor";
 import { panelQueries } from "../../styles/contracts";
 import { choiceMenu } from "../../styles/mixins";
 
@@ -25,35 +24,29 @@ const list = css(choiceMenu("viewport"), {
 });
 export type ChoicePlacement = "anchor" | "center";
 
+function positionMenu(button: HTMLButtonElement, menu: HTMLSpanElement) {
+  const rotated = button.closest('[data-rotated="true"]');
+  const rect = button.getBoundingClientRect();
+  // 旋转后，逻辑下方对应屏幕左侧。顶层元素已由舞台统一旋转。
+  const below = (rotated ? rect.left : innerHeight - rect.bottom) - 8;
+  const above = (rotated ? innerWidth - rect.right : rect.top) - 8;
+  const down = below >= menu.scrollHeight + 2 || below >= above;
+  menu.style.maxHeight = `${Math.max(0, down ? below : above)}px`;
+  menu.style.translate = "none";
+  const box = menu.getBoundingClientRect();
+  const start = rotated ? rect.top : rect.left;
+  const width = rotated ? box.height : box.width;
+  const limit = rotated ? innerHeight : innerWidth;
+  const cross = Math.max(8, Math.min(start, limit - width - 8));
+  const x = down ? rect.left - box.width : rect.right;
+  const y = down ? rect.bottom : rect.top - box.height;
+  menu.style.translate = `${(rotated ? x : cross) - box.left}px ${(rotated ? cross : y) - box.top}px`;
+}
+
 function anchorMenu(button: HTMLButtonElement, menu: HTMLSpanElement) {
-  const update = () => {
-    const rotated = button.closest('[data-rotated="true"]');
-    const rect = button.getBoundingClientRect();
-    // 旋转后，逻辑下方对应屏幕左侧。顶层元素已由舞台统一旋转。
-    const below = (rotated ? rect.left : innerHeight - rect.bottom) - 8;
-    const above = (rotated ? innerWidth - rect.right : rect.top) - 8;
-    const down = below >= menu.scrollHeight + 2 || below >= above;
-    menu.style.maxHeight = `${Math.max(0, down ? below : above)}px`;
-    menu.style.translate = "none";
-    const box = menu.getBoundingClientRect();
-    const start = rotated ? rect.top : rect.left;
-    const width = rotated ? box.height : box.width;
-    const limit = rotated ? innerHeight : innerWidth;
-    const cross = Math.max(8, Math.min(start, limit - width - 8));
-    const x = down ? rect.left - box.width : rect.right;
-    const y = down ? rect.bottom : rect.top - box.height;
-    menu.style.translate = `${(rotated ? x : cross) - box.left}px ${(rotated ? cross : y) - box.top}px`;
-  };
-  function onScroll(event: Event) {
-    if (event.target !== menu) update();
-  }
-  const stop = observeLayout(update, button, menu);
-  window.addEventListener("resize", update);
-  document.addEventListener("scroll", onScroll, true);
+  const stop = observeAnchor(button, menu, positionMenu);
   return () => {
     stop();
-    window.removeEventListener("resize", update);
-    document.removeEventListener("scroll", onScroll, true);
     menu.style.translate = "";
     menu.style.maxHeight = "";
   };

@@ -89,7 +89,10 @@ export const CharacterPile = styled(PileLayer)({
     padding: 4,
     "& > section": { paddingBlock: 4, gap: 4 },
     "header button": { minWidth: 44, minHeight: 44 },
-    "& [role=tooltip]": { fontSize: 14, maxHeight: "calc(100% - 16px)" },
+    "& [role=tooltip]:not([popover])": {
+      fontSize: 14,
+      maxHeight: "calc(100% - 16px)",
+    },
     // 触屏逐张点选，取消叠牌的绝对定位和边缘命中区。
     "& [data-card-row]": {
       minHeight: 0,

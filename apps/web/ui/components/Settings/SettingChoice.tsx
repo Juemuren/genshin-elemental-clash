@@ -3,7 +3,7 @@ import {
   settingSpecs,
   workbenchChoices,
 } from "../../../application/settings";
-import type { ExactProps } from "../../styles/choiceField";
+import type { ExactProps } from "../../exactProps";
 import { Choice, type ChoicePlacement } from "../Choice";
 
 type Settings = Stored & {

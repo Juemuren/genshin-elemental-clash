@@ -49,6 +49,7 @@
     {
       "includes": ["apps/web/ui/**"],
       "plugins": [
+        "./scripts/biome/help-tip.grit",
         "./scripts/biome/emotion-selectors.grit",
         "./scripts/biome/panel-border.grit",
         "./scripts/biome/panel-padding.grit",

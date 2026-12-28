@@ -17,12 +17,12 @@ import { SettingChoice } from "./SettingChoice";
 const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
 
 const compactSettings = {
-  "header button,button[aria-describedby]": {
+  "header button": {
     width: 44,
     height: 44,
     padding: 0,
   },
-  "header button:where(:not([role])) svg,button[aria-describedby] svg": {
+  "header button:where(:not([role])) svg": {
     width: 24,
     height: 24,
   },
@@ -33,7 +33,6 @@ const compactSettings = {
     small: { fontSize: "1rem" },
   },
   ...choiceField({ minHeight: 44, minWidth: 118 }),
-  "[role=tooltip]": { fontSize: "1.0625rem" },
   "input[type=checkbox]": {
     "--track-width": "56px",
     "--track-height": "32px",

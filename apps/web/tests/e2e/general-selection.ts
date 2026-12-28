@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { screenBox, tolerance } from "./geometry";
 
 export async function assignGenerals(
   page: Page,
@@ -11,6 +12,18 @@ export async function assignGenerals(
     .getByRole("tooltip")
     .filter({ hasText: "主将和副将必须属于同一势力" });
   await expect(tip).toBeVisible();
+  const box = await screenBox(tip);
+  const { width, height } = await page.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight,
+  }));
+  const margin = Math.min(
+    box.left,
+    box.top,
+    width - box.right,
+    height - box.bottom,
+  );
+  expect(margin).toBeGreaterThan(8 - tolerance.contract);
   if (method === "tap") await help.tap();
   else await page.mouse.move(0, 0);
   await expect(tip).toBeHidden();
