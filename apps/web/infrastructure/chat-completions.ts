@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Generation } from "../application/ai/model";
+import type { Generation, GenerationObserver } from "../application/ai/model";
 
 export function chatEndpoint(base: string) {
   const url = URL.parse(base);
@@ -34,7 +34,9 @@ const reply = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string() }) })),
   usage: z
     .object({
-      total_tokens: z.number().int().nonnegative(),
+      total_tokens: z.number().int().nonnegative().optional(),
+      prompt_tokens: z.number().int().nonnegative().optional(),
+      completion_tokens: z.number().int().nonnegative().optional(),
       completion_tokens_details: z
         .object({ reasoning_tokens: z.number().int().nonnegative() })
         .nullish()
@@ -57,6 +59,7 @@ export async function chatCompletion(
   },
   { prompt, schema }: Generation,
   signal: AbortSignal,
+  observer?: GenerationObserver,
 ) {
   const endpoint = chatEndpoint(config.base);
   if (!endpoint || !config.model.trim() || !config.key.trim())
@@ -93,6 +96,8 @@ export async function chatCompletion(
   }
   try {
     combined.throwIfAborted();
+    if (import.meta.env.DEV)
+      observer?.request?.({ prompt: content, schema: outputSchema });
     const response = await fetch(endpoint, {
       method: "POST",
       redirect: "error",
@@ -125,8 +130,16 @@ export async function chatCompletion(
       reasoningTokens:
         result.data?.usage?.completion_tokens_details?.reasoning_tokens,
     };
+    observer?.usage({
+      input: result.data?.usage?.prompt_tokens,
+      output: result.data?.usage?.completion_tokens,
+      total: usage.tokens,
+      thinking: usage.reasoningTokens,
+    });
     if (text === undefined || (key.length >= 8 && text.includes(key)))
       throw new ChatFailure("badReply");
+    if (import.meta.env.DEV)
+      observer?.response?.(text.replaceAll(key, "[redacted]"));
     if (wrap) {
       const value: unknown = JSON.parse(text);
       if (

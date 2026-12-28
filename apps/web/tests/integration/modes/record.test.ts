@@ -34,6 +34,29 @@ async function checkReplay(snapshot: Snapshot) {
   expect(frames.at(-1)?.state).toEqual(snapshot.state);
   expect(frames.flatMap((frame) => frame.events)).toEqual(snapshot.events);
 }
+test("高级人机统计只在本局有效，读档重新统计，回放和普通对局不创建统计", async () => {
+  await store().start({ ...config, bots: { 1: "advancedBot" } });
+  await store().submit({ kind: "draw", count: 0 });
+  await store().submit({ kind: "end" });
+  const stats = store().statistics;
+  expect(stats?.seats).toEqual([1]);
+  expect(stats?.rows.length).toBeGreaterThan(0);
+  store().pause(true);
+  expect(store().statistics).toBe(stats);
+  store().pause(false);
+  const snapshot = saved();
+  expect(JSON.stringify(snapshot)).not.toContain('"statistics"');
+  store().leave();
+  expect(store().statistics).toBeUndefined();
+  store().restore(snapshot);
+  expect(store().statistics).toEqual({ seats: [1], rows: [] });
+  await store().watch(snapshot);
+  expect(store().statistics).toBeUndefined();
+  store().leave();
+  await store().start(config);
+  expect(store().statistics).toBeUndefined();
+});
+
 test("智谋等待分牌时可读入缺少归属的旧快照，拒绝错误引用", async () => {
   await store().start({
     ...config,

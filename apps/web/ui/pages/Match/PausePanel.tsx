@@ -8,6 +8,7 @@ import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { scrollBody, stageZoom } from "../../styles/mixins";
 import { radius, shadow, typography } from "../../styles/tokens";
+import { StatisticsButton } from "./Statistics";
 
 const overlay = css({
   position: "absolute",
@@ -140,6 +141,11 @@ export function PausePanel({
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("dialog:modal")
+      )
+        return;
       if (editing) setEditing(false);
       else resume();
     }
@@ -228,6 +234,7 @@ export function PausePanel({
                 {copy(t, saved ? "save.saved" : "records.manual")}
                 <span data-key-slot="" />
               </Button>
+              <StatisticsButton />
               <Button type="button" onClick={() => save(true)}>
                 {copy(t, "save.exit")}
                 <span data-key-slot="" />

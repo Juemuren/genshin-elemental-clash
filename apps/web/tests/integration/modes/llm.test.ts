@@ -11,6 +11,10 @@ import type { TextModel } from "../../../application/ai/model";
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { createRuntime } from "../../../application/ai/runtime";
+import {
+  type DecisionStat,
+  summarize,
+} from "../../../application/ai/statistics";
 import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
 import { playTrial } from "../../fixtures/evaluation";
@@ -516,6 +520,61 @@ test.each([
   expect(generate.mock.calls[0]?.[0].schema).toMatchObject({
     properties: { kind: { const: "draw" }, count: { enum: [0, 1, 2] } },
   });
+});
+
+test("按局隔离统计，唯一操作、模型未就绪和主动取消不计入模型决策成功率", async () => {
+  const runtime = createRuntime();
+  const rows: DecisionStat[] = [];
+  const decide = runtime.controllerFor(rows);
+  const request = await draw();
+  await decide(request);
+  const started = Promise.withResolvers<void>();
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockRejectedValueOnce(new DOMException("too long", "QuotaExceededError"))
+    .mockResolvedValueOnce(valid)
+    .mockResolvedValueOnce("invalid")
+    .mockImplementationOnce(async (_, signal) => {
+      started.resolve();
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason)),
+      );
+    })
+    .mockResolvedValue(valid);
+  await runtime.prepare({
+    availability: async () => "available",
+    open: async () => model(generate),
+  });
+  await decide({ ...request, offers: [request.offers[0]] });
+  await decide(request);
+  await decide(request);
+  const task = new AbortController();
+  const pending = decide(request, task.signal);
+  await started.promise;
+  task.abort();
+  await expect(pending).rejects.toBeDefined();
+  await runtime.controllerFor([])(request);
+  expect(rows.map((r) => r.outcome)).toEqual([
+    "unavailable",
+    "forced",
+    "success",
+    "invalid",
+    "cancelled",
+  ]);
+  expect(rows[2]?.attempts.map((a) => a.status)).toEqual(["overflow", "sent"]);
+  expect(rows[3]?.attempts.at(-1)?.debug?.error).toBeTruthy();
+  expect(summarize(rows)).toMatchObject({
+    decisions: 4,
+    requests: 4,
+    forced: 1,
+    cancelled: 1,
+    success: 1,
+    invalid: 1,
+    attempted: 2,
+    missing: 4,
+    usage: { total: undefined },
+  });
+  runtime.stop();
 });
 
 test("开发日志区分唯一操作、模型决策与无效操作回退", async () => {

@@ -2,13 +2,15 @@ import {
   type BotController,
   decideBasic,
   languageDecision,
+  parseModelAction,
 } from "@gec/controllers";
 import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import { runSync, runTask } from "../../infrastructure/tasks";
 import { contextLevels, type Settings } from "../settings";
-import type { TextModel } from "./model";
+import type { GenerationObserver, TextModel } from "./model";
 import { type Detail, renderPrompt } from "./prompt";
+import type { Attempt } from "./statistics";
 
 const measurement = {
   full: { preflight: true, requiredInAuto: true },
@@ -28,6 +30,7 @@ export function languageBot(
   onForced?: () => void,
   style = "",
   context: Settings["botProfile"]["context"] = "auto",
+  attempts?: Attempt[],
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
@@ -56,15 +59,45 @@ export function languageBot(
             const generation = { prompt, schema: turn.schema };
             if (preflight) {
               const limit = limits.get(detail);
-              if (limit !== undefined && prompt.length >= limit) continue;
+              if (limit !== undefined && prompt.length >= limit) {
+                attempts?.push({ detail, status: "cached" });
+                continue;
+              }
               const fits = await model.fits?.(generation, abort);
               abort.throwIfAborted();
-              if (fits === false || (requireMeasurement && !fits)) continue;
+              if (fits === false || (requireMeasurement && !fits)) {
+                attempts?.push({ detail, status: "capacity" });
+                continue;
+              }
             }
+            const attempt: Attempt = { detail, status: "sent" };
+            attempts?.push(attempt);
             try {
-              return await model.generate(generation, abort);
+              if (!attempts) return await model.generate(generation, abort);
+              const observer: GenerationObserver = {
+                usage: (value) => {
+                  if (!abort.aborted) attempt.usage = value;
+                },
+              };
+              if (import.meta.env.DEV) {
+                attempt.debug = { ...generation };
+                observer.request = (value) => {
+                  attempt.debug = value;
+                };
+                observer.response = (text) => {
+                  if (attempt.debug) attempt.debug.response = text;
+                };
+              }
+              const text = await model.generate(generation, abort, observer);
+              abort.throwIfAborted();
+              if (import.meta.env.DEV && attempt.debug)
+                attempt.debug.response ??= text;
+              return text;
             } catch (error) {
               abort.throwIfAborted();
+              if (import.meta.env.DEV && attempt.debug)
+                attempt.debug.error =
+                  error instanceof Error ? error.name : "Error";
               const info = {
                 detail,
                 characters: prompt.length,
@@ -76,6 +109,7 @@ export function languageBot(
                 preflight
               ) {
                 limits.set(detail, prompt.length);
+                attempt.status = "overflow";
                 rejected.set(model, limits);
                 if (import.meta.env.DEV)
                   console.info("[高级人机] 缩短上下文", info);
@@ -104,6 +138,13 @@ export function languageBot(
     if ("text" in result) {
       const action = turn.resolve(result.text);
       if (action) return action;
+      if (import.meta.env.DEV) {
+        const debug = attempts?.at(-1)?.debug;
+        if (debug)
+          debug.error = parseModelAction(result.text)
+            ? "操作不在候选中或选牌、分组不合法"
+            : "回复不是合法的操作 JSON";
+      }
       onFallback("invalid");
     } else onFallback(result.reason);
     return decideBasic(request);

@@ -4,6 +4,8 @@ import type { Action, GameEvent, GameMessage } from "@gec/engine/types";
 import { create } from "zustand";
 import { nextSeed } from "../infrastructure/services";
 import { serialTasks } from "../infrastructure/tasks";
+import { advanced } from "./ai/runtime";
+import type { MatchStatistics } from "./ai/statistics";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
   type MatchConfig,
@@ -22,7 +24,7 @@ import {
   view,
 } from "./view";
 
-type RunningMatch = ReturnType<typeof createMatch>;
+type RunningMatch = ReturnType<typeof openMatch>;
 
 function openMatch(
   config: MatchConfig,
@@ -34,11 +36,19 @@ function openMatch(
     config.seed > 0xffffffff
   )
     throw new Error("随机种子无效");
-  const bots = config.setup.座位.map(
-    (_, seat) =>
-      overrides?.[seat] ?? controllers[config.bots?.[seat] ?? "idleBot"],
-  );
-  return createMatch(config.mode, config.setup, bots);
+  const statistics: MatchStatistics = { seats: [], rows: [] };
+  const tracked = advanced.controllerFor(statistics.rows);
+  const bots = config.setup.座位.map((_, seat) => {
+    const controller =
+      overrides?.[seat] ?? controllers[config.bots?.[seat] ?? "idleBot"];
+    if (controller !== advanced.decide) return controller;
+    statistics.seats.push(seat);
+    return tracked;
+  });
+  return {
+    ...createMatch(config.mode, config.setup, bots),
+    statistics: statistics.seats.length ? statistics : undefined,
+  };
 }
 
 type Local = {
@@ -103,6 +113,7 @@ export function receiveChat(seat: number, text: string) {
 }
 
 interface Match {
+  statistics?: MatchStatistics;
   messages: { id: number; seat: number; text: string; expires: number }[];
   sendChat?: (seat: number, text: string) => void;
   perspectives?: {
@@ -146,7 +157,7 @@ export const useMatch = create<Match>((set, get) => {
       input.kind === "start" ? input : input.local;
     const { mode, seed } = current.config;
     const pending: MatchCommand[] = [];
-    const { game, events, restoredEventCount } = get();
+    const { game, events, restoredEventCount, statistics } = get();
     const previous = session;
     const task: Executing = {
       kind: "executing",
@@ -187,6 +198,7 @@ export const useMatch = create<Match>((set, get) => {
       );
       return {
         ...views,
+        statistics: match.statistics,
         decisionId:
           saved.record.commands.length -
           (wait?.kind === "duel" && wait.chosen && views.game.decision ? 1 : 0),
@@ -265,6 +277,7 @@ export const useMatch = create<Match>((set, get) => {
       if (!isActive()) return;
       session = previous;
       set({
+        statistics,
         perspectives: undefined,
         game,
         events,
@@ -364,7 +377,12 @@ export const useMatch = create<Match>((set, get) => {
       }
       if (session.kind === "replay") session.close();
       session = { kind: "replay", seek, close: tasks.close };
-      set({ playback: { index: 0, total }, failure: undefined, paused: false });
+      set({
+        playback: { index: 0, total },
+        failure: undefined,
+        paused: false,
+        statistics: undefined,
+      });
       await seek(0);
     },
     async seek(index) {
@@ -400,6 +418,7 @@ export const useMatch = create<Match>((set, get) => {
       };
       session = local;
       set({
+        statistics: match.statistics,
         game,
         events: saved.events,
         decisionId: saved.record.commands.length,
@@ -492,6 +511,7 @@ export const useMatch = create<Match>((set, get) => {
         sendChat: undefined,
         decisionId: undefined,
         game: undefined,
+        statistics: undefined,
         events: [],
         restoredEventCount: 0,
         error: undefined,

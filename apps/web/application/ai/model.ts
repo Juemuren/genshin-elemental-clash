@@ -29,15 +29,31 @@ export interface Generation {
   prompt: string;
   schema?: object;
 }
+export type Usage = {
+  input?: number;
+  output?: number;
+  thinking?: number;
+  total?: number;
+};
+export interface GenerationObserver {
+  usage: (value: Usage) => void;
+  request?: (value: Generation) => void;
+  response?: (text: string) => void;
+}
 
 // 一次调用只处理一个独立请求。提供方负责协议、认证及会话隔离。
 export interface TextModel {
+  name?: string;
   sampling?: SamplingCapabilities;
   fits?: (
     request: Generation,
     signal: AbortSignal,
   ) => Promise<boolean | undefined>;
-  generate: (request: Generation, signal: AbortSignal) => Promise<string>;
+  generate: (
+    request: Generation,
+    signal: AbortSignal,
+    observer?: GenerationObserver,
+  ) => Promise<string>;
   close: () => void;
 }
 

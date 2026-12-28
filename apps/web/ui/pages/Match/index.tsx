@@ -13,6 +13,7 @@ import { FighterPanel } from "./FighterPanel";
 import { MatchInfo } from "./MatchInfo";
 import { FloatingDetails, Help } from "./Overlays";
 import { PlayerFooter } from "./PlayerFooter";
+import { StatisticsButton } from "./Statistics";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 import { TrainingPiles } from "./TrainingPiles";
@@ -39,6 +40,9 @@ export function MatchScreen(props: MatchProps) {
               {lastEvent?.message.kind === "finished" && (
                 <p>{formatMessage(t, lastEvent.message.reason)}</p>
               )}
+              <div css={{ pointerEvents: "auto" }}>
+                <StatisticsButton />
+              </div>
             </div>
           </S.Result>
         ) : (

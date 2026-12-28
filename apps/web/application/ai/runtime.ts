@@ -16,6 +16,7 @@ import type {
   TextModel,
 } from "./model";
 import { styles } from "./presets";
+import type { DecisionStat, Outcome } from "./statistics";
 
 type Status =
   | {
@@ -125,8 +126,9 @@ export function applyRemoteConfig() {
   return advanced.prepare({
     availability: async () => "available",
     open: async () => ({
-      generate: async (request, signal) =>
-        (await chatCompletion(config, request, signal)).text,
+      name: config.model.trim(),
+      generate: async (request, signal, observer) =>
+        (await chatCompletion(config, request, signal, observer)).text,
       close: () => {},
     }),
   });
@@ -217,59 +219,90 @@ export function createRuntime() {
     stop();
     state.setState({ kind: "cancelled" }, true);
   }
-  const decide: BotController = async (request, signal) => {
-    signal?.throwIfAborted();
-    const current = active;
-    const started = performance.now();
-    function report(action: ReturnType<typeof decideBasic>, source: string) {
-      if (import.meta.env.DEV)
-        console.info(
-          `[高级人机] ${request.state.seat + 1} 号位 · ${source} · ${action.kind === "draw" ? `摸 ${action.count} 张` : action.kind} · ${Math.round(performance.now() - started)} ms`,
-        );
-      return action;
-    }
-    if (!current)
-      return report(decideBasic(request), "基础人机回退（模型未就绪）");
-    const combined = signal
-      ? AbortSignal.any([signal, current.signal])
-      : current.signal;
-    try {
-      let source = "LLM";
-      const controller = languageBot(
-        current.model,
-        (fallback) => {
-          if (!combined.aborted) state.setState({ fallback });
-          const reasons = {
-            timeout: "超时",
-            invalid: "无效操作",
-            failed: "调用失败",
-          };
-          source = `基础人机回退（${reasons[fallback]}）`;
-        },
-        timeoutMs,
-        () => {
-          source = "唯一操作";
-        },
-        style,
-        context,
-      );
-      const action = await controller(request, combined);
-      combined.throwIfAborted();
-      return report(action, source);
-    } catch (error) {
-      // 暂停和退出由会话处理。仅当玩家关闭或切换模型时，当前请求改由基础人机完成。
+  function controllerFor(rows?: DecisionStat[]): BotController {
+    return async (request, signal) => {
       signal?.throwIfAborted();
-      if (current.signal.aborted && error === current.signal.reason)
-        return report(decideBasic(request), "基础人机回退（模型已关闭）");
-      throw error;
-    }
-  };
+      const current = active;
+      const started = performance.now();
+      const row: DecisionStat = {
+        seat: request.state.seat,
+        phase: request.prompt.kind,
+        model: current?.model.name,
+        ms: 0,
+        outcome: "success",
+        attempts: [],
+      };
+      function finish(outcome: Outcome) {
+        if (!rows) return;
+        row.ms = performance.now() - started;
+        row.outcome = outcome;
+        rows.push(row);
+      }
+      function cancelled() {
+        finish("cancelled");
+      }
+      function report(action: ReturnType<typeof decideBasic>, source: string) {
+        if (import.meta.env.DEV)
+          console.info(
+            `[高级人机] ${request.state.seat + 1} 号位 · ${source} · ${action.kind === "draw" ? `摸 ${action.count} 张` : action.kind} · ${Math.round(performance.now() - started)} ms`,
+          );
+        return action;
+      }
+      if (!current) {
+        finish("unavailable");
+        return report(decideBasic(request), "基础人机回退（模型未就绪）");
+      }
+      signal?.addEventListener("abort", cancelled, { once: true });
+      const combined = signal
+        ? AbortSignal.any([signal, current.signal])
+        : current.signal;
+      try {
+        let source = "LLM";
+        const controller = languageBot(
+          current.model,
+          (fallback) => {
+            row.outcome = fallback;
+            if (!combined.aborted) state.setState({ fallback });
+            const reasons = {
+              timeout: "超时",
+              invalid: "无效操作",
+              failed: "调用失败",
+            };
+            source = `基础人机回退（${reasons[fallback]}）`;
+          },
+          timeoutMs,
+          () => {
+            source = "唯一操作";
+            row.outcome = "forced";
+          },
+          style,
+          context,
+          rows ? row.attempts : undefined,
+        );
+        const action = await controller(request, combined);
+        combined.throwIfAborted();
+        finish(row.outcome);
+        return report(action, source);
+      } catch (error) {
+        // 暂停和退出由会话处理。仅当玩家关闭或切换模型时，当前请求改由基础人机完成。
+        signal?.throwIfAborted();
+        if (current.signal.aborted && error === current.signal.reason) {
+          finish("unavailable");
+          return report(decideBasic(request), "基础人机回退（模型已关闭）");
+        }
+        throw error;
+      } finally {
+        signal?.removeEventListener("abort", cancelled);
+      }
+    };
+  }
   return {
     state,
     stop,
     cancel,
     prepare,
-    decide,
+    decide: controllerFor(),
+    controllerFor,
     setTimeoutSeconds,
     test,
     setProfile,

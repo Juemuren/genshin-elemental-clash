@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import {
@@ -84,6 +85,8 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
           choices: [{ message: { content } }],
           usage: {
             total_tokens: 123,
+            prompt_tokens: 70,
+            completion_tokens: 53,
             completion_tokens_details: { reasoning_tokens: 45 },
           },
         },
@@ -132,6 +135,46 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
       logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · end")),
     )
     .toBe(true);
+  await page.getByRole("button", { name: "暂停", exact: true }).click();
+  const stats = page.getByRole("dialog", { name: "人机统计" });
+  const open = page.getByRole("button", { name: "人机统计" });
+  await open.click();
+  await expect(stats.getByText("100.0% · 2/2")).toBeVisible();
+  await expect(stats.getByText("246", { exact: true })).toBeVisible();
+  await stats.getByRole("combobox", { name: "座位" }).click();
+  await page.getByRole("option", { name: "2 号位", exact: true }).click();
+  await expect(stats.getByText("246", { exact: true })).toBeVisible();
+  await stats.getByRole("combobox", { name: "阶段" }).click();
+  await page.getByRole("option", { name: "摸牌", exact: true }).click();
+  await expect(stats.getByText("100.0% · 1/1")).toBeVisible();
+  await stats.getByRole("button", { name: "决策明细" }).click();
+  await stats.locator("summary").first().click();
+  await expect(stats.getByText("example", { exact: true })).toBeVisible();
+  const exported = page.waitForEvent("download");
+  await stats.getByRole("button", { name: "导出本次 JSON" }).click();
+  const raw = await readFile(await (await exported).path(), "utf8");
+  expect(raw).not.toContain("fake-secret");
+  expect(JSON.parse(raw)).toMatchObject({
+    phase: "draw",
+    seat: 1,
+    attempts: [
+      {
+        debug: { prompt: expect.stringContaining("offers") },
+        usage: { input: 70, output: 53, thinking: 45, total: 123 },
+      },
+    ],
+  });
+  await page.keyboard.press("Escape");
+  await expect(stats).not.toBeVisible();
+  await page.getByRole("button", { name: "继续对局", exact: true }).click();
+  await page.getByRole("button", { name: "跳过摸牌", exact: true }).click();
+  await page.getByRole("button", { name: "结束出牌", exact: true }).click();
+  await page.getByRole("button", { name: "投降", exact: true }).click();
+  await page.getByRole("button", { name: "确认投降" }).click();
+  await open.click();
+  await expect(stats.getByText(/模型决策成功率/)).toBeVisible();
+  await expect(stats.getByText("100.0% · 4/4")).toBeVisible();
+  await stats.getByRole("button", { name: "关闭", exact: true }).click();
 });
 
 test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 JSON 格式", async ({
