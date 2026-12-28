@@ -24,6 +24,7 @@ import {
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { spacing } from "../../styles/tokens";
 import { HelpTip } from "../HelpTip";
 import { SettingChoice } from "./SettingChoice";
 
@@ -38,15 +39,17 @@ export function PlayStyle<P>({
   const text = style === "custom" ? custom : styles[style];
   return (
     <>
-      <span>{copy(t, "ai.personality")}</span>
-      <SettingChoice
-        name="style"
-        label={copy(t, "ai.personality")}
-        value={style}
-        format={(key) => copy(t, `ai.${key}`)}
-        onChange={(style) => setBotProfile({ style })}
-      />
-      <span>{copy(t, "ai.personaPrompt")}</span>
+      <div data-fields="">
+        <span>{copy(t, "ai.personality")}</span>
+        <SettingChoice
+          name="style"
+          label={copy(t, "ai.personality")}
+          value={style}
+          format={(key) => copy(t, `ai.${key}`)}
+          onChange={(style) => setBotProfile({ style })}
+        />
+      </div>
+      <span data-caption="">{copy(t, "ai.personaPrompt")}</span>
       <textarea
         rows={8}
         aria-label={copy(t, "ai.personaPrompt")}
@@ -87,7 +90,7 @@ export function SamplingEditor<P>({
   }
   return (
     <>
-      <span>{copy(t, "ai.sampling")}</span>
+      <span data-caption="">{copy(t, "ai.sampling")}</span>
       {modes?.length ? (
         <SettingChoice
           name="sampling"
@@ -388,7 +391,7 @@ export function Probe<P>({
           }}
         />
       </div>
-      <span>{copy(t, "ai.prompt")}</span>
+      <span data-caption="">{copy(t, "ai.prompt")}</span>
       <textarea
         aria-label={copy(t, "ai.prompt")}
         rows={4}
@@ -399,7 +402,7 @@ export function Probe<P>({
           setBotProfile({ testPrompt: e.target.value });
         }}
       />
-      <span>{copy(t, "ai.constraint")}</span>
+      <span data-caption="">{copy(t, "ai.constraint")}</span>
       <textarea
         aria-label={copy(t, "ai.constraint")}
         rows={5}
@@ -413,14 +416,10 @@ export function Probe<P>({
         }}
       />
       <footer>
-        {remote && (
-          <small css={{ alignSelf: "center", marginRight: "auto" }}>
-            {copy(t, "ai.remoteNotice")}
-          </small>
-        )}
         {preset && (
           <button
             type="button"
+            css={{ marginRight: "auto" }}
             disabled={busy}
             onClick={() => {
               setBotProfile({ testPrompt: prompt, testSchema: schema });
@@ -431,22 +430,28 @@ export function Probe<P>({
             {copy(t, "ai.editCopy")}
           </button>
         )}
-        {busy ? (
-          <button type="button" onClick={cancel}>
-            {copy(t, "common.cancel")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={!available || !prompt.trim()}
-            onClick={run}
-          >
-            {remote ? copy(t, "ai.sendTest") : copy(t, "ai.run")}
-          </button>
-        )}
+        <div css={{ display: "flex", alignItems: "center", gap: spacing.sm }}>
+          {busy && <strong>{copy(t, "ai.running")}</strong>}
+          {!busy && (remote || !ready) && (
+            <small>
+              {remote ? copy(t, "ai.remoteNotice") : copy(t, "ai.notReady")}
+            </small>
+          )}
+          {busy ? (
+            <button type="button" onClick={cancel}>
+              {copy(t, "common.cancel")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!available || !prompt.trim()}
+              onClick={run}
+            >
+              {remote ? copy(t, "ai.sendTest") : copy(t, "ai.run")}
+            </button>
+          )}
+        </div>
       </footer>
-      {!remote && !ready && <small>{copy(t, "ai.notReady")}</small>}
-      {busy && <strong>{copy(t, "ai.running")}</strong>}
       {result && (
         <article aria-live="polite">
           <strong>

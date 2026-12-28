@@ -1,7 +1,13 @@
 or {
-  JsxOpeningElement(name=$name),
-  JsxSelfClosingElement(name=$name)
-} where {
-  $name <: r"^Choice$",
-  register_diagnostic(span=$name, message="设置下拉框请用 SettingChoice，选项及顺序由设置定义提供。", severity="error")
+  JsPropertyObjectMember(name=$selector) where {
+    $selector <: r"(?is).*(?:^|[\s>,])span\s*(?:,.*|['\x22]?)$",
+    register_diagnostic(span=$selector, message="设置区的 span 选择器也会命中下拉菜单。请为标签指定专用属性或排除 [popover]。", severity="error")
+  },
+  or {
+    JsxOpeningElement(name=$name),
+    JsxSelfClosingElement(name=$name)
+  } where {
+    $name <: r"^Choice$",
+    register_diagnostic(span=$name, message="设置下拉框请用 SettingChoice，选项及顺序由设置定义提供。", severity="error")
+  }
 }

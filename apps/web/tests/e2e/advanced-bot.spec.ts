@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import {
+  expectCenteredMenu,
   expectWithin,
   renderedTextBox,
   screenBox,
@@ -49,10 +50,10 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   await provider.click();
   await page.getByRole("option", { name: "远程 LLM" }).click();
   await page.getByRole("button", { name: "模型测试" }).click();
-  const address = page.getByRole("textbox", { name: "API 地址", exact: true });
+  const address = page.getByRole("textbox", { name: "基础地址", exact: true });
   await address.fill("https://model.invalid/v1/");
   await page
-    .getByRole("textbox", { name: "模型", exact: true })
+    .getByRole("textbox", { name: "模型名称", exact: true })
     .fill("example");
   const key = page.getByLabel("API Key").and(page.locator("input"));
   await key.fill("fake-secret");
@@ -139,8 +140,8 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
   await page.getByRole("option", { name: "远程 LLM" }).click();
   await page.getByRole("button", { name: "模型测试" }).click();
   const key = page.getByLabel("API Key", { exact: true });
-  const model = page.getByRole("textbox", { name: "模型", exact: true });
-  const address = page.getByRole("textbox", { name: "API 地址", exact: true });
+  const model = page.getByRole("textbox", { name: "模型名称", exact: true });
+  const address = page.getByRole("textbox", { name: "基础地址", exact: true });
   for (const [provider, base, name, format, width, height] of [
     [
       "DeepSeek",
@@ -187,6 +188,18 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     });
     await page.getByRole("button", { name: "发送远程测试" }).click();
     await expect(page.getByText(/符合 Schema/)).toBeVisible();
+  }
+});
+
+test("风格预设和测试用例菜单在视口居中", async ({ page }) => {
+  await openApp(page);
+  await openProvider(page);
+  for (const name of ["风格预设", "测试用例"]) {
+    if (name === "测试用例")
+      await page.getByRole("button", { name: "模型测试" }).click();
+    await page.getByRole("combobox", { name }).click();
+    await expectCenteredMenu(page.getByRole("listbox"));
+    await page.keyboard.press("Escape");
   }
 });
 

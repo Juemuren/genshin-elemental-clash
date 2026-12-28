@@ -44,7 +44,7 @@ const workspace = css({
       gridTemplateColumns: "minmax(0,1fr)",
     },
   },
-  "section > span": { color: "var(--text-muted)", marginTop: spacing.xs },
+  "[data-caption]": { color: "var(--text-muted)", marginTop: spacing.xs },
   ...choiceField({ width: "100%" }),
   nav: {
     display: "grid",
@@ -92,7 +92,7 @@ const workspace = css({
   },
   textarea: { resize: "vertical" },
   "textarea:read-only": { color: "var(--text-muted)" },
-  "input[type=number]": { width: 96 },
+  "form input[type=number]": { width: 96 },
   progress: { width: "100%", accentColor: "var(--accent)" },
   footer: {
     display: "flex",
