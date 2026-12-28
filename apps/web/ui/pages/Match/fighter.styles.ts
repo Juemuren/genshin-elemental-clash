@@ -135,7 +135,6 @@ export const Identity = styled.div({
     alignContent: "center",
     justifyItems: "center",
     textAlign: "center",
-    "& img": { width: 27, height: 27 },
     "& h2": {
       fontSize: stageSize(11, 17),
       lineHeight: 1.1,
@@ -151,7 +150,6 @@ export const FighterMark = styled.div({
   justifyItems: "center",
   opacity: 0.19,
   zIndex: cardLayers.decoration,
-  img: { width: 60, height: 60 },
 });
 export const FighterName = styled.div({
   display: "grid",
@@ -270,7 +268,6 @@ export const Badges = styled.button({
   color: "var(--text-muted)",
   fontSize: typography.size.micro,
   "&&": { border: 0, background: "transparent", padding: "0 2px" },
-  img: { width: 13, height: 13 },
 });
 export const Zone = styled.div({
   "[data-seat] &": {

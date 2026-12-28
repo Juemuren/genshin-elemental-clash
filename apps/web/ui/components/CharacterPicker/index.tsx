@@ -3,6 +3,7 @@ import { deputiesFor } from "@gec/content/mode-setup";
 import { ArrowLeftRight, ChevronLeft, X } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ExactProps } from "../../exactProps";
 import { useControls } from "../../hooks/controls";
 import { useCommands } from "../../hooks/scene";
 import { copy, entity } from "../../i18n";
@@ -46,19 +47,22 @@ export function GeneralHelp() {
   );
 }
 
-export function CharacterPicker({
+export function CharacterPicker<P>({
   candidates,
   initial,
   paired = false,
   busy = false,
   confirm,
-}: {
-  candidates: readonly string[];
-  initial?: string;
-  paired?: boolean;
-  busy?: boolean;
-  confirm: (choice: Choice) => void;
-}) {
+}: ExactProps<
+  {
+    candidates: readonly string[];
+    initial?: string;
+    paired?: boolean;
+    busy?: boolean;
+    confirm: (choice: Choice) => void;
+  },
+  P
+>) {
   const { t } = useTranslation();
   const [selection, select] = useState(initial);
   const selected =
@@ -255,7 +259,7 @@ export function CharacterPicker({
                   }}
                   onClick={() => inspect(name)}
                 >
-                  <CharacterFace name={name} faction={paired} />
+                  <CharacterFace usage="card" name={name} faction={paired} />
                 </S.Card>
               ))}
             </S.Cards>
@@ -269,7 +273,7 @@ export function CharacterPicker({
           <S.Detail data-paginated={paginated}>
             {preview && (
               <S.DetailTitle>
-                <CharacterFace name={preview} faction={paired} />
+                <CharacterFace usage="title" name={preview} faction={paired} />
               </S.DetailTitle>
             )}
             {preview && (
@@ -376,12 +380,20 @@ export function CharacterPicker({
   );
 }
 
-function CharacterFace({ name, faction }: { name: string; faction: boolean }) {
+function CharacterFace({
+  name,
+  faction,
+  usage,
+}: {
+  name: string;
+  faction: boolean;
+  usage: "card" | "title";
+}) {
   const { t } = useTranslation();
   const character = characterInfo(name);
   return (
     <>
-      <ElementIcon element={character.element} />
+      <ElementIcon usage={usage} element={character.element} />
       <strong>{entity(t, "characters", name, "name")}</strong>
       {faction && <span>{character.template.子势力}</span>}
       <span>

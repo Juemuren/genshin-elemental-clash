@@ -48,7 +48,6 @@ export const Card = styled.button({
   gap: spacing.xs,
   background:
     "linear-gradient(155deg, color-mix(in srgb, var(--element) 19%, var(--character-shade)), var(--character-shade) 76%)",
-  img: { width: 20, height: 20, pointerEvents: "none" },
   span: { fontSize: typography.size.label, color: "var(--text-muted)" },
   "&[draggable=true]": { cursor: "grab" },
   "&[draggable=true]:active": { cursor: "grabbing" },
@@ -106,12 +105,10 @@ export const DetailTitle = styled.div({
   flexShrink: 0,
   justifyItems: "start",
   gap: spacing.xs,
-  img: { width: 24, height: 24 },
   strong: { fontSize: typography.size.heading },
   span: { color: "var(--text-muted)", fontSize: typography.size.detail },
   [panelQueries.pickerCompactHeight]: {
     ...compactTitle,
-    img: { width: 18, height: 18 },
     strong: { fontSize: typography.size.body },
     span: { fontSize: typography.size.label },
   },

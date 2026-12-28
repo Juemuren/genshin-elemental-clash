@@ -1,4 +1,7 @@
-export function FourPointStar({ outline = false }: { outline?: boolean }) {
+import type { ExactProps } from "../exactProps";
+export function FourPointStar<P>({
+  outline = false,
+}: ExactProps<{ outline?: boolean }, P>) {
   return (
     <svg
       aria-hidden="true"

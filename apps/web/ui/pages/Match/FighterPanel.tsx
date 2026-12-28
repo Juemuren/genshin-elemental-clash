@@ -230,7 +230,7 @@ export function FighterPanel({
         <S.Identity>
           {!pair && !hidden && fighter.element && (
             <S.FighterMark aria-hidden="true">
-              <ElementIcon element={fighter.element} />
+              <ElementIcon usage="mark" element={fighter.element} />
             </S.FighterMark>
           )}
           {pair ? (
@@ -309,7 +309,9 @@ export function FighterPanel({
               <span key={label}>{icon}</span>
             ))}
             {badges.length > 3 && <span>+{badges.length - 3}</span>}
-            {fighter.aura && <ElementIcon element={fighter.aura} />}
+            {fighter.aura && (
+              <ElementIcon usage="aura" element={fighter.aura} />
+            )}
           </S.Badges>
         )}
         <CharacterPiles piles={fighter.piles} open={openPile} />

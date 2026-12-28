@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { panelContracts } from "../../ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
-import { screenBox } from "./geometry";
+import { expectWithin, screenBox, tolerance } from "./geometry";
 import {
   expectDialogFieldSpacing,
   expectPanelLayout,
@@ -37,6 +37,14 @@ async function expectCharacterDetail(
 
 async function expectChoiceTargets(cards: Locator, slots: Locator) {
   for (const card of await cards.all()) await expectTouchTarget(card);
+  const size = await cards
+    .locator("img")
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [Number.parseFloat(style.width), Number.parseFloat(style.height)];
+    });
+  for (const side of size) expectWithin(side, 20, tolerance.contract);
   for (const slot of await slots.all()) await expectTouchTarget(slot);
 }
 

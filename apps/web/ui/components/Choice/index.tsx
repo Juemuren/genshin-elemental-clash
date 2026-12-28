@@ -83,13 +83,16 @@ const trigger = css({
   "& > svg": { verticalAlign: "-0.15em", marginLeft: "0.2em" },
 });
 
-export function ChoiceContent({
+export function ChoiceContent<P>({
   text,
   selected,
-}: {
-  text: string;
-  selected: boolean;
-}): readonly [label: string, mark: ReactElement] {
+}: ExactProps<
+  {
+    text: string;
+    selected: boolean;
+  },
+  P
+>): readonly [label: string, mark: ReactElement] {
   // 两种状态都保留图标占位，避免选中时文字移动。
   return [
     text,
