@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { observeLayout } from "../../hooks/observeLayout";
+import type { ExactProps } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { choiceMenu } from "../../styles/mixins";
 
@@ -111,7 +112,7 @@ export function ChoiceContent({
 type ChoiceProps<T extends string | number> = {
   placement?: ChoicePlacement;
   label: string;
-  options: readonly (readonly [T, string, T?])[];
+  options: readonly (readonly [T, string, NoInfer<T>?])[];
   value: NoInfer<T>;
   onChange: (value: NoInfer<T>) => void;
   disabled?: boolean;
@@ -124,7 +125,7 @@ export function Choice<const T extends string | number, P>({
   value,
   onChange,
   disabled,
-}: ChoiceProps<T> & P & Record<Exclude<keyof P, keyof ChoiceProps<T>>, never>) {
+}: ExactProps<ChoiceProps<T>, P>) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLSpanElement>(null);

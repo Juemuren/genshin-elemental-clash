@@ -3,6 +3,7 @@ import {
   settingSpecs,
   workbenchChoices,
 } from "../../../application/settings";
+import type { ExactProps } from "../../styles/choiceField";
 import { Choice, type ChoicePlacement } from "../Choice";
 
 type Settings = Stored & {
@@ -16,7 +17,18 @@ const choices: {
   [K in EnumName]: { values: readonly Settings[K][] };
 } = { ...settingSpecs, ...workbenchChoices };
 
-export function SettingChoice<K extends EnumName>({
+type SettingProps<K extends EnumName> = {
+  name: K;
+  placement?: ChoicePlacement;
+  disabled?: boolean;
+  allowed?: readonly NoInfer<Settings[K]>[];
+  label: string;
+  value: NoInfer<Settings[K]>;
+  format: (value: Settings[K]) => string;
+  onChange: (value: Settings[K]) => void;
+};
+
+export function SettingChoice<K extends EnumName, P>({
   name,
   placement,
   disabled,
@@ -25,16 +37,7 @@ export function SettingChoice<K extends EnumName>({
   value,
   format,
   onChange,
-}: {
-  name: K;
-  placement?: ChoicePlacement;
-  disabled?: boolean;
-  allowed?: readonly Settings[K][];
-  label: string;
-  value: NoInfer<Settings[K]>;
-  format: (value: Settings[K]) => string;
-  onChange: (value: Settings[K]) => void;
-}) {
+}: ExactProps<SettingProps<K>, P>) {
   return (
     <Choice
       placement={placement}

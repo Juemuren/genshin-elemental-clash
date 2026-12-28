@@ -22,7 +22,10 @@ const compactSettings = {
     height: 44,
     padding: 0,
   },
-  "button svg": { width: 24, height: 24 },
+  "header button:where(:not([role])) svg,button[aria-describedby] svg": {
+    width: 24,
+    height: 24,
+  },
   "[role=tab]": { minHeight: 46, padding: "8px 12px" },
   "[role=tabpanel]": {
     paddingInline: 4,

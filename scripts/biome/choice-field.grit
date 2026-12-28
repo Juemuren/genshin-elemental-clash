@@ -4,6 +4,6 @@ or {
     $method <: r".*\.(?:querySelector(?:All)?|closest|matches)"
   }
 } where {
-  $key <: r"(?is).*(?:combobox|role\s*=\s*[^a-z]?(?:listbox|treeitem|option|tree)\b).*",
+  $key <: r"(?is).*(?:\bbutton(?:\s+|\s*>\s*)svg\b|\[\s*role\s*=\s*[^a-z]?(?:combobox|listbox|treeitem|option|tree)\b).*",
   register_diagnostic(span=$key, message="通过 Choice 和 choiceField 调整下拉框，勿直接操作内部元素。", severity="error")
 }

@@ -30,7 +30,7 @@ const scene = css({
     fontSize: stageSize(14, 18),
     margin: "8px 0 58px 4px",
   },
-  button: {
+  "button:where(:not([role]))": {
     position: "relative",
     display: "block",
     marginBottom: 12,

@@ -22,7 +22,7 @@ export const EquipmentSlots = styled.div({
       textAlign: "center",
       fontSize: typography.size.tiny,
     },
-    "& > button": {
+    "& > button:where(:not([role]))": {
       position: "relative",
       zIndex: cardLayers.target,
       gridTemplateColumns: "12px minmax(0,1fr)",

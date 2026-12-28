@@ -11,3 +11,11 @@ choiceField({ textAlign: "left" });
 declare const resize: ResizeObserverCallback;
 // @ts-expect-error 初始测量和后续测量共用无参回调。
 observeLayout(resize, document.body);
+
+declare const conditional:
+  | { width: number }
+  | { width: number; position: "absolute" };
+// @ts-expect-error 部分分支包含未开放的定位参数。
+choiceField(conditional);
+// @ts-expect-error 不允许用不对称内边距移动内容。
+choiceField({ padding: "0 2px 0 50px" });

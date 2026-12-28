@@ -103,7 +103,7 @@ export const Actions = styled.div({
   gridTemplateColumns: "1fr 1fr",
   gap: 16,
   "& > button:only-of-type, & > [data-command-hints]": { gridColumn: "1/-1" },
-  button: {
+  "button:where(:not([role]))": {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -113,8 +113,12 @@ export const Actions = styled.div({
     borderRadius: 8,
     transition: "transform .16s, border-color .16s",
   },
-  "button:hover:not(:disabled)": { transform: "translateY(-2px)" },
-  "button:active:not(:disabled)": { transform: "translateY(0)" },
+  "button:where(:not([role])):hover:not(:disabled)": {
+    transform: "translateY(-2px)",
+  },
+  "button:where(:not([role])):active:not(:disabled)": {
+    transform: "translateY(0)",
+  },
 });
 
 export const Entry = styled.div({ marginTop: 48 });
