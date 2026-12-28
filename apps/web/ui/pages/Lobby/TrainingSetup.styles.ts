@@ -1,14 +1,9 @@
 import styled from "@emotion/styled";
-import { Panel, PanelBody } from "../../components/Panel";
 import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { radius, spacing } from "../../styles/tokens";
 
-export const Picker = styled(Panel)({
-  container: "training / size",
-});
-
-export const PickerBody = styled(PanelBody)({
+export const PickerBody = styled.div({
   display: "grid",
   gap: spacing.sm,
   gridTemplateRows: "auto minmax(0, 1fr)",

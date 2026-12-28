@@ -14,7 +14,6 @@ import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { PlayStyle, Probe, SamplingEditor } from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
-const panel = css({ container: "workbench / inline-size" });
 const workspace = css({
   display: "grid",
   gridTemplateColumns: "minmax(240px, 32%) minmax(0, 1fr)",
@@ -205,7 +204,7 @@ export function AdvancedSettings({
           </div>
           <Panel
             ref={workbench}
-            css={panel}
+            container="workbench"
             layout={{ width: 960, height: 680, scroll: "body" }}
             onClose={() => setTesting(false)}
             aria-label={copy(t, "ai.title")}
@@ -217,101 +216,107 @@ export function AdvancedSettings({
                 onClick={() => workbench.current?.close()}
               />
             </PanelHeader>
-            <PanelScrollBody css={workspace}>
-              <section>
-                <span>{provider}</span>
-                <SettingChoice
-                  placement="anchor"
-                  label={provider}
-                  name="botProvider"
-                  value={botProvider}
-                  format={(key) => copy(t, `ai.${key}`)}
-                  onChange={setBotProvider}
-                />
-                <span
-                  css={{ display: "flex", alignItems: "center", height: "1lh" }}
-                >
-                  {copy(t, "ai.context")}
-                  <HelpTip
-                    label={copy(t, "ai.contextHelp")}
-                    text={copy(t, "ai.contextHint")}
+            <PanelScrollBody>
+              <div css={workspace}>
+                <section>
+                  <span>{provider}</span>
+                  <SettingChoice
+                    placement="anchor"
+                    label={provider}
+                    name="botProvider"
+                    value={botProvider}
+                    format={(key) => copy(t, `ai.${key}`)}
+                    onChange={setBotProvider}
                   />
-                </span>
-                <SettingChoice
-                  placement="anchor"
-                  name="context"
-                  label={copy(t, "ai.context")}
-                  value={botProfile.context}
-                  format={(key) => copy(t, `ai.context_${key}`)}
-                  onChange={(context) => setBotProfile({ context })}
-                />
-                <span>{copy(t, "ai.timeout")}</span>
-                <SettingChoice
-                  placement="anchor"
-                  label={copy(t, "ai.timeout")}
-                  name="botTimeout"
-                  value={botTimeout}
-                  format={(seconds) => copy(t, "ai.seconds", { seconds })}
-                  onChange={setBotTimeout}
-                />
-                <aside>
-                  <strong role="status">
-                    {copy(t, `ai.${status.kind}`)}
-                    {status.kind === "loading" &&
-                      status.progress !== undefined &&
-                      ` ${status.progress}%`}
-                  </strong>
-                  <p>{copy(t, guidance[status.kind])}</p>
-                  {status.kind === "loading" && (
-                    <progress
-                      aria-label={copy(t, "ai.progress")}
-                      max={100}
-                      value={status.progress}
+                  <span
+                    css={{
+                      display: "flex",
+                      alignItems: "center",
+                      height: "1lh",
+                    }}
+                  >
+                    {copy(t, "ai.context")}
+                    <HelpTip
+                      label={copy(t, "ai.contextHelp")}
+                      text={copy(t, "ai.contextHint")}
+                    />
+                  </span>
+                  <SettingChoice
+                    placement="anchor"
+                    name="context"
+                    label={copy(t, "ai.context")}
+                    value={botProfile.context}
+                    format={(key) => copy(t, `ai.context_${key}`)}
+                    onChange={(context) => setBotProfile({ context })}
+                  />
+                  <span>{copy(t, "ai.timeout")}</span>
+                  <SettingChoice
+                    placement="anchor"
+                    label={copy(t, "ai.timeout")}
+                    name="botTimeout"
+                    value={botTimeout}
+                    format={(seconds) => copy(t, "ai.seconds", { seconds })}
+                    onChange={setBotTimeout}
+                  />
+                  <aside>
+                    <strong role="status">
+                      {copy(t, `ai.${status.kind}`)}
+                      {status.kind === "loading" &&
+                        status.progress !== undefined &&
+                        ` ${status.progress}%`}
+                    </strong>
+                    <p>{copy(t, guidance[status.kind])}</p>
+                    {status.kind === "loading" && (
+                      <progress
+                        aria-label={copy(t, "ai.progress")}
+                        max={100}
+                        value={status.progress}
+                      />
+                    )}
+                    {action()}
+                  </aside>
+                  {(status.kind === "ready" || botProfile.sampling) && (
+                    <SamplingEditor
+                      key={JSON.stringify([status.kind, botProfile.sampling])}
+                      botProfile={botProfile}
+                      setBotProfile={setBotProfile}
+                      capabilities={
+                        status.kind === "ready" ? status.sampling : undefined
+                      }
                     />
                   )}
-                  {action()}
-                </aside>
-                {(status.kind === "ready" || botProfile.sampling) && (
-                  <SamplingEditor
-                    key={JSON.stringify([status.kind, botProfile.sampling])}
-                    botProfile={botProfile}
-                    setBotProfile={setBotProfile}
-                    capabilities={
-                      status.kind === "ready" ? status.sampling : undefined
-                    }
-                  />
-                )}
-              </section>
-              <section>
-                <nav>
-                  <button
-                    type="button"
-                    aria-pressed={!testing}
-                    onClick={() => setTesting(false)}
-                  >
-                    {copy(t, "ai.style")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={testing}
-                    onClick={() => setTesting(true)}
-                  >
-                    {copy(t, "ai.probe")}
-                  </button>
-                </nav>
-                {testing ? (
-                  <Probe
-                    botProfile={botProfile}
-                    setBotProfile={setBotProfile}
-                    ready={status.kind === "ready"}
-                  />
-                ) : (
-                  <PlayStyle
-                    botProfile={botProfile}
-                    setBotProfile={setBotProfile}
-                  />
-                )}
-              </section>
+                </section>
+                <section>
+                  <nav>
+                    <button
+                      type="button"
+                      aria-pressed={!testing}
+                      onClick={() => setTesting(false)}
+                    >
+                      {copy(t, "ai.style")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={testing}
+                      onClick={() => setTesting(true)}
+                    >
+                      {copy(t, "ai.probe")}
+                    </button>
+                  </nav>
+                  {testing ? (
+                    <Probe
+                      botProfile={botProfile}
+                      setBotProfile={setBotProfile}
+                      ready={status.kind === "ready"}
+                    />
+                  ) : (
+                    <PlayStyle
+                      botProfile={botProfile}
+                      setBotProfile={setBotProfile}
+                    />
+                  )}
+                </section>
+              </div>
             </PanelScrollBody>
           </Panel>
         </>

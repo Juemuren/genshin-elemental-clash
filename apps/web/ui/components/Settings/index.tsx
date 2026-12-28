@@ -31,7 +31,7 @@ const compactSettings = {
 } as const;
 
 const settings = css({
-  container: "settings / size",
+  display: "contents",
   '[role="tablist"]': {
     display: "flex",
     borderBottom: "1px solid var(--border)",
@@ -183,165 +183,167 @@ export function Settings({
       <Panel
         layout={{ width: 560, height: 448, scroll: "body" }}
         ref={dialog}
-        css={settings}
+        container="settings"
         aria-label={title}
         onClose={(event) => {
           if (event.target !== event.currentTarget) return;
           setActive("interfaceSettings");
         }}
       >
-        <div css={{ display: "grid", gap: "inherit" }}>
-          <PanelHeader>
-            <strong>{title}</strong>
-            <CloseButton
-              label={copy(t, "common.close")}
-              onClick={() => dialog.current?.close()}
-            />
-          </PanelHeader>
-          <div data-region="tabs" role="tablist" aria-label={title}>
-            {tabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                id={`${id}-${tab}`}
-                aria-controls={`${id}-${tab}-panel`}
-                aria-selected={active === tab}
-                tabIndex={active === tab ? 0 : -1}
-                onClick={() => {
-                  setActive(tab);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
-                    return;
-                  event.preventDefault();
-                  const direction = event.key === "ArrowRight" ? 1 : -1;
-                  const next = tabs.at(
-                    (tabs.indexOf(tab) + direction) % tabs.length,
-                  );
-                  const button = document.getElementById(`${id}-${next}`);
-                  button?.focus();
-                  button?.click();
-                }}
-              >
-                {copy(t, `settings.${tab}`)}
-              </button>
-            ))}
+        <div css={settings}>
+          <div css={{ display: "grid", gap: "inherit" }}>
+            <PanelHeader>
+              <strong>{title}</strong>
+              <CloseButton
+                label={copy(t, "common.close")}
+                onClick={() => dialog.current?.close()}
+              />
+            </PanelHeader>
+            <div data-region="tabs" role="tablist" aria-label={title}>
+              {tabs.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  id={`${id}-${tab}`}
+                  aria-controls={`${id}-${tab}-panel`}
+                  aria-selected={active === tab}
+                  tabIndex={active === tab ? 0 : -1}
+                  onClick={() => {
+                    setActive(tab);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
+                      return;
+                    event.preventDefault();
+                    const direction = event.key === "ArrowRight" ? 1 : -1;
+                    const next = tabs.at(
+                      (tabs.indexOf(tab) + direction) % tabs.length,
+                    );
+                    const button = document.getElementById(`${id}-${next}`);
+                    button?.focus();
+                    button?.click();
+                  }}
+                >
+                  {copy(t, `settings.${tab}`)}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        <PanelScrollBody
-          data-region="preferences"
-          role="tabpanel"
-          id={`${id}-interfaceSettings-panel`}
-          aria-labelledby={`${id}-interfaceSettings`}
-          hidden={active !== "interfaceSettings"}
-        >
-          <div>
-            {copy(t, "settings.aspectRatio")}
-            <SettingChoice
-              label={copy(t, "settings.aspectRatio")}
-              value={ratio}
-              name="ratio"
-              format={(key) =>
-                key === "auto" ? copy(t, "settings.aspectRatioAuto") : key
-              }
-              onChange={setRatio}
-            />
-          </div>
-          <label>
-            {copy(t, "settings.fullscreen")}
-            <input
-              type="checkbox"
-              disabled={!fullscreen.available || fullscreen.pending}
-              checked={fullscreen.active}
-              onChange={fullscreen.toggle}
-            />
-          </label>
-          {!fullscreen.available && (
-            <small>{copy(t, "settings.fullscreenUnavailable")}</small>
-          )}
-          {fullscreen.failed && (
-            <small role="alert">{copy(t, "settings.fullscreenFailed")}</small>
-          )}
-          <label>
-            {copy(t, "settings.forceLandscape")}
-            <input
-              type="checkbox"
-              checked={landscape}
-              onChange={(event) => setLandscape(event.target.checked)}
-            />
-          </label>
-        </PanelScrollBody>
-        <PanelScrollBody
-          data-region="preferences"
-          role="tabpanel"
-          id={`${id}-controlSettings-panel`}
-          aria-labelledby={`${id}-controlSettings`}
-          hidden={active !== "controlSettings"}
-        >
-          <div>
-            <label htmlFor={targetId}>
-              {copy(t, "settings.autoSelectTarget")}
-            </label>
-            <HelpTip
-              id={hintId}
-              label={copy(t, "settings.autoSelectTargetHelp")}
-              text={copy(t, "settings.autoSelectTargetHint")}
-            />
-            <input
-              id={targetId}
-              aria-describedby={hintId}
-              type="checkbox"
-              checked={autoSelectTarget}
-              onChange={(event) => setAutoSelectTarget(event.target.checked)}
-            />
-          </div>
-          {(["keyboard", "gamepad"] as const).map((device) => (
-            <label key={device}>
-              {copy(
-                t,
-                device === "keyboard"
-                  ? "settings.keyboard"
-                  : "settings.gamepad",
-              )}
+          <PanelScrollBody
+            data-region="preferences"
+            role="tabpanel"
+            id={`${id}-interfaceSettings-panel`}
+            aria-labelledby={`${id}-interfaceSettings`}
+            hidden={active !== "interfaceSettings"}
+          >
+            <div>
+              {copy(t, "settings.aspectRatio")}
+              <SettingChoice
+                label={copy(t, "settings.aspectRatio")}
+                value={ratio}
+                name="ratio"
+                format={(key) =>
+                  key === "auto" ? copy(t, "settings.aspectRatioAuto") : key
+                }
+                onChange={setRatio}
+              />
+            </div>
+            <label>
+              {copy(t, "settings.fullscreen")}
               <input
                 type="checkbox"
-                checked={device === "keyboard" ? keyboard : gamepad}
-                onChange={(e) => changeDevice(device, e.target.checked)}
+                disabled={!fullscreen.available || fullscreen.pending}
+                checked={fullscreen.active}
+                onChange={fullscreen.toggle}
               />
             </label>
-          ))}
-          <div>
-            {copy(t, "settings.hints")}
-            <SettingChoice
-              label={copy(t, "settings.hints")}
-              value={hints}
-              name="hints"
-              format={(key) => copy(t, `settings.hint_${key}`)}
-              onChange={changeHints}
+            {!fullscreen.available && (
+              <small>{copy(t, "settings.fullscreenUnavailable")}</small>
+            )}
+            {fullscreen.failed && (
+              <small role="alert">{copy(t, "settings.fullscreenFailed")}</small>
+            )}
+            <label>
+              {copy(t, "settings.forceLandscape")}
+              <input
+                type="checkbox"
+                checked={landscape}
+                onChange={(event) => setLandscape(event.target.checked)}
+              />
+            </label>
+          </PanelScrollBody>
+          <PanelScrollBody
+            data-region="preferences"
+            role="tabpanel"
+            id={`${id}-controlSettings-panel`}
+            aria-labelledby={`${id}-controlSettings`}
+            hidden={active !== "controlSettings"}
+          >
+            <div>
+              <label htmlFor={targetId}>
+                {copy(t, "settings.autoSelectTarget")}
+              </label>
+              <HelpTip
+                id={hintId}
+                label={copy(t, "settings.autoSelectTargetHelp")}
+                text={copy(t, "settings.autoSelectTargetHint")}
+              />
+              <input
+                id={targetId}
+                aria-describedby={hintId}
+                type="checkbox"
+                checked={autoSelectTarget}
+                onChange={(event) => setAutoSelectTarget(event.target.checked)}
+              />
+            </div>
+            {(["keyboard", "gamepad"] as const).map((device) => (
+              <label key={device}>
+                {copy(
+                  t,
+                  device === "keyboard"
+                    ? "settings.keyboard"
+                    : "settings.gamepad",
+                )}
+                <input
+                  type="checkbox"
+                  checked={device === "keyboard" ? keyboard : gamepad}
+                  onChange={(e) => changeDevice(device, e.target.checked)}
+                />
+              </label>
+            ))}
+            <div>
+              {copy(t, "settings.hints")}
+              <SettingChoice
+                label={copy(t, "settings.hints")}
+                value={hints}
+                name="hints"
+                format={(key) => copy(t, `settings.hint_${key}`)}
+                onChange={changeHints}
+              />
+            </div>
+          </PanelScrollBody>
+          <PanelScrollBody
+            data-region="preferences"
+            role="tabpanel"
+            id={`${id}-aiSettings-panel`}
+            aria-labelledby={`${id}-aiSettings`}
+            hidden={active !== "aiSettings"}
+          >
+            <AdvancedSettings
+              {...{
+                advancedBot,
+                botProvider,
+                setAdvancedBot,
+                setBotProvider,
+                botTimeout,
+                setBotTimeout,
+                botProfile,
+                setBotProfile,
+              }}
             />
-          </div>
-        </PanelScrollBody>
-        <PanelScrollBody
-          data-region="preferences"
-          role="tabpanel"
-          id={`${id}-aiSettings-panel`}
-          aria-labelledby={`${id}-aiSettings`}
-          hidden={active !== "aiSettings"}
-        >
-          <AdvancedSettings
-            {...{
-              advancedBot,
-              botProvider,
-              setAdvancedBot,
-              setBotProvider,
-              botTimeout,
-              setBotTimeout,
-              botProfile,
-              setBotProfile,
-            }}
-          />
-        </PanelScrollBody>
+          </PanelScrollBody>
+        </div>
       </Panel>
     </>
   );

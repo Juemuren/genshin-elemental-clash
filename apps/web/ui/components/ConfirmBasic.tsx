@@ -50,14 +50,16 @@ function ConfirmBasic({
       aria-label={title}
       onClose={cancel}
     >
-      <PanelScrollBody css={{ display: "grid", gap: "inherit" }}>
-        <p>{title}</p>
-        <Button type="button" variant="primary" onClick={confirm}>
-          {copy(t, "ai.useBasic")}
-        </Button>
-        <Button type="button" data-cancel="" onClick={cancel}>
-          {copy(t, "common.cancel")}
-        </Button>
+      <PanelScrollBody>
+        <div css={{ display: "grid", gap: 12 }}>
+          <p>{title}</p>
+          <Button type="button" variant="primary" onClick={confirm}>
+            {copy(t, "ai.useBasic")}
+          </Button>
+          <Button type="button" data-cancel="" onClick={cancel}>
+            {copy(t, "common.cancel")}
+          </Button>
+        </div>
       </PanelScrollBody>
     </Panel>
   );

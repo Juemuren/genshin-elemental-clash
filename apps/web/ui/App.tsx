@@ -61,34 +61,39 @@ function LocalMenu({
       layout={{ width: 360, height: "content", scroll: "body" }}
       ref={dialog}
       onClose={resume}
-      css={{
-        button: {
-          position: "relative",
-          padding: 12,
-          "@media (pointer: coarse)": { minHeight: 44 },
-        },
-      }}
     >
-      <PanelScrollBody css={{ display: "grid", gap: "inherit" }}>
-        {confirm && <p>{copy(t, "lan.confirmLeave")}</p>}
-        <div data-menu-hints="" css={{ textAlign: "center" }} />
-        <button type="button" data-cancel="" onClick={resume}>
-          {copy(t, confirm ? "common.cancel" : "match.continue")}
-          <span data-key-slot="" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (confirm) leave();
-            else {
-              requestLeave();
-              dialog.current?.querySelector("button")?.focus();
-            }
+      <PanelScrollBody>
+        <div
+          css={{
+            display: "grid",
+            gap: 12,
+            button: {
+              position: "relative",
+              padding: 12,
+              "@media (pointer: coarse)": { minHeight: 44 },
+            },
           }}
         >
-          {copy(t, "menu.mainMenu")}
-          <span data-key-slot="" />
-        </button>
+          {confirm && <p>{copy(t, "lan.confirmLeave")}</p>}
+          <div data-menu-hints="" css={{ textAlign: "center" }} />
+          <button type="button" data-cancel="" onClick={resume}>
+            {copy(t, confirm ? "common.cancel" : "match.continue")}
+            <span data-key-slot="" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirm) leave();
+              else {
+                requestLeave();
+                dialog.current?.querySelector("button")?.focus();
+              }
+            }}
+          >
+            {copy(t, "menu.mainMenu")}
+            <span data-key-slot="" />
+          </button>
+        </div>
       </PanelScrollBody>
     </Panel>
   );

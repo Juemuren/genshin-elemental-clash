@@ -70,7 +70,6 @@ function AboutPanel({
     <Panel
       layout={{ width: 400, height: "content", scroll: "body" }}
       ref={dialog}
-      css={panel}
       aria-label={title}
     >
       <PanelHeader>
@@ -80,8 +79,8 @@ function AboutPanel({
           onClick={() => dialog.current?.close()}
         />
       </PanelHeader>
-      <PanelScrollBody data-scroll="" data-region="about" css={body}>
-        {children}
+      <PanelScrollBody data-scroll="" data-region="about">
+        <div css={[panel, body]}>{children}</div>
       </PanelScrollBody>
     </Panel>
   );

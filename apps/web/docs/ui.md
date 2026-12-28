@@ -95,7 +95,7 @@ ui/
 组件样式：
 
 - 组件的局部样式优先内聚，有复用需求再进行抽象
-- 顶层弹窗使用 [`dialogLayout`](../ui/styles/mixins.ts) 按逻辑视口限制尺寸。需要固定标题或操作区时选择 `scroll: "body"`，将固定部分与 [`scrollBody`](../ui/styles/mixins.ts) 并列。[静态检查](../../../scripts/biome/scroll-region.grit) 禁用吸顶定位，避免正文从标题与容器之间的留白露出。允许标题和内容一起滚动时选择 `scroll: "dialog"`。内容高度弹窗由 `fit-content` 收缩到内容高度；不要自行写 `height: auto`，顶层对话框会撑满 `max-height` 并拉伸内部网格行
+- 顶层弹窗使用 [Panel](../ui/components/Panel.tsx)，通过 `layout` 和 `density` 设置尺寸与留白，按需选择查询容器。需要固定标题或操作区时选择 `scroll: "body"`，将固定部分与 `PanelScrollBody` 并列。分栏各自滚动时，用 `PanelBody` 包裹页面的分栏容器。正文样式放在内容区的子元素上，避免直接覆盖弹窗和滚动区。[静态检查](../../../scripts/biome/scroll-region.grit) 禁用吸顶定位，避免正文从标题与容器之间的留白露出。允许标题和内容一起滚动时选择 `scroll: "dialog"`。内容高度弹窗由 `fit-content` 收缩到内容高度；不要自行写 `height: auto`，顶层对话框会撑满 `max-height` 并拉伸内部网格行
 - 组件优先根据容器的可用空间调整布局。使用 `container-type: size` 时，由父布局确定容器宽高，避免依赖子元素撑开容器
 - 需要在脚本中按容器尺寸切换布局时，在 `useLayoutEffect` 中调用 [observeLayout](../ui/hooks/observeLayout.ts)，首帧和尺寸变化时读取同一布局尺寸。舞台旋转会交换 `getBoundingClientRect()` 返回的屏幕宽高，不能用它判断逻辑分栏宽度
 - 容器查询只作用于容器的后代。容器自身的布局分支放在子元素上，例如 [选角器](../ui/components/CharacterPicker/styles.ts) 把列定义放在 `Layout`

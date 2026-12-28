@@ -1,5 +1,4 @@
 import styled from "@emotion/styled";
-import { PanelScrollBody } from "../../components/Panel";
 import { choiceField } from "../../styles/choiceField";
 import { choiceButtonContract as choice } from "../../styles/contracts";
 import {
@@ -47,7 +46,7 @@ export const RulesButton = styled.button({
   fontWeight: typography.weight.bold,
 });
 
-export const RulesBody = styled(PanelScrollBody)({
+export const RulesBody = styled.div({
   h3: { margin: "1.15rem 0 0.5rem", color: "var(--accent)" },
   "p + p": { marginTop: "0.5rem" },
 });

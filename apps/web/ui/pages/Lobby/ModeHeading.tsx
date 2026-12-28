@@ -2,7 +2,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import rules from "../../../../../docs/user/rules.md?raw";
 import { CloseButton } from "../../components/Button";
-import { Panel, PanelHeader } from "../../components/Panel";
+import { Panel, PanelHeader, PanelScrollBody } from "../../components/Panel";
 import { copy } from "../../i18n";
 import * as S from "./styles";
 
@@ -66,15 +66,17 @@ export function ModeHeading({
                 onClick={() => dialog.current?.close()}
               />
             </PanelHeader>
-            <S.RulesBody data-scroll="" data-region="rules">
-              {blocks.map((block) =>
-                block.startsWith("### ") ? (
-                  <h3 key={block}>{block.slice(4)}</h3>
-                ) : (
-                  <p key={block}>{block}</p>
-                ),
-              )}
-            </S.RulesBody>
+            <PanelScrollBody data-scroll="" data-region="rules">
+              <S.RulesBody>
+                {blocks.map((block) =>
+                  block.startsWith("### ") ? (
+                    <h3 key={block}>{block.slice(4)}</h3>
+                  ) : (
+                    <p key={block}>{block}</p>
+                  ),
+                )}
+              </S.RulesBody>
+            </PanelScrollBody>
           </Panel>
         </>
       )}

@@ -1,5 +1,4 @@
 import styled from "@emotion/styled";
-import { Panel } from "../../components/Panel";
 import { dialogBoundHeight } from "../../styles/mixins";
 
 export const Scene = styled.section({
@@ -190,11 +189,7 @@ export const Tools = styled.aside({
   summary: { cursor: "pointer" },
   details: { maxWidth: 580 },
 });
-export const Dialog = styled(Panel)({
-  position: "fixed",
-  inset: "50% auto auto 50%",
-  transform: "translate(-50%, -50%)",
-  margin: 0,
+export const DialogContent = styled.div({
   header: {
     justifyContent: "flex-start",
     "button:last-of-type": { marginLeft: "auto" },

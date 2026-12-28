@@ -71,9 +71,6 @@ function renderReference(reference: Reference) {
   };
 }
 
-const dialogStyle = css({
-  containerType: "inline-size",
-});
 const layout = css({
   display: "grid",
   gridTemplateColumns: "minmax(0, min(35%, 250px)) minmax(0, 1fr)",
@@ -177,7 +174,7 @@ export default function ReferenceDialog({
         layout={{ width: 960, height: 720, scroll: "body" }}
         density="compact"
         ref={dialog}
-        css={dialogStyle}
+        container="inline"
         aria-labelledby={titleId}
         onClose={onClose}
       >
@@ -188,43 +185,48 @@ export default function ReferenceDialog({
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
-        <PanelBody css={layout}>
-          <nav
-            data-region="contents"
-            css={[scrollArea, contents]}
-            aria-label={copy(t, "menu.contents")}
-          >
-            <strong>{copy(t, "menu.contents")}</strong>
-            <input
-              type="search"
-              data-region="search"
-              css={{ width: "100%", marginBlock: 8, padding: 6 }}
-              aria-label={copy(t, "menu.searchContents")}
-              placeholder={copy(t, "menu.searchContents")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+        <PanelBody>
+          <div css={layout}>
+            <nav
+              data-region="contents"
+              css={[scrollArea, contents]}
+              aria-label={copy(t, "menu.contents")}
+            >
+              <strong>{copy(t, "menu.contents")}</strong>
+              <input
+                type="search"
+                data-region="search"
+                css={{ width: "100%", marginBlock: 8, padding: 6 }}
+                aria-label={copy(t, "menu.searchContents")}
+                placeholder={copy(t, "menu.searchContents")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <ol>
+                {headings
+                  .filter(({ title }) =>
+                    title.toLowerCase().includes(query.trim().toLowerCase()),
+                  )
+                  .map(({ id, title, level }) => (
+                    <li
+                      key={id}
+                      style={{ paddingInlineStart: (level - 1) * 10 }}
+                    >
+                      <a data-nav-id={id} href={`#${id}`}>
+                        {title}
+                      </a>
+                    </li>
+                  ))}
+              </ol>
+            </nav>
+            <article
+              data-region="article"
+              data-scroll=""
+              css={[scrollArea, article]}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled.
+              dangerouslySetInnerHTML={markup}
             />
-            <ol>
-              {headings
-                .filter(({ title }) =>
-                  title.toLowerCase().includes(query.trim().toLowerCase()),
-                )
-                .map(({ id, title, level }) => (
-                  <li key={id} style={{ paddingInlineStart: (level - 1) * 10 }}>
-                    <a data-nav-id={id} href={`#${id}`}>
-                      {title}
-                    </a>
-                  </li>
-                ))}
-            </ol>
-          </nav>
-          <article
-            data-region="article"
-            data-scroll=""
-            css={[scrollArea, article]}
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: Bundled Markdown is rendered with raw HTML disabled.
-            dangerouslySetInnerHTML={markup}
-          />
+          </div>
         </PanelBody>
       </Panel>
       {archiveSection && (

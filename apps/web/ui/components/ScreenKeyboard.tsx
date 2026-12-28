@@ -53,80 +53,86 @@ export function ScreenKeyboard({
       ref={dialog}
       aria-label={field.ariaLabel ?? field.placeholder}
       onCancel={close}
-      css={{
-        button: { minHeight: 34 },
-        output: {
-          display: "block",
-          overflowWrap: "anywhere",
-          maxHeight: 90,
-          overflow: "auto",
-          minHeight: 32,
-        },
-      }}
     >
       <PanelScrollBody>
-        <output data-scroll="" data-region="text">
-          {text}
-          {hex !== undefined && ` U+${hex}`}
-        </output>
         <div
-          data-grid=""
-          data-region="keys"
           css={{
-            display: "grid",
-            gridTemplateColumns: "repeat(10,1fr)",
-            gap: 3,
+            button: { minHeight: 34 },
+            output: {
+              display: "block",
+              overflowWrap: "anywhere",
+              maxHeight: 90,
+              overflow: "auto",
+              minHeight: 32,
+            },
           }}
         >
-          {Array.from(
-            hex === undefined ? alphabet : "0123456789ABCDEF",
-            (letter) => (
-              <button
-                type="button"
-                key={letter}
-                onClick={() => {
-                  if (hex !== undefined) setHex((hex + letter).slice(0, 6));
-                  else setText(text + letter);
-                }}
-              >
-                {letter === " " ? "␣" : letter}
-              </button>
-            ),
-          )}
-        </div>
-        <div data-region="edit" css={{ display: "flex", gap: 6, marginTop: 8 }}>
-          <button
-            type="button"
-            onClick={() =>
-              hex === undefined
-                ? setText(Array.from(text).slice(0, -1).join(""))
-                : setHex(hex.slice(0, -1))
-            }
+          <output data-scroll="" data-region="text">
+            {text}
+            {hex !== undefined && ` U+${hex}`}
+          </output>
+          <div
+            data-grid=""
+            data-region="keys"
+            css={{
+              display: "grid",
+              gridTemplateColumns: "repeat(10,1fr)",
+              gap: 3,
+            }}
           >
-            ⌫
-          </button>
-          <button type="button" onClick={() => setText("")}>
-            ⌧
-          </button>
-          <button
-            type="button"
-            onClick={() => setHex(hex === undefined ? "" : undefined)}
+            {Array.from(
+              hex === undefined ? alphabet : "0123456789ABCDEF",
+              (letter) => (
+                <button
+                  type="button"
+                  key={letter}
+                  onClick={() => {
+                    if (hex !== undefined) setHex((hex + letter).slice(0, 6));
+                    else setText(text + letter);
+                  }}
+                >
+                  {letter === " " ? "␣" : letter}
+                </button>
+              ),
+            )}
+          </div>
+          <div
+            data-region="edit"
+            css={{ display: "flex", gap: 6, marginTop: 8 }}
           >
-            U+
-          </button>
-          <button
-            type="button"
-            disabled={field.maxLength >= 0 && text.length > field.maxLength}
-            data-hint-keys="accept"
-            data-confirm=""
-            onClick={apply}
-          >
-            {copy(t, "common.confirm")}
-            <span data-key-slot="" />
-          </button>
-          <button type="button" onClick={close}>
-            {copy(t, "common.cancel")}
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                hex === undefined
+                  ? setText(Array.from(text).slice(0, -1).join(""))
+                  : setHex(hex.slice(0, -1))
+              }
+            >
+              ⌫
+            </button>
+            <button type="button" onClick={() => setText("")}>
+              ⌧
+            </button>
+            <button
+              type="button"
+              onClick={() => setHex(hex === undefined ? "" : undefined)}
+            >
+              U+
+            </button>
+            <button
+              type="button"
+              disabled={field.maxLength >= 0 && text.length > field.maxLength}
+              data-hint-keys="accept"
+              data-confirm=""
+              onClick={apply}
+            >
+              {copy(t, "common.confirm")}
+              <span data-key-slot="" />
+            </button>
+            <button type="button" onClick={close}>
+              {copy(t, "common.cancel")}
+            </button>
+          </div>
         </div>
       </PanelScrollBody>
       <div

@@ -9,7 +9,7 @@ import { Button, CloseButton } from "../../components/Button";
 import { CharacterPicker } from "../../components/CharacterPicker";
 import { Choice } from "../../components/Choice";
 import { useBotConfirmation } from "../../components/ConfirmBasic";
-import { PanelHeader } from "../../components/Panel";
+import { Panel, PanelBody, PanelHeader } from "../../components/Panel";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { factionOrder, groupedOptions } from "../../presentation/filter-order";
 import { LocalSeat } from "./RoomSeat";
@@ -97,7 +97,8 @@ export function TrainingSetup({
           <span data-key-slot="" />
         </Button>
       </Room.RoomActions>
-      <S.Picker
+      <Panel
+        container="training"
         layout={{ width: 1050, height: 560, inset: 6, scroll: "body" }}
         density="compact"
         ref={dialog}
@@ -113,20 +114,22 @@ export function TrainingSetup({
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
-        <S.PickerBody>
-          {seat && (
-            <TrainingPicker
-              key={seat}
-              candidates={candidates}
-              initial={picks[seat]}
-              confirm={(character) => {
-                setPicks((current) => ({ ...current, [seat]: character }));
-                dialog.current?.close();
-              }}
-            />
-          )}
-        </S.PickerBody>
-      </S.Picker>
+        <PanelBody>
+          <S.PickerBody>
+            {seat && (
+              <TrainingPicker
+                key={seat}
+                candidates={candidates}
+                initial={picks[seat]}
+                confirm={(character) => {
+                  setPicks((current) => ({ ...current, [seat]: character }));
+                  dialog.current?.close();
+                }}
+              />
+            )}
+          </S.PickerBody>
+        </PanelBody>
+      </Panel>
     </Room.Setup>
   );
 }
