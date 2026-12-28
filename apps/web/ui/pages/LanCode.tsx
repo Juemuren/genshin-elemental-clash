@@ -8,6 +8,10 @@ import { copy } from "../i18n";
 import { Modal } from "./Lan/codeStyles";
 import { decodeQr, encodeQr } from "./Lan/qr";
 
+const scanLimit = 1600;
+const scanScaleStep = 0.25;
+const maxScanScale = 2;
+
 function Codes({ value, title }: { value: string; title: string }) {
   const { t } = useTranslation();
   const [code, setCode] = useState<string>();
@@ -51,7 +55,10 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
     async function start() {
       if (!node) return;
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1600 } },
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: scanLimit },
+        },
         audio: false,
       });
       if (disposed) return stop();
@@ -61,13 +68,14 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error();
+      let sampleScale = 1;
       function read() {
         if (!context || !node || disposed) return;
         if (node.videoWidth && node.videoHeight) {
-          const scale = Math.min(
-            1,
-            1600 / Math.max(node.videoWidth, node.videoHeight),
-          );
+          // 小画面中密集码点的像素取整会影响定位。失败后交替采样，每帧只解码一次。
+          const longest = Math.max(node.videoWidth, node.videoHeight);
+          const limit = Math.min(maxScanScale, scanLimit / longest);
+          const scale = Math.min(sampleScale, limit);
           const width = Math.round(node.videoWidth * scale),
             height = Math.round(node.videoHeight * scale);
           if (canvas.width !== width || canvas.height !== height) {
@@ -90,6 +98,7 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
               });
             return;
           }
+          sampleScale = scale >= limit ? 1 : scale + scanScaleStep;
         }
         timer = window.setTimeout(read, 180);
       }
