@@ -77,5 +77,9 @@ export const spacing = {
   section: "1.25rem",
 } as const;
 
-export const iconSize = { inline: 16, control: 20, menu: 24 } as const;
+export const iconSize = {
+  inline: "1em",
+  control: "1.25em",
+  menu: `${24 / 21}em`,
+} as const satisfies Record<string, `${number}em`>;
 export const iconStroke = { regular: 1.75, menu: 1.5 } as const;

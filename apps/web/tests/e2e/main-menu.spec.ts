@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { font } from "../../../../assets/fonts";
 import { openApp } from "./app";
-import { screenBox, screenBoxes, screenSize } from "./geometry";
+import {
+  expectWithin,
+  screenBox,
+  screenBoxes,
+  screenSize,
+  tolerance,
+} from "./geometry";
 import {
   expectInVisibleArea,
   expectPanelLayout,
@@ -182,6 +188,17 @@ test.describe("小屏菜单与大厅", () => {
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     const start = button("新建对局");
+    const about = button("关于");
+    expectWithin(
+      screenSize(await screenBox(about.locator("svg"))).width,
+      (await renderedTypography(about)).fontSize,
+      tolerance.contract,
+    );
+    expectWithin(
+      screenSize(await screenBox(start.locator("svg"))).width,
+      (await renderedTypography(start)).fontSize * (24 / 21),
+      tolerance.contract,
+    );
     await expectInVisibleArea(button("对局记录"), "主菜单末项");
     expect((await renderedTypography(start)).fontSize).toBeGreaterThanOrEqual(
       11,
