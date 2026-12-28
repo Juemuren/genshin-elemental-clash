@@ -90,7 +90,9 @@ export function SamplingEditor<P>({
   }
   return (
     <>
-      <span data-caption="">{copy(t, "ai.sampling")}</span>
+      {(modes?.length || limits) && (
+        <span data-caption="">{copy(t, "ai.sampling")}</span>
+      )}
       {modes?.length ? (
         <SettingChoice
           name="sampling"
@@ -140,9 +142,6 @@ export function SamplingEditor<P>({
           </label>
           <button type="submit">{copy(t, "ai.apply")}</button>
         </form>
-      )}
-      {!modes?.length && !limits && (
-        <small>{copy(t, "ai.providerDefault")}</small>
       )}
       {current && (
         <button type="button" onClick={() => apply()}>

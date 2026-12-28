@@ -357,6 +357,8 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   await expect(
     page.getByRole("dialog", { name: /模型工作台/ }).getByRole("status"),
   ).toContainText("已就绪");
+  await expect(page.getByText("采样", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("由模型管理")).toHaveCount(0);
   await page.getByRole("button", { name: "模型测试" }).click();
   await page.getByRole("button", { name: "运行测试" }).click();
   await expect(page.getByText(/符合 Schema/)).toBeVisible();

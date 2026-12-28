@@ -122,7 +122,6 @@
     "progress": "模型下载进度",
     "prompt": "Prompt",
     "provider": "模型来源",
-    "providerDefault": "由模型管理",
     "ready": "已就绪",
     "received": "已收到回复",
     "recheck": "重新检测",
