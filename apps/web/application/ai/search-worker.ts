@@ -1,6 +1,7 @@
 import { sampleMatch } from "@gec/content/mode-simulation";
 import {
   createSearchBot,
+  type DecisionMetrics,
   type DecisionRequest,
   type SearchDecision,
 } from "@gec/controllers";
@@ -14,6 +15,7 @@ export interface SearchJob {
 let bot: ReturnType<typeof createSearchBot> | undefined;
 let deadline = 0;
 let decision: SearchDecision | undefined;
+let metrics: DecisionMetrics | undefined;
 self.onmessage = async ({ data }: MessageEvent<SearchJob>) => {
   try {
     const { request, profile } = data;
@@ -27,9 +29,12 @@ self.onmessage = async ({ data }: MessageEvent<SearchJob>) => {
       (d) => {
         decision = d;
       },
+      (row) => {
+        metrics = row;
+      },
     );
     const action = await bot(request);
-    self.postMessage({ action, decision });
+    self.postMessage({ action, decision, metrics });
   } catch (error) {
     console.warn("MCTS 搜索失败", error);
     self.postMessage({ failed: true });

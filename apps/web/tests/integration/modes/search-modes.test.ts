@@ -134,6 +134,49 @@ test("弑神多人推演会在下一位行动者的同一可见局面尝试不�
   expect([...branches.values()].some((actions) => actions.size > 1)).toBe(true);
 });
 
+test("回合外首个响应从公开出牌恢复，普通请求和攻击者暗牌不进入重放历史", async () => {
+  const match = createExecution("训练模式", {
+    座位: [
+      { character: "琴", local: true },
+      { character: "迪卢克", local: false },
+    ],
+    初始局面: { 座位: [{ 手牌: ["普通攻击", "格挡"] }, { 手牌: ["闪避"] }] },
+  });
+  const start = await match.engine.start(42);
+  const draw = await match.act(start.state, 0, { kind: "draw", count: 0 });
+  if (!draw.ok) throw new Error("无法进入出牌阶段");
+  const [attack] = fighterAt(draw.state.fighters, 0).hand;
+  if (!attack) throw new Error("缺少攻击牌");
+  const hit = await match.act(draw.state, 0, {
+    kind: "play",
+    card: attack.id,
+    target: 1,
+  });
+  if (!hit.ok) throw new Error("攻击失败");
+  const input = match.botRequest(hit.state, 1);
+  if (!input?.publicPlay) throw new Error("缺少公开出牌记录");
+  const { publicPlay, ...current } = input;
+  expect(current).toEqual(match.request(hit.state, 1));
+  expect(publicPlay.before.seat).toBe(1);
+  expect(publicPlay.before.fighters[0]?.fighter).not.toHaveProperty("hand");
+  expect(publicPlay.before.player.hand.map((c) => c.kind)).toEqual(["闪避"]);
+  const observe = vi.fn();
+  const bot = createSearchBot(
+    sampleMatch,
+    { iterations: 4, depth: 3 },
+    undefined,
+    observe,
+  );
+  expect(isLegal(input.offers, await bot(input))).toBe(true);
+  expect(observe).toHaveBeenCalledWith(
+    expect.objectContaining({
+      timing: "response",
+      replay: "publicPlay",
+      iterations: 4,
+    }),
+  );
+});
+
 test("关卡和未注册模式不提供常规模拟", () => {
   expect(simulationDivision("故事模式")).toBeUndefined();
   expect(simulationDivision("未注册模式")).toBeUndefined();

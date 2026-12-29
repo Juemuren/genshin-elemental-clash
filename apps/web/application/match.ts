@@ -7,6 +7,7 @@ import { nextSeed } from "../infrastructure/services";
 import { serialTasks } from "../infrastructure/tasks";
 import { llmRuntime } from "./ai/llm-runtime";
 import type { LlmStatistics } from "./ai/llm-statistics";
+import { planningStatistics } from "./ai/planning-statistics";
 import {
   searchController,
   searchSettings,
@@ -48,16 +49,26 @@ function openMatch(
   const bots = config.setup.座位.map((_, seat) => {
     const type = config.bots?.[seat] ?? "idleBot";
     const override = overrides?.[seat];
-    if (!override && type === "basicBot")
-      return withThinkingTime(createBasicBot(sampleMatch), 1000, 1500);
-    if (type === "mctsBot") {
+    if (type === "basicBot" || type === "mctsBot") {
       if (override) return override;
+      const stats = import.meta.env.DEV ? planningStatistics() : undefined;
       const settings = searchSettings.getState();
-      if (!settings.enabled || !supportsSearch(config.mode))
-        return withThinkingTime(createBasicBot(sampleMatch), 1000, 1500);
-      const search = searchController(settings.profile);
-      disposers.push(search.close);
-      return withThinkingTime(search.decide, 1000, 1500);
+      const search =
+        type === "mctsBot" && settings.enabled && supportsSearch(config.mode)
+          ? searchController(settings.profile, stats?.observe)
+          : undefined;
+      if (search) disposers.push(search.close);
+      const bot = search?.decide ?? createBasicBot(sampleMatch, stats?.observe);
+      if (stats)
+        disposers.push(() =>
+          console.info(
+            "[人机推演]",
+            seat,
+            search ? "MCTS" : "基础",
+            stats.summary(),
+          ),
+        );
+      return withThinkingTime(stats?.measure(bot) ?? bot, 1000, 1500);
     }
     const controller = override ?? controllers[type];
     if (controller !== llmRuntime.decide) return controller;

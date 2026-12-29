@@ -12,6 +12,7 @@ export {
   type SearchMove,
   searchMcts,
 } from "./ai/mcts";
+export type { DecisionMetrics, ObserveDecision } from "./ai/metrics";
 export { createBasicBot } from "./ai/planning";
 export {
   createSearchBot,

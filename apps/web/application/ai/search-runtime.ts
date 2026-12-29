@@ -4,6 +4,7 @@ import {
   type DecisionRequest,
   decideBasic,
   human,
+  type ObserveDecision,
 } from "@gec/controllers";
 import { createStore } from "zustand/vanilla";
 import { type SearchProfile, searchDefaults } from "../settings";
@@ -20,12 +21,16 @@ export function supportsSearch(mode: string) {
 }
 
 // 一个后台线程只服务一局中的一个座位。取消时销毁线程，恢复后从新的可见请求开始。
-export function searchController(profile: SearchProfile) {
+export function searchController(
+  profile: SearchProfile,
+  observe?: ObserveDecision,
+) {
   let worker: Worker | undefined;
   function close() {
     worker?.terminate();
     worker = undefined;
   }
+  const expired = new Error("MCTS 决策超时");
   function ask(request: DecisionRequest, signal?: AbortSignal) {
     return new Promise<unknown>((resolve, reject) => {
       worker ??= new Worker(new URL("./search-worker.ts", import.meta.url), {
@@ -33,7 +38,7 @@ export function searchController(profile: SearchProfile) {
       });
       const active = worker;
       const ms = profile.seconds * 1000;
-      const timeout = setTimeout(() => fail(new Error("MCTS 决策超时")), ms);
+      const timeout = setTimeout(() => fail(expired), ms);
       function clean() {
         clearTimeout(timeout);
         signal?.removeEventListener("abort", cancel);
@@ -52,6 +57,7 @@ export function searchController(profile: SearchProfile) {
       active.onmessageerror = fail;
       active.onmessage = ({ data }) => {
         clean();
+        if (data?.metrics) observe?.(data.metrics);
         if (import.meta.env.DEV)
           console.info(
             "[MCTS]",
@@ -73,11 +79,21 @@ export function searchController(profile: SearchProfile) {
   }
   const decide: BotController = async (request, signal) => {
     signal?.throwIfAborted();
+    function fallback(reason: "timeout" | "error") {
+      observe?.({
+        timing: request.state.seat === request.state.turn ? "turn" : "response",
+        advances: 0,
+        iterations: 0,
+        replay: "none",
+        fallback: reason,
+      });
+      return decideBasic(request);
+    }
     if (
       !supportsSearch(request.state.mode) ||
       !searchSettings.getState().enabled
     )
-      return decideBasic(request);
+      return fallback("error");
     try {
       const action = human(request)(await ask(request, signal));
       signal?.throwIfAborted();
@@ -87,7 +103,7 @@ export function searchController(profile: SearchProfile) {
       signal?.throwIfAborted();
       close();
       console.warn("MCTS 本次改用基础人机", error);
-      return decideBasic(request);
+      return fallback(error === expired ? "timeout" : "error");
     }
   };
   return { decide, close };

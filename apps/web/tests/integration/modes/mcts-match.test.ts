@@ -1,10 +1,12 @@
 import { sampleMatch } from "@gec/content/mode-simulation";
-import { createSearchBot, decideBasic } from "@gec/controllers";
+import { createBasicBot, createSearchBot, decideBasic } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
+import { planningStatistics } from "../../../application/ai/planning-statistics";
 import { evaluate, summarizeGames } from "../../fixtures/evaluation";
 
 const benchmark = import.meta.env.MODE === "duel";
+const lightweight = benchmark && process.env.DUEL_OPPONENT === "light";
 const requiredWinRate = 0.75;
 const budget = benchmark
   ? {
@@ -38,6 +40,8 @@ async function match(
   const characters = [character, character] as const;
 
   const stats: ReturnType<typeof counters>[] = [];
+  const searchStats = planningStatistics();
+  const basicStats = planningStatistics();
   const { games, ...report } = await evaluate({
     mode: "单挑模式",
     setup: {
@@ -50,21 +54,31 @@ async function match(
     candidate: () => {
       const counts = counters();
       stats.push(counts);
-      return createSearchBot(sampleMatch, budget, (decision, timing) => {
-        for (const row of [
-          counts,
-          metricsByTiming.total,
-          metricsByTiming[timing],
-        ]) {
-          row[decision.kind]++;
-          if (decision.kind === "search") {
-            row.iterations += decision.iterations;
-            if (decision.different) row.different++;
-          }
-        }
-      });
+      return searchStats.measure(
+        createSearchBot(
+          sampleMatch,
+          budget,
+          (decision, timing) => {
+            for (const row of [
+              counts,
+              metricsByTiming.total,
+              metricsByTiming[timing],
+            ]) {
+              row[decision.kind]++;
+              if (decision.kind === "search") {
+                row.iterations += decision.iterations;
+                if (decision.different) row.different++;
+              }
+            }
+          },
+          searchStats.observe,
+        ),
+      );
     },
-    opponent: () => decideBasic,
+    opponent: () =>
+      lightweight
+        ? decideBasic
+        : basicStats.measure(createBasicBot(sampleMatch, basicStats.observe)),
   });
   expect(games).toHaveLength(seeds.length * 2);
   expect(report.wins + report.draws + report.losses).toBe(games.length);
@@ -97,6 +111,8 @@ async function match(
     console.info(
       JSON.stringify({
         characters,
+        search: searchStats.summary(),
+        basic: lightweight ? undefined : basicStats.summary(),
         budget,
         ...report,
         pairs,
@@ -141,7 +157,8 @@ test(
         seeds,
         ...overall,
         requiredWinRate,
-        accepted: overall.winRate >= requiredWinRate,
+        opponent: lightweight ? "light" : "basic",
+        accepted: !lightweight && overall.winRate >= requiredWinRate,
         decisions,
         first: score(rows.filter((g) => g.candidateSeat === 0)),
         second: score(rows.filter((g) => g.candidateSeat === 1)),

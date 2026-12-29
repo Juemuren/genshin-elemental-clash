@@ -7,6 +7,12 @@ import type { Action } from "@gec/engine/types";
 import type { BotController, DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
 import { decisionContext, type SimulationFactory } from "./decision";
+import {
+  counted,
+  type DecisionMetrics,
+  metricsFor,
+  type ObserveDecision,
+} from "./metrics";
 
 // 只推进尚未结束的响应链，不跨过下一个回合操作。模拟策略不再启动推演。
 export async function settle(
@@ -35,6 +41,7 @@ async function resume(
   simulate: SimulationFactory,
   previous: Previous,
   input: DecisionRequest,
+  metrics: DecisionMetrics,
   signal?: AbortSignal,
 ) {
   const { request, action } = previous;
@@ -49,20 +56,26 @@ async function resume(
   )
     return;
   const rules = previous.restored ?? simulate(request, 1000);
-  if (
-    !rules ||
-    JSON.stringify(rules.request(rules.state)) !== JSON.stringify(request)
-  )
+  if (!rules) {
+    metrics.replay = "missingSample";
     return;
-  return follow(rules, action, input, signal);
+  }
+  if (JSON.stringify(rules.request(rules.state)) !== JSON.stringify(request)) {
+    metrics.replay = "mismatch";
+    return;
+  }
+  return follow(rules, action, input, metrics, signal);
 }
 
 async function follow(
   rules: ModeSimulation,
   action: Action,
   input: DecisionRequest,
+  metrics: DecisionMetrics,
   signal?: AbortSignal,
 ) {
+  metrics.replay = "mismatch";
+  metrics.advances++;
   let state = await rules.advance(rules.state, action);
   const expected = JSON.stringify(input);
   for (let i = 0; i < 8 && state.decision; i++) {
@@ -76,9 +89,14 @@ async function follow(
     // 不能猜测其他座位在真实对局中做了什么选择。
     const choices = decisionContext(current).candidates;
     const [only] = choices;
-    if (choices.length !== 1 || !only || only.selection) return;
+    if (choices.length !== 1 || !only || only.selection) {
+      metrics.replay = "ambiguous";
+      return;
+    }
+    metrics.advances++;
     state = await rules.advance(state, only.action);
   }
+  if (state.decision) metrics.replay = "depth";
 }
 
 // 每局每个座位各自创建，最多保留上次可见请求和一份已核对的采样局面。
@@ -86,19 +104,23 @@ export function withReplay(
   simulate: SimulationFactory,
   decide: (
     input: DecisionRequest,
+    metrics: DecisionMetrics,
     restored?: ModeSimulation,
     signal?: AbortSignal,
   ) => Promise<Action>,
+  observe?: ObserveDecision,
 ): BotController {
   let previous: Previous | undefined;
   return async ({ publicPlay, ...request }, signal) => {
     signal?.throwIfAborted();
     const last = previous;
     previous = undefined;
+    const metrics = metricsFor(request);
     let restored =
       last && request.prompt.kind === "answer"
-        ? await resume(simulate, last, request, signal)
+        ? await resume(simulate, last, request, metrics, signal)
         : undefined;
+    if (restored) metrics.replay = "previous";
     if (
       !restored &&
       publicPlay &&
@@ -109,17 +131,31 @@ export function withReplay(
       publicPlay.before.round === request.state.round &&
       publicPlay.before.turnNumber === request.state.turnNumber
     ) {
+      metrics.replay = "missingSample";
       for (let i = 0; i < 3 && !restored; i++) {
         signal?.throwIfAborted();
         const start = samplePublicPlay(publicPlay, 1000 + i);
         if (start)
-          restored = await follow(start.rules, start.action, request, signal);
+          restored = await follow(
+            start.rules,
+            start.action,
+            request,
+            metrics,
+            signal,
+          );
       }
+      if (restored) metrics.replay = "publicPlay";
     }
     signal?.throwIfAborted();
-    const action = await decide(request, restored, signal);
+    const action = await decide(
+      request,
+      metrics,
+      restored && counted(restored, metrics),
+      signal,
+    );
     signal?.throwIfAborted();
     previous = { request, action, restored };
+    observe?.(metrics);
     return action;
   };
 }
