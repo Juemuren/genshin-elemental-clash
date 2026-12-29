@@ -50,32 +50,51 @@ function* combinations(cards: number[], count: number) {
 export function selectionGroups(
   selection: Selection,
   order: ReturnType<typeof selectionOrder>,
+  conversion = false,
 ) {
   const { cards, count, distribution } = selection;
   const groups = new Map<string, number[]>();
   const limit = 8;
-  function add(ids: number[]) {
+  function store(ids: number[]) {
     if (groups.size >= limit) return;
-    const key = distribution ? ids : ids.toSorted((a, b) => a - b);
+    const key =
+      distribution || conversion ? ids : ids.toSorted((a, b) => a - b);
     const id = key.join(",");
     if (!groups.has(id)) groups.set(id, ids);
   }
+  function add(ids: number[]) {
+    if (!conversion || distribution || ids.length < 2) return store(ids);
+    // 转化牌继承首张材料的花色和点数，其余材料按集合去重。
+    for (const first of ids) {
+      if (groups.size >= limit) break;
+      const rest = ids.filter((id) => id !== first);
+      const key = [first, ...rest.toSorted((a, b) => a - b)].join(",");
+      if (!groups.has(key)) groups.set(key, [first, ...rest]);
+    }
+  }
+  if (count < 0 || count > cards.length) return groups.values();
   add(cards.slice(0, count));
-  if (!count || count > cards.length) return groups.values();
+  if (!count) return groups.values();
   if (distribution) {
     // 分组时只能交换同一栏的顺序；自由分配时允许跨栏。
     const widths = distribution.groupBy
       ? distribution.lanes.map((lane) => lane.count)
       : [cards.length];
-    let start = 0;
-    for (const width of widths) {
-      for (let i = start + 1; i < start + width && groups.size < limit; i++) {
-        const next = cards.slice();
-        next[start] = requireAt(cards, i, "分配牌");
-        next[i] = requireAt(cards, start, "分配牌");
-        add(next.slice(0, count));
+    // 按交换次数扩展已发现的排列，受同一个候选上限约束。
+    for (const group of groups.values()) {
+      if (groups.size >= limit) break;
+      let start = 0;
+      for (const width of widths) {
+        for (let i = start; i < start + width && groups.size < limit; i++) {
+          for (let j = i + 1; j < start + width && groups.size < limit; j++) {
+            const next = group.slice();
+            next[i] = requireAt(group, j, "分配牌");
+            next[j] = requireAt(group, i, "分配牌");
+            add(next);
+          }
+        }
+        start += width;
       }
-      start += width;
     }
   } else if (count < cards.length) {
     const ranked = cards.toSorted((a, b) => order(a).cost - order(b).cost);

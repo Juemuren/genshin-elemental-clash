@@ -41,7 +41,11 @@ export function searchCandidates(input: DecisionRequest) {
   add(basic, 2);
   for (const { action, selection } of offers) {
     if (selection && "cards" in action) {
-      for (const cards of selectionGroups(selection, order))
+      for (const cards of selectionGroups(
+        selection,
+        order,
+        action.kind === "skill" && !!action.当作,
+      ))
         add({ ...action, cards }, 1);
     } else add(action, 1);
   }
