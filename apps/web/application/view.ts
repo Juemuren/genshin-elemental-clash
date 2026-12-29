@@ -114,6 +114,8 @@ export function playerState(
       hand: fighterAt(state.fighters, seat).hand,
     },
     turn: state.turn,
+    lastTurn: state.lastTurn,
+    revealedSeats: state.revealedSeats,
     round: state.round,
     phase: state.phase,
     deckCount: state.deck.length,

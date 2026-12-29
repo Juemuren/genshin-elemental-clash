@@ -6,7 +6,7 @@
 
 - [界面入口](ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md)、[面板布局](docs/panels.md) 和 [键盘和手柄控制](docs/controls.md)。
 - [会话](application/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
-- [高级人机](application/ai/) 支持单独启用或同时启用 LLM 和 [单挑 MCTS](../../packages/controllers/docs/ai.md#单挑-mcts)，在房间中按座位选择。见 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/controllers/docs/ai.md#排查降档与回退)。
+- [高级人机](application/ai/) 支持单独启用或同时启用 LLM 和 [MCTS](../../packages/controllers/docs/ai.md#mcts-人机)，在房间中按座位选择。见 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/controllers/docs/ai.md#排查降档与回退)。
 - [存储](docs/store.md) 说明快照、回放和导入校验。读档后出现差异时，按 [验证存档与回放](docs/store.md#验证存档与回放) 复现。
 - [多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。新增对局记录或操作提示时，按 [新增消息](../../packages/engine/docs/message.md#新增消息) 核对文案和可见范围。
 
@@ -70,4 +70,4 @@ const report = await evaluate({
 | `answer`                 | 由基础人机处理的询问次数，包含己方回合内的询问 |
 | `unavailable`、`timeout` | 无法还原局面、超时未完成任何迭代而回退的次数   |
 
-解读战绩时请同时检查 [单挑策略的适用范围](../../packages/controllers/docs/ai.md#单挑-mcts)。同角色对战可以排除双方角色强度和克制关系的差异。各角色的结果仍应分别解读。
+解读战绩时请同时检查 [搜索策略的适用范围](../../packages/controllers/docs/ai.md#mcts-人机)。同角色对战可以排除双方角色强度和克制关系的差异。各角色的结果仍应分别解读。

@@ -1,7 +1,7 @@
-import { createDuelBot, decideBasic } from "@gec/controllers";
+import { createSearchBot, decideBasic } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { duelRules } from "../../../application/ai/duel-search";
+import { searchRules } from "../../../application/ai/search-rules";
 import { evaluate, summarizeGames } from "../../fixtures/evaluation";
 
 const benchmark = import.meta.env.MODE === "duel";
@@ -36,7 +36,7 @@ async function match(
 ) {
   // 每组只接受一个角色名，按种子重开同一副起手牌并交换策略。
   const characters = [character, character] as const;
-  const rules = duelRules(characters);
+
   const stats: ReturnType<typeof counters>[] = [];
   const { games, ...report } = await evaluate({
     mode: "单挑模式",
@@ -50,7 +50,7 @@ async function match(
     candidate: () => {
       const counts = counters();
       stats.push(counts);
-      return createDuelBot(rules, budget, (decision, timing) => {
+      return createSearchBot(searchRules, budget, (decision, timing) => {
         for (const row of [
           counts,
           metricsByTiming.total,

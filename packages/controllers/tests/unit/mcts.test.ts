@@ -102,3 +102,59 @@ test("相同操作产生不同可见结果时分别扩展，根节点汇总两�
     { key: "draw", action: "draw", visits: 128, mean: 0 },
   ]);
 });
+
+test("三方连续决策时，每个座位都会探索分支并优先选择自己的收益", async () => {
+  const visits = new Map<string, number>();
+  const result = await searchMcts<string, string>(
+    {
+      sample: () => "",
+      observe(path) {
+        if (path.length === 3) return;
+        return {
+          seat: path.length,
+          key: path,
+          moves: ["a", "b"].map((action) => ({ key: action, action })),
+        };
+      },
+      advance(path, action) {
+        const next = path + action;
+        visits.set(next, (visits.get(next) ?? 0) + 1);
+        return next;
+      },
+      evaluate(path) {
+        // 三人分别偏好 b、a、b，其余座位的选择不影响自己的得分。
+        return (seat) =>
+          path[seat] === undefined ? 0 : Number(path[seat] === "bab"[seat]);
+      },
+    },
+    { iterations: 256, depth: 3 },
+  );
+  expect(result.action).toBe("b");
+  expect(result.maxDepth).toBe(3);
+  for (const [preferred, other] of [
+    ["b", "a"],
+    ["ba", "bb"],
+    ["bab", "baa"],
+  ] as const) {
+    expect(visits.get(other)).toBeGreaterThan(0);
+    expect(visits.get(preferred)).toBeGreaterThan(visits.get(other) ?? 0);
+  }
+});
+
+test("领先阵营在小预算下仍会探索其他候选", async () => {
+  const result = await searchMcts<string, string>(
+    {
+      sample: () => "",
+      observe: () => ({
+        seat: 2,
+        key: "领先",
+        moves: ["a", "b", "c"].map((action) => ({ key: action, action })),
+      }),
+      advance: (_, action) => action,
+      evaluate: (action) => () => (action === "c" ? 1 : 0.9),
+    },
+    { iterations: 4, depth: 1, inheritMean: true },
+  );
+  expect(result.moves.every((move) => move.visits > 0)).toBe(true);
+  expect(result.action).toBe("c");
+});

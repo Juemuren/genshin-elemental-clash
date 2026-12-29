@@ -29,6 +29,8 @@ export interface SearchBudget {
   iterations: number;
   depth: number;
   exploration?: number;
+  /** 未访问的分支沿用当前节点均值，避免阵营本身的优势压制探索。 */
+  inheritMean?: boolean;
   signal?: AbortSignal;
   /** 由调用方提供时钟或调度器。超时丢弃尚未完成的路径。 */
   expired?: () => boolean;
@@ -41,6 +43,7 @@ interface Edge {
   children: Map<string, NodeStats>;
 }
 interface NodeStats {
+  total: number;
   visits: number;
   edges: Map<string, Edge>;
 }
@@ -49,6 +52,7 @@ function select<A>(
   node: NodeStats,
   moves: readonly SearchMove<A>[],
   exploration: number,
+  inheritMean: boolean,
 ) {
   if (!moves.length) throw new Error("非终局缺少候选");
   let sum = 0;
@@ -60,6 +64,7 @@ function select<A>(
   }
   const scale = (exploration * Math.sqrt(node.visits + 1)) / sum;
   let best: { edge: Edge; action: A; score: number } | undefined;
+  const initialMean = inheritMean && node.visits ? node.total / node.visits : 0;
   const seen = new Set<string>();
   for (const move of moves) {
     if (seen.has(move.key)) throw new Error("候选标识重复");
@@ -70,7 +75,7 @@ function select<A>(
       edge = { visits: 0, total: 0, children: new Map() };
       node.edges.set(move.key, edge);
     }
-    const mean = edge.visits ? edge.total / edge.visits : 0;
+    const mean = edge.visits ? edge.total / edge.visits : initialMean;
     const score = mean + (scale * (move.prior ?? 1)) / (1 + edge.visits);
     if (!best || score > best.score)
       best = { edge, action: move.action, score };
@@ -119,10 +124,15 @@ export async function searchMcts<S, A>(
           if (roots.size) throw new Error("根节点可见信息发生变化");
           rootMoves = view.moves;
         }
-        node = { visits: 0, edges: new Map() };
+        node = { total: 0, visits: 0, edges: new Map() };
         children.set(key, node);
       }
-      const { edge, action } = select(node, view.moves, exploration);
+      const { edge, action } = select(
+        node,
+        view.moves,
+        exploration,
+        budget.inheritMean ?? false,
+      );
       path.push({ node, edge, seat: view.seat });
       state = await domain.advance(state, action, signal);
       if (!edge.visits) break;
@@ -144,6 +154,7 @@ export async function searchMcts<S, A>(
     for (const { node, edge, seat } of path) {
       const value = reward(seat);
       if (!Number.isFinite(value)) throw new RangeError("局面收益必须是有限数");
+      node.total += value;
       node.visits++;
       edge.visits++;
       edge.total += value;

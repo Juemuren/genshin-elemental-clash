@@ -1,30 +1,26 @@
 import {
-  createDuelBot,
+  createSearchBot,
   type DecisionRequest,
-  type DuelDecision,
+  type SearchDecision,
 } from "@gec/controllers";
-import { fighterAt } from "@gec/engine/types";
+
 import type { SearchProfile } from "../settings";
-import { duelRules } from "./duel-search";
+import { searchRules } from "./search-rules";
 
 export interface SearchJob {
   request: DecisionRequest;
   profile: SearchProfile;
   deadline: number;
 }
-let bot: ReturnType<typeof createDuelBot> | undefined;
+let bot: ReturnType<typeof createSearchBot> | undefined;
 let deadline = 0;
-let decision: DuelDecision | undefined;
+let decision: SearchDecision | undefined;
 self.onmessage = async ({ data }: MessageEvent<SearchJob>) => {
   try {
     const { request, profile } = data;
     deadline = data.deadline;
-    const { fighters } = request.state;
-    bot ??= createDuelBot(
-      duelRules([
-        fighterAt(fighters, 0).fighter.character,
-        fighterAt(fighters, 1).fighter.character,
-      ]),
+    bot ??= createSearchBot(
+      searchRules,
       {
         ...profile,
         expired: () => performance.timeOrigin + performance.now() >= deadline,

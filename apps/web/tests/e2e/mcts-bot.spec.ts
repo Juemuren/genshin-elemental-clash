@@ -19,7 +19,7 @@ test("独立配置 MCTS，在单挑中搜索并在禁用后续局", async ({ pag
   await expect(page.getByText("高级人机", { exact: true })).toHaveCount(0);
   const help = button("MCTS 说明");
   await help.click();
-  await expect(page.getByRole("tooltip")).toContainText("仅支持单挑模式");
+  await expect(page.getByRole("tooltip")).toContainText("基础人机接手");
   await help.click();
   await llm.check();
   await mcts.check();
@@ -39,7 +39,7 @@ test("独立配置 MCTS，在单挑中搜索并在禁用后续局", async ({ pag
   await page.keyboard.press("Escape");
   await button("新建对局").click();
   await button("切换人机").click();
-  await expect(button("MCTS 人机")).toHaveCount(0);
+  await expect(button("MCTS 人机")).toBeVisible();
   await page.keyboard.press("Escape");
   await button("单挑模式").click();
   await page.getByRole("combobox", { name: "操控座位" }).click();

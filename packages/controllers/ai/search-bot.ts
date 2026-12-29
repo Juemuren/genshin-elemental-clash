@@ -1,7 +1,12 @@
 import { createDeck } from "@gec/content/cards";
 import type { SettledState } from "@gec/engine/control";
 import { shuffle } from "@gec/engine/core";
-import { type Fighter, fighterAt, isKnownCard } from "@gec/engine/types";
+import {
+  type Fighter,
+  fighterAt,
+  isKnownCard,
+  requireAt,
+} from "@gec/engine/types";
 import type { BotController, DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
 import { botOffers } from "./choices";
@@ -13,14 +18,13 @@ import {
 } from "./search-match";
 
 // 只从可见请求重建回合决策。没有弃牌明细时，弃牌与未知手牌、牌堆共用剩余牌池。
-export function sampleDuel(
+export function sampleMatch(
   input: DecisionRequest,
   seed: number,
 ): SettledState | undefined {
   const { state, prompt } = input;
   if (
-    state.mode !== "单挑模式" ||
-    state.fighters.length !== 2 ||
+    state.fighters.length < 2 ||
     state.turn !== state.seat ||
     prompt.kind === "answer" ||
     state.phase !== prompt.kind
@@ -42,11 +46,17 @@ export function sampleDuel(
     });
   }
   const unknown = createDeck().filter((card) => !visible.has(card.id));
-  const count = fighterAt(state.fighters, 1 - state.seat).handCount;
+  const count = state.fighters.reduce(
+    (sum, f, i) => sum + (i === state.seat ? 0 : f.handCount),
+    0,
+  );
   if (unknown.length !== count + state.deckCount + state.discardCount) return;
   const random = { seed };
   shuffle(random, unknown);
-  fighterAt(fighters, 1 - state.seat).hand = unknown.splice(0, count);
+  for (const [i, f] of state.fighters.entries()) {
+    if (i !== state.seat)
+      fighterAt(fighters, i).hand = unknown.splice(0, f.handCount);
+  }
   const deck = unknown.splice(0, state.deckCount);
   return {
     ...random,
@@ -54,6 +64,8 @@ export function sampleDuel(
     deck,
     discard: unknown,
     turn: state.turn,
+    lastTurn: state.lastTurn,
+    revealedSeats: state.revealedSeats?.slice(),
     round: state.round,
     phase: prompt.kind,
     stack: [],
@@ -62,35 +74,47 @@ export function sampleDuel(
   };
 }
 
-// 只比较公开资源。终局按先后阵营结算，独立于本地玩家所在座位。
-function evaluate(state: SettledState) {
-  function score(seat: number) {
-    const f = fighterAt(state.fighters, seat);
-    return f.hp + f.sp + 0.3 * f.hand.length;
-  }
-  if (state.result === "draw") return () => 0;
-  if (state.result) {
-    const team = state.winningTeam;
-    if (team !== "先" && team !== "后") throw new Error("单挑终局缺少胜方阵营");
-    const winner = team === "先" ? 0 : 1;
-    return (seat: number) => (seat === winner ? 1 : -1);
-  }
-  const value = Math.tanh((score(0) - score(1)) / 6);
-  return (seat: number) => (seat === 0 ? value : -value);
+export interface SearchRules
+  extends Pick<MatchSimulation<SettledState>, "request" | "advance"> {
+  teamsFor(state: SettledState): readonly string[];
 }
 
-export type DuelRules = Pick<
-  MatchSimulation<SettledState>,
-  "request" | "advance"
->;
-export type DuelDecision =
+function evaluate(state: SettledState, rules: SearchRules) {
+  const teams = rules.teamsFor(state);
+  if (state.result === "draw") return () => 0;
+  if (state.result) {
+    if (!state.winningTeam) throw new Error("终局缺少胜方阵营");
+    return (seat: number) => (teams[seat] === state.winningTeam ? 1 : -1);
+  }
+  const scores = new Map<string, number>();
+  for (const [seat, f] of state.fighters.entries()) {
+    const team = requireAt(teams, seat, "阵营");
+    const score = f.dead ? 0 : f.hp + f.sp + 0.3 * f.hand.length;
+    scores.set(team, (scores.get(team) ?? 0) + score);
+  }
+  return (seat: number) => {
+    const team = requireAt(teams, seat, "阵营");
+    const own = scores.get(team) ?? 0;
+    const opponent = Math.max(
+      0,
+      ...Array.from(scores, ([key, value]) => (key === team ? 0 : value)),
+    );
+    return Math.tanh((own - opponent) / 6);
+  };
+}
+
+export type SearchDecision =
   | { kind: "search"; iterations: number; maxDepth: number; different: boolean }
   | { kind: "forced" | "answer" | "unavailable" | "timeout" };
 
-export function createDuelBot(
-  rules: DuelRules,
+export function createSearchBot(
+  makeRules: (
+    input: DecisionRequest,
+    state: SettledState,
+    seed: number,
+  ) => SearchRules,
   budget: Omit<SearchBudget, "signal">,
-  record?: (decision: DuelDecision, timing: "turn" | "response") => void,
+  record?: (decision: SearchDecision, timing: "turn" | "response") => void,
 ): BotController {
   // 每个实例只负责一局中的一个座位，不接收实际对局的随机种子。
   let seed = 1000;
@@ -110,11 +134,16 @@ export function createDuelBot(
     }
     if (input.prompt.kind === "answer") return fallback("answer");
     let nextSeed = seed;
-    const first = sampleDuel(input, nextSeed++);
+    function sample() {
+      const state = sampleMatch(input, nextSeed++);
+      if (!state) return;
+      return { state, rules: makeRules(input, state, state.seed) };
+    }
+    const first = sample();
     // 已用技能等回合历史可能影响候选，根请求不一致时放弃本次推演。
     if (
       !first ||
-      JSON.stringify(rules.request(first)) !== JSON.stringify(input)
+      JSON.stringify(first.rules.request(first.state)) !== JSON.stringify(input)
     ) {
       seed = nextSeed;
       return fallback("unavailable");
@@ -124,28 +153,39 @@ export function createDuelBot(
         ? JSON.stringify({ ...input.state, round: undefined })
         : undefined;
     let moves = searchCandidates(input);
-    // 双方连续停摸且局面不变时，改在正摸牌数中搜索，打破空转。
+    // 连续停摸且局面不变时，改在正摸牌数中搜索，打破空转。
     if (draw && draw === previousDraw) {
       const draws = moves.filter(
         ({ action }) => action.kind === "draw" && action.count > 0,
       );
       if (draws.length) moves = draws;
     }
-    const result = await searchMatch(
+    // 多人局轮流重访若干采样。否则每次换手牌都会产生新信息集，后续座位只能尝试首个候选。
+    const limit =
+      input.state.fighters.length > 2
+        ? Math.ceil(Math.cbrt(budget.iterations))
+        : budget.iterations;
+    const samples = [first];
+    const result = await searchMatch<typeof first>(
       input,
       {
-        ...rules,
-        sample(current, i) {
-          if (!i) return first;
-          const state = sampleDuel(current, nextSeed++);
-          if (!state) throw new Error("单挑采样失败");
-          return state;
+        request: ({ rules, state }) => rules.request(state),
+        async advance({ rules, state }, action, signal) {
+          return { rules, state: await rules.advance(state, action, signal) };
+        },
+        sample(_, i) {
+          const cached = samples[i % limit];
+          if (cached) return cached;
+          const next = sample();
+          if (!next) throw new Error("对局采样失败");
+          if (limit < budget.iterations) samples.push(next);
+          return next;
         },
         candidates: (current, depth) =>
           depth ? searchCandidates(current) : moves,
-        evaluate,
+        evaluate: ({ state, rules }) => evaluate(state, rules),
       },
-      { ...budget, signal },
+      { ...budget, inheritMean: input.state.fighters.length > 2, signal },
     );
     signal?.throwIfAborted();
     seed = nextSeed;

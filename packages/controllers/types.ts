@@ -35,6 +35,8 @@ export interface PlayerState {
   objective: string | ReturnType<typeof storyObjective>;
   seat: number;
   turn: number;
+  lastTurn?: number;
+  revealedSeats?: number[];
   round: number;
   phase: Phase;
   player: Player;
