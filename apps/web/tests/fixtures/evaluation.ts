@@ -113,7 +113,7 @@ export async function playTrial(trial: Trial) {
   return { seed, candidateSeat, team, winner, turn, response };
 }
 
-function latency(times: readonly number[]) {
+export function latency(times: readonly number[]) {
   const count = times.length;
   const sorted = times.toSorted((a, b) => a - b);
   const percentile = (p: number) => sorted[Math.ceil(count * p) - 1];

@@ -54,6 +54,34 @@ const report = await evaluate({
 
 运行 `pnpm exec vitest run apps/web/tests/integration/modes/evaluation.test.ts` 验证计分、可见信息和取消行为。
 
+#### 单挑 LLM 对战
+
+在仓库根目录运行 [评测脚本](../../scripts/evaluate-llm.ts)。默认使用模拟模型与轻量策略进行两局迪卢克单挑，种子为 42。每个角色、每个种子都交换一次座位。总局数必须能被角色数的两倍整除。种子控制起手牌和牌堆，候选顺序与模型回复仍可能变化。
+
+```sh
+pnpm evaluate:llm
+pnpm evaluate:llm --model mixed --character 琴,迪卢克 --games 4 --details
+pnpm evaluate:llm --source local --model qwen2.5:1.5b --context minimal --details
+pnpm evaluate:llm --help
+```
+
+- **模拟服务**。默认的 `--model basic` 将轻量策略的操作作为模型回复。`mixed` 每隔一次返回非法操作，`invalid` 始终返回非法操作。每次调用模拟输入 2 个、输出 1 个 Token，仅用于验证统计。
+- **本地与远程服务**。本地默认使用 Ollama 的 `http://127.0.0.1:11434/v1`。远程需指定 `--source remote --base <HTTPS 基础地址> --model <模型名>`，密钥从环境变量 `LLM_API_KEY` 读取。使用 Chat Completions 和 `json_schema`，需要 `json_object` 时追加 `--json-mode`。远程会发送参测座位可见的局面，长局可能产生大量付费请求。脚本在 Node 中运行，不调用浏览器内置模型。
+- **对局与会话**。`--opponent basic` 使用房间的基础人机，默认的 `light` 使用轻量策略。可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理) 和对手风格。默认每次请求独立，`--session continuous` 向服务附带本局该座位最近四次有效问答，每次仍发送当前提示词与候选约束。模拟模型只按预设生成回复。
+- **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
+
+每次运行在 `test-results/llm/run-*` 下写入 `config.json` 和逐局的 `games.jsonl`。用 `--output` 更换根目录。`--details` 另写 `decisions.jsonl`，只记录参测座位的决策阶段、耗时、结果、档位和用量，不记录密钥、提示词或回复正文。
+
+整轮完成后查看 `report.json` 的 `total`、`byCharacter` 和 `bySeat`。座位 0 先手，1 后手。总胜率按全部对局计算，`withModel` 只统计至少采用一次模型操作的对局，`fallbackOnly` 记录全部非唯一决策都由基础人机接手的局数。
+
+| 字段                                              | 含义                                                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `model.requests`、`model.success`、`model.forced` | 模型调用、实际采用模型操作、无需调用的唯一操作次数                                            |
+| `model.legalRate`                                 | 采用的回复数除以收到的文本回复数，含非法回复，不含超时和未收到文本的请求。没有回复时为 `null` |
+| `model.fallbacks`                                 | 回退总次数，按超时、非法回复、调用失败和不可用拆分                                            |
+| `model.latency`                                   | 实际调用模型的决策耗时，含回退，`medianMs` 和 `p95Ms` 分别为中位数和 P95                      |
+| `model.usage`                                     | 服务上报的输入和输出用量，某项有缺失时省略该项总量                                            |
+
 #### 单挑 MCTS 对战
 
 在仓库根目录运行 `pnpm evaluate:duel`。[对战评测](../../scripts/evaluate-duel.ts) 默认使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。[常规集成测试](tests/integration/modes/mcts-match.test.ts) 只用一个种子轮换座位，验证流程。

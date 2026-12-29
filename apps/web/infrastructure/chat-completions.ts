@@ -110,6 +110,8 @@ export async function chatCompletion(
     temperature?: number;
     effort?: string;
     limit?: { field: "max_tokens" | "max_completion_tokens"; value: number };
+    onReply?: () => void;
+    history?: readonly { role: "user" | "assistant"; content: string }[];
     jsonMode?: boolean;
     timeoutMs?: number;
   },
@@ -166,7 +168,7 @@ export async function chatCompletion(
       headers: { "Content-Type": "application/json", ...options.headers },
       body: JSON.stringify({
         model: config.model.trim(),
-        messages: [{ role: "user", content }],
+        messages: [...(config.history ?? []), { role: "user", content }],
         temperature: config.temperature,
         reasoning_effort: config.effort,
         ...(config.limit && { [config.limit.field]: config.limit.value }),
@@ -197,6 +199,7 @@ export async function chatCompletion(
     });
     if (text === undefined || (key.length >= 8 && text.includes(key)))
       throw new ChatFailure("badReply");
+    config.onReply?.();
     if (import.meta.env.DEV)
       observer?.response?.(key ? text.replaceAll(key, "[redacted]") : text);
     if (wrap) {
