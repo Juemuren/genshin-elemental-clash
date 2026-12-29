@@ -39,50 +39,122 @@ function hostility(context: DecisionContext, seat: number) {
 
 const damageValue = 3;
 
+// 费用和材料在 scorePlay 扣除，响应和留牌另行计分。其余字段都必须在收益计算中解构。
+type PlayEffects = Omit<
+  ActionEffects,
+  | "cost"
+  | "spendAll"
+  | "drawPerDiscard"
+  | "reduction"
+  | "clearEventAura"
+  | "giftReduction"
+  | "rescueOthers"
+  | "selfRescue"
+  | "cancelTarget"
+>;
+
 function benefit(
   context: DecisionContext,
-  effects: ActionEffects,
+  effects: PlayEffects,
   targets: number[],
-) {
+): number {
+  const {
+    equipment,
+    loseHp,
+    selfDamage,
+    defeat,
+    selfHeal,
+    healTo,
+    restoreAP,
+    draw,
+    shield,
+    branches,
+    damage,
+    elemental,
+    heal,
+    targetShield,
+    targetAP,
+    targetDraw,
+    steal,
+    denyAction,
+    remove,
+    clearAura,
+    clearStatuses,
+    status,
+    ...unscored
+  } = effects;
+  unscored satisfies Record<string, never>;
   const { state } = context.request;
   const { player } = state;
   const self = player.fighter;
-  if (effects.equipment) {
+  if (equipment) {
     const equipped = self.piles.装备区 ?? [];
     return equipped.some(
-      (c) =>
-        isKnownCard(c) && cardEffects(c.kind).equipment === effects.equipment,
+      (c) => isKnownCard(c) && cardEffects(c.kind).equipment === equipment,
     )
       ? 0
       : 2;
   }
-  if (effects.loseHp && self.hp <= effects.loseHp) return -10;
-  const own =
-    Math.min(effects.restoreAP, Math.max(0, player.ap - self.ap)) +
-    1.5 * (effects.draw + effects.shield) -
-    effects.loseHp * damageValue;
+  const loss = loseHp + Math.max(0, selfDamage - self.sp);
+  if (defeat || (loss && self.hp <= loss)) return -10;
+  const recovery = Math.max(selfHeal, healTo - self.hp);
+  let own =
+    Math.min(restoreAP, Math.max(0, player.ap - self.ap)) +
+    Math.min(recovery, Math.max(0, player.hp - self.hp)) *
+      (self.hp <= 1 ? 7 : 3) +
+    1.5 * (draw + shield) -
+    loss * damageValue -
+    Math.min(self.sp, selfDamage) * 1.5;
+  for (const branch of branches) {
+    switch (branch.kind) {
+      case "firstTarget":
+        own += benefit(context, branch.body, targets.slice(0, 1));
+        break;
+      case "choice":
+        own +=
+          0.8 *
+          Math.max(
+            0,
+            ...branch.options.map((option) =>
+              benefit(context, option, targets),
+            ),
+          );
+        break;
+      case "repeat":
+        own += branch.times * benefit(context, branch.body, targets);
+        break;
+      case "alternate":
+        for (const seat of targets) {
+          const hand = fighterAt(state.fighters, seat).handCount;
+          own +=
+            benefit(context, branch.body, [seat]) *
+            (hand > player.handCount ? 0.35 : 0.75);
+        }
+        break;
+      default:
+        branch satisfies never;
+    }
+  }
   return targets.reduce((sum, seat) => {
     const target = fighterAt(state.fighters, seat);
     const { hp, sp, aura, statuses } = target.fighter;
     const enemy = hostility(context, seat);
-    const damage = (amount: number) => {
+    const damageScore = (amount: number) => {
       if (!amount) return 0;
       const loss = Math.max(0, amount - sp);
       return loss * damageValue + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0);
     };
-    let value =
-      damage(effects.damage) + damage(effects.conditionalDamage) * 0.8;
-    if (effects.elemental) value += aura ? 1 : 0.25;
-    if (effects.alternateDamage)
-      value +=
-        damage(effects.alternateDamage) *
-        (target.handCount > player.handCount ? 0.35 : 0.75);
-    value -= Math.min(effects.heal, target.hp - hp) * (hp <= 1 ? 7 : 3);
-    value -= effects.targetDraw * 0.75;
-    if (effects.steal || effects.denyAction) value += 3;
-    if (effects.remove) value += 2;
-    if (effects.clearAura && (aura || statuses.length)) value -= 1.5;
-    if (effects.status && targets.length >= 2) value += 1.2;
+    let value = damageScore(damage);
+    if (elemental) value += aura ? 1 : 0.25;
+    value -= Math.min(heal, target.hp - hp) * (hp <= 1 ? 7 : 3);
+    value -=
+      1.5 * targetShield +
+      Math.min(targetAP, Math.max(0, target.ap - target.fighter.ap));
+    value -= targetDraw * 0.75;
+    if (steal || denyAction) value += 3;
+    if (remove) value += 2;
+    if ((clearAura && aura) || (clearStatuses && statuses.length)) value -= 1.5;
+    if (status && targets.length >= 2) value += 1.2;
     return sum + enemy * value;
   }, own);
 }
@@ -190,8 +262,13 @@ export function basicAction(
       ).action;
     }
     case "draw": {
-      // 满手牌时停摸可能让双方反复保留同一手无法使用的牌。预留行动点后允许换一张。
-      const cycle = player.handCount >= hp + ap && ap > 1;
+      // 摸一张还会让手牌上限降低一张。仅余一个空位且没有直接伤害牌时也允许换牌。
+      const space = hp + ap - player.handCount;
+      const cycle =
+        ap > 1 &&
+        (space <= 0 ||
+          (space === 1 &&
+            !player.hand.some((c) => cardEffects(c.kind).damage)));
       const reserve = player.hand.reduce(
         (max, c) => Math.max(max, cardEffects(c.kind).cost),
         ap > 1 || player.handCount ? 1 : 0,

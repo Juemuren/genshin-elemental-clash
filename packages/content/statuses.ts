@@ -10,22 +10,39 @@ const blocks = {
   防御: "defense",
   伤害: "damage",
   附着: "attachment",
-} as const;
+} as const satisfies Record<
+  NonNullable<StatusTemplate["禁止"]>[number],
+  string
+>;
 
 function loadStatus(template: StatusTemplate): StatusRule {
-  const { 附着解除, 回合开始前解除, 任意回合结束后解除, 回合外用牌后 } =
-    template;
+  const {
+    名称: _name,
+    描述: _description,
+    进入救援时触发: _rescue,
+    禁止,
+    受伤解除阈值,
+    濒死解除,
+    受伤增加,
+    附着解除,
+    回合开始前解除,
+    任意回合结束后解除,
+    回合外用牌后,
+    受到元素伤害后,
+    ...unhandled
+  } = template;
+  unhandled satisfies Record<string, never>;
   return {
-    block: template.禁止?.map((key) => blocks[key]),
+    block: 禁止?.map((key) => blocks[key]),
     clearOnElement:
       附着解除 === "任意" ? "any" : 附着解除?.map((name) => elementCodes[name]),
-    clearOnDamage: template.受伤解除阈值,
-    clearOnDying: template.濒死解除,
-    boostDamage: template.受伤增加,
+    clearOnDamage: 受伤解除阈值,
+    clearOnDying: 濒死解除,
+    boostDamage: 受伤增加,
     beforeTurn: 回合开始前解除,
     afterTurn: 任意回合结束后解除,
     afterUse: 回合外用牌后,
-    afterElementalDamage: template.受到元素伤害后,
+    afterElementalDamage: 受到元素伤害后,
   };
 }
 
