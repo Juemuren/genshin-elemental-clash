@@ -27,7 +27,10 @@ export function createMatch(
   bots: Readonly<Record<number, BotController>> = {},
   services = liveDecisions,
 ) {
-  const { engine, request, movePileCard, act } = createExecution(mode, setup);
+  const { engine, request, botRequest, movePileCard, act } = createExecution(
+    mode,
+    setup,
+  );
   const { isLocal } = engine;
 
   function next(state: State) {
@@ -38,7 +41,7 @@ export function createMatch(
         : undefined;
     const seat = bot ?? state.decision?.seat ?? state.turn;
     if (state.result || engine.isLocal(state, seat)) return;
-    const current = request(state, seat);
+    const current = botRequest(state, seat);
     if (!current) return;
     return { seat, current, controller: bots[seat] ?? decideIdle };
   }

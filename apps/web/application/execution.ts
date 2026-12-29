@@ -42,7 +42,11 @@ export function createExecution(
   >();
 
   function request(state: State, seat: number): DecisionRequest | undefined {
-    const input = decisionRequest(mode, match, state, seat);
+    return decisionRequest(mode, match, state, seat);
+  }
+
+  function botRequest(state: State, seat: number) {
+    const input = request(state, seat);
     const origin = plays.get(state);
     if (
       input?.prompt.kind === "answer" &&
@@ -115,5 +119,5 @@ export function createExecution(
           error: { kind: "illegalAction" as const },
         };
   }
-  return { engine, request, movePileCard, act };
+  return { engine, request, botRequest, movePileCard, act };
 }

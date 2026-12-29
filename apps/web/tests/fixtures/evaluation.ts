@@ -46,7 +46,7 @@ export async function playTrial(trial: Trial) {
   signal?.throwIfAborted();
   if (!Number.isSafeInteger(maxDecisions) || maxDecisions < 1)
     throw new RangeError("决策次数上限必须是正整数");
-  const { engine, request, act } = createExecution(mode, setup, {
+  const { engine, botRequest, act } = createExecution(mode, setup, {
     continueAfterElimination: true,
   });
   requireAt(engine.seats, candidateSeat, "参测座位");
@@ -63,7 +63,7 @@ export async function playTrial(trial: Trial) {
         `${mode}决策超限，种子 ${seed}，参测座位 ${candidateSeat}`,
       );
     const seat = state.decision?.seat ?? state.turn;
-    const current = request(state, seat);
+    const current = botRequest(state, seat);
     if (!current) throw new Error(`座位 ${seat} 缺少决策请求`);
     const sample =
       seat === candidateSeat && trial.onSample
@@ -97,10 +97,18 @@ export async function playTrial(trial: Trial) {
 
 function latency(times: readonly number[]) {
   const count = times.length;
+  const sorted = times.toSorted((a, b) => a - b);
+  const percentile = (p: number) => sorted[Math.ceil(count * p) - 1];
   return {
     count,
     meanMs: count ? times.reduce((sum, ms) => sum + ms, 0) / count : undefined,
-    p90Ms: times.toSorted((a, b) => a - b)[Math.ceil(count * 0.9) - 1],
+    medianMs: count
+      ? (requireAt(sorted, Math.floor((count - 1) / 2), "中位数") +
+          requireAt(sorted, Math.floor(count / 2), "中位数")) /
+        2
+      : undefined,
+    p90Ms: percentile(0.9),
+    p95Ms: percentile(0.95),
     under30s: times.filter((ms) => ms < 30000).length,
   };
 }

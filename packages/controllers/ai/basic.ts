@@ -190,6 +190,8 @@ export function basicAction(
       ).action;
     }
     case "draw": {
+      // 满手牌时停摸可能让双方反复保留同一手无法使用的牌。预留行动点后允许换一张。
+      const cycle = player.handCount >= hp + ap && ap > 1;
       const reserve = player.hand.reduce(
         (max, c) => Math.max(max, cardEffects(c.kind).cost),
         ap > 1 || player.handCount ? 1 : 0,
@@ -200,11 +202,11 @@ export function basicAction(
           const left = ap - action.count;
           const overflow = Math.max(
             0,
-            player.handCount + action.count - hp - left,
+            Math.min(player.handCount, hp + ap) + action.count - hp - left,
           );
           const score =
             action.count -
-            1.1 * overflow -
+            1.1 * (cycle ? Math.max(0, overflow - 2) : overflow) -
             1.5 * Math.max(0, Math.min(ap, reserve) - left);
           return score > best.score ? { action, score } : best;
         },
