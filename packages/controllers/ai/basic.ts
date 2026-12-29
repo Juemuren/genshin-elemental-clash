@@ -217,37 +217,11 @@ export function basicAction(
       return offers.reduce<Candidate>(
         (best, { action, selection, targets: fixedTargets }) => {
           if (action.kind !== "play" && action.kind !== "skill") return best;
-          let effects: ActionEffects,
-            targets: number[],
-            cards: number[],
-            points: number;
-          let candidate: Action;
-          switch (action.kind) {
-            case "skill":
-              effects = action.当作
-                ? cardEffects(action.当作)
-                : skillEffects(action.skill);
-              targets = action.targets ?? fixedTargets ?? [];
-              cards = selection ? select(selection) : action.cards;
-              points = action.count ?? (effects.spendAll ? ap : effects.cost);
-              candidate = { ...action, cards };
-              break;
-            case "play":
-              effects = order(action.card).effect;
-              targets = action.targets ?? [action.target];
-              cards = [action.card];
-              points = action.cost ?? effects.cost;
-              candidate = action;
-              break;
-            default:
-              throw new Error("未知的出牌操作", {
-                cause: action satisfies never,
-              });
-          }
-          const gain = effects.drawPerDiscard
-            ? cards.length * 0.6
-            : benefit(context, effects, targets);
-          const score = gain - cost(cards) - points * 0.35;
+          const candidate =
+            action.kind === "skill" && selection
+              ? { ...action, cards: select(selection) }
+              : action;
+          const score = scorePlay(context, candidate, order, fixedTargets);
           return score > best.score ? { action: candidate, score } : best;
         },
         { action: prompt.end, score: 0 },
@@ -255,4 +229,39 @@ export function basicAction(
     default:
       return prompt satisfies never;
   }
+}
+
+// 输入已经选好材料的操作。名称只用于查找公开效果，计分只依赖效果、目标和资源成本。
+export function scorePlay(
+  context: DecisionContext,
+  action: Extract<Action, { kind: "play" | "skill" }>,
+  order: ReturnType<typeof selectionOrder>,
+  fixedTargets?: number[],
+) {
+  let effects: ActionEffects,
+    targets: number[],
+    cards: number[],
+    points: number;
+  if (action.kind === "skill") {
+    effects = action.当作
+      ? cardEffects(action.当作)
+      : skillEffects(action.skill);
+    targets = action.targets ?? fixedTargets ?? [];
+    cards = action.cards;
+    points =
+      action.count ??
+      (effects.spendAll
+        ? context.request.state.player.fighter.ap
+        : effects.cost);
+  } else {
+    effects = order(action.card).effect;
+    targets = action.targets ?? [action.target];
+    cards = [action.card];
+    points = action.cost ?? effects.cost;
+  }
+  const gain = effects.drawPerDiscard
+    ? cards.length * 0.6
+    : benefit(context, effects, targets);
+  const cost = cards.reduce((sum, id) => sum + order(id).cost * 0.5, 0);
+  return gain - cost - points * 0.35;
 }

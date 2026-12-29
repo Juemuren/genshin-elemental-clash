@@ -13,7 +13,9 @@ export function retention(effects: ActionEffects, hp: number) {
   return 1;
 }
 
-export function evaluate(state: SettledState, rules: ModeSimulation) {
+// 引擎的稳定状态也包含等待回答的询问。只有响应链结束后才能对局面计分。
+type ScorableState = Extract<SettledState, { readonly decision?: never }>;
+export function evaluate(state: ScorableState, rules: ModeSimulation) {
   const rewards = rules.rewards(state);
   if (rewards) return rewards;
   const teams = rules.teamsFor(state);

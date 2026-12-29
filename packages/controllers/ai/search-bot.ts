@@ -81,6 +81,7 @@ export function createSearchBot(
       // 静态首选没有计入被动减伤。用根样本复核即时收益，只调整先验，保留搜索机会。
       const preferred = moves[0];
       if (
+        !first.state.decision &&
         (preferred?.action.kind === "play" ||
           (preferred?.action.kind === "skill" && preferred.action.当作)) &&
         !budget.expired?.()

@@ -110,7 +110,11 @@ export function createBasicBot(
       const samples = [];
       for (const seed of [1000, 1001]) {
         const rules = simulate(input, seed);
-        if (!rules || JSON.stringify(rules.request(rules.state)) !== key) {
+        if (
+          !rules ||
+          rules.state.decision ||
+          JSON.stringify(rules.request(rules.state)) !== key
+        ) {
           metrics.fallback = "sample";
           return basic;
         }
