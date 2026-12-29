@@ -9,6 +9,7 @@ import {
   type SearchMove,
   searchMcts,
 } from "./mcts";
+import { selectionGroups, selectionOrder } from "./selection";
 
 export interface MatchSimulation<S>
   extends Pick<SearchDomain<S, Action>, "advance" | "evaluate"> {
@@ -25,11 +26,12 @@ export interface MatchSimulation<S>
   ): readonly SearchMove<Action>[];
 }
 
-// 保留基础策略和首组合法选牌，再轮换起点，限制每个选项的组合数。
+// 保留基础策略偏好的完整操作，各组候选仍需通过引擎校验。
 export function searchCandidates(input: DecisionRequest) {
   const context = decisionContext(input);
-  const basic = basicAction(context);
   const offers = context.candidates;
+  const order = selectionOrder(input);
+  const basic = basicAction(context, offers, order);
   const moves = new Map<string, SearchMove<Action>>();
   function add(action: Action, prior: number) {
     const key = JSON.stringify(action);
@@ -39,17 +41,8 @@ export function searchCandidates(input: DecisionRequest) {
   add(basic, 2);
   for (const { action, selection } of offers) {
     if (selection && "cards" in action) {
-      const { cards, count, distribution } = selection;
-      add({ ...action, cards: cards.slice(0, count) }, 1);
-      if (!distribution && count > 0 && count < cards.length) {
-        const limit = Math.min(8, cards.length);
-        for (let i = 1; i < limit; i++) {
-          const start = Math.floor((i * cards.length) / limit);
-          const group = cards.slice(start, start + count);
-          group.push(...cards.slice(0, count - group.length));
-          add({ ...action, cards: group }, 1);
-        }
-      }
+      for (const cards of selectionGroups(selection, order))
+        add({ ...action, cards }, 1);
     } else add(action, 1);
   }
   return [...moves.values()];

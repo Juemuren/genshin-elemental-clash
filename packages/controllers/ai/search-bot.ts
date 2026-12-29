@@ -92,7 +92,7 @@ export function createSearchBot(
           depth ? searchCandidates(current) : moves,
         async evaluate({ state, rules }) {
           const end = await settle(rules, state, signal, budget.expired);
-          return evaluate(end ?? state, rules);
+          if (end) return evaluate(end, rules);
         },
       },
       { ...budget, inheritMean: input.state.fighters.length > 2, signal },
@@ -112,7 +112,11 @@ export function createSearchBot(
         },
         timing,
       );
-    } else record?.({ kind: "timeout" }, timing);
+    } else
+      record?.(
+        { kind: budget.expired?.() ? "timeout" : "unavailable" },
+        timing,
+      );
     return result.action;
   });
 }

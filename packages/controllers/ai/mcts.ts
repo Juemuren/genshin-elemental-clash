@@ -18,11 +18,11 @@ export interface SearchDomain<S, A> {
   advance(state: S, action: A, signal?: AbortSignal): MaybeAsync<S>;
   /** 新边之后沿默认策略模拟到深度上限，终局或提前截断返回 undefined。 */
   rollout?(state: S, signal?: AbortSignal): MaybeAsync<A | undefined>;
-  /** 终局给出实际收益，其他叶子可用截断模拟或估值函数。 */
+  /** 无法得到可比较的收益时返回 undefined，停止扩展并保留已完成路径。 */
   evaluate(
     state: S,
     signal?: AbortSignal,
-  ): MaybeAsync<(seat: number) => number>;
+  ): MaybeAsync<((seat: number) => number) | undefined>;
 }
 
 export interface SearchBudget {
@@ -149,7 +149,7 @@ export async function searchMcts<S, A>(
       }
     }
     const reward = await domain.evaluate(state, signal);
-    if (stopped()) break;
+    if (stopped() || !reward) break;
     // 按实际决策座位回传，兼容连续行动、插入响应和多方博弈。
     for (const { node, edge, seat } of path) {
       const value = reward(seat);

@@ -12,7 +12,7 @@ import {
 } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
 import { type DecisionContext, decisionContext } from "./decision";
-import { retention } from "./position";
+import { selectionOrder } from "./selection";
 
 type Candidate = { action: Action; score: number };
 
@@ -146,26 +146,17 @@ export function decideBasic(request: DecisionRequest): Action {
 export function basicAction(
   context: DecisionContext,
   offers = context.candidates,
+  order = selectionOrder(context.request),
 ): Action {
   const { prompt, state } = context.request;
   const { player } = state;
   const { hp, ap } = player.fighter;
-  const visibleCards = [
-    ...Object.values(player.fighter.piles).flat(),
-    ...player.hand,
-  ];
-  const faces = new Map(
-    visibleCards.filter(isKnownCard).map((card) => [card.id, card.kind]),
-  );
   const givingCard = giftReduction(prompt);
   const cardCost = (id: number) => {
-    const effects = cardEffects(faces.get(id) ?? "");
-    const keep = retention(effects, hp);
-    if (!givingCard) return keep * 0.5;
+    const { cost, response } = order(id);
+    if (!givingCard) return cost * 0.5;
     // 交牌既损失自己的牌，也补充对方的手牌。防御和救援牌还可能直接抵消收益。
-    const counter =
-      effects.reduction || effects.cancelTarget || effects.selfRescue;
-    return keep + (counter ? damageValue : 0);
+    return cost + (response ? damageValue : 0);
   };
   // 选牌成本可加，取最低的 count 张即为最优组合，避免枚举子集。
   function select(selection?: Selection) {
@@ -222,7 +213,7 @@ export function basicAction(
     }
     case "play":
       return offers.reduce<Candidate>(
-        (best, { action, selection }) => {
+        (best, { action, selection, targets: fixedTargets }) => {
           if (action.kind !== "play" && action.kind !== "skill") return best;
           let effects: ActionEffects,
             targets: number[],
@@ -234,13 +225,13 @@ export function basicAction(
               effects = action.当作
                 ? cardEffects(action.当作)
                 : skillEffects(action.skill);
-              targets = action.targets ?? [];
+              targets = action.targets ?? fixedTargets ?? [];
               cards = selection ? select(selection) : action.cards;
               points = action.count ?? (effects.spendAll ? ap : effects.cost);
               candidate = { ...action, cards };
               break;
             case "play":
-              effects = cardEffects(faces.get(action.card) ?? "");
+              effects = order(action.card).effect;
               targets = action.targets ?? [action.target];
               cards = [action.card];
               points = action.cost ?? effects.cost;
