@@ -1,5 +1,4 @@
 import { cards } from "@gec/content/cards";
-import { usesHiddenRoles, visibleRelation } from "@gec/content/mode-view";
 import {
   type Action,
   type AnswerOption,
@@ -7,30 +6,30 @@ import {
   isKnownCard,
   type Selection,
 } from "@gec/engine/types";
-import type { DecisionRequest, PlayerState } from "../types";
+import type { DecisionRequest } from "../types";
+import { type DecisionContext, decisionContext } from "./decision";
 
 type Candidate = { action: Action; score: number };
 
 // 正值表示伤害该目标有利，负值表示应当保护。
-function hostility(state: PlayerState, seat: number) {
-  const { player, fighters } = state;
-  if (seat === state.seat) return -1;
-  const target = fighterAt(fighters, seat);
-  const relation = visibleRelation(state, seat);
-  if (usesHiddenRoles(state)) {
-    const lord = target.role === "主公";
-    if (player.role === "内奸")
-      return lord && fighters.filter((f) => !f.fighter.dead).length > 2
-        ? -1
-        : 1;
-    if (player.role === "反贼") {
-      if (lord) return 2;
-      return relation === "ally" ? -1 : 0.25;
-    }
-    if (relation === "unknown") return 0.65;
+function hostility(context: DecisionContext, seat: number) {
+  if (seat === context.request.state.seat) return -1;
+  const { relation, objective, key } = context.target(seat);
+  if (relation === "ally") return -1;
+  switch (objective) {
+    case "reachDuel":
+      return key ? -1 : 1;
+    case "duel":
+      return 1;
+    case "defeatKey":
+      return key ? 2 : 0.25;
+    case "defendKey":
+      return relation === "unknown" ? 0.65 : 1;
+    case "standard":
+      return relation === "unknown" ? 0.5 : 1;
+    default:
+      return objective satisfies never;
   }
-  if (relation === "unknown") return 0.5;
-  return relation === "ally" ? -1 : 1;
 }
 
 function retention(kind: string, hp: number) {
@@ -60,7 +59,8 @@ function fee(kind: string) {
     : 0;
 }
 
-function benefit(state: PlayerState, kind: string, targets: number[]) {
+function benefit(context: DecisionContext, kind: string, targets: number[]) {
+  const { state } = context.request;
   const { player } = state;
   const self = player.fighter;
   const template = cards[kind]?.template;
@@ -81,7 +81,7 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
   const total = targets.reduce((sum, seat) => {
     const target = fighterAt(state.fighters, seat);
     const { hp, sp, aura, statuses } = target.fighter;
-    const enemy = hostility(state, seat);
+    const enemy = hostility(context, seat);
     const damage = (amount: number) => {
       const loss = Math.max(0, amount - sp);
       return enemy * (loss * 3 + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0));
@@ -132,17 +132,18 @@ function benefit(state: PlayerState, kind: string, targets: number[]) {
   return total - (kind === "引蝶" ? 3 : 0);
 }
 
-function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
+function response(context: DecisionContext, option: AnswerOption) {
+  const { prompt, state } = context.request;
   if (prompt.kind !== "answer" || option.id === "pass") return 0;
   const { title } = prompt;
   const kind = "face" in option.label ? option.label.face.kind : "";
-  // biome-ignore lint/nursery/useExhaustiveSwitchCases: 只为影响人机响应评分的提示加权，其他提示不加分。
+  // 只为影响人机响应评分的提示加权，其他提示不加分。
   switch (title.kind) {
     case "rescuePrompt": {
       const dying = state.fighters.findIndex(
         ({ fighter }) => !fighter.dead && fighter.hp <= 0,
       );
-      return dying < 0 ? 0 : -20 * hostility(state, dying);
+      return dying < 0 ? 0 : -20 * hostility(context, dying);
     }
     case "dodgePrompt":
       return 4;
@@ -169,7 +170,11 @@ function response({ prompt, state }: DecisionRequest, option: AnswerOption) {
 }
 
 export function decideBasic(request: DecisionRequest): Action {
-  const { prompt, state, offers } = request;
+  return basicAction(decisionContext(request));
+}
+
+export function basicAction(context: DecisionContext): Action {
+  const { prompt, state, offers } = context.request;
   const { player } = state;
   const { hp, ap } = player.fighter;
   const visibleCards = [
@@ -201,7 +206,7 @@ export function decideBasic(request: DecisionRequest): Action {
             : [...cards, option.responseCard];
         return {
           action: { kind: "answer" as const, option: option.id, cards },
-          score: response(request, option) - cost(spent),
+          score: response(context, option) - cost(spent),
         };
       });
       return candidates.reduce((best, next) =>
@@ -262,7 +267,7 @@ export function decideBasic(request: DecisionRequest): Action {
           const gain =
             kind === "质变"
               ? cards.length * 0.6
-              : benefit(state, kind, targets);
+              : benefit(context, kind, targets);
           const score = gain - cost(cards) - points * 0.35;
           return score > best.score ? { action: candidate, score } : best;
         },

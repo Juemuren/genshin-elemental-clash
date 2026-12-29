@@ -1,13 +1,15 @@
 import type { Action, Selection } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
+import { decisionContext } from "./decision";
 
 function firstCards({ cards, count }: Selection) {
   return cards.slice(0, count);
 }
 
-export function decideIdle({
-  prompt,
-}: Pick<DecisionRequest, "prompt">): Action {
+export function decideIdle(
+  input: DecisionRequest | Pick<DecisionRequest, "prompt">,
+): Action {
+  const { prompt } = "state" in input ? decisionContext(input).request : input;
   switch (prompt.kind) {
     case "draw":
       return prompt.skip;

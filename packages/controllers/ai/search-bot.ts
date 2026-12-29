@@ -1,9 +1,9 @@
 import type { ModeSimulation } from "@gec/content/mode-simulation";
 import type { SettledState } from "@gec/engine/control";
 import { requireAt } from "@gec/engine/types";
-import type { BotController, DecisionRequest } from "../types";
-import { decideBasic } from "./basic";
-import { botOffers } from "./choices";
+import type { BotController } from "../types";
+import { basicAction } from "./basic";
+import { decisionContext, type SimulationFactory } from "./decision";
 import type { SearchBudget } from "./mcts";
 import { searchCandidates, searchMatch } from "./search-match";
 
@@ -34,21 +34,23 @@ export type SearchDecision =
   | { kind: "forced" | "answer" | "unavailable" | "timeout" };
 
 export function createSearchBot(
-  simulate: (input: DecisionRequest, seed: number) => SearchRules | undefined,
+  simulate: SimulationFactory,
   budget: Omit<SearchBudget, "signal">,
   record?: (decision: SearchDecision, timing: "turn" | "response") => void,
 ): BotController {
   // 每个实例只负责一局中的一个座位，不接收实际对局的随机种子。
   let seed = 1000;
   let previousDraw: string | undefined;
-  return async (input, signal) => {
+  return async (request, signal) => {
+    const context = decisionContext(request, simulate);
+    const input = context.request;
     signal?.throwIfAborted();
     const timing = input.state.turn === input.state.seat ? "turn" : "response";
     const fallback = (kind: "answer" | "unavailable") => {
       record?.({ kind }, timing);
-      return decideBasic(input);
+      return basicAction(context);
     };
-    const choices = botOffers(input.offers);
+    const choices = context.candidates;
     const [only] = choices;
     if (choices.length === 1 && only && !only.selection) {
       record?.({ kind: "forced" }, timing);
@@ -57,7 +59,7 @@ export function createSearchBot(
     if (input.prompt.kind === "answer") return fallback("answer");
     let nextSeed = seed;
     function sample() {
-      const rules = simulate(input, nextSeed++);
+      const rules = context.sample(nextSeed++);
       if (rules) return { state: rules.state, rules };
     }
     const first = sample();
@@ -119,7 +121,7 @@ export function createSearchBot(
           maxDepth: result.maxDepth,
           different:
             JSON.stringify(result.action) !==
-            JSON.stringify(decideBasic(input)),
+            JSON.stringify(basicAction(context)),
         },
         timing,
       );

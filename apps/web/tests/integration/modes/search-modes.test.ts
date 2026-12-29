@@ -4,11 +4,13 @@ import { visibleRelation } from "@gec/content/mode-view";
 import {
   createSearchBot,
   decideBasic,
+  decisionContext,
+  languageDecision,
   type SearchDecision,
 } from "@gec/controllers";
 import { isLegal } from "@gec/engine/core";
 import { fighterAt } from "@gec/engine/types";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createExecution } from "../../../application/execution";
 
 const seats = [
@@ -134,4 +136,52 @@ test("弑神多人推演会在下一位行动者的同一可见局面尝试不�
 test("关卡和未注册模式不提供常规模拟", () => {
   expect(simulationDivision("故事模式")).toBeUndefined();
   expect(simulationDivision("未注册模式")).toBeUndefined();
+});
+
+test("身份目标随存活人数变化，查询目标和构造模型输入不会触发采样", async () => {
+  const match = createExecution("身份模式", {
+    座位: seats.map(({ character, role, local }) => ({
+      character,
+      role,
+      local,
+    })),
+  });
+  let { state } = await match.engine.start(42);
+  while (state.decision) {
+    const seat = state.decision.seat;
+    const request = match.request(state, seat);
+    if (!request) throw new Error("缺少开局询问");
+    const result = await match.act(state, seat, decideBasic(request));
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    state = result.state;
+  }
+  const simulate = vi.fn(sampleMatch);
+  function contextFor(seat: number) {
+    const request = match.request({ ...state, turn: seat }, seat);
+    if (!request) throw new Error("缺少回合请求");
+    return decisionContext(request, simulate);
+  }
+  const spy = contextFor(3);
+  expect(spy.target(0)).toEqual({
+    relation: "enemy",
+    objective: "reachDuel",
+    key: true,
+  });
+  expect(spy.target(1).relation).toBe("unknown");
+  expect(contextFor(1).target(0).objective).toBe("defeatKey");
+  expect(contextFor(2).target(0)).toEqual({
+    relation: "ally",
+    objective: "defendKey",
+    key: true,
+  });
+  const model = languageDecision(spy.request);
+  expect(model.kind).toBe("choice");
+  if (model.kind === "choice")
+    expect(structuredClone(model.data)).toEqual(model.data);
+  expect(simulate).not.toHaveBeenCalled();
+  expect(spy.sample(42)?.state.turn).toBe(3);
+  expect(simulate).toHaveBeenCalledOnce();
+  fighterAt(state.fighters, 1).dead = true;
+  fighterAt(state.fighters, 2).dead = true;
+  expect(contextFor(3).target(0).objective).toBe("duel");
 });

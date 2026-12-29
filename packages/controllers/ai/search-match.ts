@@ -1,8 +1,8 @@
 import { isLegal } from "@gec/engine/core";
 import type { Action } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
-import { decideBasic } from "./basic";
-import { botOffers } from "./choices";
+import { basicAction, decideBasic } from "./basic";
+import { decisionContext } from "./decision";
 import {
   type SearchBudget,
   type SearchDomain,
@@ -27,8 +27,9 @@ export interface MatchSimulation<S>
 
 // 每个候选只取一种合法选牌，避免组合爆炸。保留基础人机偏好的完整操作。
 export function searchCandidates(input: DecisionRequest) {
-  const basic = decideBasic(input);
-  const offers = botOffers(input.offers);
+  const context = decisionContext(input);
+  const basic = basicAction(context);
+  const offers = context.candidates;
   const moves = new Map<string, SearchMove<Action>>();
   function add(action: Action, prior: number) {
     const key = JSON.stringify(action);

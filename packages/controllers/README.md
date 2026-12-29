@@ -11,6 +11,28 @@
 - [LLM 人机](ai/llm.ts) 根据候选生成输出约束并校验模型回复。见 [调整决策模板](docs/ai.md#调整决策模板) 和 [排查降档与回退](docs/ai.md#排查降档与回退)。
 - [远程玩家](../../apps/web/docs/multiplayer.md#决策与可见信息) 接收房主投影的局面，提交的操作由房主校验。
 
+## 人机决策接口
+
+```mermaid
+flowchart TD
+    mcts[MCTS 人机] --> context[统一人机决策接口]
+    basic[基础人机] --> context
+    llm[LLM 人机] --> context
+    other[其他算法] --> context
+    context --> view[决策视图]
+    context --> simulation[模拟能力]
+    context --> goals[阵营与目标]
+    view --> rules[模式模块与引擎]
+    simulation --> rules
+    goals --> rules
+```
+
+使用 [decisionContext](ai/decision.ts) 将可见请求绑定到当前座位。通过 `request` 读取原始视图，`candidates` 获取排除投降和主动议和后的操作，`target(seat)` 查询可见关系和胜利目标。需要推演的策略在创建上下文时传入 [sampleMatch](../content/mode-simulation.ts)，调用 `sample(seed)` 才会生成独立局面。线程和模型只接收数据，不能传递上下文中的函数。
+
+[模式模块](../content/mode-view.ts) 根据座位可见信息解释阵营关系和胜利目标，策略决定如何评分。模拟器只使用可见请求和独立种子重建局面，按模拟中的行动座位生成下一次请求。终局收益由模式模块按座位给出，非终局估值由策略决定。
+
+新增模式时检查 [采样能力](../content/mode-setup.ts)。涉及新规则时，在模式模块补充采样、目标和收益逻辑，避免在控制器中按模式名分派。按关卡开局的模式暂不提供采样。验证方法见 [多模式搜索测试](../../apps/web/tests/integration/modes/search-modes.test.ts)。
+
 ## 应用服务与取消
 
 异步控制器可监听 `AbortSignal` 释放资源。[Web 会话](../../apps/web/README.md#会话与任务) 负责暂停、取消和身份检查。即使控制器忽略信号，退出仍会中断等待，晚到的结果会被丢弃。

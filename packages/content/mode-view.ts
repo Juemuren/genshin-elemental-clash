@@ -169,7 +169,27 @@ export function visibleRelation(view: PlayerState, seat: number) {
   return division satisfies never;
 }
 
-export function usesHiddenRoles(view: PlayerState) {
-  const division = modeTemplates.get(view.mode)?.阵营.划分;
-  return !!division && "身份表" in division;
+// 只能依据公开身份和本人目标推断关键角色落败的影响，不能检查其他存活者的暗身份。
+export function targetGoal(view: PlayerState, seat: number) {
+  const relation = visibleRelation(view, seat);
+  const mode = modeTemplates.get(view.mode);
+  const rule = mode?.结束.关键角色落败;
+  const division = mode?.阵营.划分;
+  const role = view.player.role;
+  if (!rule || !division || !("身份表" in division) || !role)
+    return { relation, objective: "standard" as const, key: false };
+  const key = fighterAt(view.fighters, seat).role === rule.角色;
+  const team =
+    division.同阵营.find((group) => group.includes(role))?.[0] ?? role;
+  if (role === rule.单挑对手) {
+    const duel = view.fighters.filter((f) => !f.fighter.dead).length === 2;
+    return {
+      relation,
+      objective: duel ? ("duel" as const) : ("reachDuel" as const),
+      key,
+    };
+  }
+  if (team === rule.其余情况胜方)
+    return { relation, objective: "defeatKey" as const, key };
+  return { relation, objective: "defendKey" as const, key };
 }

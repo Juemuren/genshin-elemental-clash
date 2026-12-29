@@ -1,4 +1,9 @@
 export { decideBasic } from "./ai/basic";
+export {
+  type DecisionContext,
+  decisionContext,
+  type SimulationFactory,
+} from "./ai/decision";
 export { decideIdle } from "./ai/idle";
 export { actionConstraint, languageDecision, parseModelAction } from "./ai/llm";
 export {
