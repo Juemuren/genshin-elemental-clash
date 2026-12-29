@@ -1,3 +1,4 @@
+import { simulationDivision } from "@gec/content/mode-setup";
 import {
   type BotController,
   type DecisionRequest,
@@ -13,7 +14,9 @@ export const searchSettings = createStore<{
   profile: SearchProfile;
 }>(() => ({ enabled: false, profile: searchDefaults }));
 export function supportsSearch(mode: string) {
-  return mode !== "故事模式" && typeof Worker !== "undefined";
+  return (
+    simulationDivision(mode) !== undefined && typeof Worker !== "undefined"
+  );
 }
 
 // 一个后台线程只服务一局中的一个座位。取消时销毁线程，恢复后从新的可见请求开始。

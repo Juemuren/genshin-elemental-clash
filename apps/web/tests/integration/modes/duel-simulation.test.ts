@@ -1,15 +1,14 @@
 import { cards, createDeck } from "@gec/content/cards";
+import { sampleMatch } from "@gec/content/mode-simulation";
 import {
   createSearchBot,
   type DecisionRequest,
   decideBasic,
   type SearchDecision,
-  sampleMatch,
 } from "@gec/controllers";
 import type { SettledState } from "@gec/engine/control";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test, vi } from "vitest";
-import { searchRules } from "../../../application/ai/search-rules";
 import {
   searchController,
   searchSettings,
@@ -24,7 +23,7 @@ const duel = createExecution(
   { continueAfterElimination: true },
 );
 function sample(input: DecisionRequest, seed: number) {
-  const state = sampleMatch(input, seed);
+  const state = sampleMatch(input, seed)?.state;
   if (!state) throw new Error("无法重建单挑局面");
   return state;
 }
@@ -76,7 +75,7 @@ test("同角色后手按座位保留自己的手牌和公开装备，暗置牌�
   const input = duel.request(state, 1);
   if (!input) throw new Error("缺少后手请求");
   const projected = sample(input, 2);
-  expect(searchRules(input, projected, 2).request(projected)).toEqual(input);
+  expect(sampleMatch(input, 2)?.request(projected)).toEqual(input);
   expect(projected.discard).toHaveLength(3);
   const all = [
     ...projected.deck,
@@ -162,14 +161,14 @@ test("单挑搜索跨采样扩展子树，返回原局可执行的操作", async
   const { input, state } = await opening();
   const budget = { iterations: 32, depth: 8 };
   const decisions: SearchDecision[] = [];
-  const bot = createSearchBot(searchRules, budget, (d) => decisions.push(d));
+  const bot = createSearchBot(sampleMatch, budget, (d) => decisions.push(d));
   const action = await bot(input);
   const first = decisions[0];
   if (first?.kind !== "search") throw new Error("开局没有搜索");
   expect(first.maxDepth).toBeGreaterThan(1);
   expect(first.iterations).toBe(budget.iterations);
   expect((await duel.act(state, 0, action)).ok).toBe(true);
-  expect(await createSearchBot(searchRules, budget)(input)).toEqual(action);
+  expect(await createSearchBot(sampleMatch, budget)(input)).toEqual(action);
 });
 
 test("无法还原的请求和超时仅回退本次，取消不触发回退", async () => {
@@ -177,7 +176,7 @@ test("无法还原的请求和超时仅回退本次，取消不触发回退", as
   const decisions: SearchDecision[] = [];
   let expired = false;
   const bot = createSearchBot(
-    searchRules,
+    sampleMatch,
     { iterations: 2, depth: 2, expired: () => expired },
     (d) => decisions.push(d),
   );
@@ -207,7 +206,7 @@ test("空转时排除再次跳摸和主动议和，仍从当前合法行动选�
   const first = duel.request(state, 0);
   if (!first) throw new Error("缺少摸牌请求");
   expect(first.offers.some((o) => o.key === "offerTruce")).toBe(true);
-  const bot = createSearchBot(searchRules, { iterations: 1, depth: 1 });
+  const bot = createSearchBot(sampleMatch, { iterations: 1, depth: 1 });
   expect(await bot(first)).toEqual({ kind: "draw", count: 0 });
   first.state.round++;
   const action = await bot(first);
@@ -223,7 +222,7 @@ test.runIf(process.env.DUEL_BENCH === "1")(
       for (const iterations of [16, 64, 128]) {
         const decisions: SearchDecision[] = [];
         const bot = createSearchBot(
-          searchRules,
+          sampleMatch,
           { iterations, depth: 8 },
           (d) => decisions.push(d),
         );

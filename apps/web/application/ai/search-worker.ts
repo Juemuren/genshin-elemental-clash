@@ -1,11 +1,10 @@
+import { sampleMatch } from "@gec/content/mode-simulation";
 import {
   createSearchBot,
   type DecisionRequest,
   type SearchDecision,
 } from "@gec/controllers";
-
 import type { SearchProfile } from "../settings";
-import { searchRules } from "./search-rules";
 
 export interface SearchJob {
   request: DecisionRequest;
@@ -20,7 +19,7 @@ self.onmessage = async ({ data }: MessageEvent<SearchJob>) => {
     const { request, profile } = data;
     deadline = data.deadline;
     bot ??= createSearchBot(
-      searchRules,
+      sampleMatch,
       {
         ...profile,
         expired: () => performance.timeOrigin + performance.now() >= deadline,

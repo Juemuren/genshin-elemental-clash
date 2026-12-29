@@ -1,11 +1,11 @@
 import { createModeMatch } from "@gec/content/mode-match";
+import { decisionRequest } from "@gec/content/mode-view";
 import type { DecisionRequest } from "@gec/controllers";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
 import type { Action, State } from "@gec/engine/types";
 import { fighterAt } from "@gec/engine/types";
 import { moveCard, type PileCommand } from "./commands";
-import { playerState } from "./view";
 
 // 单步执行只结算当前指令，不请求下一位控制器。
 export function createExecution(
@@ -13,7 +13,8 @@ export function createExecution(
   setup: 模式开局,
   options?: Parameters<typeof createModeMatch>[2],
 ) {
-  const { actionsAt, ...rules } = createModeMatch(mode, setup, options);
+  const match = createModeMatch(mode, setup, options);
+  const { actionsAt: _actionsAt, ...rules } = match;
   const localSeat = rules.seats.findIndex(({ local }) => local);
   function isLocal(state: State, seat: number) {
     if (rules.seats[seat]?.local) return true;
@@ -36,13 +37,7 @@ export function createExecution(
   const engine = { ...rules, isLocal };
 
   function request(state: State, seat: number): DecisionRequest | undefined {
-    const { prompt, offers } = actionsAt(state, seat);
-    if (!prompt) return;
-    return structuredClone({
-      prompt,
-      offers,
-      state: playerState(mode, engine, state, { kind: "private", seat }),
-    });
+    return decisionRequest(mode, match, state, seat);
   }
 
   async function act(state: State, seat: number, action: Action | undefined) {

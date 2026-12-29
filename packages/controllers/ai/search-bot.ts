@@ -1,91 +1,17 @@
-import { createDeck } from "@gec/content/cards";
+import type { ModeSimulation } from "@gec/content/mode-simulation";
 import type { SettledState } from "@gec/engine/control";
-import { shuffle } from "@gec/engine/core";
-import {
-  type Fighter,
-  fighterAt,
-  isKnownCard,
-  requireAt,
-} from "@gec/engine/types";
+import { requireAt } from "@gec/engine/types";
 import type { BotController, DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
 import { botOffers } from "./choices";
 import type { SearchBudget } from "./mcts";
-import {
-  type MatchSimulation,
-  searchCandidates,
-  searchMatch,
-} from "./search-match";
+import { searchCandidates, searchMatch } from "./search-match";
 
-// 只从可见请求重建回合决策。没有弃牌明细时，弃牌与未知手牌、牌堆共用剩余牌池。
-export function sampleMatch(
-  input: DecisionRequest,
-  seed: number,
-): SettledState | undefined {
-  const { state, prompt } = input;
-  if (
-    state.fighters.length < 2 ||
-    state.turn !== state.seat ||
-    prompt.kind === "answer" ||
-    state.phase !== prompt.kind
-  )
-    return;
-  const visible = new Set(state.player.hand.map((card) => card.id));
-  const fighters: Fighter[] = [];
-  for (const [index, { fighter }] of state.fighters.entries()) {
-    const piles: Fighter["piles"] = {};
-    for (const [key, cards] of Object.entries(fighter.piles)) {
-      if (!cards.every(isKnownCard)) return;
-      piles[key] = cards;
-      for (const card of cards) visible.add(card.id);
-    }
-    fighters.push({
-      ...fighter,
-      piles,
-      hand: index === state.seat ? state.player.hand : [],
-    });
-  }
-  const unknown = createDeck().filter((card) => !visible.has(card.id));
-  const count = state.fighters.reduce(
-    (sum, f, i) => sum + (i === state.seat ? 0 : f.handCount),
-    0,
-  );
-  if (unknown.length !== count + state.deckCount + state.discardCount) return;
-  const random = { seed };
-  shuffle(random, unknown);
-  for (const [i, f] of state.fighters.entries()) {
-    if (i !== state.seat)
-      fighterAt(fighters, i).hand = unknown.splice(0, f.handCount);
-  }
-  const deck = unknown.splice(0, state.deckCount);
-  return {
-    ...random,
-    fighters: structuredClone(fighters),
-    deck,
-    discard: unknown,
-    turn: state.turn,
-    lastTurn: state.lastTurn,
-    revealedSeats: state.revealedSeats?.slice(),
-    round: state.round,
-    phase: prompt.kind,
-    stack: [],
-    used: [],
-    nextEvent: 1,
-  };
-}
-
-export interface SearchRules
-  extends Pick<MatchSimulation<SettledState>, "request" | "advance"> {
-  teamsFor(state: SettledState): readonly string[];
-}
-
+export type SearchRules = ModeSimulation;
 function evaluate(state: SettledState, rules: SearchRules) {
+  const rewards = rules.rewards(state);
+  if (rewards) return rewards;
   const teams = rules.teamsFor(state);
-  if (state.result === "draw") return () => 0;
-  if (state.result) {
-    if (!state.winningTeam) throw new Error("终局缺少胜方阵营");
-    return (seat: number) => (teams[seat] === state.winningTeam ? 1 : -1);
-  }
   const scores = new Map<string, number>();
   for (const [seat, f] of state.fighters.entries()) {
     const team = requireAt(teams, seat, "阵营");
@@ -108,11 +34,7 @@ export type SearchDecision =
   | { kind: "forced" | "answer" | "unavailable" | "timeout" };
 
 export function createSearchBot(
-  makeRules: (
-    input: DecisionRequest,
-    state: SettledState,
-    seed: number,
-  ) => SearchRules,
+  simulate: (input: DecisionRequest, seed: number) => SearchRules | undefined,
   budget: Omit<SearchBudget, "signal">,
   record?: (decision: SearchDecision, timing: "turn" | "response") => void,
 ): BotController {
@@ -135,9 +57,8 @@ export function createSearchBot(
     if (input.prompt.kind === "answer") return fallback("answer");
     let nextSeed = seed;
     function sample() {
-      const state = sampleMatch(input, nextSeed++);
-      if (!state) return;
-      return { state, rules: makeRules(input, state, state.seed) };
+      const rules = simulate(input, nextSeed++);
+      if (rules) return { state: rules.state, rules };
     }
     const first = sample();
     // 已用技能等回合历史可能影响候选，根请求不一致时放弃本次推演。
@@ -170,8 +91,8 @@ export function createSearchBot(
       input,
       {
         request: ({ rules, state }) => rules.request(state),
-        async advance({ rules, state }, action, signal) {
-          return { rules, state: await rules.advance(state, action, signal) };
+        async advance({ rules, state }, action) {
+          return { rules, state: await rules.advance(state, action) };
         },
         sample(_, i) {
           const cached = samples[i % limit];

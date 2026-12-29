@@ -1,10 +1,9 @@
 import type { createModeMatch } from "@gec/content/mode-match";
+import { projectSeat } from "@gec/content/mode-view";
 import type { PlayerState } from "@gec/controllers/types";
 import {
   type Card,
   decisionFor,
-  fighterAt,
-  hiddenCard,
   requireAt,
   type State,
 } from "@gec/engine/types";
@@ -56,71 +55,15 @@ export function playerState(
       controlledSeats(match, state),
       state.result ? undefined : acting,
     ).viewingSeat;
-  const teams = match.teamsFor(state);
-  const fighters = state.fighters.map((fighter, index) => {
-    const info = requireAt(match.seats, index, "对局座位");
-    const local =
-      viewer?.kind !== "private"
-        ? match.isLocal(state, index)
-        : viewer.seat === index;
-    const { hand, ...publicFighter } = fighter;
-    const generals = state.generals?.[index];
-    const shown = generals?.shown ?? 0;
-    const hidden = Boolean(generals && !local && shown === 0);
-    const visibleTeam = () => {
-      if (generals && shown) {
-        const team = requireAt(teams, index, "阵营");
-        if (team.startsWith("野心家-")) {
-          return "野心家";
-        }
-        return team;
-      }
-      return undefined;
-    };
-    return {
-      fighter: {
-        ...publicFighter,
-        character: generals && !local ? "" : fighter.character,
-        instanceId: generals && !local ? undefined : fighter.instanceId,
-        element: hidden ? undefined : match.elementAt(state, index),
-        piles: Object.fromEntries(
-          Object.entries(publicFighter.piles).map(([name, cards]) => [
-            name,
-            cards.map((card) =>
-              card.faceDown && card.placedBy !== seat ? hiddenCard(card) : card,
-            ),
-          ]),
-        ),
-      },
-      character: !generals || local || shown & 1 ? info.character : undefined,
-      deputy: !generals || local || shown & 2 ? info.deputy : undefined,
-      hidden,
-      generals,
-      team: visibleTeam(),
-      handCount: hand.length,
-      role: local || match.rolePublic(state, index) ? info.role : undefined,
-      hp: fighter.hpLimit ?? info.rule.hp,
-      ap: fighter.apLimit ?? info.rule.ap,
-      skills: local ? match.skillIdsAt(state, index) : [],
-    };
-  });
-  return {
+  return projectSeat(
     mode,
-    objective: match.objectiveAt(state, seat),
+    match,
+    state,
     seat,
-    fighters,
-    player: {
-      ...fighterAt(fighters, seat),
-      hand: fighterAt(state.fighters, seat).hand,
-    },
-    turn: state.turn,
-    lastTurn: state.lastTurn,
-    revealedSeats: state.revealedSeats,
-    round: state.round,
-    phase: state.phase,
-    deckCount: state.deck.length,
-    discardCount: state.discard.length,
-  };
+    viewer?.kind === "private"
+      ? undefined
+      : (index) => match.isLocal(state, index),
+  );
 }
 
 export function visibleState(

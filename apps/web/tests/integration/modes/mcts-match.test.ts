@@ -1,7 +1,7 @@
+import { sampleMatch } from "@gec/content/mode-simulation";
 import { createSearchBot, decideBasic } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { searchRules } from "../../../application/ai/search-rules";
 import { evaluate, summarizeGames } from "../../fixtures/evaluation";
 
 const benchmark = import.meta.env.MODE === "duel";
@@ -50,7 +50,7 @@ async function match(
     candidate: () => {
       const counts = counters();
       stats.push(counts);
-      return createSearchBot(searchRules, budget, (decision, timing) => {
+      return createSearchBot(sampleMatch, budget, (decision, timing) => {
         for (const row of [
           counts,
           metricsByTiming.total,

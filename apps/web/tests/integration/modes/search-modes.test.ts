@@ -1,3 +1,6 @@
+import { simulationDivision } from "@gec/content/mode-setup";
+import { sampleMatch } from "@gec/content/mode-simulation";
+import { visibleRelation } from "@gec/content/mode-view";
 import {
   createSearchBot,
   decideBasic,
@@ -6,7 +9,6 @@ import {
 import { isLegal } from "@gec/engine/core";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { searchRules } from "../../../application/ai/search-rules";
 import { createExecution } from "../../../application/execution";
 
 const seats = [
@@ -33,9 +35,35 @@ test.each(["训练模式", "单挑模式", "弑神模式", "身份模式", "国�
       const input = match.request(state, seat);
       if (!input) throw new Error("缺少请求");
       if (seat === 1 && input.prompt.kind === "draw") {
+        const before = structuredClone(input);
+        const simulation = sampleMatch(input, 123);
+        if (!simulation) throw new Error("无法采样");
+        expect(simulation.request(simulation.state)).toEqual(input);
+        expect(simulation.rewards(simulation.state)).toBeUndefined();
+        expect(input).toEqual(before);
+        if (mode === "弑神模式") {
+          expect(visibleRelation(input.state, 2)).toBe("ally");
+          expect(visibleRelation(input.state, 0)).toBe("enemy");
+          if (simulation.state.decision)
+            throw new Error("摸牌阶段不应等待询问");
+          const win = simulation.rewards({
+            ...simulation.state,
+            result: "defeat",
+            winningTeam: "神",
+          });
+          expect(seats.map((_, i) => win?.(i))).toEqual([1, -1, -1, -1]);
+          const draw = simulation.rewards({
+            ...simulation.state,
+            result: "draw",
+          });
+          expect(seats.map((_, i) => draw?.(i))).toEqual([0, 0, 0, 0]);
+        }
+        if (mode === "身份模式" || mode === "国战模式") {
+          expect(visibleRelation(input.state, 2)).toBe("unknown");
+        }
         const decisions: SearchDecision[] = [];
         const bot = createSearchBot(
-          searchRules,
+          sampleMatch,
           { iterations: 4, depth: 4 },
           (d) => decisions.push(d),
         );
@@ -77,11 +105,12 @@ test("弑神多人推演会在下一位行动者的同一可见局面尝试不�
   if (!input) throw new Error("缺少先手请求");
   const branches = new Map<string, Set<string>>();
   const bot = createSearchBot(
-    (root, sample, seed) => {
-      const rules = searchRules(root, sample, seed);
+    (root, seed) => {
+      const rules = sampleMatch(root, seed);
+      if (!rules) return;
       return {
         ...rules,
-        advance(current, action, signal) {
+        advance(current, action) {
           const request = rules.request(current);
           if (
             request?.prompt.kind === "draw" &&
@@ -92,7 +121,7 @@ test("弑神多人推演会在下一位行动者的同一可见局面尝试不�
             actions.add(JSON.stringify(action));
             branches.set(key, actions);
           }
-          return rules.advance(current, action, signal);
+          return rules.advance(current, action);
         },
       };
     },
@@ -100,4 +129,9 @@ test("弑神多人推演会在下一位行动者的同一可见局面尝试不�
   );
   await bot(input);
   expect([...branches.values()].some((actions) => actions.size > 1)).toBe(true);
+});
+
+test("关卡和未注册模式不提供常规模拟", () => {
+  expect(simulationDivision("故事模式")).toBeUndefined();
+  expect(simulationDivision("未注册模式")).toBeUndefined();
 });

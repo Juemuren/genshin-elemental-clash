@@ -11,7 +11,6 @@ export {
   createSearchBot,
   type SearchDecision,
   type SearchRules,
-  sampleMatch,
 } from "./ai/search-bot";
 export { type MatchSimulation, searchMatch } from "./ai/search-match";
 export { human } from "./human";

@@ -1,7 +1,20 @@
+import { modeTemplates } from "@gec/data/modes";
 import type { 已分配座位, 模式定义, 模式开局 } from "@gec/dsl/types/modes";
 import { shuffle } from "@gec/engine/core";
 import { requireAt } from "@gec/engine/types";
 import { characterInfo, characters } from "./characters";
+
+export function simulationDivision(mode: string) {
+  const division = modeTemplates.get(mode)?.阵营.划分;
+  if (!division || "按关卡" in division) return;
+  if (
+    "座次" in division ||
+    "身份表" in division ||
+    "同势力为同阵营" in division
+  )
+    return division;
+  return division satisfies never;
+}
 
 const visionRoster = Object.keys(characters).filter(
   (name) => characterInfo(name).template.势力 === "原神",

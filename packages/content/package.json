@@ -7,6 +7,8 @@
     "./characters": "./characters.ts",
     "./elements": "./elements.ts",
     "./mode-match": "./mode-match.ts",
+    "./mode-view": "./mode-view.ts",
+    "./mode-simulation": "./mode-simulation.ts",
     "./mode-setup": "./mode-setup.ts",
     "./story": "./story.ts",
     "./testing": "./tests/testing.ts"

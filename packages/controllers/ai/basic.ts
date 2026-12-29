@@ -1,4 +1,5 @@
 import { cards } from "@gec/content/cards";
+import { usesHiddenRoles, visibleRelation } from "@gec/content/mode-view";
 import {
   type Action,
   type AnswerOption,
@@ -15,33 +16,21 @@ function hostility(state: PlayerState, seat: number) {
   const { player, fighters } = state;
   if (seat === state.seat) return -1;
   const target = fighterAt(fighters, seat);
-  switch (state.mode) {
-    case "弑神模式":
-      return state.seat === 0 || seat === 0 ? 1 : -1;
-    case "国战模式":
-      if (!player.team || !target.team) return 0.5;
-      return player.team === target.team && player.team !== "野心家" ? -1 : 1;
-    case "身份模式": {
-      const lord = target.role === "主公";
-      if (player.role === "内奸")
-        return lord && fighters.filter((f) => !f.fighter.dead).length > 2
-          ? -1
-          : 1;
-      if (player.role === "反贼") {
-        if (lord) {
-          return 2;
-        }
-        if (target.role === "反贼") {
-          return -1;
-        }
-        return 0.25;
-      }
-      if (lord || target.role === "忠臣") return -1;
-      return target.role ? 1 : 0.65;
+  const relation = visibleRelation(state, seat);
+  if (usesHiddenRoles(state)) {
+    const lord = target.role === "主公";
+    if (player.role === "内奸")
+      return lord && fighters.filter((f) => !f.fighter.dead).length > 2
+        ? -1
+        : 1;
+    if (player.role === "反贼") {
+      if (lord) return 2;
+      return relation === "ally" ? -1 : 0.25;
     }
-    default:
-      return 1;
+    if (relation === "unknown") return 0.65;
   }
+  if (relation === "unknown") return 0.5;
+  return relation === "ally" ? -1 : 1;
 }
 
 function retention(kind: string, hp: number) {
