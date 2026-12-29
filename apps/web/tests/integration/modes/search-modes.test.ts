@@ -283,6 +283,39 @@ async function beforeAttack(hand: string[], kleeAP?: number) {
   return { match, bot, play, draw };
 }
 
+test("人机只保留本人当前回合的完整次数和旧回合的首次发动记录", async () => {
+  const { match, draw } = await beforeAttack([]);
+  const state = draw.state;
+  state.turnNumber = 101;
+  const history = Array.from({ length: 100 }, (_, i) => ({
+    seat: 0,
+    skill: "风花",
+    turn: i + 1,
+    phase: `${i + 1}:play`,
+    round: i + 1,
+    cards: ["private"],
+  }));
+  const current = {
+    seat: 0,
+    skill: "风花",
+    turn: 101,
+    phase: "101:play",
+    round: 101,
+  };
+  state.activations = [...history, current, current, { ...current, seat: 1 }];
+  const input = match.request(state, 0);
+  if (!input) throw new Error("缺少出牌请求");
+  expect(input.state.activations).toEqual([
+    { seat: 0, skill: "风花", turn: 1, phase: "1:play", round: 1 },
+    current,
+    current,
+  ]);
+  const simulation = sampleMatch(input, 123);
+  if (!simulation) throw new Error("无法恢复发动记录");
+  expect(simulation.request(simulation.state)).toEqual(input);
+  expect(state.activations).toHaveLength(103);
+});
+
 test.each([0, 1])(
   "可莉有 %i AP 时卖萌分支逐步匹配实战且不受推演顺序影响",
   async (ap) => {

@@ -59,6 +59,26 @@ export interface DecisionRequest {
 }
 
 type Match = ReturnType<typeof createModeMatch>;
+
+// 阶段和回合次数需要保留本回合的每次发动。更早的发动仅用于查询是否曾发动。
+function visibleActivations(state: State, seat: number) {
+  if (!state.activations?.length) return;
+  const turnNumber =
+    state.turnNumber ??
+    (state.round - 1) * state.fighters.length + state.turn + 1;
+  const past = new Set<string>();
+  const entries: NonNullable<PlayerState["activations"]> = [];
+  for (const { seat: owner, skill, phase, turn, round } of state.activations) {
+    if (owner !== seat) continue;
+    if (turn !== turnNumber) {
+      if (past.has(skill)) continue;
+      past.add(skill);
+    }
+    entries.push({ seat, skill, phase, turn, round });
+  }
+  return entries;
+}
+
 export function projectSeat(
   mode: string,
   match: Omit<Match, "actionsAt">,
@@ -111,15 +131,9 @@ export function projectSeat(
       skills: local ? match.skillIdsAt(state, index) : [],
     };
   });
-  const activations = state.activations
-    ?.filter((entry) => entry.seat === seat && canSee(seat))
-    .map(({ seat, skill, phase, turn, round }) => ({
-      seat,
-      skill,
-      phase,
-      turn,
-      round,
-    }));
+  const activations = canSee(seat)
+    ? visibleActivations(state, seat)
+    : undefined;
   return {
     ...(state.turnNumber !== undefined && { turnNumber: state.turnNumber }),
     ...(activations?.length && { activations }),
