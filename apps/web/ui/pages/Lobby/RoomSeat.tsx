@@ -55,12 +55,14 @@ export function RoomSeat({
 
 // 本地座位只接收操作，统一在这里生成按钮，调用方不能单独改变尺寸。
 type LocalSeatProps = Omit<ComponentProps<typeof RoomSeat>, "children"> & {
+  mode: string;
   onChooseCharacter?: () => void;
   onChangeBot?: (bot: BotType) => void;
   onRemoveBot?: () => void;
 };
 
 export function LocalSeat({
+  mode,
   onChooseCharacter,
   onChangeBot,
   onRemoveBot,
@@ -71,6 +73,7 @@ export function LocalSeat({
     <RoomSeat {...seat}>
       {onChangeBot && (
         <BotPicker
+          mode={mode}
           label={seat.bot ? "changeBot" : "addBot"}
           current={seat.bot}
           onPick={onChangeBot}

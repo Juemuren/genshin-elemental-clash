@@ -17,6 +17,7 @@ import {
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
+import { MctsSettings } from "./MctsSettings";
 import { PlayStyle, Probe, RemoteEditor, SamplingEditor } from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
@@ -125,6 +126,10 @@ const guidance = {
 
 type Props = Pick<
   SettingsState,
+  | "mctsBot"
+  | "mctsProfile"
+  | "setMctsBot"
+  | "setMctsProfile"
   | "advancedBot"
   | "botProvider"
   | "setAdvancedBot"
@@ -137,6 +142,10 @@ type Props = Pick<
 
 export function AdvancedSettings<P>({
   advancedBot,
+  mctsBot,
+  mctsProfile,
+  setMctsBot,
+  setMctsProfile,
   botProvider,
   setAdvancedBot,
   setBotProvider,
@@ -203,12 +212,25 @@ export function AdvancedSettings<P>({
   return (
     <>
       <div>
-        <label htmlFor={id}>{copy(t, "ai.enable")}</label>
+        <strong>{copy(t, "ai.enable")}</strong>
         <HelpTip
           id={`${id}-hint`}
           label={copy(t, "ai.help")}
           text={copy(t, "ai.hint")}
         />
+      </div>
+      <div>
+        <label htmlFor={id}>{copy(t, "ai.llm")}</label>
+        <button
+          type="button"
+          aria-label={copy(t, "ai.configureLlm")}
+          aria-haspopup="dialog"
+          disabled={!advancedBot}
+          onClick={() => workbench.current?.showModal()}
+        >
+          <ButtonIcon icon={SlidersHorizontal} size="inline" />
+          {copy(t, "ai.configure")}
+        </button>
         <input
           id={id}
           type="checkbox"
@@ -216,182 +238,165 @@ export function AdvancedSettings<P>({
           onChange={(event) => setAdvancedBot(event.target.checked)}
         />
       </div>
+      <MctsSettings {...{ mctsBot, mctsProfile, setMctsBot, setMctsProfile }} />
       {advancedBot && (
-        <>
-          <div>
-            {copy(t, "ai.llm")}
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => workbench.current?.showModal()}
-            >
-              <ButtonIcon icon={SlidersHorizontal} size="inline" />
-              {copy(t, "ai.configure")}
-            </button>
-          </div>
-          <Panel
-            ref={workbench}
-            container="workbench"
-            layout={{ width: 1240, height: 850, scroll: "body" }}
-            onClose={() => setTesting(false)}
-            aria-label={copy(t, "ai.title")}
-          >
-            <PanelHeader>
-              <strong>{copy(t, "ai.title")}</strong>
-              <CloseButton
-                label={copy(t, "common.close")}
-                onClick={() => workbench.current?.close()}
-              />
-            </PanelHeader>
-            <PanelScrollBody>
-              <div css={workspace}>
-                <section>
-                  <div data-fields="">
-                    <span>{provider}</span>
-                    <SettingChoice
-                      placement="anchor"
-                      label={provider}
-                      name="botProvider"
-                      value={botProvider}
-                      format={(key) => copy(t, `ai.${key}`)}
-                      onChange={setBotProvider}
+        <Panel
+          ref={workbench}
+          container="workbench"
+          layout={{ width: 1240, height: 850, scroll: "body" }}
+          onClose={() => setTesting(false)}
+          aria-label={copy(t, "ai.title")}
+        >
+          <PanelHeader>
+            <strong>{copy(t, "ai.title")}</strong>
+            <CloseButton
+              label={copy(t, "common.close")}
+              onClick={() => workbench.current?.close()}
+            />
+          </PanelHeader>
+          <PanelScrollBody>
+            <div css={workspace}>
+              <section>
+                <div data-fields="">
+                  <span>{provider}</span>
+                  <SettingChoice
+                    placement="anchor"
+                    label={provider}
+                    name="botProvider"
+                    value={botProvider}
+                    format={(key) => copy(t, `ai.${key}`)}
+                    onChange={setBotProvider}
+                  />
+                  <span
+                    css={{
+                      display: "flex",
+                      alignItems: "center",
+                      height: "1lh",
+                    }}
+                  >
+                    {copy(t, "ai.context")}
+                    <HelpTip
+                      label={copy(t, "ai.contextHelp")}
+                      text={copy(t, "ai.contextHint")}
                     />
-                    <span
-                      css={{
-                        display: "flex",
-                        alignItems: "center",
-                        height: "1lh",
-                      }}
-                    >
-                      {copy(t, "ai.context")}
-                      <HelpTip
-                        label={copy(t, "ai.contextHelp")}
-                        text={copy(t, "ai.contextHint")}
-                      />
-                    </span>
-                    <SettingChoice
-                      placement="anchor"
-                      name="context"
-                      label={copy(t, "ai.context")}
-                      value={botProfile.context}
-                      format={(key) => copy(t, `ai.context_${key}`)}
-                      onChange={(context) => setBotProfile({ context })}
-                    />
-                    <span>{copy(t, "ai.timeout")}</span>
-                    <SettingChoice
-                      placement="anchor"
-                      label={copy(t, "ai.timeout")}
-                      name="botTimeout"
-                      value={botTimeout}
-                      format={(seconds) => copy(t, "ai.seconds", { seconds })}
-                      onChange={setBotTimeout}
-                    />
-                  </div>
-                  {remote ? (
-                    <RemoteEditor />
-                  ) : (
-                    <>
-                      <aside>
-                        <strong role="status">
-                          {copy(t, `ai.${status.kind}`)}
-                          {status.kind === "loading" &&
-                            status.progress !== undefined &&
-                            ` ${status.progress}%`}
-                        </strong>
-                        <p>{copy(t, guidance[status.kind])}</p>
-                        {(status.kind === "missingApi" ||
-                          status.kind === "unavailable") && (
-                          <ul
-                            css={{
-                              margin: 0,
-                              paddingInlineStart: "1.5em",
-                              "li + li": { marginTop: spacing.xs },
-                            }}
-                          >
-                            <li>
-                              <a
-                                href="https://developer.chrome.com/docs/ai/prompt-api?hl=zh-cn"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {copy(t, "ai.chrome")}
-                              </a>
-                            </li>
-                            <li>
-                              <a
-                                href="https://learn.microsoft.com/zh-cn/microsoft-edge/web-platform/prompt-api"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {copy(t, "ai.edge")}
-                              </a>
-                            </li>
-                          </ul>
-                        )}
-                        {status.kind === "loading" && (
-                          <progress
-                            aria-label={copy(t, "ai.progress")}
-                            max={100}
-                            value={status.progress}
-                          />
-                        )}
-                        {action()}
-                      </aside>
-                      {(status.kind === "ready" || botProfile.sampling) && (
-                        <SamplingEditor
-                          key={JSON.stringify([
-                            status.kind,
-                            botProfile.sampling,
-                          ])}
-                          botProfile={botProfile}
-                          setBotProfile={setBotProfile}
-                          capabilities={
-                            status.kind === "ready"
-                              ? status.sampling
-                              : undefined
-                          }
+                  </span>
+                  <SettingChoice
+                    placement="anchor"
+                    name="context"
+                    label={copy(t, "ai.context")}
+                    value={botProfile.context}
+                    format={(key) => copy(t, `ai.context_${key}`)}
+                    onChange={(context) => setBotProfile({ context })}
+                  />
+                  <span>{copy(t, "ai.timeout")}</span>
+                  <SettingChoice
+                    placement="anchor"
+                    label={copy(t, "ai.timeout")}
+                    name="botTimeout"
+                    value={botTimeout}
+                    format={(seconds) => copy(t, "ai.seconds", { seconds })}
+                    onChange={setBotTimeout}
+                  />
+                </div>
+                {remote ? (
+                  <RemoteEditor />
+                ) : (
+                  <>
+                    <aside>
+                      <strong role="status">
+                        {copy(t, `ai.${status.kind}`)}
+                        {status.kind === "loading" &&
+                          status.progress !== undefined &&
+                          ` ${status.progress}%`}
+                      </strong>
+                      <p>{copy(t, guidance[status.kind])}</p>
+                      {(status.kind === "missingApi" ||
+                        status.kind === "unavailable") && (
+                        <ul
+                          css={{
+                            margin: 0,
+                            paddingInlineStart: "1.5em",
+                            "li + li": { marginTop: spacing.xs },
+                          }}
+                        >
+                          <li>
+                            <a
+                              href="https://developer.chrome.com/docs/ai/prompt-api?hl=zh-cn"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {copy(t, "ai.chrome")}
+                            </a>
+                          </li>
+                          <li>
+                            <a
+                              href="https://learn.microsoft.com/zh-cn/microsoft-edge/web-platform/prompt-api"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {copy(t, "ai.edge")}
+                            </a>
+                          </li>
+                        </ul>
+                      )}
+                      {status.kind === "loading" && (
+                        <progress
+                          aria-label={copy(t, "ai.progress")}
+                          max={100}
+                          value={status.progress}
                         />
                       )}
-                    </>
-                  )}
-                </section>
-                <section>
-                  <nav>
-                    <button
-                      type="button"
-                      aria-pressed={!testing}
-                      onClick={() => setTesting(false)}
-                    >
-                      {copy(t, "ai.style")}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={testing}
-                      onClick={() => setTesting(true)}
-                    >
-                      {copy(t, "ai.probe")}
-                    </button>
-                  </nav>
-                  {testing ? (
-                    <Probe
-                      key={botProvider}
-                      remote={remote}
-                      botTimeout={botTimeout}
-                      botProfile={botProfile}
-                      setBotProfile={setBotProfile}
-                      ready={status.kind === "ready"}
-                    />
-                  ) : (
-                    <PlayStyle
-                      botProfile={botProfile}
-                      setBotProfile={setBotProfile}
-                    />
-                  )}
-                </section>
-              </div>
-            </PanelScrollBody>
-          </Panel>
-        </>
+                      {action()}
+                    </aside>
+                    {(status.kind === "ready" || botProfile.sampling) && (
+                      <SamplingEditor
+                        key={JSON.stringify([status.kind, botProfile.sampling])}
+                        botProfile={botProfile}
+                        setBotProfile={setBotProfile}
+                        capabilities={
+                          status.kind === "ready" ? status.sampling : undefined
+                        }
+                      />
+                    )}
+                  </>
+                )}
+              </section>
+              <section>
+                <nav>
+                  <button
+                    type="button"
+                    aria-pressed={!testing}
+                    onClick={() => setTesting(false)}
+                  >
+                    {copy(t, "ai.style")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={testing}
+                    onClick={() => setTesting(true)}
+                  >
+                    {copy(t, "ai.probe")}
+                  </button>
+                </nav>
+                {testing ? (
+                  <Probe
+                    key={botProvider}
+                    remote={remote}
+                    botTimeout={botTimeout}
+                    botProfile={botProfile}
+                    setBotProfile={setBotProfile}
+                    ready={status.kind === "ready"}
+                  />
+                ) : (
+                  <PlayStyle
+                    botProfile={botProfile}
+                    setBotProfile={setBotProfile}
+                  />
+                )}
+              </section>
+            </div>
+          </PanelScrollBody>
+        </Panel>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import {
   configureModel,
   remoteSettings,
 } from "../../application/ai/runtime";
+import { searchSettings } from "../../application/ai/search-runtime";
 import { storageIssue, useSaves } from "../../application/saves";
 import {
   type Hints,
@@ -74,6 +75,12 @@ export function useSettings() {
     [settings.botProfile],
   );
 
+  useEffect(() => {
+    searchSettings.setState({
+      enabled: settings.mctsBot,
+      profile: settings.mctsProfile,
+    });
+  }, [settings.mctsBot, settings.mctsProfile]);
   function update<K extends SettingName>(name: K, value: Settings[K]) {
     setSettings((current) => ({ ...current, [name]: value }));
     writeSetting(name, value);
@@ -81,6 +88,12 @@ export function useSettings() {
 
   return {
     ...settings,
+    setMctsBot(value: boolean) {
+      update("mctsBot", value);
+    },
+    setMctsProfile(value: Settings["mctsProfile"]) {
+      update("mctsProfile", value);
+    },
     setAdvancedBot(value: boolean) {
       update("advancedBot", value);
     },

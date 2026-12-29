@@ -2,25 +2,55 @@ import type { LocalMatchDraft } from "@gec/content/mode-setup";
 import type { BotController } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
 import { advanced } from "./ai/runtime";
+import { searchSettings, supportsSearch } from "./ai/search-runtime";
 import { basic, idle } from "./thinking-time";
 
-export const botTypes = ["idleBot", "basicBot", "advancedBot"] as const;
+export const botTypes = [
+  "idleBot",
+  "basicBot",
+  "advancedBot",
+  "mctsBot",
+] as const;
 export type BotType = (typeof botTypes)[number];
-export const controllers: Record<BotType, BotController> = {
+export const controllers: Record<Exclude<BotType, "mctsBot">, BotController> = {
   idleBot: idle,
   basicBot: basic,
   advancedBot: advanced.decide,
 };
 
-export function replaceAdvanced(
+export function availableBot(
+  type: BotType,
+  mode: string,
+  llm: boolean,
+  mcts: boolean,
+) {
+  switch (type) {
+    case "advancedBot":
+      return llm;
+    case "mctsBot":
+      return mcts && supportsSearch(mode);
+    case "basicBot":
+    case "idleBot":
+      return true;
+    default:
+      return type satisfies never;
+  }
+}
+export function resolveBots(
+  mode: string,
   bots: Readonly<Record<number, BotType>>,
-): Record<number, BotType> {
-  return Object.fromEntries(
-    Object.entries(bots).map(([seat, type]) => [
-      seat,
-      type === "advancedBot" ? "basicBot" : type,
-    ]),
-  );
+) {
+  const llm = advanced.state.getState().kind === "ready";
+  const mcts = searchSettings.getState().enabled;
+  const next = { ...bots };
+  let changed = false;
+  for (const [seat, type] of Object.entries(bots)) {
+    if (!availableBot(type, mode, llm, mcts)) {
+      next[Number(seat)] = "basicBot";
+      changed = true;
+    }
+  }
+  return changed ? next : bots;
 }
 
 export type RoomDraft = LocalMatchDraft & {

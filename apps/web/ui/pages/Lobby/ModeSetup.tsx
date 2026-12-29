@@ -135,6 +135,7 @@ export function ModeSetup({
           if (position === group)
             return (
               <LocalSeat
+                mode={mode}
                 key={seat}
                 number={randomSeats ? undefined : seat}
                 detail={detail}
@@ -149,6 +150,7 @@ export function ModeSetup({
             );
           return (
             <LocalSeat
+              mode={mode}
               key={seat}
               number={randomSeats ? undefined : seat}
               detail={detail}
@@ -162,6 +164,7 @@ export function ModeSetup({
       </S.RoomSeats>
       <S.RoomActions data-region="start">
         <BotPicker
+          mode={mode}
           label="fillBots"
           disabled={full}
           onPick={(bot) => setBots(opponents.map((current) => current ?? bot))}

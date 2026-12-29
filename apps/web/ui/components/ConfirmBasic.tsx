@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { advanced } from "../../application/ai/runtime";
-import { type BotType, replaceAdvanced } from "../../application/room";
+
+import { type BotType, resolveBots } from "../../application/room";
 import { copy } from "../i18n";
 import { Button } from "./Button";
 import { Panel, PanelScrollBody } from "./Panel";
@@ -10,13 +10,14 @@ type Bots = Readonly<Record<number, BotType>>;
 
 export function useBotConfirmation() {
   const [pending, setPending] = useState<{ proceed: () => void }>();
-  function confirmBots(bots: Bots, proceed: (bots: Bots) => void) {
-    if (
-      !Object.values(bots).includes("advancedBot") ||
-      advanced.state.getState().kind === "ready"
-    )
-      proceed(bots);
-    else setPending({ proceed: () => proceed(replaceAdvanced(bots)) });
+  function confirmBots(
+    mode: string,
+    bots: Bots,
+    proceed: (bots: Bots) => void,
+  ) {
+    const next = resolveBots(mode, bots);
+    if (next === bots) proceed(bots);
+    else setPending({ proceed: () => proceed(next) });
   }
   const confirmation = pending && (
     <ConfirmBasic

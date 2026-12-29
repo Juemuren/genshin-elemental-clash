@@ -36,6 +36,7 @@ export const botLabels = {
   advancedBot: "lobby.advancedBot",
   basicBot: "lobby.basicBot",
   idleBot: "lobby.idleBot",
+  mctsBot: "lobby.mctsBot",
 } as const;
 
 export const referenceLabels = {

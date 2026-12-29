@@ -152,6 +152,10 @@ export function Settings<P>({
   setLandscape,
   setAutoSelectTarget,
   advancedBot,
+  mctsBot,
+  mctsProfile,
+  setMctsBot,
+  setMctsProfile,
   botProvider,
   setAdvancedBot,
   setBotProvider,
@@ -332,6 +336,10 @@ export function Settings<P>({
             <AdvancedSettings
               {...{
                 advancedBot,
+                mctsBot,
+                mctsProfile,
+                setMctsBot,
+                setMctsProfile,
                 botProvider,
                 setAdvancedBot,
                 setBotProvider,

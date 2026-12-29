@@ -3,7 +3,12 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { advanced } from "../../../application/ai/runtime";
-import { type BotType, botTypes } from "../../../application/room";
+import { searchSettings } from "../../../application/ai/search-runtime";
+import {
+  availableBot,
+  type BotType,
+  botTypes,
+} from "../../../application/room";
 
 import { ChoiceContent } from "../../components/Choice";
 import { botLabels, copy } from "../../i18n";
@@ -16,17 +21,20 @@ const actionLabels = {
 } as const;
 
 export function BotPicker({
+  mode,
   label,
   current,
   disabled,
   onPick,
 }: {
+  mode: string;
   label: "addBot" | "fillBots" | "changeBot";
   current?: BotType;
   disabled?: boolean;
   onPick: (bot: BotType) => void;
 }) {
   const { t } = useTranslation();
+  const mcts = useStore(searchSettings, (s) => s.enabled);
   const ready = useStore(advanced.state, (s) => s.kind === "ready");
   const id = useId();
   const Icon = label === "fillBots" ? Users : Bot;
@@ -44,7 +52,7 @@ export function BotPicker({
         aria-label={copy(t, actionLabels[label])}
       >
         {botTypes
-          .filter((bot) => bot !== "advancedBot" || ready)
+          .filter((bot) => availableBot(bot, mode, ready, mcts))
           .map((bot) => (
             <S.SeatButton
               key={bot}

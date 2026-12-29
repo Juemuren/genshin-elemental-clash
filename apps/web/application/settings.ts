@@ -63,7 +63,43 @@ function enumSpec<const V extends readonly string[]>(
   return { ...spec(key, z.enum(values).catch(fallback)), values };
 }
 
+export const searchOptions = {
+  depth: [1, 3, 5, 8, 12, 16, 24],
+  iterations: [4, 8, 12, 16, 32, 64, 128, 256, 512],
+  seconds: [0.5, 1, 2, 3, 5, 10],
+  exploration: [0.5, 1, 1.5, 2, 2.5, 3],
+} as const;
+export const searchDefaults = {
+  depth: 5,
+  iterations: 12,
+  seconds: 1,
+  exploration: 1.5,
+} as const;
+const searchProfile = z.object({
+  depth: z.literal(searchOptions.depth).catch(searchDefaults.depth),
+  iterations: z
+    .literal(searchOptions.iterations)
+    .catch(searchDefaults.iterations),
+  seconds: z.literal(searchOptions.seconds).catch(searchDefaults.seconds),
+  exploration: z
+    .literal(searchOptions.exploration)
+    .catch(searchDefaults.exploration),
+});
+export type SearchProfile = z.output<typeof searchProfile>;
 export const settingSpecs = {
+  mctsBot: spec("mcts-bot", z.stringbool().catch(false)),
+  mctsProfile: spec(
+    "mcts-profile",
+    z.preprocess((raw) => {
+      if (typeof raw === "string")
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return {};
+        }
+      return {};
+    }, searchProfile.catch(searchDefaults)),
+  ),
   advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
   botProfile: spec("bot-profile", storedProfile),
   botTimeout: enumSpec("bot-timeout", ["10", "30", "60", "120"], "30"),
@@ -93,6 +129,11 @@ function parseSetting<S extends z.ZodType>(
 
 export function parseSettings(read: (key: string) => string | null): Settings {
   return {
+    mctsBot: parseSetting(settingSpecs.mctsBot, read(settingSpecs.mctsBot.key)),
+    mctsProfile: parseSetting(
+      settingSpecs.mctsProfile,
+      read(settingSpecs.mctsProfile.key),
+    ),
     advancedBot: parseSetting(
       settingSpecs.advancedBot,
       read(settingSpecs.advancedBot.key),

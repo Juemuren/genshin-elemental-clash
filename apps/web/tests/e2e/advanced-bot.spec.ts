@@ -14,10 +14,10 @@ import { selectTrainingCharacters } from "./training-setup";
 async function openProvider(page: Page) {
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.getByRole("tab", { name: "人机" }).click();
-  const toggle = page.getByRole("checkbox", { name: "启用高级人机" });
+  const toggle = page.getByRole("checkbox", { name: "LLM", exact: true });
   await expect(toggle).not.toBeChecked();
   await toggle.check();
-  await page.getByRole("button", { name: "配置", exact: true }).click();
+  await page.getByRole("button", { name: "配置 LLM", exact: true }).click();
   const choice = page.getByRole("combobox", { name: "模型来源" });
   await expect(choice).toContainText("未选择模型");
   return choice;
@@ -27,7 +27,7 @@ async function startAdvancedGame(page: Page) {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "切换人机" }).click();
-  await page.getByRole("button", { name: "高级人机", exact: true }).click();
+  await page.getByRole("button", { name: "LLM 人机", exact: true }).click();
   await selectTrainingCharacters(page);
   await page
     .getByRole("article", { name: "2 号位" })
@@ -361,7 +361,7 @@ test("默认模型可下载时提示准备，下载前不开放高级人机座�
     page.getByRole("button", { name: "基础人机", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "高级人机", exact: true }),
+    page.getByRole("button", { name: "LLM 人机", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -426,7 +426,7 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
     .getByRole("button", { name: "关闭" })
     .click();
   await expect(
-    page.getByRole("button", { name: "配置", exact: true }),
+    page.getByRole("button", { name: "配置 LLM", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
   const logs: string[] = [];
@@ -505,7 +505,7 @@ test("接口缺失时提供指引，重新检测后可查看进度并取消", as
   await expect(page.getByRole("tooltip")).toContainText("基础人机");
   await help.click();
   await expect(page.getByRole("link", { name: "Google Chrome" })).toBeHidden();
-  await page.getByRole("button", { name: "配置", exact: true }).click();
+  await page.getByRole("button", { name: "配置 LLM", exact: true }).click();
   await expect(page.getByRole("link", { name: "Google Chrome" })).toBeVisible();
   await expect(page.getByText(/数 GB/)).toHaveCount(0);
   await page.evaluate(() => {
@@ -624,7 +624,7 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
   await reloadApp(page);
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.getByRole("tab", { name: "人机" }).click();
-  await page.getByRole("button", { name: "配置", exact: true }).click();
+  await page.getByRole("button", { name: "配置 LLM", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "对局提示词" })).toHaveValue(
     "稳健反击",
   );

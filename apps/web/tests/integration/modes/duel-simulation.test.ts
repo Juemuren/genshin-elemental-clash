@@ -8,8 +8,12 @@ import {
 } from "@gec/controllers";
 import type { SettledState } from "@gec/engine/control";
 import { fighterAt } from "@gec/engine/types";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { duelRules } from "../../../application/ai/duel-search";
+import {
+  searchController,
+  searchSettings,
+} from "../../../application/ai/search-runtime";
 import { createExecution } from "../../../application/execution";
 
 const characters = ["琴", "琴"] as const;
@@ -237,3 +241,40 @@ test.runIf(process.env.DUEL_BENCH === "1")(
   },
   60000,
 );
+
+test("中断单挑搜索释放线程，下一次决策超时才回退基础人机", async () => {
+  const { input } = await opening();
+  const previous = searchSettings.getState();
+  const terminate = vi.fn();
+  const postMessage = vi.fn();
+  vi.stubGlobal(
+    "Worker",
+    class {
+      terminate = terminate;
+      postMessage = postMessage;
+    },
+  );
+  vi.useFakeTimers();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    searchSettings.setState({ enabled: true });
+    const bot = searchController(previous.profile);
+    const abort = new AbortController();
+    const pending = bot.decide(input, abort.signal);
+    abort.abort();
+    await expect(pending).rejects.toBe(abort.signal.reason);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    const resumed = bot.decide(input);
+    await vi.advanceTimersByTimeAsync(previous.profile.seconds * 1000);
+    expect(await resumed).toEqual(decideBasic(input));
+    expect(postMessage).toHaveBeenCalledTimes(2);
+    expect(terminate).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledOnce();
+  } finally {
+    searchSettings.setState(previous);
+    warn.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

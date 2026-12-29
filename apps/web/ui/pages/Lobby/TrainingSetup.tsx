@@ -46,6 +46,7 @@ export function TrainingSetup({
       >
         {(["player", "bot"] as const).map((occupant, index) => (
           <LocalSeat
+            mode={mode}
             key={occupant}
             number={index + 1}
             occupant={occupant}
@@ -79,7 +80,7 @@ export function TrainingSetup({
           onClick={() => {
             const player = picks.player;
             if (!player) return;
-            confirmBots({ 1: bot }, (bots) => {
+            confirmBots(mode, { 1: bot }, (bots) => {
               void start({
                 mode,
                 setup: {

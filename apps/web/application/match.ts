@@ -5,6 +5,11 @@ import { create } from "zustand";
 import { nextSeed } from "../infrastructure/services";
 import { serialTasks } from "../infrastructure/tasks";
 import { advanced } from "./ai/runtime";
+import {
+  searchController,
+  searchSettings,
+  supportsSearch,
+} from "./ai/search-runtime";
 import type { MatchStatistics } from "./ai/statistics";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
@@ -16,7 +21,7 @@ import {
 } from "./record";
 import { controllers } from "./room";
 import { createMatch, decisionPaused, type Step } from "./session";
-import { ControllerFailure } from "./thinking-time";
+import { ControllerFailure, withThinkingTime } from "./thinking-time";
 import {
   controlledSeats,
   type Perspective,
@@ -38,14 +43,28 @@ function openMatch(
     throw new Error("随机种子无效");
   const statistics: MatchStatistics = { seats: [], rows: [] };
   const tracked = advanced.controllerFor(statistics.rows);
+  const disposers: (() => void)[] = [];
   const bots = config.setup.座位.map((_, seat) => {
-    const controller =
-      overrides?.[seat] ?? controllers[config.bots?.[seat] ?? "idleBot"];
+    const type = config.bots?.[seat] ?? "idleBot";
+    const override = overrides?.[seat];
+    if (type === "mctsBot") {
+      if (override) return override;
+      const settings = searchSettings.getState();
+      if (!settings.enabled || !supportsSearch(config.mode))
+        return controllers.basicBot;
+      const search = searchController(settings.profile);
+      disposers.push(search.close);
+      return withThinkingTime(search.decide, 1000, 1500);
+    }
+    const controller = override ?? controllers[type];
     if (controller !== advanced.decide) return controller;
     statistics.seats.push(seat);
     return tracked;
   });
   return {
+    closeBots() {
+      for (const close of disposers) close();
+    },
     ...createMatch(config.mode, config.setup, bots),
     statistics: statistics.seats.length ? statistics : undefined,
   };
@@ -150,11 +169,16 @@ interface Match {
 }
 
 export const useMatch = create<Match>((set, get) => {
+  let closeBots: (() => void) | undefined;
   let session: Session = { kind: "idle" };
 
   async function run(input: Run) {
     const { record: current, match } =
       input.kind === "start" ? input : input.local;
+    if (input.kind === "start") {
+      closeBots?.();
+      closeBots = match.closeBots;
+    }
     const { mode, seed } = current.config;
     const pending: MatchCommand[] = [];
     const { game, events, restoredEventCount, statistics } = get();
@@ -264,6 +288,7 @@ export const useMatch = create<Match>((set, get) => {
           throw new Error("未知的对局输入", { cause: input satisfies never });
       }
       if (!isActive()) return;
+      if (step.state.result) match.closeBots();
       const saved = snapshot(step);
       const update = presentation(saved);
       session = {
@@ -376,6 +401,8 @@ export const useMatch = create<Match>((set, get) => {
         );
       }
       if (session.kind === "replay") session.close();
+      closeBots?.();
+      closeBots = undefined;
       session = { kind: "replay", seek, close: tasks.close };
       set({
         playback: { index: 0, total },
@@ -407,7 +434,9 @@ export const useMatch = create<Match>((set, get) => {
         throw new Error("不支持的快照版本");
       const saved = structuredClone(snapshot);
       const config = saved.record.config;
+      closeBots?.();
       const match = openMatch(config);
+      closeBots = match.closeBots;
       const game = view(config.mode, match, saved.state);
 
       const local: Local = {
@@ -496,6 +525,8 @@ export const useMatch = create<Match>((set, get) => {
       });
     },
     leave() {
+      closeBots?.();
+      closeBots = undefined;
       const previous = session;
       session = { kind: "idle" };
       if (previous.kind === "replay") previous.close();

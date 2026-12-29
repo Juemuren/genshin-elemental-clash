@@ -1,21 +1,31 @@
 import {
+  type SearchProfile,
   type Settings as Stored,
+  searchOptions,
   settingSpecs,
   workbenchChoices,
 } from "../../../application/settings";
 import type { ExactProps } from "../../exactProps";
 import { Choice, type ChoicePlacement } from "../Choice";
 
-type Settings = Stored & {
-  [K in keyof typeof workbenchChoices]: (typeof workbenchChoices)[K]["values"][number];
-};
+type Settings = Stored &
+  SearchProfile & {
+    [K in keyof typeof workbenchChoices]: (typeof workbenchChoices)[K]["values"][number];
+  };
 type EnumName = {
-  [K in keyof Settings]: Settings[K] extends string ? K : never;
+  [K in keyof Settings]: Settings[K] extends string | number ? K : never;
 }[keyof Settings];
 
 const choices: {
   [K in EnumName]: { values: readonly Settings[K][] };
-} = { ...settingSpecs, ...workbenchChoices };
+} = {
+  ...settingSpecs,
+  ...workbenchChoices,
+  depth: { values: searchOptions.depth },
+  iterations: { values: searchOptions.iterations },
+  seconds: { values: searchOptions.seconds },
+  exploration: { values: searchOptions.exploration },
+};
 
 type SettingProps<K extends EnumName> = {
   name: K;

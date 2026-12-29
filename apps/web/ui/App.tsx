@@ -193,7 +193,7 @@ export function App() {
       return;
     }
     const { record } = snapshot;
-    confirmBots(record.config.bots ?? {}, (bots) => {
+    confirmBots(record.config.mode, record.config.bots ?? {}, (bots) => {
       function open() {
         setPage("lobby");
         selectMode(record.config.mode);
@@ -239,7 +239,7 @@ export function App() {
     const current = useMatch.getState().snapshot();
     if (!current) return;
     const { config } = current.record;
-    confirmBots(config.bots ?? {}, (bots) => {
+    confirmBots(config.mode, config.bots ?? {}, (bots) => {
       leaveScene();
       void useMatch.getState().start({ ...config, bots });
     });
