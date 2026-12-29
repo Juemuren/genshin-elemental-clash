@@ -1,23 +1,56 @@
 import { z } from "zod";
 import type { Generation, GenerationObserver } from "../application/ai/model";
 
-export function chatEndpoint(base: string) {
+function serviceEndpoint(
+  base: string,
+  local: boolean,
+  path: "models" | "chat/completions",
+) {
   const url = URL.parse(base);
+  if (!url) return;
+  const loopback =
+    ["localhost", "[::1]"].includes(url.hostname) ||
+    /^127(?:\.\d+){3}$/.test(url.hostname);
   if (
-    url?.protocol !== "https:" ||
+    local !== loopback ||
+    (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
     url.username ||
     url.password ||
     url.href.includes("?") ||
     url.href.includes("#")
   )
     return;
-  url.pathname = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/${path}`;
   return url.href;
+}
+
+export function chatEndpoint(base: string, local = false) {
+  return serviceEndpoint(base, local, "chat/completions");
+}
+
+const modelList = z.object({
+  data: z.array(z.object({ id: z.string().trim().min(1) })),
+});
+export async function listLocalModels(base: string, signal: AbortSignal) {
+  const endpoint = serviceEndpoint(base, true, "models");
+  if (!endpoint) throw new ChatFailure("networkError");
+  const response = await fetch(endpoint, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    redirect: "error",
+    credentials: "omit",
+    cache: "no-store",
+    referrerPolicy: "no-referrer",
+  });
+  if (!response.ok) throw new ChatFailure("httpError", response.status);
+  const { data } = modelList.parse(await response.json());
+  return [...new Set(data.map(({ id }) => id))];
 }
 
 export class ChatFailure extends Error {
   constructor(
     readonly kind:
+      | "localMissing"
+      | "localDenied"
       | "authError"
       | "rateLimit"
       | "networkError"
@@ -48,6 +81,7 @@ const reply = z.object({
 
 export async function chatCompletion(
   config: {
+    local?: boolean;
     base: string;
     key: string;
     model: string;
@@ -61,8 +95,12 @@ export async function chatCompletion(
   signal: AbortSignal,
   observer?: GenerationObserver,
 ) {
-  const endpoint = chatEndpoint(config.base);
-  if (!endpoint || !config.model.trim() || !config.key.trim())
+  const endpoint = chatEndpoint(config.base, config.local);
+  if (
+    !endpoint ||
+    !config.model.trim() ||
+    (!config.local && !config.key.trim())
+  )
     throw new ChatFailure("networkError");
   const timeout =
     config.timeoutMs === undefined
@@ -107,7 +145,7 @@ export async function chatCompletion(
       signal: combined,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
+        ...(config.local ? {} : { Authorization: `Bearer ${key}` }),
       },
       body: JSON.stringify({
         model: config.model.trim(),
@@ -118,6 +156,10 @@ export async function chatCompletion(
         response_format: responseFormat,
       }),
     });
+    if (config.local && response.status === 404)
+      throw new ChatFailure("localMissing");
+    if (config.local && response.status === 403)
+      throw new ChatFailure("localDenied");
     if (response.status === 401 || response.status === 403)
       throw new ChatFailure("authError");
     if (response.status === 429) throw new ChatFailure("rateLimit");

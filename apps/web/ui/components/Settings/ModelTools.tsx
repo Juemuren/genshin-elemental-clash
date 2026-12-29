@@ -1,13 +1,14 @@
+import { List, Pencil, RefreshCw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import {
-  applyRemoteConfig,
+  applyServiceConfig,
   llmRuntime,
-  remoteConfig,
-  remoteSettings,
-  selectRemotePreset,
-  updateRemote,
+  selectServicePreset,
+  serviceConfig,
+  serviceSettings,
+  updateService,
 } from "../../../application/ai/llm-runtime";
 import type {
   Sampling,
@@ -20,13 +21,16 @@ import {
   ChatFailure,
   chatCompletion,
   chatEndpoint,
+  listLocalModels,
 } from "../../../infrastructure/chat-completions";
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { choiceField } from "../../styles/choiceField";
 import { spacing } from "../../styles/tokens";
+import { IconButton } from "../Button";
 import { HelpTip } from "../HelpTip";
-import { SettingChoice } from "./SettingChoice";
+import { ModelChoice, SettingChoice } from "./SettingChoice";
 
 type ProfileProps = Pick<SettingsState, "llmProfile" | "setLlmProfile">;
 
@@ -152,23 +156,122 @@ export function SamplingEditor<P>({
   );
 }
 
-export function RemoteEditor() {
+function LocalModelField<P>({
+  base,
+  model,
+}: ExactProps<{ base: string; model: string }, P>) {
   const { t } = useTranslation();
-  const draft = useStore(remoteSettings);
-  const { base, model, key, temperature } = draft;
+  const [result, setResult] = useState<string[] | "failed">();
+  const models = result === "failed" ? [] : result;
+  const [manual, setManual] = useState(false);
+  const [refresh, reload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const valid = !!chatEndpoint(base, true);
+  useEffect(() => {
+    if (!valid) return;
+    const task = new AbortController();
+    async function load() {
+      setBusy(true);
+      try {
+        const ids = await listLocalModels(base, task.signal);
+        if (!task.signal.aborted) setResult(ids);
+      } catch {
+        if (!task.signal.aborted) setResult("failed");
+      } finally {
+        if (!task.signal.aborted) setBusy(false);
+      }
+    }
+    const timer = setTimeout(() => void load(), refresh ? 0 : 350);
+    return () => {
+      clearTimeout(timer);
+      task.abort();
+    };
+  }, [base, valid, refresh]);
+  const available = !!models?.length;
+  const label = copy(t, "llm.modelName");
+  return (
+    <div
+      css={{
+        display: "flex",
+        alignItems: "center",
+        gap: spacing.xs,
+        minWidth: 0,
+      }}
+    >
+      <div
+        css={{
+          flex: 1,
+          minWidth: 0,
+          display: "grid",
+          ...choiceField({ minHeight: 44, padding: "6px 12px" }, "input"),
+        }}
+      >
+        {models?.length && !manual ? (
+          <ModelChoice
+            label={label}
+            placeholder={copy(t, "llm.modelChoose")}
+            value={model}
+            models={models}
+            onChange={(value) => updateService({ model: value })}
+          />
+        ) : (
+          <input
+            aria-label={label}
+            value={model}
+            placeholder={
+              models && !available
+                ? copy(
+                    t,
+                    result === "failed" ? "llm.modelFailed" : "llm.modelEmpty",
+                  )
+                : undefined
+            }
+            onChange={(e) => {
+              setManual(true);
+              updateService({ model: e.target.value });
+            }}
+          />
+        )}
+      </div>
+      {available && (
+        <IconButton
+          icon={manual ? List : Pencil}
+          label={copy(t, manual ? "llm.modelChoose" : "llm.modelManual")}
+          onClick={() => setManual(!manual)}
+        />
+      )}
+      <IconButton
+        icon={RefreshCw}
+        label={copy(t, "llm.modelRefresh")}
+        disabled={!valid || busy}
+        onClick={() => reload((n) => n + 1)}
+      />
+    </div>
+  );
+}
+
+export function ServiceEditor() {
+  const { t } = useTranslation();
+  const draft = useStore(serviceSettings);
+  const { base, model, key, temperature, local } = draft;
   const errorId = useId();
-  const invalidBase = base !== "" && !chatEndpoint(base);
+  const invalidBase = base !== "" && !chatEndpoint(base, local);
   const ready = useStore(llmRuntime.state, (state) => state.kind === "ready");
   return (
     <aside>
       <div data-fields="">
-        <span>{copy(t, "llm.remotePreset")}</span>
+        <span>{copy(t, "llm.servicePreset")}</span>
         <SettingChoice
-          name="remotePreset"
-          label={copy(t, "llm.remotePreset")}
+          name="servicePreset"
+          label={copy(t, "llm.servicePreset")}
           value={draft.preset}
           format={(key) => copy(t, `llm.${key}`)}
-          onChange={selectRemotePreset}
+          allowed={
+            local
+              ? ["ollama", "customApi"]
+              : ["deepseek", "openai", "customApi"]
+          }
+          onChange={selectServicePreset}
         />
         <span>
           {copy(t, "llm.baseUrl")}
@@ -176,7 +279,7 @@ export function RemoteEditor() {
             label={copy(t, "common.helpLabel", {
               label: copy(t, "llm.baseUrl"),
             })}
-            text={copy(t, "llm.baseHelp")}
+            text={copy(t, local ? "llm.localHelp" : "llm.baseHelp")}
           />
         </span>
         <input
@@ -186,53 +289,65 @@ export function RemoteEditor() {
           readOnly={draft.preset !== "customApi"}
           type="url"
           value={base}
-          placeholder="https://…/v1"
-          onChange={(e) => updateRemote({ base: e.target.value })}
+          placeholder={local ? "http://localhost:…/v1" : "https://…/v1"}
+          onChange={(e) => updateService({ base: e.target.value })}
         />
         {invalidBase && (
           <small id={errorId} role="alert">
-            {copy(t, "llm.invalidBase")}
+            {copy(t, local ? "llm.invalidLocal" : "llm.invalidBase")}
           </small>
         )}
         <span>{copy(t, "llm.modelName")}</span>
-        <input
-          aria-label={copy(t, "llm.modelName")}
-          value={model}
-          onChange={(e) => updateRemote({ model: e.target.value })}
-        />
-        <span>
-          {copy(t, "llm.apiKey")}
-          <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "llm.apiKey"),
-            })}
-            text={copy(t, "llm.keyHelp")}
+        {local ? (
+          <LocalModelField
+            key={JSON.stringify([draft.preset, base])}
+            base={base}
+            model={model}
           />
-        </span>
-        <input
-          aria-label={copy(t, "llm.apiKey")}
-          type="password"
-          autoComplete="off"
-          value={key}
-          onChange={(e) => updateRemote({ key: e.target.value })}
-        />
-        <span>
-          {copy(t, "llm.effort")}
-          <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "llm.effort"),
-            })}
-            text={copy(t, "llm.effortHelp")}
+        ) : (
+          <input
+            aria-label={copy(t, "llm.modelName")}
+            value={model}
+            onChange={(e) => updateService({ model: e.target.value })}
           />
-        </span>
-        <SettingChoice
-          name="effort"
-          label={copy(t, "llm.effort")}
-          value={draft.effort}
-          allowed={draft.efforts}
-          format={(key) => copy(t, `llm.${key}`)}
-          onChange={(effort) => updateRemote({ effort })}
-        />
+        )}
+        {!local && (
+          <>
+            <span>
+              {copy(t, "llm.apiKey")}
+              <HelpTip
+                label={copy(t, "common.helpLabel", {
+                  label: copy(t, "llm.apiKey"),
+                })}
+                text={copy(t, "llm.keyHelp")}
+              />
+            </span>
+            <input
+              aria-label={copy(t, "llm.apiKey")}
+              type="password"
+              autoComplete="off"
+              value={key}
+              onChange={(e) => updateService({ key: e.target.value })}
+            />
+            <span>
+              {copy(t, "llm.effort")}
+              <HelpTip
+                label={copy(t, "common.helpLabel", {
+                  label: copy(t, "llm.effort"),
+                })}
+                text={copy(t, "llm.effortHelp")}
+              />
+            </span>
+            <SettingChoice
+              name="effort"
+              label={copy(t, "llm.effort")}
+              value={draft.effort}
+              allowed={draft.efforts}
+              format={(key) => copy(t, `llm.${key}`)}
+              onChange={(effort) => updateService({ effort })}
+            />
+          </>
+        )}
         <span>
           {copy(t, "llm.tokenLimit")}
           <HelpTip
@@ -248,7 +363,7 @@ export function RemoteEditor() {
           min={1}
           step={1}
           value={draft.tokenLimit}
-          onChange={(e) => updateRemote({ tokenLimit: e.target.value })}
+          onChange={(e) => updateService({ tokenLimit: e.target.value })}
         />
         <span>
           {copy(t, "llm.temperature")}
@@ -266,7 +381,7 @@ export function RemoteEditor() {
           max={2}
           step="any"
           value={temperature}
-          onChange={(e) => updateRemote({ temperature: e.target.value })}
+          onChange={(e) => updateService({ temperature: e.target.value })}
         />
       </div>
       <footer>
@@ -278,19 +393,21 @@ export function RemoteEditor() {
             {copy(t, "llm.ready")}
           </strong>
         )}
+        {!local && (
+          <button
+            type="button"
+            disabled={!key}
+            onClick={() => updateService({ key: "" })}
+          >
+            {copy(t, "llm.clearKey")}
+          </button>
+        )}
         <button
           type="button"
-          disabled={!key}
-          onClick={() => updateRemote({ key: "" })}
+          disabled={ready || !serviceConfig(draft)}
+          onClick={() => void applyServiceConfig()}
         >
-          {copy(t, "llm.clearKey")}
-        </button>
-        <button
-          type="button"
-          disabled={ready || !remoteConfig(draft)}
-          onClick={() => void applyRemoteConfig()}
-        >
-          {copy(t, "llm.applyConfig")}
+          {copy(t, local ? "llm.localApply" : "llm.applyConfig")}
         </button>
       </footer>
     </aside>
@@ -304,19 +421,19 @@ export function Probe<P>({
   llmProfile,
   setLlmProfile,
   ready,
-  remote,
+  service,
   llmTimeout,
 }: ExactProps<
   ProfileProps &
-    Pick<SettingsState, "llmTimeout"> & { ready: boolean; remote: boolean },
+    Pick<SettingsState, "llmTimeout"> & { ready: boolean; service: boolean },
   P
 >) {
   const { t } = useTranslation();
   const [selected, select] = useState<
     keyof typeof examples | "sample" | "custom"
   >("draw");
-  const draft = useStore(remoteSettings);
-  const config = remoteConfig(draft);
+  const draft = useStore(serviceSettings);
+  const config = serviceConfig(draft);
   const [sample, setSample] =
     useState<Awaited<ReturnType<typeof decisionSample>>>();
   const [result, show] = useState<ProbeResult>();
@@ -328,10 +445,10 @@ export function Probe<P>({
   const prompt = preset?.prompt ?? (isSample ? "" : llmProfile.testPrompt);
   const customSchema = isSample ? "" : llmProfile.testSchema;
   const schema = preset ? JSON.stringify(preset.schema, null, 2) : customSchema;
-  const available = remote ? !!config : ready;
+  const available = service ? !!config : ready;
   useEffect(
     () =>
-      remoteSettings.subscribe(() => {
+      serviceSettings.subscribe(() => {
         pending.current?.abort();
         setBusy(false);
         show(undefined);
@@ -383,7 +500,7 @@ export function Probe<P>({
         return reply.text;
       };
       const value = await runProbe(
-        remote ? generate : llmRuntime.test,
+        service ? generate : llmRuntime.test,
         prompt,
         schema,
         task.signal,
@@ -401,7 +518,15 @@ export function Probe<P>({
           kind: "probeFailed",
           detail:
             error instanceof ChatFailure
-              ? [copy(t, `llm.${error.kind}`), error.status].join(" ")
+              ? [
+                  copy(
+                    t,
+                    draft.local && error.kind === "networkError"
+                      ? "llm.localNetwork"
+                      : `llm.${error.kind}`,
+                  ),
+                  error.status,
+                ].join(" ")
               : String(error),
         });
     } finally {
@@ -476,10 +601,11 @@ export function Probe<P>({
         )}
         <div css={{ display: "flex", alignItems: "center", gap: spacing.sm }}>
           {busy && <strong>{copy(t, "llm.running")}</strong>}
-          {!busy && (remote || !ready) && (
-            <small>
-              {remote ? copy(t, "llm.remoteNotice") : copy(t, "llm.notReady")}
-            </small>
+          {!busy && service && !draft.local && (
+            <small>{copy(t, "llm.remoteNotice")}</small>
+          )}
+          {!busy && !service && !ready && (
+            <small>{copy(t, "llm.notReady")}</small>
           )}
           {busy ? (
             <button type="button" onClick={cancel}>
@@ -491,7 +617,9 @@ export function Probe<P>({
               disabled={!available || !prompt.trim()}
               onClick={run}
             >
-              {remote ? copy(t, "llm.sendTest") : copy(t, "llm.run")}
+              {service
+                ? copy(t, draft.local ? "llm.localTest" : "llm.sendTest")
+                : copy(t, "llm.run")}
             </button>
           )}
         </div>
@@ -516,9 +644,9 @@ export function Probe<P>({
           {"ms" in result && (
             <small>
               {copy(t, "llm.elapsed", { ms: result.ms })}
-              {remote &&
+              {service &&
                 ` · ${copy(t, "llm.tokens")} ${result.tokens ?? copy(t, "llm.unknownUsage")}`}
-              {remote &&
+              {service &&
                 result.reasoningTokens !== undefined &&
                 copy(t, "llm.reasoningTokens", {
                   count: result.reasoningTokens,

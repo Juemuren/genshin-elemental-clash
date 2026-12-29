@@ -6,7 +6,7 @@ export const workbenchChoices = {
   effort: {
     values: ["default", "disabled", "low", "medium", "high", "xhigh", "max"],
   },
-  remotePreset: { values: ["deepseek", "openai", "customApi"] },
+  servicePreset: { values: ["deepseek", "openai", "ollama", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
   style: { values: ["sport", "business", "defensive", "custom"] },
   example: {
@@ -103,7 +103,11 @@ export const settingSpecs = {
   llmBot: spec("llm-bot", z.stringbool().catch(false)),
   llmProfile: spec("llm-profile", storedProfile),
   llmTimeout: enumSpec("llm-timeout", ["10", "30", "60", "120"], "30"),
-  llmProvider: enumSpec("llm-provider", ["none", "browser", "remote"], "none"),
+  llmProvider: enumSpec(
+    "llm-provider",
+    ["none", "browser", "local", "remote"],
+    "none",
+  ),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),

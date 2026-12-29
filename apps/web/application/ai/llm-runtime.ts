@@ -35,15 +35,15 @@ type Status =
     };
 
 type Effort = (typeof workbenchChoices.effort.values)[number];
-type RemotePreset = {
+type ServicePreset = {
   base: string;
   model: string;
   jsonMode: boolean;
   efforts: readonly Effort[];
   limitField: "max_tokens" | "max_completion_tokens";
 };
-type PresetId = (typeof workbenchChoices.remotePreset.values)[number];
-const remotePresets = {
+type PresetId = (typeof workbenchChoices.servicePreset.values)[number];
+const servicePresets = {
   deepseek: {
     base: "https://api.deepseek.com",
     model: "deepseek-flash",
@@ -58,6 +58,13 @@ const remotePresets = {
     efforts: ["default", "disabled", "low", "medium", "high", "xhigh"],
     limitField: "max_completion_tokens",
   },
+  ollama: {
+    base: "http://127.0.0.1:11434/v1",
+    model: "",
+    jsonMode: false,
+    efforts: ["default"],
+    limitField: "max_tokens",
+  },
   customApi: {
     base: "",
     model: "",
@@ -65,36 +72,43 @@ const remotePresets = {
     efforts: ["default", "disabled", "low", "medium", "high"],
     limitField: "max_tokens",
   },
-} satisfies Record<PresetId, RemotePreset>;
-const initialRemote: RemotePreset & {
+} satisfies Record<PresetId, ServicePreset>;
+const initialService: ServicePreset & {
+  local: boolean;
   preset: PresetId;
   key: string;
   temperature: string;
   effort: Effort;
   tokenLimit: string;
 } = {
+  local: false,
   preset: "customApi",
-  ...remotePresets.customApi,
+  ...servicePresets.customApi,
   key: "",
   temperature: "",
   effort: "default",
   tokenLimit: "",
 };
-export const remoteSettings = createStore(() => initialRemote);
-export function selectRemotePreset(preset: PresetId) {
-  if (preset === remoteSettings.getState().preset) return;
+export const serviceSettings = createStore(() => initialService);
+export function selectServicePreset(preset: PresetId) {
+  const { local, preset: current } = serviceSettings.getState();
+  if (
+    preset === current ||
+    (preset !== "customApi" && (preset === "ollama") !== local)
+  )
+    return;
   llmRuntime.stop();
-  remoteSettings.setState(
-    { ...initialRemote, ...remotePresets[preset], preset },
+  serviceSettings.setState(
+    { ...initialService, ...servicePresets[preset], local, preset },
     true,
   );
 }
-export function remoteConfig(draft: typeof initialRemote) {
+export function serviceConfig(draft: typeof initialService) {
   const { base, key, model, temperature, effort, tokenLimit } = draft;
   if (
-    !chatEndpoint(base) ||
+    !chatEndpoint(base, draft.local) ||
     !model.trim() ||
-    !key.trim() ||
+    (!draft.local && !key.trim()) ||
     !draft.efforts.includes(effort) ||
     (tokenLimit !== "" &&
       (!Number.isSafeInteger(Number(tokenLimit)) || Number(tokenLimit) < 1)) ||
@@ -103,6 +117,7 @@ export function remoteConfig(draft: typeof initialRemote) {
     return;
   const reasoning = effort === "disabled" ? "none" : effort;
   return {
+    local: draft.local,
     base,
     effort: reasoning === "default" ? undefined : reasoning,
     limit: tokenLimit
@@ -114,14 +129,14 @@ export function remoteConfig(draft: typeof initialRemote) {
     temperature: temperature ? Number(temperature) : undefined,
   };
 }
-export function updateRemote(change: Partial<typeof initialRemote>) {
+export function updateService(change: Partial<typeof initialService>) {
   llmRuntime.stop();
-  remoteSettings.setState(
+  serviceSettings.setState(
     change.base === undefined ? change : { ...change, key: "" },
   );
 }
-export function applyRemoteConfig() {
-  const config = remoteConfig(remoteSettings.getState());
+export function applyServiceConfig() {
+  const config = serviceConfig(serviceSettings.getState());
   if (!config) return;
   return llmRuntime.prepare({
     availability: async () => "available",
@@ -319,6 +334,16 @@ export function configureModel(
   if (id === "browser") void llmRuntime.prepare(promptApi, download, sampling);
   else {
     llmRuntime.stop();
-    if (id === "remote") remoteSettings.setState(initialRemote, true);
+    serviceSettings.setState(
+      id === "local"
+        ? {
+            ...initialService,
+            ...servicePresets.ollama,
+            preset: "ollama",
+            local: true,
+          }
+        : initialService,
+      true,
+    );
   }
 }

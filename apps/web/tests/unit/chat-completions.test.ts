@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   chatCompletion,
   chatEndpoint,
+  listLocalModels,
 } from "../../infrastructure/chat-completions";
 
 const config = {
@@ -16,6 +17,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test("本地列表使用自定义前缀，去重并保留服务顺序", async () => {
+  const send = vi.fn(async () =>
+    Response.json({ data: [{ id: "b" }, { id: "a" }, { id: "b" }] }),
+  );
+  vi.stubGlobal("fetch", send);
+  await expect(
+    listLocalModels(
+      "http://localhost:9999/api/v1/",
+      new AbortController().signal,
+    ),
+  ).resolves.toEqual(["b", "a"]);
+  expect(send).toHaveBeenCalledWith(
+    "http://localhost:9999/api/v1/models",
+    expect.objectContaining({
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+    }),
+  );
+});
+test("本地列表不会请求远程服务", async () => {
+  const send = vi.fn();
+  vi.stubGlobal("fetch", send);
+  await expect(
+    listLocalModels(config.base, new AbortController().signal),
+  ).rejects.toMatchObject({ kind: "networkError" });
+  expect(send).not.toHaveBeenCalled();
+});
+
 test.each([
   "http://example.invalid",
   "https://key@host",
@@ -25,6 +55,43 @@ test.each([
 ])("拒绝不安全地址 %s", (base) => {
   expect(chatEndpoint(base)).toBeUndefined();
 });
+test.each([
+  "http://localhost:11434",
+  "http://127.0.0.1:11434",
+  "https://[::1]",
+])("本机地址仅允许用于本地来源 %s", (base) => {
+  expect(chatEndpoint(base, true)).toBe(`${base}/chat/completions`);
+  expect(chatEndpoint(base)).toBeUndefined();
+});
+test.each([
+  "https://localhost.example",
+  "http://127.0.0.1@other.invalid",
+  "http://192.168.1.1",
+  "file:///v1",
+  "http://localhost/?x",
+])("本地来源拒绝 %s", (base) => {
+  expect(chatEndpoint(base, true)).toBeUndefined();
+});
+test("本机请求不携带已有密钥且拒绝重定向", async () => {
+  const send = vi.fn(async () =>
+    Response.json({ choices: [{ message: { content: "{}" } }] }),
+  );
+  vi.stubGlobal("fetch", send);
+  await chatCompletion(
+    { ...config, local: true, base: "http://localhost:11434/v1" },
+    input,
+    new AbortController().signal,
+  );
+  expect(send).toHaveBeenCalledWith(
+    "http://localhost:11434/v1/chat/completions",
+    expect.objectContaining({
+      redirect: "error",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+});
+
 test.each([
   [401, "authError"],
   [403, "authError"],

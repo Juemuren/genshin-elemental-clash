@@ -20,7 +20,7 @@ import { CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { BotSetting } from "./BotSetting";
-import { PlayStyle, Probe, RemoteEditor, SamplingEditor } from "./ModelTools";
+import { PlayStyle, Probe, SamplingEditor, ServiceEditor } from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
 const workspace = css({
@@ -152,7 +152,7 @@ export function LlmSettings<P>({
   const workbench = useRef<HTMLDialogElement>(null);
   const status = useStore(llmRuntime.state);
   const [testing, setTesting] = useState(false);
-  const remote = llmProvider === "remote";
+  const service = llmProvider === "remote" || llmProvider === "local";
   const provider = copy(t, "llm.provider");
   function action() {
     switch (status.kind) {
@@ -269,8 +269,8 @@ export function LlmSettings<P>({
                     onChange={setLlmTimeout}
                   />
                 </div>
-                {remote ? (
-                  <RemoteEditor />
+                {service ? (
+                  <ServiceEditor />
                 ) : (
                   <>
                     <aside>
@@ -352,7 +352,7 @@ export function LlmSettings<P>({
                 {testing ? (
                   <Probe
                     key={llmProvider}
-                    remote={remote}
+                    service={service}
                     llmTimeout={llmTimeout}
                     llmProfile={llmProfile}
                     setLlmProfile={setLlmProfile}

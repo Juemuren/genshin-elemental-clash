@@ -61,3 +61,33 @@ export function SettingChoice<K extends EnumName, P>({
     />
   );
 }
+
+// 模型名称由当前服务提供，不能从静态设置枚举中推导。
+export function ModelChoice<P>({
+  label,
+  placeholder,
+  models,
+  value,
+  onChange,
+}: ExactProps<
+  {
+    label: string;
+    placeholder: string;
+    models: readonly string[];
+    value: string;
+    onChange: (value: string) => void;
+  },
+  P
+>) {
+  const options = models.map((id) => [id, id] as const);
+  if (!models.includes(value)) options.unshift([value, value || placeholder]);
+  return (
+    <Choice
+      placement="anchor"
+      label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+    />
+  );
+}

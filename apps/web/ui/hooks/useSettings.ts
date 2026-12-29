@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   configureModel,
   llmRuntime,
-  remoteSettings,
+  serviceSettings,
 } from "../../application/ai/llm-runtime";
 import { searchSettings } from "../../application/ai/search-runtime";
 import { storageIssue, useSaves } from "../../application/saves";
@@ -57,7 +57,7 @@ export function useSettings() {
       configureModel(settings.llmProvider, false, settings.llmProfile.sampling);
     return () => {
       llmRuntime.stop();
-      remoteSettings.setState({ key: "" });
+      serviceSettings.setState({ key: "" });
     };
   }, [settings.llmBot, settings.llmProvider, settings.llmProfile.sampling]);
 
