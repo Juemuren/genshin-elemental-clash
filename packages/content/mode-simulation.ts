@@ -11,19 +11,22 @@ import { createDeck } from "./cards";
 import { characterInfo } from "./characters";
 import { createModeMatch } from "./mode-match";
 import { characterPool, deputiesFor, simulationDivision } from "./mode-setup";
-import { type DecisionRequest, decisionRequest } from "./mode-view";
+import {
+  type DecisionRequest,
+  decisionRequest,
+  type PlayerState,
+} from "./mode-view";
 
 // 只从可见请求重建回合决策。没有弃牌明细时，弃牌与未知手牌、牌堆共用剩余牌池。
 function sampleState(
-  input: DecisionRequest,
+  state: PlayerState,
   seed: number,
+  played?: number,
 ): SettledState | undefined {
-  const { state, prompt } = input;
+  const { phase } = state;
   if (
     state.fighters.length < 2 ||
-    state.turn !== state.seat ||
-    prompt.kind === "answer" ||
-    state.phase !== prompt.kind
+    (phase !== "play" && phase !== "draw" && phase !== "discard")
   )
     return;
   const visible = new Set(state.player.hand.map((card) => card.id));
@@ -48,10 +51,16 @@ function sampleState(
   );
   if (unknown.length !== count + state.deckCount + state.discardCount) return;
   const random = { seed };
+  if (played !== undefined) {
+    const index = unknown.findIndex((card) => card.id === played);
+    if (index < 0 || !fighterAt(state.fighters, state.turn).handCount) return;
+    fighterAt(fighters, state.turn).hand = unknown.splice(index, 1);
+  }
   shuffle(random, unknown);
   for (const [i, f] of state.fighters.entries()) {
-    if (i !== state.seat)
-      fighterAt(fighters, i).hand = unknown.splice(0, f.handCount);
+    if (i === state.seat) continue;
+    const { hand } = fighterAt(fighters, i);
+    hand.push(...unknown.splice(0, f.handCount - hand.length));
   }
   const deck = unknown.splice(0, state.deckCount);
   return {
@@ -63,7 +72,9 @@ function sampleState(
     lastTurn: state.lastTurn,
     revealedSeats: state.revealedSeats?.slice(),
     round: state.round,
-    phase: prompt.kind,
+    phase,
+    turnNumber: state.turnNumber,
+    activations: structuredClone(state.activations),
     stack: [],
     used: [],
     nextEvent: 1,
@@ -97,10 +108,43 @@ export function sampleMatch(
   input: DecisionRequest,
   seed: number,
 ): ModeSimulation | undefined {
-  const view = input.state;
+  if (
+    input.state.seat !== input.state.turn ||
+    input.prompt.kind === "answer" ||
+    input.state.phase !== input.prompt.kind
+  )
+    return;
+  return samplePosition(input.state, seed);
+}
+
+export function samplePublicPlay(
+  origin: NonNullable<DecisionRequest["publicPlay"]>,
+  seed: number,
+) {
+  const { before, card, targets } = origin;
+  if (before.phase !== "play" || before.seat === before.turn) return;
+  const rules = samplePosition(before, seed, card);
+  if (!rules) return;
+  const request = rules.request(rules.state);
+  for (const { action } of request?.offers ?? []) {
+    if (action.kind !== "play" || action.card !== card) continue;
+    const seats = action.targets ?? [action.target];
+    if (
+      seats.length === targets.length &&
+      seats.every((s, i) => s === targets[i])
+    )
+      return { rules, action };
+  }
+}
+
+function samplePosition(
+  view: PlayerState,
+  seed: number,
+  played?: number,
+): ModeSimulation | undefined {
   const division = simulationDivision(view.mode);
   if (!division) return;
-  const state = sampleState(input, seed);
+  const state = sampleState(view, seed, played);
   if (!state) return;
   const { mode, fighters } = view;
   const random = { seed: state.seed };

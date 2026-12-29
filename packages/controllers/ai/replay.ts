@@ -1,4 +1,7 @@
-import type { ModeSimulation } from "@gec/content/mode-simulation";
+import {
+  type ModeSimulation,
+  samplePublicPlay,
+} from "@gec/content/mode-simulation";
 import type { SettledState } from "@gec/engine/control";
 import type { Action } from "@gec/engine/types";
 import type { BotController, DecisionRequest } from "../types";
@@ -40,6 +43,7 @@ async function resume(
   if (
     seat !== before.seat ||
     turn !== before.turn ||
+    input.state.turnNumber !== before.turnNumber ||
     round !== before.round ||
     mode !== before.mode
   )
@@ -50,13 +54,22 @@ async function resume(
     JSON.stringify(rules.request(rules.state)) !== JSON.stringify(request)
   )
     return;
+  return follow(rules, action, input, signal);
+}
+
+async function follow(
+  rules: ModeSimulation,
+  action: Action,
+  input: DecisionRequest,
+  signal?: AbortSignal,
+) {
   let state = await rules.advance(rules.state, action);
   const expected = JSON.stringify(input);
   for (let i = 0; i < 8 && state.decision; i++) {
     signal?.throwIfAborted();
     const current = rules.request(state);
     if (!current) return;
-    if (current.state.seat === seat)
+    if (current.state.seat === input.state.seat)
       return JSON.stringify(current) === expected
         ? { ...rules, state }
         : undefined;
@@ -78,14 +91,31 @@ export function withReplay(
   ) => Promise<Action>,
 ): BotController {
   let previous: Previous | undefined;
-  return async (request, signal) => {
+  return async ({ publicPlay, ...request }, signal) => {
     signal?.throwIfAborted();
     const last = previous;
     previous = undefined;
-    const restored =
+    let restored =
       last && request.prompt.kind === "answer"
         ? await resume(simulate, last, request, signal)
         : undefined;
+    if (
+      !restored &&
+      publicPlay &&
+      request.prompt.kind === "answer" &&
+      publicPlay.before.seat === request.state.seat &&
+      publicPlay.before.mode === request.state.mode &&
+      publicPlay.before.turn === request.state.turn &&
+      publicPlay.before.round === request.state.round &&
+      publicPlay.before.turnNumber === request.state.turnNumber
+    ) {
+      for (let i = 0; i < 3 && !restored; i++) {
+        signal?.throwIfAborted();
+        const start = samplePublicPlay(publicPlay, 1000 + i);
+        if (start)
+          restored = await follow(start.rules, start.action, request, signal);
+      }
+    }
     signal?.throwIfAborted();
     const action = await decide(request, restored, signal);
     signal?.throwIfAborted();

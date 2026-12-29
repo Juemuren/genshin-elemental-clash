@@ -34,6 +34,9 @@ export interface Player extends VisibleSeat {
 }
 
 export interface PlayerState {
+  turnNumber?: number;
+  // 仅保留本人技能的发动时段，不携带结算器记录的选牌实例。
+  activations?: Omit<NonNullable<State["activations"]>[number], "cards">[];
   mode: string;
   objective: string | ReturnType<typeof storyObjective>;
   seat: number;
@@ -49,6 +52,7 @@ export interface PlayerState {
 }
 
 export interface DecisionRequest {
+  publicPlay?: { before: PlayerState; card: number; targets: number[] };
   prompt: ActionPrompt;
   offers: NonEmptyArray<Offer>;
   state: PlayerState;
@@ -107,7 +111,18 @@ export function projectSeat(
       skills: local ? match.skillIdsAt(state, index) : [],
     };
   });
+  const activations = state.activations
+    ?.filter((entry) => entry.seat === seat && canSee(seat))
+    .map(({ seat, skill, phase, turn, round }) => ({
+      seat,
+      skill,
+      phase,
+      turn,
+      round,
+    }));
   return {
+    ...(state.turnNumber !== undefined && { turnNumber: state.turnNumber }),
+    ...(activations?.length && { activations }),
     mode,
     objective: match.objectiveAt(state, seat),
     seat,

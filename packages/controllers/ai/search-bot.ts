@@ -52,7 +52,11 @@ export function createSearchBot(
     }
     const draw =
       input.prompt.kind === "draw"
-        ? JSON.stringify({ ...input.state, round: undefined })
+        ? JSON.stringify({
+            ...input.state,
+            round: undefined,
+            turnNumber: undefined,
+          })
         : undefined;
     let moves = searchCandidates(input);
     // 连续停摸且局面不变时，改在正摸牌数中搜索，打破空转。

@@ -1,5 +1,5 @@
 import { createModeMatch } from "@gec/content/mode-match";
-import { decisionRequest } from "@gec/content/mode-view";
+import { decisionRequest, projectSeat } from "@gec/content/mode-view";
 import type { DecisionRequest } from "@gec/controllers";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
@@ -35,13 +35,58 @@ export function createExecution(
     );
   }
   const engine = { ...rules, isLocal };
+  // 只在本次出牌引发的询问链内保留起点。请求发出前才按响应者投影。
+  const plays = new WeakMap<
+    State,
+    { before: State; card: number; targets: number[] }
+  >();
 
   function request(state: State, seat: number): DecisionRequest | undefined {
-    return decisionRequest(mode, match, state, seat);
+    const input = decisionRequest(mode, match, state, seat);
+    const origin = plays.get(state);
+    if (
+      input?.prompt.kind === "answer" &&
+      origin &&
+      origin.before.turn !== seat
+    ) {
+      input.publicPlay = structuredClone({
+        before: projectSeat(mode, match, origin.before, seat),
+        card: origin.card,
+        targets: origin.targets,
+      });
+    }
+    return input;
   }
 
   async function act(state: State, seat: number, action: Action | undefined) {
     const result = await engine.dispatch(state, action, seat);
+    if (
+      result.ok &&
+      result.state.decision &&
+      result.state.turnNumber === state.turnNumber &&
+      result.state.turn === state.turn &&
+      result.state.round === state.round
+    ) {
+      if (action?.kind === "play" && !state.decision) {
+        for (const { message } of result.events) {
+          if (
+            message.kind !== "played" ||
+            message.character.seat !== seat ||
+            message.face.id !== action.card
+          )
+            continue;
+          plays.set(result.state, {
+            before: state,
+            card: message.face.id,
+            targets: message.characters.map((c) => c.seat),
+          });
+          break;
+        }
+      } else if (action?.kind === "answer") {
+        const origin = plays.get(state);
+        if (origin) plays.set(result.state, origin);
+      }
+    }
     if (!result.ok || action?.kind !== "discard" || isLocal(state, seat))
       return result;
     const first = result.events[0];
