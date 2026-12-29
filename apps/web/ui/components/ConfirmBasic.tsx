@@ -43,7 +43,7 @@ function ConfirmBasic({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const title = copy(t, "ai.confirmBasic");
+  const title = copy(t, "bots.confirmBasic");
   return (
     <Panel
       layout={{ width: 420, height: "content", scroll: "body" }}
@@ -55,7 +55,7 @@ function ConfirmBasic({
         <div css={{ display: "grid", gap: 12 }}>
           <p>{title}</p>
           <Button type="button" variant="primary" onClick={confirm}>
-            {copy(t, "ai.useBasic")}
+            {copy(t, "bots.useBasic")}
           </Button>
           <Button type="button" data-cancel="" onClick={cancel}>
             {copy(t, "common.cancel")}

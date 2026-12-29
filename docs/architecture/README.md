@@ -26,7 +26,7 @@
 
 - **对局**。[内容层](../../packages/content/README.md#规则转换) 把模板和模式组合成规则。[引擎](../../packages/engine/README.md#注册与测试准备) 注册规则并为每局准备独立实例。若模板能加载但效果不符，先 [区分转换与执行问题](../../packages/content/README.md#定位内容问题)。
 - **出版**。[出版应用](../../apps/publication/README.md#数据流) 提取描述并展开牌面副本。若对局正确而印刷份数不符，查 [印刷清单与拼版](../../apps/publication/README.md#按产物排查)。
-- **高级人机**。[模板渲染器](../../packages/controllers/docs/ai.md#各档位的占位符替换内容) 还会读取规则和图鉴。模板已更新而提示词仍缺资料时，先核对 [生成物](../../apps/publication/docs/publication.md#主要生成命令)，再查 [实际使用的档位](../../packages/controllers/docs/ai.md#排查降档与回退)。
+- **LLM 人机**。[模板渲染器](../../packages/controllers/docs/ai.md#各档位的占位符替换内容) 还会读取规则和图鉴。模板已更新而提示词仍缺资料时，先核对 [生成物](../../apps/publication/docs/publication.md#主要生成命令)，再查 [实际使用的档位](../../packages/controllers/docs/ai.md#排查降档与回退)。
 
 ## 对局边界
 

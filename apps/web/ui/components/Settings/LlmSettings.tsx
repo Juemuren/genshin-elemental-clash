@@ -1,9 +1,11 @@
 import { css } from "@emotion/react";
-import { SlidersHorizontal } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { advanced, configureModel } from "../../../application/ai/runtime";
+import {
+  configureModel,
+  llmRuntime,
+} from "../../../application/ai/llm-runtime";
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
@@ -14,10 +16,10 @@ import {
   spacing,
   typography,
 } from "../../styles/tokens";
-import { ButtonIcon, CloseButton } from "../Button";
+import { CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { MctsSettings } from "./MctsSettings";
+import { BotSetting } from "./BotSetting";
 import { PlayStyle, Probe, RemoteEditor, SamplingEditor } from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
@@ -111,56 +113,47 @@ const workspace = css({
 });
 
 const guidance = {
-  off: "ai.selectProvider",
-  insecure: "ai.securePage",
-  missingApi: "ai.browserSetup",
-  unavailable: "ai.diagnostics",
-  checking: "ai.detect",
-  downloadable: "ai.beforeDownload",
-  downloading: "ai.inProgress",
-  loading: "ai.wait",
-  cancelled: "ai.resume",
-  failed: "ai.loadError",
-  ready: "ai.start",
+  off: "llm.selectProvider",
+  insecure: "llm.securePage",
+  missingApi: "llm.browserSetup",
+  unavailable: "llm.diagnostics",
+  checking: "llm.detect",
+  downloadable: "llm.beforeDownload",
+  downloading: "llm.inProgress",
+  loading: "llm.wait",
+  cancelled: "llm.resume",
+  failed: "llm.loadError",
+  ready: "llm.start",
 } as const;
 
 type Props = Pick<
   SettingsState,
-  | "mctsBot"
-  | "mctsProfile"
-  | "setMctsBot"
-  | "setMctsProfile"
-  | "advancedBot"
-  | "botProvider"
-  | "setAdvancedBot"
-  | "setBotProvider"
-  | "botProfile"
-  | "setBotProfile"
-  | "botTimeout"
-  | "setBotTimeout"
+  | "llmBot"
+  | "llmProvider"
+  | "setLlmBot"
+  | "setLlmProvider"
+  | "llmProfile"
+  | "setLlmProfile"
+  | "llmTimeout"
+  | "setLlmTimeout"
 >;
 
-export function AdvancedSettings<P>({
-  advancedBot,
-  mctsBot,
-  mctsProfile,
-  setMctsBot,
-  setMctsProfile,
-  botProvider,
-  setAdvancedBot,
-  setBotProvider,
-  botProfile,
-  setBotProfile,
-  botTimeout,
-  setBotTimeout,
+export function LlmSettings<P>({
+  llmBot,
+  llmProvider,
+  setLlmBot,
+  setLlmProvider,
+  llmProfile,
+  setLlmProfile,
+  llmTimeout,
+  setLlmTimeout,
 }: ExactProps<Props, P>) {
   const { t } = useTranslation();
-  const id = useId();
   const workbench = useRef<HTMLDialogElement>(null);
-  const status = useStore(advanced.state);
+  const status = useStore(llmRuntime.state);
   const [testing, setTesting] = useState(false);
-  const remote = botProvider === "remote";
-  const provider = copy(t, "ai.provider");
+  const remote = llmProvider === "remote";
+  const provider = copy(t, "llm.provider");
   function action() {
     switch (status.kind) {
       case "off":
@@ -168,7 +161,7 @@ export function AdvancedSettings<P>({
         return null;
       case "loading":
         return (
-          <button type="button" onClick={advanced.cancel}>
+          <button type="button" onClick={llmRuntime.cancel}>
             {copy(t, "common.cancel")}
           </button>
         );
@@ -182,23 +175,23 @@ export function AdvancedSettings<P>({
           <button
             type="button"
             onClick={() =>
-              configureModel(botProvider, false, botProfile.sampling)
+              configureModel(llmProvider, false, llmProfile.sampling)
             }
           >
-            {copy(t, "ai.recheck")}
+            {copy(t, "llm.recheck")}
           </button>
         );
       case "downloadable":
       case "downloading": {
         const labels = {
-          downloading: "ai.follow",
-          downloadable: "ai.download",
+          downloading: "llm.follow",
+          downloadable: "llm.download",
         } as const;
         return (
           <button
             type="button"
             onClick={() =>
-              configureModel(botProvider, true, botProfile.sampling)
+              configureModel(llmProvider, true, llmProfile.sampling)
             }
           >
             {copy(t, labels[status.kind])}
@@ -211,44 +204,22 @@ export function AdvancedSettings<P>({
   }
   return (
     <>
-      <div>
-        <strong>{copy(t, "ai.enable")}</strong>
-        <HelpTip
-          id={`${id}-hint`}
-          label={copy(t, "ai.help")}
-          text={copy(t, "ai.hint")}
-        />
-      </div>
-      <div>
-        <label htmlFor={id}>{copy(t, "ai.llm")}</label>
-        <button
-          type="button"
-          aria-label={copy(t, "ai.configureLlm")}
-          aria-haspopup="dialog"
-          disabled={!advancedBot}
-          onClick={() => workbench.current?.showModal()}
-        >
-          <ButtonIcon icon={SlidersHorizontal} size="inline" />
-          {copy(t, "ai.configure")}
-        </button>
-        <input
-          id={id}
-          type="checkbox"
-          checked={advancedBot}
-          onChange={(event) => setAdvancedBot(event.target.checked)}
-        />
-      </div>
-      <MctsSettings {...{ mctsBot, mctsProfile, setMctsBot, setMctsProfile }} />
-      {advancedBot && (
+      <BotSetting
+        strategy="llm"
+        enabled={llmBot}
+        onChange={setLlmBot}
+        configure={() => workbench.current?.showModal()}
+      />
+      {llmBot && (
         <Panel
           ref={workbench}
           container="workbench"
           layout={{ width: 1240, height: 850, scroll: "body" }}
           onClose={() => setTesting(false)}
-          aria-label={copy(t, "ai.title")}
+          aria-label={copy(t, "llm.title")}
         >
           <PanelHeader>
-            <strong>{copy(t, "ai.title")}</strong>
+            <strong>{copy(t, "llm.title")}</strong>
             <CloseButton
               label={copy(t, "common.close")}
               onClick={() => workbench.current?.close()}
@@ -262,10 +233,10 @@ export function AdvancedSettings<P>({
                   <SettingChoice
                     placement="anchor"
                     label={provider}
-                    name="botProvider"
-                    value={botProvider}
-                    format={(key) => copy(t, `ai.${key}`)}
-                    onChange={setBotProvider}
+                    name="llmProvider"
+                    value={llmProvider}
+                    format={(key) => copy(t, `llm.${key}`)}
+                    onChange={setLlmProvider}
                   />
                   <span
                     css={{
@@ -274,28 +245,28 @@ export function AdvancedSettings<P>({
                       height: "1lh",
                     }}
                   >
-                    {copy(t, "ai.context")}
+                    {copy(t, "llm.context")}
                     <HelpTip
-                      label={copy(t, "ai.contextHelp")}
-                      text={copy(t, "ai.contextHint")}
+                      label={copy(t, "llm.contextHelp")}
+                      text={copy(t, "llm.contextHint")}
                     />
                   </span>
                   <SettingChoice
                     placement="anchor"
                     name="context"
-                    label={copy(t, "ai.context")}
-                    value={botProfile.context}
-                    format={(key) => copy(t, `ai.context_${key}`)}
-                    onChange={(context) => setBotProfile({ context })}
+                    label={copy(t, "llm.context")}
+                    value={llmProfile.context}
+                    format={(key) => copy(t, `llm.context_${key}`)}
+                    onChange={(context) => setLlmProfile({ context })}
                   />
-                  <span>{copy(t, "ai.timeout")}</span>
+                  <span>{copy(t, "llm.timeout")}</span>
                   <SettingChoice
                     placement="anchor"
-                    label={copy(t, "ai.timeout")}
-                    name="botTimeout"
-                    value={botTimeout}
-                    format={(seconds) => copy(t, "ai.seconds", { seconds })}
-                    onChange={setBotTimeout}
+                    label={copy(t, "llm.timeout")}
+                    name="llmTimeout"
+                    value={llmTimeout}
+                    format={(seconds) => copy(t, "bots.seconds", { seconds })}
+                    onChange={setLlmTimeout}
                   />
                 </div>
                 {remote ? (
@@ -304,7 +275,7 @@ export function AdvancedSettings<P>({
                   <>
                     <aside>
                       <strong role="status">
-                        {copy(t, `ai.${status.kind}`)}
+                        {copy(t, `llm.${status.kind}`)}
                         {status.kind === "loading" &&
                           status.progress !== undefined &&
                           ` ${status.progress}%`}
@@ -325,7 +296,7 @@ export function AdvancedSettings<P>({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {copy(t, "ai.chrome")}
+                              {copy(t, "llm.chrome")}
                             </a>
                           </li>
                           <li>
@@ -334,25 +305,25 @@ export function AdvancedSettings<P>({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {copy(t, "ai.edge")}
+                              {copy(t, "llm.edge")}
                             </a>
                           </li>
                         </ul>
                       )}
                       {status.kind === "loading" && (
                         <progress
-                          aria-label={copy(t, "ai.progress")}
+                          aria-label={copy(t, "llm.progress")}
                           max={100}
                           value={status.progress}
                         />
                       )}
                       {action()}
                     </aside>
-                    {(status.kind === "ready" || botProfile.sampling) && (
+                    {(status.kind === "ready" || llmProfile.sampling) && (
                       <SamplingEditor
-                        key={JSON.stringify([status.kind, botProfile.sampling])}
-                        botProfile={botProfile}
-                        setBotProfile={setBotProfile}
+                        key={JSON.stringify([status.kind, llmProfile.sampling])}
+                        llmProfile={llmProfile}
+                        setLlmProfile={setLlmProfile}
                         capabilities={
                           status.kind === "ready" ? status.sampling : undefined
                         }
@@ -368,29 +339,29 @@ export function AdvancedSettings<P>({
                     aria-pressed={!testing}
                     onClick={() => setTesting(false)}
                   >
-                    {copy(t, "ai.style")}
+                    {copy(t, "llm.style")}
                   </button>
                   <button
                     type="button"
                     aria-pressed={testing}
                     onClick={() => setTesting(true)}
                   >
-                    {copy(t, "ai.probe")}
+                    {copy(t, "llm.probe")}
                   </button>
                 </nav>
                 {testing ? (
                   <Probe
-                    key={botProvider}
+                    key={llmProvider}
                     remote={remote}
-                    botTimeout={botTimeout}
-                    botProfile={botProfile}
-                    setBotProfile={setBotProfile}
+                    llmTimeout={llmTimeout}
+                    llmProfile={llmProfile}
+                    setLlmProfile={setLlmProfile}
                     ready={status.kind === "ready"}
                   />
                 ) : (
                   <PlayStyle
-                    botProfile={botProfile}
-                    setBotProfile={setBotProfile}
+                    llmProfile={llmProfile}
+                    setLlmProfile={setLlmProfile}
                   />
                 )}
               </section>

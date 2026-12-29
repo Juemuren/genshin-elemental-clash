@@ -4,13 +4,13 @@ import type { Action, GameEvent, GameMessage } from "@gec/engine/types";
 import { create } from "zustand";
 import { nextSeed } from "../infrastructure/services";
 import { serialTasks } from "../infrastructure/tasks";
-import { advanced } from "./ai/runtime";
+import { llmRuntime } from "./ai/llm-runtime";
+import type { LlmStatistics } from "./ai/llm-statistics";
 import {
   searchController,
   searchSettings,
   supportsSearch,
 } from "./ai/search-runtime";
-import type { MatchStatistics } from "./ai/statistics";
 import type { MatchCommand, PileCommand } from "./commands";
 import {
   type MatchConfig,
@@ -41,8 +41,8 @@ function openMatch(
     config.seed > 0xffffffff
   )
     throw new Error("随机种子无效");
-  const statistics: MatchStatistics = { seats: [], rows: [] };
-  const tracked = advanced.controllerFor(statistics.rows);
+  const statistics: LlmStatistics = { seats: [], rows: [] };
+  const tracked = llmRuntime.controllerFor(statistics.rows);
   const disposers: (() => void)[] = [];
   const bots = config.setup.座位.map((_, seat) => {
     const type = config.bots?.[seat] ?? "idleBot";
@@ -57,7 +57,7 @@ function openMatch(
       return withThinkingTime(search.decide, 1000, 1500);
     }
     const controller = override ?? controllers[type];
-    if (controller !== advanced.decide) return controller;
+    if (controller !== llmRuntime.decide) return controller;
     statistics.seats.push(seat);
     return tracked;
   });
@@ -132,7 +132,7 @@ export function receiveChat(seat: number, text: string) {
 }
 
 interface Match {
-  statistics?: MatchStatistics;
+  statistics?: LlmStatistics;
   messages: { id: number; seat: number; text: string; expires: number }[];
   sendChat?: (seat: number, text: string) => void;
   perspectives?: {

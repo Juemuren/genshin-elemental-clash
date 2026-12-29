@@ -1,10 +1,10 @@
 import * as Effect from "effect/Effect";
 import { useEffect, useState } from "react";
 import {
-  advanced,
   configureModel,
+  llmRuntime,
   remoteSettings,
-} from "../../application/ai/runtime";
+} from "../../application/ai/llm-runtime";
 import { searchSettings } from "../../application/ai/search-runtime";
 import { storageIssue, useSaves } from "../../application/saves";
 import {
@@ -53,26 +53,22 @@ function writeSetting<K extends SettingName>(name: K, value: Settings[K]) {
 export function useSettings() {
   const [settings, setSettings] = useState(() => parseSettings(readSetting));
   useEffect(() => {
-    if (settings.advancedBot)
-      configureModel(settings.botProvider, false, settings.botProfile.sampling);
+    if (settings.llmBot)
+      configureModel(settings.llmProvider, false, settings.llmProfile.sampling);
     return () => {
-      advanced.stop();
+      llmRuntime.stop();
       remoteSettings.setState({ key: "" });
     };
-  }, [
-    settings.advancedBot,
-    settings.botProvider,
-    settings.botProfile.sampling,
-  ]);
+  }, [settings.llmBot, settings.llmProvider, settings.llmProfile.sampling]);
 
   useEffect(
-    () => advanced.setTimeoutSeconds(settings.botTimeout),
-    [settings.botTimeout],
+    () => llmRuntime.setTimeoutSeconds(settings.llmTimeout),
+    [settings.llmTimeout],
   );
 
   useEffect(
-    () => advanced.setProfile(settings.botProfile),
-    [settings.botProfile],
+    () => llmRuntime.setProfile(settings.llmProfile),
+    [settings.llmProfile],
   );
 
   useEffect(() => {
@@ -94,17 +90,17 @@ export function useSettings() {
     setMctsProfile(value: Settings["mctsProfile"]) {
       update("mctsProfile", value);
     },
-    setAdvancedBot(value: boolean) {
-      update("advancedBot", value);
+    setLlmBot(value: boolean) {
+      update("llmBot", value);
     },
-    setBotProfile(patch: Partial<Settings["botProfile"]>) {
-      update("botProfile", { ...settings.botProfile, ...patch });
+    setLlmProfile(patch: Partial<Settings["llmProfile"]>) {
+      update("llmProfile", { ...settings.llmProfile, ...patch });
     },
-    setBotTimeout(value: Settings["botTimeout"]) {
-      update("botTimeout", value);
+    setLlmTimeout(value: Settings["llmTimeout"]) {
+      update("llmTimeout", value);
     },
-    setBotProvider(value: Settings["botProvider"]) {
-      update("botProvider", value);
+    setLlmProvider(value: Settings["llmProvider"]) {
+      update("llmProvider", value);
     },
     setRatio(value: Ratio) {
       update("ratio", value);

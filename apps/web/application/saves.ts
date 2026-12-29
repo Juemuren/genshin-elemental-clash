@@ -53,7 +53,15 @@ const recordSchema = z.strictObject({
     mode: z.string(),
     seed: z.uint32(),
     setup,
-    bots: z.record(z.string().regex(/^\d+$/), z.enum(botTypes)).optional(),
+    bots: z
+      .record(
+        z.string().regex(/^\d+$/),
+        z.preprocess(
+          (type) => (type === "advancedBot" ? "llmBot" : type),
+          z.enum(botTypes),
+        ),
+      )
+      .optional(),
   }),
   commands: z.array(
     z.discriminatedUnion("kind", [

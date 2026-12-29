@@ -1,20 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
+import {
+  applyRemoteConfig,
+  llmRuntime,
+  remoteConfig,
+  remoteSettings,
+  selectRemotePreset,
+  updateRemote,
+} from "../../../application/ai/llm-runtime";
 import type {
   Sampling,
   SamplingCapabilities,
 } from "../../../application/ai/model";
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
-import {
-  advanced,
-  applyRemoteConfig,
-  remoteConfig,
-  remoteSettings,
-  selectRemotePreset,
-  updateRemote,
-} from "../../../application/ai/runtime";
 import { decisionSample } from "../../../application/ai/sample";
 import {
   ChatFailure,
@@ -28,42 +28,42 @@ import { spacing } from "../../styles/tokens";
 import { HelpTip } from "../HelpTip";
 import { SettingChoice } from "./SettingChoice";
 
-type ProfileProps = Pick<SettingsState, "botProfile" | "setBotProfile">;
+type ProfileProps = Pick<SettingsState, "llmProfile" | "setLlmProfile">;
 
 export function PlayStyle<P>({
-  botProfile,
-  setBotProfile,
+  llmProfile,
+  setLlmProfile,
 }: ExactProps<ProfileProps, P>) {
   const { t } = useTranslation();
-  const { style, custom } = botProfile;
+  const { style, custom } = llmProfile;
   const text = style === "custom" ? custom : styles[style];
   return (
     <>
       <div data-fields="">
-        <span>{copy(t, "ai.personality")}</span>
+        <span>{copy(t, "llm.personality")}</span>
         <SettingChoice
           name="style"
-          label={copy(t, "ai.personality")}
+          label={copy(t, "llm.personality")}
           value={style}
-          format={(key) => copy(t, `ai.${key}`)}
-          onChange={(style) => setBotProfile({ style })}
+          format={(key) => copy(t, `llm.${key}`)}
+          onChange={(style) => setLlmProfile({ style })}
         />
       </div>
-      <strong data-caption="">{copy(t, "ai.personaPrompt")}</strong>
+      <strong data-caption="">{copy(t, "llm.personaPrompt")}</strong>
       <textarea
         rows={8}
-        aria-label={copy(t, "ai.personaPrompt")}
+        aria-label={copy(t, "llm.personaPrompt")}
         value={text}
         readOnly={style !== "custom"}
-        placeholder={copy(t, "ai.personaPlaceholder")}
-        onChange={(e) => setBotProfile({ custom: e.target.value })}
+        placeholder={copy(t, "llm.personaPlaceholder")}
+        onChange={(e) => setLlmProfile({ custom: e.target.value })}
       />
       {style !== "custom" && (
         <button
           type="button"
-          onClick={() => setBotProfile({ style: "custom", custom: text })}
+          onClick={() => setLlmProfile({ style: "custom", custom: text })}
         >
-          {copy(t, "ai.editCopy")}
+          {copy(t, "llm.editCopy")}
         </button>
       )}
     </>
@@ -71,12 +71,12 @@ export function PlayStyle<P>({
 }
 
 export function SamplingEditor<P>({
-  botProfile,
-  setBotProfile,
+  llmProfile,
+  setLlmProfile,
   capabilities,
 }: ExactProps<ProfileProps & { capabilities?: SamplingCapabilities }, P>) {
   const { t } = useTranslation();
-  const current = botProfile.sampling;
+  const current = llmProfile.sampling;
   const { limits, modes } = capabilities ?? {};
   const numeric = current && "temperature" in current ? current : undefined;
   const [temperature, setTemperature] = useState(
@@ -86,24 +86,24 @@ export function SamplingEditor<P>({
     String(numeric?.topK ?? limits?.defaultTopK ?? 1),
   );
   function apply(sampling?: Sampling) {
-    setBotProfile({ sampling });
+    setLlmProfile({ sampling });
   }
   return (
     <>
       {(modes?.length || limits) && (
-        <span data-caption="">{copy(t, "ai.sampling")}</span>
+        <span data-caption="">{copy(t, "llm.sampling")}</span>
       )}
       {modes?.length ? (
         <SettingChoice
           name="sampling"
-          label={copy(t, "ai.sampling")}
+          label={copy(t, "llm.sampling")}
           value={
             current && "samplingMode" in current
               ? current.samplingMode
               : "default"
           }
           allowed={["default", ...modes]}
-          format={(key) => copy(t, `ai.${key}`)}
+          format={(key) => copy(t, `llm.${key}`)}
           onChange={(mode) =>
             apply(mode === "default" ? undefined : { samplingMode: mode })
           }
@@ -117,7 +117,7 @@ export function SamplingEditor<P>({
           }}
         >
           <label>
-            {copy(t, "ai.temperature")}
+            {copy(t, "llm.temperature")}
             <input
               type="number"
               required
@@ -129,7 +129,7 @@ export function SamplingEditor<P>({
             />
           </label>
           <label>
-            {copy(t, "ai.topK")}
+            {copy(t, "llm.topK")}
             <input
               type="number"
               required
@@ -140,12 +140,12 @@ export function SamplingEditor<P>({
               onChange={(e) => setTopK(e.target.value)}
             />
           </label>
-          <button type="submit">{copy(t, "ai.apply")}</button>
+          <button type="submit">{copy(t, "llm.apply")}</button>
         </form>
       )}
       {current && (
         <button type="button" onClick={() => apply()}>
-          {copy(t, "ai.resetSampling")}
+          {copy(t, "llm.resetSampling")}
         </button>
       )}
     </>
@@ -158,29 +158,29 @@ export function RemoteEditor() {
   const { base, model, key, temperature } = draft;
   const errorId = useId();
   const invalidBase = base !== "" && !chatEndpoint(base);
-  const ready = useStore(advanced.state, (state) => state.kind === "ready");
+  const ready = useStore(llmRuntime.state, (state) => state.kind === "ready");
   return (
     <aside>
       <div data-fields="">
-        <span>{copy(t, "ai.remotePreset")}</span>
+        <span>{copy(t, "llm.remotePreset")}</span>
         <SettingChoice
           name="remotePreset"
-          label={copy(t, "ai.remotePreset")}
+          label={copy(t, "llm.remotePreset")}
           value={draft.preset}
-          format={(key) => copy(t, `ai.${key}`)}
+          format={(key) => copy(t, `llm.${key}`)}
           onChange={selectRemotePreset}
         />
         <span>
-          {copy(t, "ai.baseUrl")}
+          {copy(t, "llm.baseUrl")}
           <HelpTip
             label={copy(t, "common.helpLabel", {
-              label: copy(t, "ai.baseUrl"),
+              label: copy(t, "llm.baseUrl"),
             })}
-            text={copy(t, "ai.baseHelp")}
+            text={copy(t, "llm.baseHelp")}
           />
         </span>
         <input
-          aria-label={copy(t, "ai.baseUrl")}
+          aria-label={copy(t, "llm.baseUrl")}
           aria-invalid={invalidBase}
           aria-describedby={invalidBase ? errorId : undefined}
           readOnly={draft.preset !== "customApi"}
@@ -191,55 +191,59 @@ export function RemoteEditor() {
         />
         {invalidBase && (
           <small id={errorId} role="alert">
-            {copy(t, "ai.invalidBase")}
+            {copy(t, "llm.invalidBase")}
           </small>
         )}
-        <span>{copy(t, "ai.modelName")}</span>
+        <span>{copy(t, "llm.modelName")}</span>
         <input
-          aria-label={copy(t, "ai.modelName")}
+          aria-label={copy(t, "llm.modelName")}
           value={model}
           onChange={(e) => updateRemote({ model: e.target.value })}
         />
         <span>
-          {copy(t, "ai.apiKey")}
+          {copy(t, "llm.apiKey")}
           <HelpTip
-            label={copy(t, "common.helpLabel", { label: copy(t, "ai.apiKey") })}
-            text={copy(t, "ai.keyHelp")}
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "llm.apiKey"),
+            })}
+            text={copy(t, "llm.keyHelp")}
           />
         </span>
         <input
-          aria-label={copy(t, "ai.apiKey")}
+          aria-label={copy(t, "llm.apiKey")}
           type="password"
           autoComplete="off"
           value={key}
           onChange={(e) => updateRemote({ key: e.target.value })}
         />
         <span>
-          {copy(t, "ai.effort")}
+          {copy(t, "llm.effort")}
           <HelpTip
-            label={copy(t, "common.helpLabel", { label: copy(t, "ai.effort") })}
-            text={copy(t, "ai.effortHelp")}
+            label={copy(t, "common.helpLabel", {
+              label: copy(t, "llm.effort"),
+            })}
+            text={copy(t, "llm.effortHelp")}
           />
         </span>
         <SettingChoice
           name="effort"
-          label={copy(t, "ai.effort")}
+          label={copy(t, "llm.effort")}
           value={draft.effort}
           allowed={draft.efforts}
-          format={(key) => copy(t, `ai.${key}`)}
+          format={(key) => copy(t, `llm.${key}`)}
           onChange={(effort) => updateRemote({ effort })}
         />
         <span>
-          {copy(t, "ai.tokenLimit")}
+          {copy(t, "llm.tokenLimit")}
           <HelpTip
             label={copy(t, "common.helpLabel", {
-              label: copy(t, "ai.tokenLimit"),
+              label: copy(t, "llm.tokenLimit"),
             })}
-            text={copy(t, "ai.limitHelp")}
+            text={copy(t, "llm.limitHelp")}
           />
         </span>
         <input
-          aria-label={copy(t, "ai.tokenLimit")}
+          aria-label={copy(t, "llm.tokenLimit")}
           type="number"
           min={1}
           step={1}
@@ -247,16 +251,16 @@ export function RemoteEditor() {
           onChange={(e) => updateRemote({ tokenLimit: e.target.value })}
         />
         <span>
-          {copy(t, "ai.temperature")}
+          {copy(t, "llm.temperature")}
           <HelpTip
             label={copy(t, "common.helpLabel", {
-              label: copy(t, "ai.temperature"),
+              label: copy(t, "llm.temperature"),
             })}
-            text={copy(t, "ai.tempHelp")}
+            text={copy(t, "llm.tempHelp")}
           />
         </span>
         <input
-          aria-label={copy(t, "ai.temperature")}
+          aria-label={copy(t, "llm.temperature")}
           type="number"
           min={0}
           max={2}
@@ -271,7 +275,7 @@ export function RemoteEditor() {
             role="status"
             css={{ alignSelf: "center", marginRight: "auto" }}
           >
-            {copy(t, "ai.ready")}
+            {copy(t, "llm.ready")}
           </strong>
         )}
         <button
@@ -279,14 +283,14 @@ export function RemoteEditor() {
           disabled={!key}
           onClick={() => updateRemote({ key: "" })}
         >
-          {copy(t, "ai.clearKey")}
+          {copy(t, "llm.clearKey")}
         </button>
         <button
           type="button"
           disabled={ready || !remoteConfig(draft)}
           onClick={() => void applyRemoteConfig()}
         >
-          {copy(t, "ai.applyConfig")}
+          {copy(t, "llm.applyConfig")}
         </button>
       </footer>
     </aside>
@@ -297,14 +301,14 @@ type ProbeResult = (
   | { kind: "probeFailed"; detail: string }
 ) & { tokens?: number; reasoningTokens?: number; legal?: boolean };
 export function Probe<P>({
-  botProfile,
-  setBotProfile,
+  llmProfile,
+  setLlmProfile,
   ready,
   remote,
-  botTimeout,
+  llmTimeout,
 }: ExactProps<
   ProfileProps &
-    Pick<SettingsState, "botTimeout"> & { ready: boolean; remote: boolean },
+    Pick<SettingsState, "llmTimeout"> & { ready: boolean; remote: boolean },
   P
 >) {
   const { t } = useTranslation();
@@ -321,8 +325,8 @@ export function Probe<P>({
   const isSample = selected === "sample";
   const presets = { ...examples, sample, custom: undefined };
   const preset = presets[selected];
-  const prompt = preset?.prompt ?? (isSample ? "" : botProfile.testPrompt);
-  const customSchema = isSample ? "" : botProfile.testSchema;
+  const prompt = preset?.prompt ?? (isSample ? "" : llmProfile.testPrompt);
+  const customSchema = isSample ? "" : llmProfile.testSchema;
   const schema = preset ? JSON.stringify(preset.schema, null, 2) : customSchema;
   const available = remote ? !!config : ready;
   useEffect(
@@ -341,7 +345,7 @@ export function Probe<P>({
     let current = true;
     setSample(undefined);
     show(undefined);
-    decisionSample(botProfile).then(
+    decisionSample(llmProfile).then(
       (value) => {
         if (current) setSample(value);
       },
@@ -352,7 +356,7 @@ export function Probe<P>({
     return () => {
       current = false;
     };
-  }, [isSample, botProfile]);
+  }, [isSample, llmProfile]);
   useEffect(() => () => pending.current?.abort(), []);
   function cancel() {
     pending.current?.abort();
@@ -367,10 +371,10 @@ export function Probe<P>({
     try {
       let tokens: number | undefined;
       let reasoningTokens: number | undefined;
-      const generate: typeof advanced.test = async (request, signal) => {
+      const generate: typeof llmRuntime.test = async (request, signal) => {
         if (!config) throw new ChatFailure("networkError");
         const reply = await chatCompletion(
-          { ...config, timeoutMs: Number(botTimeout) * 1000 },
+          { ...config, timeoutMs: Number(llmTimeout) * 1000 },
           request,
           signal,
         );
@@ -379,7 +383,7 @@ export function Probe<P>({
         return reply.text;
       };
       const value = await runProbe(
-        remote ? generate : advanced.test,
+        remote ? generate : llmRuntime.test,
         prompt,
         schema,
         task.signal,
@@ -397,7 +401,7 @@ export function Probe<P>({
           kind: "probeFailed",
           detail:
             error instanceof ChatFailure
-              ? [copy(t, `ai.${error.kind}`), error.status].join(" ")
+              ? [copy(t, `llm.${error.kind}`), error.status].join(" ")
               : String(error),
         });
     } finally {
@@ -411,48 +415,48 @@ export function Probe<P>({
     <>
       <div data-fields="">
         <span>
-          {copy(t, "ai.example")}
+          {copy(t, "llm.example")}
           <HelpTip
             label={copy(t, "common.helpLabel", {
-              label: copy(t, "ai.example"),
+              label: copy(t, "llm.example"),
             })}
-            text={copy(t, "ai.sampleHelp")}
+            text={copy(t, "llm.sampleHelp")}
           />
         </span>
         <SettingChoice
           name="example"
-          label={copy(t, "ai.example")}
+          label={copy(t, "llm.example")}
           disabled={busy}
           value={selected}
-          format={(key) => copy(t, `ai.${key}`)}
+          format={(key) => copy(t, `llm.${key}`)}
           onChange={(key) => {
             select(key);
             show(undefined);
           }}
         />
       </div>
-      <strong data-caption="">{copy(t, "ai.prompt")}</strong>
+      <strong data-caption="">{copy(t, "llm.prompt")}</strong>
       <textarea
-        aria-label={copy(t, "ai.prompt")}
+        aria-label={copy(t, "llm.prompt")}
         rows={6}
         value={prompt}
         readOnly={selected !== "custom" || busy}
         onChange={(e) => {
           show(undefined);
-          setBotProfile({ testPrompt: e.target.value });
+          setLlmProfile({ testPrompt: e.target.value });
         }}
       />
-      <strong data-caption="">{copy(t, "ai.constraint")}</strong>
+      <strong data-caption="">{copy(t, "llm.constraint")}</strong>
       <textarea
-        aria-label={copy(t, "ai.constraint")}
+        aria-label={copy(t, "llm.constraint")}
         rows={7}
         spellCheck={false}
         value={schema}
-        placeholder={copy(t, "ai.optional")}
+        placeholder={copy(t, "llm.optional")}
         readOnly={selected !== "custom" || busy}
         onChange={(e) => {
           show(undefined);
-          setBotProfile({ testSchema: e.target.value });
+          setLlmProfile({ testSchema: e.target.value });
         }}
       />
       <footer>
@@ -462,19 +466,19 @@ export function Probe<P>({
             css={{ marginRight: "auto" }}
             disabled={busy}
             onClick={() => {
-              setBotProfile({ testPrompt: prompt, testSchema: schema });
+              setLlmProfile({ testPrompt: prompt, testSchema: schema });
               select("custom");
               show(undefined);
             }}
           >
-            {copy(t, "ai.editCopy")}
+            {copy(t, "llm.editCopy")}
           </button>
         )}
         <div css={{ display: "flex", alignItems: "center", gap: spacing.sm }}>
-          {busy && <strong>{copy(t, "ai.running")}</strong>}
+          {busy && <strong>{copy(t, "llm.running")}</strong>}
           {!busy && (remote || !ready) && (
             <small>
-              {remote ? copy(t, "ai.remoteNotice") : copy(t, "ai.notReady")}
+              {remote ? copy(t, "llm.remoteNotice") : copy(t, "llm.notReady")}
             </small>
           )}
           {busy ? (
@@ -487,7 +491,7 @@ export function Probe<P>({
               disabled={!available || !prompt.trim()}
               onClick={run}
             >
-              {remote ? copy(t, "ai.sendTest") : copy(t, "ai.run")}
+              {remote ? copy(t, "llm.sendTest") : copy(t, "llm.run")}
             </button>
           )}
         </div>
@@ -505,25 +509,25 @@ export function Probe<P>({
           }}
         >
           <strong>
-            {copy(t, `ai.${result.kind}`)}
+            {copy(t, `llm.${result.kind}`)}
             {result.legal !== undefined &&
-              ` · ${result.legal ? copy(t, "ai.legal") : copy(t, "ai.illegal")}`}
+              ` · ${result.legal ? copy(t, "llm.legal") : copy(t, "llm.illegal")}`}
           </strong>
           {"ms" in result && (
             <small>
-              {copy(t, "ai.elapsed", { ms: result.ms })}
+              {copy(t, "llm.elapsed", { ms: result.ms })}
               {remote &&
-                ` · ${copy(t, "ai.tokens")} ${result.tokens ?? copy(t, "ai.unknownUsage")}`}
+                ` · ${copy(t, "llm.tokens")} ${result.tokens ?? copy(t, "llm.unknownUsage")}`}
               {remote &&
                 result.reasoningTokens !== undefined &&
-                copy(t, "ai.reasoningTokens", {
+                copy(t, "llm.reasoningTokens", {
                   count: result.reasoningTokens,
                 })}
             </small>
           )}
           {"detail" in result && result.detail && <pre>{result.detail}</pre>}
           {"text" in result && (
-            <pre>{result.text || copy(t, "ai.emptyResponse")}</pre>
+            <pre>{result.text || copy(t, "llm.emptyResponse")}</pre>
           )}
         </div>
       )}

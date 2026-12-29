@@ -1,15 +1,15 @@
 import { css } from "@emotion/react";
-import { SlidersHorizontal } from "lucide-react";
-import { useId, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { searchDefaults } from "../../../application/settings";
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { spacing } from "../../styles/tokens";
-import { Button, ButtonIcon, CloseButton } from "../Button";
+import { Button, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
+import { BotSetting } from "./BotSetting";
 import { SettingChoice } from "./SettingChoice";
 
 type Props = Pick<
@@ -30,30 +30,16 @@ export function MctsSettings<P>({
   setMctsProfile,
 }: ExactProps<Props, P>) {
   const { t } = useTranslation();
-  const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = copy(t, "mcts.title");
   return (
     <>
-      <div>
-        <label htmlFor={id}>{copy(t, "mcts.name")}</label>
-        <button
-          type="button"
-          aria-label={copy(t, "mcts.configure")}
-          aria-haspopup="dialog"
-          disabled={!mctsBot}
-          onClick={() => dialog.current?.showModal()}
-        >
-          <ButtonIcon icon={SlidersHorizontal} size="inline" />
-          {copy(t, "ai.configure")}
-        </button>
-        <input
-          type="checkbox"
-          id={id}
-          checked={mctsBot}
-          onChange={(event) => setMctsBot(event.target.checked)}
-        />
-      </div>
+      <BotSetting
+        strategy="mcts"
+        enabled={mctsBot}
+        onChange={setMctsBot}
+        configure={() => dialog.current?.showModal()}
+      />
       <Panel
         ref={dialog}
         layout={{ width: 440, height: "content", scroll: "body" }}
@@ -75,7 +61,7 @@ export function MctsSettings<P>({
                   <div key={key} css={{ display: "contents" }}>
                     <span>{label}</span>
                     <HelpTip
-                      label={copy(t, "mcts.help", { label })}
+                      label={copy(t, "bots.help", { label })}
                       text={copy(t, `mcts.${key}Hint`)}
                     />
                     <SettingChoice
@@ -85,7 +71,7 @@ export function MctsSettings<P>({
                       value={mctsProfile[key]}
                       format={(value) =>
                         key === "seconds"
-                          ? copy(t, "ai.seconds", { seconds: value })
+                          ? copy(t, "bots.seconds", { seconds: value })
                           : String(value)
                       }
                       onChange={(value) =>

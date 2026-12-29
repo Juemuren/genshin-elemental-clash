@@ -9,7 +9,7 @@ import { ReferenceDialog as LazyDialog } from "../../ui/components/ReferenceDial
 import { SaveProtection } from "../../ui/components/SaveProtection";
 import { ScreenKeyboard } from "../../ui/components/ScreenKeyboard";
 import { Settings } from "../../ui/components/Settings";
-import { AdvancedSettings } from "../../ui/components/Settings/AdvancedSettings";
+import { LlmSettings } from "../../ui/components/Settings/LlmSettings";
 import {
   PlayStyle,
   Probe,
@@ -47,10 +47,10 @@ declare const settings: ComponentProps<typeof Settings>;
 <Settings {...settings} />;
 // @ts-expect-error 拒绝额外的外部样式。
 <Settings {...settings} {...override} />;
-declare const advancedSettings: ComponentProps<typeof AdvancedSettings>;
-<AdvancedSettings {...advancedSettings} />;
+declare const llmSettings: ComponentProps<typeof LlmSettings>;
+<LlmSettings {...llmSettings} />;
 // @ts-expect-error 拒绝额外的外部样式。
-<AdvancedSettings {...advancedSettings} {...override} />;
+<LlmSettings {...llmSettings} {...override} />;
 declare const playStyle: ComponentProps<typeof PlayStyle>;
 <PlayStyle {...playStyle} />;
 // @ts-expect-error 拒绝额外的外部样式。

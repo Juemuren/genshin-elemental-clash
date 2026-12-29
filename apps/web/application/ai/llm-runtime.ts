@@ -7,6 +7,7 @@ import {
 import { promptApi } from "../../infrastructure/prompt-api";
 import type { Settings, workbenchChoices } from "../settings";
 import { type FallbackReason, languageBot } from "./language";
+import type { DecisionStat, Outcome } from "./llm-statistics";
 import type {
   Availability,
   Generation,
@@ -16,7 +17,6 @@ import type {
   TextModel,
 } from "./model";
 import { styles } from "./presets";
-import type { DecisionStat, Outcome } from "./statistics";
 
 type Status =
   | {
@@ -83,7 +83,7 @@ const initialRemote: RemotePreset & {
 export const remoteSettings = createStore(() => initialRemote);
 export function selectRemotePreset(preset: PresetId) {
   if (preset === remoteSettings.getState().preset) return;
-  advanced.stop();
+  llmRuntime.stop();
   remoteSettings.setState(
     { ...initialRemote, ...remotePresets[preset], preset },
     true,
@@ -115,7 +115,7 @@ export function remoteConfig(draft: typeof initialRemote) {
   };
 }
 export function updateRemote(change: Partial<typeof initialRemote>) {
-  advanced.stop();
+  llmRuntime.stop();
   remoteSettings.setState(
     change.base === undefined ? change : { ...change, key: "" },
   );
@@ -123,7 +123,7 @@ export function updateRemote(change: Partial<typeof initialRemote>) {
 export function applyRemoteConfig() {
   const config = remoteConfig(remoteSettings.getState());
   if (!config) return;
-  return advanced.prepare({
+  return llmRuntime.prepare({
     availability: async () => "available",
     open: async () => ({
       name: config.model.trim(),
@@ -134,15 +134,15 @@ export function applyRemoteConfig() {
   });
 }
 
-export function createRuntime() {
+export function createLlmRuntime() {
   const state = createStore<Status>(() => ({ kind: "off" }));
   let timeoutMs = 30000;
-  function setTimeoutSeconds(seconds: Settings["botTimeout"]) {
+  function setTimeoutSeconds(seconds: Settings["llmTimeout"]) {
     timeoutMs = Number(seconds) * 1000;
   }
   let style: string = styles.sport;
-  let context: Settings["botProfile"]["context"] = "auto";
-  function setProfile(profile: Settings["botProfile"]) {
+  let context: Settings["llmProfile"]["context"] = "auto";
+  function setProfile(profile: Settings["llmProfile"]) {
     context = profile.context;
     style =
       profile.style === "custom"
@@ -208,7 +208,7 @@ export function createRuntime() {
       model = undefined;
     } catch (error) {
       if (!signal.aborted) {
-        console.warn("高级人机准备失败", error);
+        console.warn("LLM 人机准备失败", error);
         state.setState({ kind: "failed" }, true);
       }
     } finally {
@@ -244,7 +244,7 @@ export function createRuntime() {
       function report(action: ReturnType<typeof decideBasic>, source: string) {
         if (import.meta.env.DEV)
           console.info(
-            `[高级人机] ${request.state.seat + 1} 号位 · ${source} · ${action.kind === "draw" ? `摸 ${action.count} 张` : action.kind} · ${Math.round(performance.now() - started)} ms`,
+            `[LLM] ${request.state.seat + 1} 号位 · ${source} · ${action.kind === "draw" ? `摸 ${action.count} 张` : action.kind} · ${Math.round(performance.now() - started)} ms`,
           );
         return action;
       }
@@ -309,16 +309,16 @@ export function createRuntime() {
   };
 }
 
-export const advanced = createRuntime();
+export const llmRuntime = createLlmRuntime();
 
 export function configureModel(
-  id: Settings["botProvider"],
+  id: Settings["llmProvider"],
   download = false,
   sampling?: Sampling,
 ) {
-  if (id === "browser") void advanced.prepare(promptApi, download, sampling);
+  if (id === "browser") void llmRuntime.prepare(promptApi, download, sampling);
   else {
-    advanced.stop();
+    llmRuntime.stop();
     if (id === "remote") remoteSettings.setState(initialRemote, true);
   }
 }

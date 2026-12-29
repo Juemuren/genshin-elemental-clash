@@ -23,7 +23,7 @@ export interface DecisionStat {
   outcome: Outcome;
   attempts: Attempt[];
 }
-export interface MatchStatistics {
+export interface LlmStatistics {
   seats: number[];
   rows: DecisionStat[];
 }

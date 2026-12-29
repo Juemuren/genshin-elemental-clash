@@ -2,7 +2,7 @@ import { css } from "@emotion/react";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { advanced } from "../../../application/ai/runtime";
+import { llmRuntime } from "../../../application/ai/llm-runtime";
 import { useSaves } from "../../../application/saves";
 import type { ExactProps } from "../../exactProps";
 import { copy } from "../../i18n";
@@ -69,16 +69,16 @@ export function ErrorNotice<P>({
   const error = useSaves((s) => s.error);
   const dismiss = useSaves((s) => s.dismiss);
   const hasUnreadable = useSaves((s) => s.unreadable.length > 0);
-  const fallback = useStore(advanced.state, (state) =>
+  const fallback = useStore(llmRuntime.state, (state) =>
     state.kind === "ready" ? state.fallback : undefined,
   );
   if (!error)
     return fallback ? (
       <div role="alert" css={notice}>
-        <span>{copy(t, `ai.${fallback}Fallback`)}</span>
+        <span>{copy(t, `llm.${fallback}Fallback`)}</span>
         <CloseButton
           label={copy(t, "common.close")}
-          onClick={() => advanced.state.setState({ fallback: undefined })}
+          onClick={() => llmRuntime.state.setState({ fallback: undefined })}
         />
       </div>
     ) : null;

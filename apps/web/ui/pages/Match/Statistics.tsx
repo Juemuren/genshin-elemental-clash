@@ -5,10 +5,10 @@ import { useTranslation } from "react-i18next";
 import {
   calls,
   type DecisionStat,
-  type MatchStatistics,
+  type LlmStatistics,
   summarize,
   usageOf,
-} from "../../../application/ai/statistics";
+} from "../../../application/ai/llm-statistics";
 import { useMatch } from "../../../application/match";
 import { contextLevels } from "../../../application/settings";
 import { Button, CloseButton } from "../../components/Button";
@@ -87,7 +87,7 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
         {(["decisions", "requests", "forced", "cancelled"] as const).map(
           (key) => (
             <div key={key}>
-              <dt>{copy(t, `stats.${key}`)}</dt>
+              <dt>{copy(t, `llmStats.${key}`)}</dt>
               <dd>{stats[key]}</dd>
             </div>
           ),
@@ -96,12 +96,12 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
       <dl>
         <div>
           <dt>
-            {copy(t, "stats.rate")}
+            {copy(t, "llmStats.rate")}
             <HelpTip
               label={copy(t, "common.helpLabel", {
-                label: copy(t, "stats.rate"),
+                label: copy(t, "llmStats.rate"),
               })}
-              text={copy(t, "stats.rateHelp")}
+              text={copy(t, "llmStats.rateHelp")}
             />
           </dt>
           <dd>
@@ -112,44 +112,44 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
         </div>
         {(["mean", "p90", "max"] as const).map((key) => (
           <div key={key}>
-            <dt>{copy(t, `stats.${key}`)}</dt>
+            <dt>{copy(t, `llmStats.${key}`)}</dt>
             <dd>{duration(stats[key])}</dd>
           </div>
         ))}
       </dl>
-      <h3>{copy(t, "stats.outcome")}</h3>
+      <h3>{copy(t, "llmStats.outcome")}</h3>
       <dl>
         {(
           ["success", "timeout", "invalid", "failed", "unavailable"] as const
         ).map((key) => (
           <div key={key}>
-            <dt>{copy(t, `stats.${key}`)}</dt>
+            <dt>{copy(t, `llmStats.${key}`)}</dt>
             <dd>{stats[key]}</dd>
           </div>
         ))}
       </dl>
-      <h3>{copy(t, "stats.usage")}</h3>
+      <h3>{copy(t, "llmStats.usage")}</h3>
       <dl>
         {usageKeys.map((key) => (
           <div key={key}>
-            <dt>{copy(t, `stats.${key}`)}</dt>
+            <dt>{copy(t, `llmStats.${key}`)}</dt>
             <dd>{stats.usage[key] ?? "—"}</dd>
           </div>
         ))}
       </dl>
       {stats.missing > 0 && (
-        <small>{copy(t, "stats.missing", { count: stats.missing })}</small>
+        <small>{copy(t, "llmStats.missing", { count: stats.missing })}</small>
       )}
-      <h3>{copy(t, "stats.levels")}</h3>
+      <h3>{copy(t, "llmStats.levels")}</h3>
       <dl>
         {contextLevels.map((level) => (
           <div key={level}>
-            <dt>{copy(t, `ai.context_${level}`)}</dt>
+            <dt>{copy(t, `llm.context_${level}`)}</dt>
             <dd>{stats.levels[level]}</dd>
           </div>
         ))}
         <div>
-          <dt>{copy(t, "stats.downgrades")}</dt>
+          <dt>{copy(t, "llmStats.downgrades")}</dt>
           <dd>{stats.downgrades}</dd>
         </div>
       </dl>
@@ -172,22 +172,22 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
   const [expanded, setExpanded] = useState(false);
   const requests = calls(row);
   const usage = usageOf(requests);
-  const outcome = copy(t, `stats.${row.outcome}`);
+  const outcome = copy(t, `llmStats.${row.outcome}`);
   const policies = {
-    success: copy(t, "ai.llm"),
-    forced: copy(t, "stats.forced"),
+    success: copy(t, "llm.name"),
+    forced: copy(t, "llmStats.forced"),
     cancelled: "—",
-    failed: copy(t, "stats.basic"),
-    invalid: copy(t, "stats.basic"),
-    timeout: copy(t, "stats.basic"),
-    unavailable: copy(t, "stats.basic"),
+    failed: copy(t, "llmStats.basic"),
+    invalid: copy(t, "llmStats.basic"),
+    timeout: copy(t, "llmStats.basic"),
+    unavailable: copy(t, "llmStats.basic"),
   };
   return (
     <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>
         <span>#{index}</span>
-        <span>{copy(t, "stats.seatNumber", { number: row.seat + 1 })}</span>
-        <span>{copy(t, `ai.${row.phase}`)}</span>
+        <span>{copy(t, "llmStats.seatNumber", { number: row.seat + 1 })}</span>
+        <span>{copy(t, `llm.${row.phase}`)}</span>
         <span>{duration(row.ms)}</span>
         <strong>{outcome}</strong>
       </summary>
@@ -195,45 +195,45 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
         <div>
           <dl>
             <div>
-              <dt>{copy(t, "stats.policy")}</dt>
+              <dt>{copy(t, "llmStats.policy")}</dt>
               <dd>{policies[row.outcome]}</dd>
             </div>
             <div>
-              <dt>{copy(t, "ai.modelName")}</dt>
+              <dt>{copy(t, "llm.modelName")}</dt>
               <dd>
-                {requests.length ? (row.model ?? copy(t, "ai.browser")) : "—"}
+                {requests.length ? (row.model ?? copy(t, "llm.browser")) : "—"}
               </dd>
             </div>
             <div>
-              <dt>{copy(t, "stats.requests")}</dt>
+              <dt>{copy(t, "llmStats.requests")}</dt>
               <dd>{requests.length}</dd>
             </div>
             <div>
-              <dt>{copy(t, "ai.context")}</dt>
+              <dt>{copy(t, "llm.context")}</dt>
               <dd>
                 {requests
-                  .map((a) => copy(t, `ai.context_${a.detail}`))
+                  .map((a) => copy(t, `llm.context_${a.detail}`))
                   .join(" → ") || "—"}
               </dd>
             </div>
           </dl>
-          <h3>{copy(t, "stats.usage")}</h3>
+          <h3>{copy(t, "llmStats.usage")}</h3>
           <dl>
             {usageKeys.map((key) => (
               <div key={key}>
-                <dt>{copy(t, `stats.${key}`)}</dt>
+                <dt>{copy(t, `llmStats.${key}`)}</dt>
                 <dd>{usage[key] ?? "—"}</dd>
               </div>
             ))}
           </dl>
           {import.meta.env.DEV && (
             <>
-              <h3>{copy(t, "stats.diagnostics")}</h3>
+              <h3>{copy(t, "llmStats.diagnostics")}</h3>
               {row.attempts.map((a) => (
                 <details key={a.detail}>
                   <summary>
-                    {copy(t, `ai.context_${a.detail}`)} ·{" "}
-                    {copy(t, `stats.${a.status}`)}
+                    {copy(t, `llm.context_${a.detail}`)} ·{" "}
+                    {copy(t, `llmStats.${a.status}`)}
                   </summary>
                   {a.debug && <pre>{JSON.stringify(a.debug, null, 2)}</pre>}
                 </details>
@@ -242,7 +242,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
                 type="button"
                 onClick={() => download(row, `decision-${index}.json`)}
               >
-                {copy(t, "stats.exportOne")}
+                {copy(t, "llmStats.exportOne")}
               </Button>
             </>
           )}
@@ -256,7 +256,7 @@ function StatisticsPanel({
   stats,
   close,
 }: {
-  stats: MatchStatistics;
+  stats: LlmStatistics;
   close: () => void;
 }) {
   const { t } = useTranslation();
@@ -278,11 +278,11 @@ function StatisticsPanel({
     <Panel
       ref={dialog}
       layout={{ width: 1000, height: 740, scroll: "body" }}
-      aria-label={copy(t, "stats.title")}
+      aria-label={copy(t, "llmStats.title")}
       onClose={close}
     >
       <PanelHeader>
-        <strong>{copy(t, "stats.title")}</strong>
+        <strong>{copy(t, "llmStats.title")}</strong>
         <CloseButton
           label={copy(t, "common.close")}
           onClick={() => dialog.current?.close()}
@@ -298,30 +298,30 @@ function StatisticsPanel({
                 aria-pressed={tab === key}
                 onClick={() => setTab(key)}
               >
-                {copy(t, `stats.${key}`)}
+                {copy(t, `llmStats.${key}`)}
               </Button>
             ))}
             <Choice
-              label={copy(t, "stats.seat")}
+              label={copy(t, "llmStats.seat")}
               value={seat}
               options={[
-                [-1, copy(t, "stats.allSeats")],
+                [-1, copy(t, "llmStats.allSeats")],
                 ...stats.seats.map(
                   (s) =>
                     [
                       s,
-                      copy(t, "stats.seatNumber", { number: s + 1 }),
+                      copy(t, "llmStats.seatNumber", { number: s + 1 }),
                     ] as const,
                 ),
               ]}
               onChange={setSeat}
             />
             <Choice
-              label={copy(t, "stats.phase")}
+              label={copy(t, "llmStats.phase")}
               value={phase}
               options={[
-                ["all", copy(t, "stats.allPhases")],
-                ...phases.map((key) => [key, copy(t, `ai.${key}`)] as const),
+                ["all", copy(t, "llmStats.allPhases")],
+                ...phases.map((key) => [key, copy(t, `llm.${key}`)] as const),
               ]}
               onChange={setPhase}
             />
@@ -331,11 +331,11 @@ function StatisticsPanel({
                 disabled={!stats.rows.length}
                 onClick={() => download(stats.rows, "decisions.json")}
               >
-                {copy(t, "stats.exportAll")}
+                {copy(t, "llmStats.exportAll")}
               </Button>
             )}
           </div>
-          {!filtered.length && <p>{copy(t, "stats.none")}</p>}
+          {!filtered.length && <p>{copy(t, "llmStats.none")}</p>}
           {filtered.length > 0 && tab === "overview" && (
             <Overview rows={filtered.map((item) => item.row)} />
           )}
@@ -363,7 +363,7 @@ export function StatisticsButton() {
         aria-haspopup="dialog"
         onClick={(e) => setHost(e.currentTarget.closest("main"))}
       >
-        {copy(t, "stats.title")}
+        {copy(t, "llmStats.title")}
         <span data-key-slot="" />
       </Button>
       {host &&

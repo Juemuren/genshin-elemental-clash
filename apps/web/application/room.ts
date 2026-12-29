@@ -1,21 +1,16 @@
 import type { LocalMatchDraft } from "@gec/content/mode-setup";
 import type { BotController } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
-import { advanced } from "./ai/runtime";
+import { llmRuntime } from "./ai/llm-runtime";
 import { searchSettings, supportsSearch } from "./ai/search-runtime";
 import { basic, idle } from "./thinking-time";
 
-export const botTypes = [
-  "idleBot",
-  "basicBot",
-  "advancedBot",
-  "mctsBot",
-] as const;
+export const botTypes = ["idleBot", "basicBot", "llmBot", "mctsBot"] as const;
 export type BotType = (typeof botTypes)[number];
 export const controllers: Record<Exclude<BotType, "mctsBot">, BotController> = {
   idleBot: idle,
   basicBot: basic,
-  advancedBot: advanced.decide,
+  llmBot: llmRuntime.decide,
 };
 
 export function availableBot(
@@ -25,7 +20,7 @@ export function availableBot(
   mcts: boolean,
 ) {
   switch (type) {
-    case "advancedBot":
+    case "llmBot":
       return llm;
     case "mctsBot":
       return mcts && supportsSearch(mode);
@@ -40,7 +35,7 @@ export function resolveBots(
   mode: string,
   bots: Readonly<Record<number, BotType>>,
 ) {
-  const llm = advanced.state.getState().kind === "ready";
+  const llm = llmRuntime.state.getState().kind === "ready";
   const mcts = searchSettings.getState().enabled;
   const next = { ...bots };
   let changed = false;

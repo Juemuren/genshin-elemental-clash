@@ -23,7 +23,7 @@ async function openProvider(page: Page) {
   return choice;
 }
 
-async function startAdvancedGame(page: Page) {
+async function startLlmGame(page: Page) {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "切换人机" }).click();
@@ -45,7 +45,7 @@ async function startAdvancedGame(page: Page) {
   await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "结束出牌", exact: true }).click();
 }
-test("同一远程模型校验样本并在启用后接管高级人机座位", async ({ page }) => {
+test("同一远程模型校验样本并在启用后接管 LLM 人机座位", async ({ page }) => {
   await openApp(page);
   const provider = await openProvider(page);
   await provider.click();
@@ -129,16 +129,14 @@ test("同一远程模型校验样本并在启用后接管高级人机座位", as
   await page.keyboard.press("Escape");
   const logs: string[] = [];
   page.on("console", (message) => logs.push(message.text()));
-  await startAdvancedGame(page);
+  await startLlmGame(page);
   await expect
     .poll(() =>
-      logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · 摸 1 张")),
+      logs.some((line) => line.includes("[LLM] 2 号位 · LLM · 摸 1 张")),
     )
     .toBe(true);
   await expect
-    .poll(() =>
-      logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · end")),
-    )
+    .poll(() => logs.some((line) => line.includes("[LLM] 2 号位 · LLM · end")))
     .toBe(true);
   await page.getByRole("button", { name: "暂停", exact: true }).click();
   const stats = page.getByRole("dialog", { name: "人机统计" });
@@ -338,7 +336,9 @@ async function chooseProvider(page: Page) {
   await page.getByRole("option", { name: "浏览器内置 LLM" }).click();
 }
 
-test("默认模型可下载时提示准备，下载前不开放高级人机座位", async ({ page }) => {
+test("默认模型可下载时提示准备，下载前不开放 LLM 人机座位", async ({
+  page,
+}) => {
   await page.addInitScript(() =>
     Object.defineProperty(globalThis, "LanguageModel", {
       value: {
@@ -365,7 +365,7 @@ test("默认模型可下载时提示准备，下载前不开放高级人机座�
   ).toHaveCount(0);
 });
 
-test("准备模型后可选择高级人机，刷新后模型不可用可改用基础人机续局", async ({
+test("准备模型后可选择 LLM 人机，刷新后模型不可用可改用基础人机续局", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -431,13 +431,13 @@ test("准备模型后可选择高级人机，刷新后模型不可用可改用�
   await expect(page.getByRole("status")).toHaveCount(0);
   const logs: string[] = [];
   page.on("console", (message) => logs.push(message.text()));
-  await startAdvancedGame(page);
+  await startLlmGame(page);
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem("decision")))
     .toBe("yes");
   await expect
     .poll(() =>
-      logs.some((line) => line.includes("[高级人机] 2 号位 · LLM · 摸 1 张")),
+      logs.some((line) => line.includes("[LLM] 2 号位 · LLM · 摸 1 张")),
     )
     .toBe(true);
   await page.getByRole("button", { name: "暂停", exact: true }).click();
@@ -500,7 +500,7 @@ test("接口缺失时提供指引，重新检测后可查看进度并取消", as
     "https://learn.microsoft.com/zh-cn/microsoft-edge/web-platform/prompt-api",
   );
   await page.keyboard.press("Escape");
-  const help = page.getByRole("button", { name: "高级人机说明" });
+  const help = page.getByRole("button", { name: "LLM 说明" });
   await help.click();
   await expect(page.getByRole("tooltip")).toContainText("基础人机");
   await help.click();

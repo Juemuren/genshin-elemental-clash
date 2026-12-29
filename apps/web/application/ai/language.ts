@@ -8,9 +8,9 @@ import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import { runSync, runTask } from "../../infrastructure/tasks";
 import { contextLevels, type Settings } from "../settings";
+import type { Attempt } from "./llm-statistics";
 import type { GenerationObserver, TextModel } from "./model";
 import { type Detail, renderPrompt } from "./prompt";
-import type { Attempt } from "./statistics";
 
 const measurement = {
   full: { preflight: true, requiredInAuto: true },
@@ -29,7 +29,7 @@ export function languageBot(
   timeoutMs = 30000,
   onForced?: () => void,
   style = "",
-  context: Settings["botProfile"]["context"] = "auto",
+  context: Settings["llmProfile"]["context"] = "auto",
   attempts?: Attempt[],
 ): BotController {
   return async (request, signal) => {
@@ -111,11 +111,10 @@ export function languageBot(
                 limits.set(detail, prompt.length);
                 attempt.status = "overflow";
                 rejected.set(model, limits);
-                if (import.meta.env.DEV)
-                  console.info("[高级人机] 缩短上下文", info);
+                if (import.meta.env.DEV) console.info("[LLM] 缩短上下文", info);
                 continue;
               }
-              console.warn("[高级人机] 模型调用失败", info, error);
+              console.warn("[LLM] 模型调用失败", info, error);
               throw error;
             }
           }

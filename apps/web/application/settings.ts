@@ -100,10 +100,10 @@ export const settingSpecs = {
       return {};
     }, searchProfile.catch(searchDefaults)),
   ),
-  advancedBot: spec("advanced-bot", z.stringbool().catch(false)),
-  botProfile: spec("bot-profile", storedProfile),
-  botTimeout: enumSpec("bot-timeout", ["10", "30", "60", "120"], "30"),
-  botProvider: enumSpec("bot-provider", ["none", "browser", "remote"], "none"),
+  llmBot: spec("llm-bot", z.stringbool().catch(false)),
+  llmProfile: spec("llm-profile", storedProfile),
+  llmTimeout: enumSpec("llm-timeout", ["10", "30", "60", "120"], "30"),
+  llmProvider: enumSpec("llm-provider", ["none", "browser", "remote"], "none"),
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
@@ -134,21 +134,21 @@ export function parseSettings(read: (key: string) => string | null): Settings {
       settingSpecs.mctsProfile,
       read(settingSpecs.mctsProfile.key),
     ),
-    advancedBot: parseSetting(
-      settingSpecs.advancedBot,
-      read(settingSpecs.advancedBot.key),
+    llmBot: parseSetting(
+      settingSpecs.llmBot,
+      read(settingSpecs.llmBot.key) ?? read("advanced-bot"),
     ),
-    botProfile: parseSetting(
-      settingSpecs.botProfile,
-      read(settingSpecs.botProfile.key),
+    llmProfile: parseSetting(
+      settingSpecs.llmProfile,
+      read(settingSpecs.llmProfile.key) ?? read("bot-profile"),
     ),
-    botTimeout: parseSetting(
-      settingSpecs.botTimeout,
-      read(settingSpecs.botTimeout.key),
+    llmTimeout: parseSetting(
+      settingSpecs.llmTimeout,
+      read(settingSpecs.llmTimeout.key) ?? read("bot-timeout"),
     ),
-    botProvider: parseSetting(
-      settingSpecs.botProvider,
-      read(settingSpecs.botProvider.key),
+    llmProvider: parseSetting(
+      settingSpecs.llmProvider,
+      read(settingSpecs.llmProvider.key) ?? read("bot-provider"),
     ),
     ratio: parseSetting(settingSpecs.ratio, read(settingSpecs.ratio.key)),
     landscape: parseSetting(

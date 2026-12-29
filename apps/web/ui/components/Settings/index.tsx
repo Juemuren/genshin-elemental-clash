@@ -11,8 +11,9 @@ import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { AdvancedSettings } from "./AdvancedSettings";
 import { useFullscreen } from "./hooks";
+import { LlmSettings } from "./LlmSettings";
+import { MctsSettings } from "./MctsSettings";
 import { SettingChoice } from "./SettingChoice";
 
 const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
@@ -73,7 +74,7 @@ const settings = css({
   }),
 
   label: { cursor: "pointer", minHeight: 44 },
-  "label[for]": { flexGrow: 1, justifyContent: "flex-start" },
+  "label[for]": { justifyContent: "flex-start" },
   "input[type=checkbox]": {
     "--track-width": "48px",
     "--track-height": "28px",
@@ -151,18 +152,18 @@ export function Settings<P>({
   setRatio,
   setLandscape,
   setAutoSelectTarget,
-  advancedBot,
+  llmBot,
   mctsBot,
   mctsProfile,
   setMctsBot,
   setMctsProfile,
-  botProvider,
-  setAdvancedBot,
-  setBotProvider,
-  botTimeout,
-  setBotTimeout,
-  botProfile,
-  setBotProfile,
+  llmProvider,
+  setLlmBot,
+  setLlmProvider,
+  llmTimeout,
+  setLlmTimeout,
+  llmProfile,
+  setLlmProfile,
 }: ExactProps<SettingsState, P>) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
@@ -284,7 +285,7 @@ export function Settings<P>({
             hidden={active !== "controlSettings"}
           >
             <div>
-              <label htmlFor={targetId}>
+              <label htmlFor={targetId} css={{ flexGrow: 1 }}>
                 {copy(t, "settings.autoSelectTarget")}
               </label>
               <HelpTip
@@ -333,21 +334,20 @@ export function Settings<P>({
             aria-labelledby={`${id}-aiSettings`}
             hidden={active !== "aiSettings"}
           >
-            <AdvancedSettings
+            <LlmSettings
               {...{
-                advancedBot,
-                mctsBot,
-                mctsProfile,
-                setMctsBot,
-                setMctsProfile,
-                botProvider,
-                setAdvancedBot,
-                setBotProvider,
-                botTimeout,
-                setBotTimeout,
-                botProfile,
-                setBotProfile,
+                llmBot,
+                llmProvider,
+                setLlmBot,
+                setLlmProvider,
+                llmTimeout,
+                setLlmTimeout,
+                llmProfile,
+                setLlmProfile,
               }}
+            />
+            <MctsSettings
+              {...{ mctsBot, mctsProfile, setMctsBot, setMctsProfile }}
             />
           </PanelScrollBody>
         </div>

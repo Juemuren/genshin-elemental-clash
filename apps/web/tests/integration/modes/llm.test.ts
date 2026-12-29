@@ -7,14 +7,14 @@ import {
 import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
 import { languageBot } from "../../../application/ai/language";
-import type { TextModel } from "../../../application/ai/model";
-import { examples, styles } from "../../../application/ai/presets";
-import { runProbe } from "../../../application/ai/probe";
-import { createRuntime } from "../../../application/ai/runtime";
+import { createLlmRuntime } from "../../../application/ai/llm-runtime";
 import {
   type DecisionStat,
   summarize,
-} from "../../../application/ai/statistics";
+} from "../../../application/ai/llm-statistics";
+import type { TextModel } from "../../../application/ai/model";
+import { examples, styles } from "../../../application/ai/presets";
+import { runProbe } from "../../../application/ai/probe";
 import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
 import { playTrial } from "../../fixtures/evaluation";
@@ -348,7 +348,7 @@ test("无响应会超时回退，主动取消不会触发回退", async () => {
 });
 
 test("后到的旧模型必须释放，不能覆盖新的提供方", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const old = Promise.withResolvers<TextModel>();
   const first = model(async () => valid);
   const next = model(async () => valid);
@@ -432,7 +432,7 @@ test("模拟提供方通过结构化接口完成整局，不依赖浏览器", as
 });
 
 test("下载需要主动确认，取消后忽略晚到的进度并关闭模型", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const pending = Promise.withResolvers<TextModel>();
   const loaded = model(async () => valid);
   const open = vi.fn(
@@ -455,7 +455,7 @@ test("下载需要主动确认，取消后忽略晚到的进度并关闭模型",
 });
 
 test("准备模型不消耗测试请求，手动测试独立于对局风格", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   await runtime.prepare({
     availability: async () => "available",
@@ -478,7 +478,7 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
 });
 
 test("在推理时关闭功能会中断副本并由基础人机接替", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const started = Promise.withResolvers<AbortSignal>();
   const session = model(
     vi.fn<TextModel["generate"]>().mockImplementation((_, signal) => {
@@ -523,7 +523,7 @@ test.each([
 });
 
 test("按局隔离统计，唯一操作、模型未就绪和主动取消不计入模型决策成功率", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const rows: DecisionStat[] = [];
   const decide = runtime.controllerFor(rows);
   const request = await draw();
@@ -578,7 +578,7 @@ test("按局隔离统计，唯一操作、模型未就绪和主动取消不计�
 });
 
 test("开发日志区分唯一操作、模型决策与无效操作回退", async () => {
-  const runtime = createRuntime();
+  const runtime = createLlmRuntime();
   const request = await draw();
   const generate = vi
     .fn<TextModel["generate"]>()

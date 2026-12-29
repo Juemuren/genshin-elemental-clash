@@ -34,8 +34,8 @@ async function checkReplay(snapshot: Snapshot) {
   expect(frames.at(-1)?.state).toEqual(snapshot.state);
   expect(frames.flatMap((frame) => frame.events)).toEqual(snapshot.events);
 }
-test("高级人机统计只在本局有效，读档重新统计，回放和普通对局不创建统计", async () => {
-  await store().start({ ...config, bots: { 1: "advancedBot" } });
+test("LLM 人机统计只在本局有效，读档重新统计，回放和普通对局不创建统计", async () => {
+  await store().start({ ...config, bots: { 1: "llmBot" } });
   await store().submit({ kind: "draw", count: 0 });
   await store().submit({ kind: "end" });
   const stats = store().statistics;
@@ -45,6 +45,11 @@ test("高级人机统计只在本局有效，读档重新统计，回放和普�
   expect(store().statistics).toBe(stats);
   store().pause(false);
   const snapshot = saved();
+  expect(
+    await decodeSave(
+      JSON.stringify(snapshot).replace('"llmBot"', '"advancedBot"'),
+    ),
+  ).toEqual(snapshot);
   expect(JSON.stringify(snapshot)).not.toContain('"statistics"');
   store().leave();
   expect(store().statistics).toBeUndefined();

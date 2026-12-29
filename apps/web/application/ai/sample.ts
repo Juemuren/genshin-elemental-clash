@@ -9,7 +9,7 @@ export async function decisionSample({
   style,
   custom,
   context,
-}: Settings["botProfile"]) {
+}: Settings["llmProfile"]) {
   const match = createExecution("单挑模式", {
     座位: [
       { character: "琴", local: true },

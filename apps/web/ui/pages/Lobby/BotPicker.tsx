@@ -2,7 +2,7 @@ import { Bot, Users } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { advanced } from "../../../application/ai/runtime";
+import { llmRuntime } from "../../../application/ai/llm-runtime";
 import { searchSettings } from "../../../application/ai/search-runtime";
 import {
   availableBot,
@@ -35,7 +35,7 @@ export function BotPicker({
 }) {
   const { t } = useTranslation();
   const mcts = useStore(searchSettings, (s) => s.enabled);
-  const ready = useStore(advanced.state, (s) => s.kind === "ready");
+  const ready = useStore(llmRuntime.state, (s) => s.kind === "ready");
   const id = useId();
   const Icon = label === "fillBots" ? Users : Bot;
   return (
