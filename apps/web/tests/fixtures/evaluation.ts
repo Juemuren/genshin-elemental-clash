@@ -38,6 +38,7 @@ interface Trial extends Scenario {
 interface Plan extends Scenario {
   seeds: readonly number[];
   seats: readonly number[];
+  onStart?: (seed: number, candidateSeat: number) => void;
   onGame?: (game: Awaited<ReturnType<typeof playTrial>>) => void;
 }
 
@@ -136,6 +137,7 @@ export async function evaluate(plan: Plan) {
     throw new Error("评测需要种子和参测座位");
   for (const seed of plan.seeds) {
     for (const candidateSeat of plan.seats) {
+      plan.onStart?.(seed, candidateSeat);
       const game = await playTrial({ ...plan, seed, candidateSeat });
       plan.onGame?.(game);
       games.push(game);

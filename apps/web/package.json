@@ -1,6 +1,9 @@
 {
   "name": "@gec/web",
   "private": true,
+  "exports": {
+    "./evaluation": "./tests/fixtures/duel-runtime.ts"
+  },
   "type": "module",
   "dependencies": {
     "@emotion/react": "^11.14.0",

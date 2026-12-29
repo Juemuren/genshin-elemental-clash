@@ -50,6 +50,7 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
+    "@gec/web": "workspace:*",
     "@gec/content": "workspace:*",
     "@gec/engine": "workspace:*",
     "@gec/data": "workspace:*",
