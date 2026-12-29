@@ -32,7 +32,7 @@ function hostility(context: DecisionContext, seat: number) {
   }
 }
 
-function retention(kind: string, hp: number) {
+export function retention(kind: string, hp: number) {
   switch (kind) {
     case "甜甜花酿鸡":
       return hp <= 2 ? 5 : 2.5;
@@ -188,8 +188,11 @@ export function decideBasic(request: DecisionRequest): Action {
   return basicAction(decisionContext(request));
 }
 
-export function basicAction(context: DecisionContext): Action {
-  const { prompt, state, offers } = context.request;
+export function basicAction(
+  context: DecisionContext,
+  offers = context.candidates,
+): Action {
+  const { prompt, state } = context.request;
   const { player } = state;
   const { hp, ap } = player.fighter;
   const visibleCards = [

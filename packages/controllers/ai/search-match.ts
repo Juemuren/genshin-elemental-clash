@@ -25,7 +25,7 @@ export interface MatchSimulation<S>
   ): readonly SearchMove<Action>[];
 }
 
-// 每个候选只取一种合法选牌，避免组合爆炸。保留基础人机偏好的完整操作。
+// 保留基础策略和首组合法选牌，再轮换起点，限制每个选项的组合数。
 export function searchCandidates(input: DecisionRequest) {
   const context = decisionContext(input);
   const basic = basicAction(context);
@@ -39,7 +39,17 @@ export function searchCandidates(input: DecisionRequest) {
   add(basic, 2);
   for (const { action, selection } of offers) {
     if (selection && "cards" in action) {
-      add({ ...action, cards: selection.cards.slice(0, selection.count) }, 1);
+      const { cards, count, distribution } = selection;
+      add({ ...action, cards: cards.slice(0, count) }, 1);
+      if (!distribution && count > 0 && count < cards.length) {
+        const limit = Math.min(8, cards.length);
+        for (let i = 1; i < limit; i++) {
+          const start = Math.floor((i * cards.length) / limit);
+          const group = cards.slice(start, start + count);
+          group.push(...cards.slice(0, count - group.length));
+          add({ ...action, cards: group }, 1);
+        }
+      }
     } else add(action, 1);
   }
   return [...moves.values()];

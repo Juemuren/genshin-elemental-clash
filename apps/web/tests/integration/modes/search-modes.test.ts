@@ -8,8 +8,9 @@ import {
   languageDecision,
   type SearchDecision,
 } from "@gec/controllers";
+import type { SettledState } from "@gec/engine/control";
 import { isLegal } from "@gec/engine/core";
-import { fighterAt } from "@gec/engine/types";
+import { type Action, fighterAt } from "@gec/engine/types";
 import { expect, test, vi } from "vitest";
 import { createExecution } from "../../../application/execution";
 
@@ -138,9 +139,9 @@ test("关卡和未注册模式不提供常规模拟", () => {
   expect(simulationDivision("未注册模式")).toBeUndefined();
 });
 
-test("身份目标随存活人数变化，查询目标和构造模型输入不会触发采样", async () => {
+async function identityOpening(players = seats) {
   const match = createExecution("身份模式", {
-    座位: seats.map(({ character, role, local }) => ({
+    座位: players.map(({ character, role, local }) => ({
       character,
       role,
       local,
@@ -155,6 +156,41 @@ test("身份目标随存活人数变化，查询目标和构造模型输入不�
     if (!result.ok) throw new Error(JSON.stringify(result.error));
     state = result.state;
   }
+  return { match, state };
+}
+
+test("交换未公开的反贼和忠臣不改变主公的请求和固定种子推演", async () => {
+  async function opening(rebel: number, loyalist: number) {
+    const players = structuredClone(seats);
+    fighterAt(players, rebel).role = "反贼";
+    fighterAt(players, loyalist).role = "忠臣";
+    const { match, state } = await identityOpening(players);
+    const input = match.request(state, 0);
+    if (!input) throw new Error("缺少主公开局请求");
+    const simulation = sampleMatch(input, 123);
+    if (!simulation) throw new Error("无法采样身份局");
+    const decisions: SearchDecision[] = [];
+    const action = await createSearchBot(
+      sampleMatch,
+      {
+        iterations: 4,
+        depth: 4,
+      },
+      (decision) => decisions.push(decision),
+    )(input);
+    expect(decisions).toMatchObject([{ kind: "search", iterations: 4 }]);
+    return {
+      input,
+      state: simulation.state,
+      teams: simulation.teamsFor(simulation.state),
+      action,
+    };
+  }
+  expect(await opening(1, 2)).toEqual(await opening(2, 1));
+});
+
+test("身份目标随存活人数变化，查询目标和构造模型输入不会触发采样", async () => {
+  const { match, state } = await identityOpening();
   const simulate = vi.fn(sampleMatch);
   function contextFor(seat: number) {
     const request = match.request({ ...state, turn: seat }, seat);
@@ -186,7 +222,7 @@ test("身份目标随存活人数变化，查询目标和构造模型输入不�
   expect(contextFor(3).target(0).objective).toBe("duel");
 });
 
-async function beforeAttack(hand: string[]) {
+async function beforeAttack(hand: string[], kleeAP?: number) {
   const match = createExecution("训练模式", {
     座位: [
       { character: "琴", local: false },
@@ -198,10 +234,81 @@ async function beforeAttack(hand: string[]) {
   const start = await match.engine.start(42);
   const draw = await match.act(start.state, 0, { kind: "draw", count: 0 });
   if (!draw.ok) throw new Error(JSON.stringify(draw.error));
+  if (kleeAP !== undefined) fighterAt(draw.state.fighters, 1).ap = kleeAP;
   const play = match.request(draw.state, 0);
   if (!play) throw new Error("缺少出牌请求");
   return { match, bot, play, draw };
 }
+
+test.each([0, 1])(
+  "可莉有 %i AP 时卖萌分支逐步匹配实战且不受推演顺序影响",
+  async (ap) => {
+    const { match, draw, play } = await beforeAttack(["普通攻击", "格挡"], ap);
+    const [attack, ordinary, guard] = play.state.player.hand;
+    if (!attack || !ordinary || !guard) throw new Error("缺少攻击或交牌候选");
+    const simulation = sampleMatch(play, 123);
+    if (!simulation) throw new Error("无法采样攻击前局面");
+    type Pair = { actual: SettledState; sampled: SettledState };
+    const step = async ({ actual, sampled }: Pair, action: Action) => {
+      const seat = actual.decision?.seat ?? actual.turn;
+      const result = await match.act(actual, seat, action);
+      if (!result.ok) throw new Error(JSON.stringify(result.error));
+      const next = await simulation.advance(sampled, action);
+      const state = result.state;
+      expect(simulation.request(next)).toEqual(
+        match.request(state, state.decision?.seat ?? state.turn),
+      );
+      expect(next.fighters).toEqual(state.fighters);
+      return { actual: state, sampled: next };
+    };
+    const root = await step(
+      { actual: draw.state, sampled: simulation.state },
+      { kind: "play", card: attack.id, target: 1 },
+    );
+    expect(root.sampled.decision?.title).toMatchObject({ skill: "卖萌" });
+    const snapshot = structuredClone(root);
+    const resolve = async (card?: typeof guard) => {
+      let pair = await step(
+        root,
+        card
+          ? { kind: "answer", option: "confirm", cards: [card.id] }
+          : { kind: "answer", option: "pass", cards: [] },
+      );
+      if (card) {
+        expect(fighterAt(pair.sampled.fighters, 1).hand).toEqual([card]);
+      }
+      const block = card === guard && ap > 0;
+      if (pair.sampled.decision) {
+        expect(pair.sampled.decision.title.kind).toBe("guardPrompt");
+        expect(
+          pair.sampled.decision.options.some((o) => o.id === String(guard.id)),
+        ).toBe(block);
+        pair = await step(pair, {
+          kind: "answer",
+          option: block ? String(guard.id) : "pass",
+          cards: [],
+        });
+      }
+      expect(pair.sampled.decision).toBeUndefined();
+      expect(pair.sampled.phase).toBe("play");
+      const klee = fighterAt(pair.sampled.fighters, 1);
+      expect(klee.hp).toBe(card && !block ? 3 : 4);
+      expect(klee.hand).toEqual(card && !block ? [card] : []);
+      expect(fighterAt(pair.sampled.fighters, 0).hand).toEqual(
+        [ordinary, guard].filter((c) => c !== card),
+      );
+      return pair.sampled;
+    };
+    const candidates = [undefined, ordinary, guard];
+    const forward = [];
+    for (const card of candidates) forward.push(await resolve(card));
+    for (const card of candidates.reverse()) {
+      expect(await resolve(card)).toEqual(forward.pop());
+    }
+    expect(root).toEqual(snapshot);
+  },
+);
+
 async function attackKlee(hand: string[]) {
   const { match, draw, bot } = await beforeAttack(hand);
   const [attack] = fighterAt(draw.state.fighters, 0).hand;

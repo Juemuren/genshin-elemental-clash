@@ -1,4 +1,5 @@
-import type { BotController } from "@gec/controllers";
+import { sampleMatch } from "@gec/content/mode-simulation";
+import { type BotController, createBasicBot } from "@gec/controllers";
 import type { SettledState as State } from "@gec/engine/control";
 import type { Action, GameEvent, GameMessage } from "@gec/engine/types";
 import { create } from "zustand";
@@ -47,11 +48,13 @@ function openMatch(
   const bots = config.setup.座位.map((_, seat) => {
     const type = config.bots?.[seat] ?? "idleBot";
     const override = overrides?.[seat];
+    if (!override && type === "basicBot")
+      return withThinkingTime(createBasicBot(sampleMatch), 1000, 1500);
     if (type === "mctsBot") {
       if (override) return override;
       const settings = searchSettings.getState();
       if (!settings.enabled || !supportsSearch(config.mode))
-        return controllers.basicBot;
+        return withThinkingTime(createBasicBot(sampleMatch), 1000, 1500);
       const search = searchController(settings.profile);
       disposers.push(search.close);
       return withThinkingTime(search.decide, 1000, 1500);

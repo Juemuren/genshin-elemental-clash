@@ -1,34 +1,13 @@
 import type { ModeSimulation } from "@gec/content/mode-simulation";
-import type { SettledState } from "@gec/engine/control";
-import { requireAt } from "@gec/engine/types";
 import type { BotController } from "../types";
 import { basicAction } from "./basic";
 import { decisionContext, type SimulationFactory } from "./decision";
 import type { SearchBudget } from "./mcts";
+import { evaluate } from "./position";
+import { settle, withReplay } from "./replay";
 import { searchCandidates, searchMatch } from "./search-match";
 
 export type SearchRules = ModeSimulation;
-function evaluate(state: SettledState, rules: SearchRules) {
-  const rewards = rules.rewards(state);
-  if (rewards) return rewards;
-  const teams = rules.teamsFor(state);
-  const scores = new Map<string, number>();
-  for (const [seat, f] of state.fighters.entries()) {
-    const team = requireAt(teams, seat, "阵营");
-    const score = f.dead ? 0 : f.hp + f.sp + 0.3 * f.hand.length;
-    scores.set(team, (scores.get(team) ?? 0) + score);
-  }
-  return (seat: number) => {
-    const team = requireAt(teams, seat, "阵营");
-    const own = scores.get(team) ?? 0;
-    const opponent = Math.max(
-      0,
-      ...Array.from(scores, ([key, value]) => (key === team ? 0 : value)),
-    );
-    return Math.tanh((own - opponent) / 6);
-  };
-}
-
 export type SearchDecision =
   | { kind: "search"; iterations: number; maxDepth: number; different: boolean }
   | { kind: "forced" | "answer" | "unavailable" | "timeout" };
@@ -41,7 +20,7 @@ export function createSearchBot(
   // 每个实例只负责一局中的一个座位，不接收实际对局的随机种子。
   let seed = 1000;
   let previousDraw: string | undefined;
-  return async (request, signal) => {
+  return withReplay(simulate, async (request, restored, signal) => {
     const context = decisionContext(request, simulate);
     const input = context.request;
     signal?.throwIfAborted();
@@ -56,10 +35,10 @@ export function createSearchBot(
       record?.({ kind: "forced" }, timing);
       return only.action;
     }
-    if (input.prompt.kind === "answer") return fallback("answer");
+    if (input.prompt.kind === "answer" && !restored) return fallback("answer");
     let nextSeed = seed;
     function sample() {
-      const rules = context.sample(nextSeed++);
+      const rules = restored ?? context.sample(nextSeed++);
       if (rules) return { state: rules.state, rules };
     }
     const first = sample();
@@ -84,10 +63,11 @@ export function createSearchBot(
       if (draws.length) moves = draws;
     }
     // 多人局轮流重访若干采样。否则每次换手牌都会产生新信息集，后续座位只能尝试首个候选。
-    const limit =
+    const sampleLimit =
       input.state.fighters.length > 2
         ? Math.ceil(Math.cbrt(budget.iterations))
         : budget.iterations;
+    const limit = restored ? 1 : sampleLimit;
     const samples = [first];
     const result = await searchMatch<typeof first>(
       input,
@@ -106,7 +86,10 @@ export function createSearchBot(
         },
         candidates: (current, depth) =>
           depth ? searchCandidates(current) : moves,
-        evaluate: ({ state, rules }) => evaluate(state, rules),
+        async evaluate({ state, rules }) {
+          const end = await settle(rules, state, signal, budget.expired);
+          return evaluate(end ?? state, rules);
+        },
       },
       { ...budget, inheritMean: input.state.fighters.length > 2, signal },
     );
@@ -127,5 +110,5 @@ export function createSearchBot(
       );
     } else record?.({ kind: "timeout" }, timing);
     return result.action;
-  };
+  });
 }
