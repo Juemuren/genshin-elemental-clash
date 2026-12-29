@@ -1,7 +1,17 @@
+import { type ActionEffects, cardEffects } from "@gec/content/action-effects";
 import type { ModeSimulation } from "@gec/content/mode-simulation";
 import type { SettledState } from "@gec/engine/control";
 import { requireAt } from "@gec/engine/types";
-import { retention } from "./basic";
+
+export function retention(effects: ActionEffects, hp: number) {
+  if (effects.rescueOthers) return hp <= 2 ? 5 : 2.5;
+  if (effects.selfRescue) return hp <= 1 ? 4 : 1.5;
+  if (effects.cancelTarget) return hp <= 2 ? 3 : 2;
+  if (effects.reduction) return hp <= 2 ? 2 : 1.3;
+  if (effects.draw) return 2;
+  if (effects.damage) return 1.2;
+  return 1;
+}
 
 export function evaluate(state: SettledState, rules: ModeSimulation) {
   const rewards = rules.rewards(state);
@@ -11,7 +21,8 @@ export function evaluate(state: SettledState, rules: ModeSimulation) {
   for (const [seat, f] of state.fighters.entries()) {
     const team = requireAt(teams, seat, "阵营");
     const hand = f.hand.reduce(
-      (sum, card) => sum + Math.min(0.6, retention(card.kind, f.hp) * 0.25),
+      (sum, card) =>
+        sum + Math.min(0.6, retention(cardEffects(card.kind), f.hp) * 0.25),
       0,
     );
     const equipment = f.piles.装备区?.length ?? 0;

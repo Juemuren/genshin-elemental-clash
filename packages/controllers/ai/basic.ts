@@ -1,4 +1,8 @@
-import { cards } from "@gec/content/cards";
+import {
+  type ActionEffects,
+  cardEffects,
+  skillEffects,
+} from "@gec/content/action-effects";
 import {
   type Action,
   type AnswerOption,
@@ -8,6 +12,7 @@ import {
 } from "@gec/engine/types";
 import type { DecisionRequest } from "../types";
 import { type DecisionContext, decisionContext } from "./decision";
+import { retention } from "./position";
 
 type Candidate = { action: Action; score: number };
 
@@ -32,128 +37,74 @@ function hostility(context: DecisionContext, seat: number) {
   }
 }
 
-export function retention(kind: string, hp: number) {
-  switch (kind) {
-    case "甜甜花酿鸡":
-      return hp <= 2 ? 5 : 2.5;
-    case "北地烟熏鸡":
-      return hp <= 1 ? 4 : 1.5;
-    case "闪避":
-      return hp <= 2 ? 3 : 2;
-    case "格挡":
-      return hp <= 2 ? 2 : 1.3;
-    case "纠缠之缘":
-      return 2;
-    case "普通攻击":
-    case "元素攻击":
-      return 1.2;
-    default:
-      return 1;
-  }
-}
-
-function fee(kind: string) {
-  const template = cards[kind]?.template;
-  return template && "费用" in template && typeof template.费用 === "number"
-    ? template.费用
-    : 0;
-}
-
 const damageValue = 3;
 
-function benefit(context: DecisionContext, kind: string, targets: number[]) {
+function benefit(
+  context: DecisionContext,
+  effects: ActionEffects,
+  targets: number[],
+) {
   const { state } = context.request;
   const { player } = state;
   const self = player.fighter;
-  const template = cards[kind]?.template;
-  if (template?.类型 === "装备牌") {
+  if (effects.equipment) {
     const equipped = self.piles.装备区 ?? [];
     return equipped.some(
       (c) =>
-        isKnownCard(c) && cards[c.kind]?.template?.子类型 === template.子类型,
+        isKnownCard(c) && cardEffects(c.kind).equipment === effects.equipment,
     )
       ? 0
       : 2;
   }
-  if (kind === "纠缠之缘") return 3;
-  if (kind === "固若金汤") return 2;
-  if (kind === "北地烟熏鸡" || kind === "加班")
-    return Math.min(3, player.ap - self.ap);
-  if (kind === "引蝶" && self.hp <= 1) return -10;
-  const total = targets.reduce((sum, seat) => {
+  if (effects.loseHp && self.hp <= effects.loseHp) return -10;
+  const own =
+    Math.min(effects.restoreAP, Math.max(0, player.ap - self.ap)) +
+    1.5 * (effects.draw + effects.shield) -
+    effects.loseHp * damageValue;
+  return targets.reduce((sum, seat) => {
     const target = fighterAt(state.fighters, seat);
     const { hp, sp, aura, statuses } = target.fighter;
     const enemy = hostility(context, seat);
     const damage = (amount: number) => {
+      if (!amount) return 0;
       const loss = Math.max(0, amount - sp);
-      return (
-        enemy *
-        (loss * damageValue + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0))
-      );
+      return loss * damageValue + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0);
     };
-    switch (kind) {
-      case "普通攻击":
-      case "复仇":
-      case "引蝶":
-        return sum + damage(1);
-      case "元素攻击":
-        return sum + damage(1) + enemy * (aura ? 1 : 0.25);
-      case "御前决斗":
-        return (
-          sum + damage(2) * (target.handCount > player.handCount ? 0.35 : 0.75)
-        );
-      case "流火焦灼":
-      case "百川奔流":
-      case "寒天宣命":
-      case "蔓生飞叶":
-      case "梦迹逸风":
-        return sum + damage(1) * 0.8;
-      case "甜甜花酿鸡":
-      case "椰奶":
-      case "七天神像":
-        return (
-          sum -
-          enemy *
-            Math.min(kind === "七天神像" ? 2 : 1, target.hp - hp) *
-            (hp <= 1 ? 7 : 3)
-        );
-      case "跟随仙灵":
-        return sum - enemy * 3;
-      case "顺手牵羊":
-      case "摸鱼真好":
-        return sum + enemy * 3;
-      case "过河拆桥":
-      case "触摸剑柄":
-      case "血梅":
-        return sum + enemy * 2;
-      case "净化重置":
-        return sum - (aura || statuses.length ? enemy * 1.5 : 0);
-      case "铁索连环":
-        return sum + (targets.length >= 2 ? enemy * 1.2 : 0);
-      default:
-        return sum;
-    }
-  }, 0);
-  return total - (kind === "引蝶" ? 3 : 0);
+    let value =
+      damage(effects.damage) + damage(effects.conditionalDamage) * 0.8;
+    if (effects.elemental) value += aura ? 1 : 0.25;
+    if (effects.alternateDamage)
+      value +=
+        damage(effects.alternateDamage) *
+        (target.handCount > player.handCount ? 0.35 : 0.75);
+    value -= Math.min(effects.heal, target.hp - hp) * (hp <= 1 ? 7 : 3);
+    value -= effects.targetDraw * 0.75;
+    if (effects.steal || effects.denyAction) value += 3;
+    if (effects.remove) value += 2;
+    if (effects.clearAura && (aura || statuses.length)) value -= 1.5;
+    if (effects.status && targets.length >= 2) value += 1.2;
+    return sum + enemy * value;
+  }, own);
 }
 
-function isGift(prompt: DecisionRequest["prompt"]) {
-  return (
-    prompt.kind === "answer" &&
-    prompt.title.kind === "selectCards" &&
-    prompt.title.skill === "卖萌"
-  );
+function giftReduction(prompt: DecisionRequest["prompt"]) {
+  if (prompt.kind !== "answer" || prompt.title.kind !== "selectCards") return 0;
+  const { skill, card } = prompt.title;
+  if (skill) return skillEffects(skill).giftReduction;
+  return card ? cardEffects(card).giftReduction : 0;
 }
 
 function response(context: DecisionContext, option: AnswerOption) {
   const { prompt, state } = context.request;
   if (prompt.kind !== "answer" || option.id === "pass") return 0;
   const { title } = prompt;
-  const kind = "face" in option.label ? option.label.face.kind : "";
+  const effects = cardEffects(
+    "face" in option.label ? option.label.face.kind : "",
+  );
   // 只为影响人机响应评分的提示加权，其他提示不加分。
   switch (title.kind) {
     case "selectCards":
-      return isGift(prompt) ? damageValue : 0;
+      return giftReduction(prompt) * damageValue;
     case "rescuePrompt": {
       const dying = state.fighters.findIndex(
         ({ fighter }) => !fighter.dead && fighter.hp <= 0,
@@ -164,7 +115,7 @@ function response(context: DecisionContext, option: AnswerOption) {
       return 4;
     case "guardPrompt": {
       const { hp, sp } = state.player.fighter;
-      const reduction = kind === "闪避" ? 2 : 1;
+      const reduction = effects.reduction;
       const before = prompt.damageByReduction?.[0] ?? title.amount;
       const after =
         prompt.damageByReduction?.[reduction] ??
@@ -172,13 +123,17 @@ function response(context: DecisionContext, option: AnswerOption) {
       const prevented = before - after;
       if (prevented <= 0) return -1;
       const lethal = before >= hp + sp && after < hp + sp;
-      return prevented * 3 + (lethal ? 10 : 0) - fee(kind) * 0.3;
+      return prevented * damageValue + (lethal ? 10 : 0) - effects.cost * 0.3;
     }
     case "auraResponse":
     case "playResponse":
-      return kind === "净化重置" ? 1 : 4;
+      return effects.clearEventAura ? 1 : 4;
     case "modePrompt":
-      return title.prompt === "选择是否亮将" ? 2 : 0;
+      return option.id === "main" ||
+        option.id === "deputy" ||
+        option.id === "both"
+        ? 2
+        : 0;
     default:
       return 0;
   }
@@ -202,13 +157,14 @@ export function basicAction(
   const faces = new Map(
     visibleCards.filter(isKnownCard).map((card) => [card.id, card.kind]),
   );
-  const givingCard = isGift(prompt);
+  const givingCard = giftReduction(prompt);
   const cardCost = (id: number) => {
-    const kind = faces.get(id) ?? "";
-    const keep = retention(kind, hp);
+    const effects = cardEffects(faces.get(id) ?? "");
+    const keep = retention(effects, hp);
     if (!givingCard) return keep * 0.5;
     // 交牌既损失自己的牌，也补充对方的手牌。防御和救援牌还可能直接抵消收益。
-    const counter = kind === "格挡" || kind === "闪避" || kind === "甜甜花酿鸡";
+    const counter =
+      effects.reduction || effects.cancelTarget || effects.selfRescue;
     return keep + (counter ? damageValue : 0);
   };
   // 选牌成本可加，取最低的 count 张即为最优组合，避免枚举子集。
@@ -244,7 +200,7 @@ export function basicAction(
     }
     case "draw": {
       const reserve = player.hand.reduce(
-        (max, c) => Math.max(max, fee(c.kind)),
+        (max, c) => Math.max(max, cardEffects(c.kind).cost),
         ap > 1 || player.handCount ? 1 : 0,
       );
       return offers.reduce<Candidate>(
@@ -268,21 +224,26 @@ export function basicAction(
       return offers.reduce<Candidate>(
         (best, { action, selection }) => {
           if (action.kind !== "play" && action.kind !== "skill") return best;
-          let kind: string, targets: number[], cards: number[], points: number;
+          let effects: ActionEffects,
+            targets: number[],
+            cards: number[],
+            points: number;
           let candidate: Action;
           switch (action.kind) {
             case "skill":
-              kind = action.当作 ?? action.skill;
+              effects = action.当作
+                ? cardEffects(action.当作)
+                : skillEffects(action.skill);
               targets = action.targets ?? [];
               cards = selection ? select(selection) : action.cards;
-              points = fee(kind);
+              points = action.count ?? (effects.spendAll ? ap : effects.cost);
               candidate = { ...action, cards };
               break;
             case "play":
-              kind = faces.get(action.card) ?? "";
+              effects = cardEffects(faces.get(action.card) ?? "");
               targets = action.targets ?? [action.target];
               cards = [action.card];
-              points = action.cost ?? fee(kind);
+              points = action.cost ?? effects.cost;
               candidate = action;
               break;
             default:
@@ -290,10 +251,9 @@ export function basicAction(
                 cause: action satisfies never,
               });
           }
-          const gain =
-            kind === "质变"
-              ? cards.length * 0.6
-              : benefit(context, kind, targets);
+          const gain = effects.drawPerDiscard
+            ? cards.length * 0.6
+            : benefit(context, effects, targets);
           const score = gain - cost(cards) - points * 0.35;
           return score > best.score ? { action: candidate, score } : best;
         },

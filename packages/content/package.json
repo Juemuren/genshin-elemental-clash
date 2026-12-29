@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./cards": "./cards.ts",
+    "./action-effects": "./action-effects.ts",
     "./characters": "./characters.ts",
     "./elements": "./elements.ts",
     "./mode-match": "./mode-match.ts",
