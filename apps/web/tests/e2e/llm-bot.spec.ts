@@ -213,10 +213,12 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
   ).toHaveValue("example");
   await page.getByRole("combobox", { name: "测试用例" }).click();
   await page.getByRole("option", { name: "实战样本" }).click();
+  const received: string[] = [];
   await page.route(
     "https://model.invalid/v1/chat/completions",
     async (route) => {
       const request = route.request();
+      received.push(request.postDataJSON().messages[0].content);
       expect(request.headers().authorization).toBe("Bearer fake-secret");
       expect(request.postData()).not.toContain("fake-secret");
       expect(request.postDataJSON()).toMatchObject({
@@ -233,6 +235,7 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
           usage: {
             total_tokens: 123,
             prompt_tokens: 70,
+            prompt_tokens_details: { cached_tokens: 32 },
             completion_tokens: 53,
             completion_tokens_details: { reasoning_tokens: 45 },
           },
@@ -280,11 +283,16 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
   await expect
     .poll(() => logs.some((line) => line.includes("[LLM] 2 号位 · LLM · end")))
     .toBe(true);
+  expect(received[0]).not.toContain("## 本座位近期行动");
+  expect(received[1]).not.toContain("## 本座位近期行动");
+  expect(received.at(-1)).toContain('"action":{"kind":"draw","count":1}');
+  expect(received.at(-1)).toContain('"source":"success"');
   await page.getByRole("button", { name: "暂停", exact: true }).click();
   const stats = page.getByRole("dialog", { name: "人机统计" });
   const open = page.getByRole("button", { name: "人机统计" });
   await open.click();
   await expect(stats.getByText("100.0% · 2/2")).toBeVisible();
+  await expect(stats.getByText("64", { exact: true })).toBeVisible();
   await expect(stats.getByText("246", { exact: true })).toBeVisible();
   await stats.getByRole("combobox", { name: "座位" }).click();
   await page.getByRole("option", { name: "2 号位", exact: true }).click();
@@ -305,7 +313,13 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
     attempts: [
       {
         debug: { prompt: expect.stringContaining("offers") },
-        usage: { input: 70, output: 53, thinking: 45, total: 123 },
+        usage: {
+          input: 70,
+          cachedInput: 32,
+          output: 53,
+          thinking: 45,
+          total: 123,
+        },
       },
     ],
   });
@@ -358,6 +372,22 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     ],
   ] as const) {
     await page.setViewportSize({ width, height });
+    const memory = page.getByRole("combobox", { name: "会话方式" });
+    await expect(memory).toContainText("整局会话");
+    const context = page.getByRole("combobox", { name: "上下文档位" });
+    for (const edge of ["left", "right"] as const)
+      expectWithin(
+        (await screenBox(memory))[edge],
+        (await screenBox(context))[edge],
+        tolerance.contract,
+      );
+    await memory.click();
+    await expect(page.getByRole("option")).toHaveText([
+      "整局会话",
+      "仅复用规则",
+      "独立请求",
+    ]);
+    await page.getByRole("option", { name: "整局会话" }).click();
     await page.getByRole("combobox", { name: "服务预设" }).click();
     await page.getByRole("option", { name: provider }).click();
     await expect(address).toHaveValue(base);
@@ -753,6 +783,10 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     await page.getByRole("combobox", { name }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   }
+  await choose("会话方式", "仅复用规则");
+  await expect(page.getByRole("combobox", { name: "会话方式" })).toContainText(
+    "仅复用规则",
+  );
   const context = page.getByRole("combobox", { name: "上下文档位" });
   const help = page.getByRole("button", { name: "上下文档位说明" });
   const hint = page.locator(
@@ -803,6 +837,9 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     "稳健反击",
   );
   await expect(context).toContainText("核心规则");
+  await expect(page.getByRole("combobox", { name: "会话方式" })).toContainText(
+    "仅复用规则",
+  );
   await expect(page.getByRole("combobox", { name: "采样" })).toContainText(
     "创意",
   );

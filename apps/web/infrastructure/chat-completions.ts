@@ -91,6 +91,15 @@ const reply = z.object({
     .object({
       total_tokens: z.number().int().nonnegative().optional(),
       prompt_tokens: z.number().int().nonnegative().optional(),
+      prompt_tokens_details: z
+        .object({ cached_tokens: z.int().nonnegative() })
+        .nullish()
+        .catch(undefined),
+      prompt_cache_hit_tokens: z
+        .int()
+        .nonnegative()
+        .optional()
+        .catch(undefined),
       completion_tokens: z.number().int().nonnegative().optional(),
       completion_tokens_details: z
         .object({ reasoning_tokens: z.number().int().nonnegative() })
@@ -114,7 +123,7 @@ export async function chatCompletion(
     jsonMode?: boolean;
     timeoutMs?: number;
   },
-  { prompt, schema }: Generation,
+  { prompt, schema, context }: Generation,
   signal: AbortSignal,
   observer?: GenerationObserver,
 ) {
@@ -142,13 +151,11 @@ export async function chatCompletion(
         additionalProperties: false,
       }
     : schema;
-  let content = wrap
-    ? `将所选结果放入顶层对象的 action 字段。\n${prompt}`
-    : prompt;
+  let instructions = wrap ? "将所选结果放入顶层对象的 action 字段。\n" : "";
   let responseFormat: object | undefined;
   if (schema) {
     if (config.jsonMode) {
-      content = `只返回符合以下 JSON Schema 的 JSON 对象。\n${JSON.stringify(outputSchema)}\n${content}`;
+      instructions = `只返回符合以下 JSON Schema 的 JSON 对象。\n${JSON.stringify(outputSchema)}\n${instructions}`;
       responseFormat = { type: "json_object" };
     } else
       responseFormat = {
@@ -156,6 +163,9 @@ export async function chatCompletion(
         json_schema: { name: "decision", schema: outputSchema, strict: false },
       };
   }
+  // Chat Completions 每次都需要完整上下文。把可变的输出约束放在稳定前缀之后。
+  const prefix = context ? context.knowledge + context.history : "";
+  const content = prefix + instructions + prompt.slice(prefix.length);
   try {
     combined.throwIfAborted();
     if (import.meta.env.DEV)
@@ -181,6 +191,15 @@ export async function chatCompletion(
     if (response.status === 401 || response.status === 403)
       throw new ChatFailure("authError");
     if (response.status === 429) throw new ChatFailure("rateLimit");
+    if (response.status === 400 && context) {
+      const failure = z.object({
+        error: z.object({ code: z.literal("context_length_exceeded") }),
+      });
+      if (
+        failure.safeParse(await response.json().catch(() => undefined)).success
+      )
+        throw new DOMException("输入超过上下文容量", "QuotaExceededError");
+    }
     if (!response.ok) throw new ChatFailure("httpError", response.status);
     const result = reply.safeParse(await response.json());
     combined.throwIfAborted();
@@ -192,6 +211,9 @@ export async function chatCompletion(
     };
     observer?.usage({
       input: result.data?.usage?.prompt_tokens,
+      cachedInput:
+        result.data?.usage?.prompt_tokens_details?.cached_tokens ??
+        result.data?.usage?.prompt_cache_hit_tokens,
       output: result.data?.usage?.completion_tokens,
       total: usage.tokens,
       thinking: usage.reasoningTokens,
@@ -220,6 +242,8 @@ export async function chatCompletion(
     signal.throwIfAborted();
     if (timeout?.aborted) throw new ChatFailure("testTimeout");
     if (error instanceof ChatFailure) throw error;
+    if (error instanceof DOMException && error.name === "QuotaExceededError")
+      throw error;
     throw new ChatFailure(
       error instanceof SyntaxError ? "badReply" : "networkError",
     );

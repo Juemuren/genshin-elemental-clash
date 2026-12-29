@@ -177,14 +177,28 @@ test("无效的生成参数和开关在开局前报错", () => {
 
 test("模拟模型换座后分开统计有效决策、唯一操作和全程回退", async () => {
   const sizes: number[] = [];
+  const histories: string[][] = [];
   const headers: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    sizes.push(JSON.parse(String(init.body)).messages.length);
+    const { messages } = JSON.parse(String(init.body));
+    sizes.push(messages.length);
+    const prompt: string = messages[0].content;
+    histories.push(
+      Array.from(
+        prompt.matchAll(/^\{"round":.*"source":"(\w+)"/gm),
+        (match) => match[1] ?? "",
+      ),
+    );
     headers.push(new Headers(init.headers).get("Authorization") ?? "");
     const content = sizes.length === 1 ? '{"kind":"draw","count":1}' : "{}";
     return Response.json({
       choices: [{ message: { content } }],
-      usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 },
+      usage: {
+        prompt_tokens: 2,
+        prompt_cache_hit_tokens: 1,
+        completion_tokens: 1,
+        total_tokens: 3,
+      },
     });
   });
   const config = modelOptions({
@@ -193,12 +207,22 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
     context: "minimal",
   });
   const mixed = await playLlmGame(config, trial, "secret");
+  const boundary = histories.length;
   const invalid = await playLlmGame(
     config,
     { ...trial, candidateSeat: 1 },
     "secret",
   );
   expect(new Set(sizes)).toEqual(new Set([1]));
+  expect(histories[0]).toEqual([]);
+  expect(histories[1]).toContain("success");
+  expect(Math.max(...histories.map((history) => history.length))).toBe(8);
+  // 后手第一次调用模型前可能已经执行过唯一操作，只允许带入本局的这些记录。
+  const firstCall = invalid.rows.findIndex((row) => row.attempts.length);
+  expect(histories[boundary]).toEqual(
+    invalid.rows.slice(0, firstCall).map((row) => row.outcome),
+  );
+  expect(histories.slice(boundary).flat()).not.toContain("success");
   expect(new Set(headers)).toEqual(new Set(["Bearer secret"]));
   expect(JSON.stringify(mixed)).not.toContain("secret");
   const first = llmReport([mixed]);
@@ -223,6 +247,7 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
   expect(model.legalRate).toBe(model.success / model.requests);
   expect(model.usage).toMatchObject({
     input: 2 * model.requests,
+    cachedInput: model.requests,
     output: model.requests,
     total: 3 * model.requests,
   });

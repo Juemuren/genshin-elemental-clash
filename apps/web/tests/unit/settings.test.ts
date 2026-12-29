@@ -8,6 +8,7 @@ const defaults = {
   llmProvider: "none",
   llmProfile: {
     context: "auto",
+    memory: "match",
     style: "sport",
     custom: "",
     testPrompt: "",

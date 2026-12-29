@@ -44,7 +44,7 @@ function openMatch(
   )
     throw new Error("随机种子无效");
   const statistics: LlmStatistics = { seats: [], rows: [] };
-  const tracked = llmRuntime.controllerFor(statistics.rows);
+  const sessions: (() => void)[] = [];
   const disposers: (() => void)[] = [];
   const bots = config.setup.座位.map((_, seat) => {
     const type = config.bots?.[seat] ?? "idleBot";
@@ -73,10 +73,17 @@ function openMatch(
     const controller = override ?? controllers[type];
     if (controller !== llmRuntime.decide) return controller;
     statistics.seats.push(seat);
+    const tracked = llmRuntime.controllerFor(statistics.rows);
+    sessions.push(tracked.close);
     return tracked;
   });
+  function clearModelSessions() {
+    for (const close of sessions) close();
+  }
   return {
+    clearModelSessions,
     closeBots() {
+      clearModelSessions();
       for (const close of disposers) close();
     },
     ...createMatch(config.mode, config.setup, bots),
@@ -314,6 +321,8 @@ export const useMatch = create<Match>((set, get) => {
       set({ ...update, busy: false });
     } catch (cause) {
       if (!isActive()) return;
+      // 整段推进回滚，不能让其中成功的单步操作进入恢复后的会话。
+      match.clearModelSessions();
       session = previous;
       set({
         statistics,

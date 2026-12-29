@@ -56,7 +56,7 @@ export async function playTrial(trial: Trial) {
   signal?.throwIfAborted();
   if (!Number.isSafeInteger(maxDecisions) || maxDecisions < 1)
     throw new RangeError("决策次数上限必须是正整数");
-  const { engine, botRequest, act } = createExecution(mode, setup, {
+  const { engine, botRequest, act, visible } = createExecution(mode, setup, {
     continueAfterElimination: true,
   });
   requireAt(engine.seats, candidateSeat, "参测座位");
@@ -96,6 +96,7 @@ export async function playTrial(trial: Trial) {
     const result = await act(state, seat, action);
     signal?.throwIfAborted();
     if (!result.ok) throw new ControllerFailure(result.error, "invalidAction");
+    controller.applied?.(current, action, visible(result.state, seat));
     if (seat === candidateSeat) {
       const ms = Duration.toMillis(elapsed);
       const times = seat === state.turn ? turn : response;

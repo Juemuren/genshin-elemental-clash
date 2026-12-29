@@ -11,6 +11,7 @@ export type Outcome =
   | FallbackReason;
 export type Attempt = {
   detail: Detail;
+  historyCount?: number;
   status: "capacity" | "cached" | "overflow" | "sent";
   usage?: Usage;
   debug?: Generation & { response?: string; error?: string };
@@ -48,6 +49,7 @@ export function usageOf(requests: Attempt[]): Usage {
   }
   return {
     input: sum("input"),
+    cachedInput: sum("cachedInput"),
     output: sum("output"),
     thinking: sum("thinking"),
     total: sum("total"),
@@ -86,7 +88,8 @@ export function summarize(rows: DecisionStat[]) {
     max: times.at(-1),
     levels,
     downgrades: rows.reduce(
-      (n, row) => n + Math.max(0, row.attempts.length - 1),
+      (n, row) =>
+        n + Math.max(0, new Set(row.attempts.map((a) => a.detail)).size - 1),
       0,
     ),
     usage: usageOf(requests),

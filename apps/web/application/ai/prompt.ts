@@ -19,6 +19,17 @@ function sections(source: string, level: number) {
 }
 
 const chapters = sections(rules, 1);
+const decisionTemplate = template.trim().replaceAll("\r", "");
+const blocks = sections(decisionTemplate, 2);
+function block(title: string) {
+  const section = blocks.get(title);
+  if (!section) throw new Error(`提示词缺少章节 ${title}`);
+  return `${section}\n\n`;
+}
+const historySection = block("本座位近期行动");
+const seatSection = block("本座位信息");
+const currentTemplate = decisionTemplate.replace(historySection, "");
+const sharedTemplate = currentTemplate.replace(seatSection, "");
 const general = chapters.get("通用规则") ?? "";
 const modes = sections(chapters.get("特殊规则") ?? "", 2);
 // 跳过卡牌模板和示意图，保留从卡牌用法开始的全部通用规则。
@@ -137,7 +148,12 @@ const decisions = {
   }
 >;
 
-export function renderPrompt(data: PromptData, style: string, detail: Detail) {
+export function renderPrompt(
+  data: PromptData,
+  style: string,
+  detail: Detail,
+  history?: readonly string[],
+) {
   const names = new Set<string>();
   function serialize(input: unknown) {
     return JSON.stringify(input, (key, value) => {
@@ -146,7 +162,11 @@ export function renderPrompt(data: PromptData, style: string, detail: Detail) {
       return value;
     });
   }
-  const state = serialize(data.state);
+  // 自己的公开属性已经在 fighters[seat]，只补充私有手牌。
+  const state = serialize({
+    ...data.state,
+    player: { hand: data.state.player.hand },
+  });
   const decision = decisions[data.prompt.kind];
   const options = decision.options(data);
   const prompt = serialize(options.prompt);
@@ -187,13 +207,19 @@ export function renderPrompt(data: PromptData, style: string, detail: Detail) {
     ["state", state],
     ["prompt", prompt],
     ["offers", offers],
+    ["history", history?.join("\n\n") ?? ""],
   ]);
-  let source = template.trim();
+  let source = history ? sharedTemplate : currentTemplate;
+  let boundary = "## 当前决策";
+  let supplement = "";
   switch (detail) {
     case "full":
+      boundary = "## 可见角色";
       break;
     case "focused":
-      fields.set("rules", [basicRules, ...decision.rules].join("\n\n"));
+      boundary = "## 游戏图鉴";
+      fields.set("rules", basicRules);
+      supplement = decision.rules.join("\n\n");
       fields.set("cards", relevant(cardEntries, names));
       fields.set("reactions", relevant(reactionEntries, names));
       fields.set("statuses", relevant(statusEntries, names));
@@ -210,9 +236,24 @@ export function renderPrompt(data: PromptData, style: string, detail: Detail) {
     default:
       detail satisfies never;
   }
-  return source.replace(/{{(\w+)}}/g, (_, key: string) => {
-    const value = fields.get(key);
-    if (value === undefined) throw new Error(`未知提示词占位符 ${key}`);
-    return value;
-  });
+  function fill(part: string) {
+    return part.replace(/{{(\w+)}}/g, (_, key: string) => {
+      const value = fields.get(key);
+      if (value === undefined) throw new Error(`未知提示词占位符 ${key}`);
+      return value;
+    });
+  }
+  // 在填入风格和图鉴之前切分模板，避免把动态文本中的同名标题当成边界。
+  const split = source.indexOf(boundary);
+  if (split < 0) throw new Error(`提示词缺少章节 ${boundary}`);
+  const knowledge = fill(source.slice(0, split));
+  const body =
+    (history ? fill(seatSection) : "") +
+    (supplement ? `${supplement}\n\n` : "") +
+    fill(source.slice(split));
+  const memory = history?.length ? fill(historySection) : "";
+  return {
+    prompt: knowledge + memory + body,
+    ...(history && { context: { knowledge, history: memory } }),
+  };
 }

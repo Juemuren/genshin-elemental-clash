@@ -71,7 +71,13 @@ const content = css({
     margin: 0,
   },
 });
-const usageKeys = ["input", "output", "thinking", "total"] as const;
+const usageKeys = [
+  "input",
+  "cachedInput",
+  "output",
+  "thinking",
+  "total",
+] as const;
 const phases = ["draw", "play", "discard", "answer"] as const;
 function duration(ms?: number) {
   if (ms === undefined) return "—";
@@ -230,7 +236,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
             <>
               <h3>{copy(t, "llmStats.diagnostics")}</h3>
               {row.attempts.map((a) => (
-                <details key={a.detail}>
+                <details key={`${a.detail}-${a.historyCount}`}>
                   <summary>
                     {copy(t, `llm.context_${a.detail}`)} ·{" "}
                     {copy(t, `llmStats.${a.status}`)}

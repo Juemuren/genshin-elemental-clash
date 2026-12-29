@@ -28,9 +28,12 @@ export interface SamplingCapabilities {
 export interface Generation {
   prompt: string;
   schema?: object;
+  // 完整提示词中可复用的前缀。仅在对局中提供，普通服务仍可直接使用 prompt。
+  context?: { knowledge: string; history: string };
 }
 export type Usage = {
   input?: number;
+  cachedInput?: number;
   output?: number;
   thinking?: number;
   total?: number;
@@ -41,8 +44,9 @@ export interface GenerationObserver {
   response?: (text: string) => void;
 }
 
-// 一次调用只处理一个独立请求。提供方负责协议、认证及会话隔离。
+// 工作台和基础模型保持独立请求。能预加载的提供方为每局每个座位创建专属副本。
 export interface TextModel {
+  forSeat?: () => TextModel;
   name?: string;
   sampling?: SamplingCapabilities;
   fits?: (

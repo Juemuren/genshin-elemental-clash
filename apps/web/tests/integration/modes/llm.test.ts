@@ -39,6 +39,195 @@ function model(generate: TextModel["generate"]) {
 }
 const valid = '{"kind":"draw","count":1}';
 
+test("浏览器只追加已提交的可见得失，静态资料按座位复用，临时推理不会污染会话", async () => {
+  const request = await draw();
+  const added: string[] = [];
+  const calls: { prior: string; body: string }[] = [];
+  const live = new Set<object>();
+  function create(prior = "") {
+    const session = {
+      contextWindow: 100000,
+      get contextUsage() {
+        return prior.length;
+      },
+      measureContextUsage: async (text: string) => text.length,
+      append: async (messages: { content: string }[]) => {
+        for (const { content } of messages) {
+          added.push(content);
+          prior += content;
+        }
+      },
+      clone: async () => create(prior),
+      prompt: async (body: string) => {
+        calls.push({ prior, body });
+        prior += body;
+        return valid;
+      },
+      destroy() {
+        live.delete(session);
+      },
+    };
+    live.add(session);
+    return session;
+  }
+  const runtime = createLlmRuntime();
+  await runtime.prepare(
+    browserModel({
+      LanguageModel: {
+        availability: async () => "available",
+        create: async () => create(),
+      },
+    }),
+  );
+  const first = runtime.controllerFor([]);
+  const other = runtime.controllerFor([]);
+  try {
+    await first(request);
+    const action = await first(request);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toContain("## 游戏规则");
+    expect(added[0]).not.toContain("## 当前决策");
+    expect(calls[1]?.body).not.toContain("## 游戏规则");
+    expect(calls[1]?.prior).not.toContain("## 本座位近期行动");
+    const after = structuredClone(request.state);
+    const own = after.fighters[request.state.seat];
+    if (!own) throw new Error("缺少行动者");
+    own.fighter.ap--;
+    own.handCount++;
+    first.applied(request, action, after);
+    const next = structuredClone(request);
+    next.state = structuredClone(after);
+    const opponent = next.state.fighters[1];
+    if (!opponent) throw new Error("缺少对手");
+    opponent.fighter.hp--;
+    const second = await first(next);
+    expect(calls[2]?.prior).toContain('"action":{"kind":"draw","count":1}');
+    expect(calls[2]?.prior).toContain('"delta":[{"seat":0,"ap":-1,"hand":1}]');
+    expect(calls[2]?.prior).toContain('"later":[{"seat":1,"hp":-1}]');
+    expect(calls[2]?.prior).not.toContain("instanceId");
+    expect(calls[2]?.body).toContain("## 当前决策");
+    first.applied(next, second, next.state);
+    await first(next);
+    expect(added).toHaveLength(3);
+    expect(added[2]).not.toContain("## 本座位近期行动");
+    expect(added[2]).not.toContain('"later"');
+    await other(request);
+    expect(calls[4]?.prior).not.toContain("## 本座位近期行动");
+    await runtime.test({ prompt: "工作台" }, new AbortController().signal);
+    expect(calls.at(-1)?.prior).toBe("");
+    first.close();
+    other.close();
+    expect(live.size).toBe(1);
+  } finally {
+    runtime.stop();
+  }
+  expect(live.size).toBe(0);
+});
+
+test("同一模式的静态资料与座位无关，座位信息只在本次局面中提供", async () => {
+  const request = await draw();
+  const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
+  const bot = languageBot(
+    model(generate),
+    vi.fn(),
+    30000,
+    undefined,
+    "",
+    "focused",
+    [],
+    [],
+  );
+  await bot(request);
+  await bot({ ...request, state: { ...request.state, seat: 1 } });
+  const [first, second] = generate.mock.calls.map(([input]) => input);
+  expect(first?.context?.knowledge).toContain("## 游戏规则");
+  expect(first?.context?.knowledge).not.toContain("本座位信息");
+  expect(first?.context).toEqual(second?.context);
+  expect(first?.prompt).toContain("座位编号为：0");
+  expect(second?.prompt).toContain("座位编号为：1");
+});
+
+test("历史超出容量时先移除旧记录，保留本次局面、候选和约束", async () => {
+  const request = await draw();
+  const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
+  const fits = vi.fn<NonNullable<TextModel["fits"]>>(
+    async ({ prompt }) => !prompt.includes("## 本座位近期行动"),
+  );
+  const fallback = vi.fn();
+  const attempts: DecisionStat["attempts"] = [];
+  await languageBot(
+    { ...model(generate), fits },
+    fallback,
+    30000,
+    undefined,
+    "",
+    "focused",
+    attempts,
+    ['{"round":1}', '{"round":2}'],
+  )(request);
+  expect(fits).toHaveBeenCalledTimes(3);
+  expect(fits.mock.calls[1]?.[0].context?.history).not.toContain('"round":1');
+  expect(fits.mock.calls[1]?.[0].context?.history).toContain('"round":2');
+  expect(attempts.map((a) => a.historyCount)).toEqual([2, 1, 0]);
+  expect(
+    summarize([{ seat: 0, phase: "draw", ms: 0, outcome: "success", attempts }])
+      .downgrades,
+  ).toBe(0);
+  const original = fits.mock.calls[0]?.[0];
+  const sent = generate.mock.calls[0]?.[0];
+  expect(original?.context?.history).toContain('"round":1');
+  expect(sent?.context?.history).toBe("");
+  expect(sent?.prompt).toContain("## 游戏图鉴");
+  expect(sent?.prompt.split("\n").at(-1)).toEqual(
+    original?.prompt.split("\n").at(-1),
+  );
+  expect(sent?.schema).toBe(original?.schema);
+  expect(fallback).not.toHaveBeenCalled();
+});
+
+test("回退记录实际操作，切换会话方式后不沿用旧历史", async () => {
+  const request = await draw();
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockResolvedValueOnce("bad-reply")
+    .mockResolvedValue(valid);
+  const runtime = createLlmRuntime();
+  await runtime.prepare({
+    availability: async () => "available",
+    open: async () => model(generate),
+  });
+  const bot = runtime.controllerFor([]);
+  const profile = {
+    context: "minimal",
+    style: "sport",
+    custom: "",
+    testPrompt: "",
+    testSchema: "",
+  } as const;
+  try {
+    const action = await bot(request);
+    bot.applied(request, action, request.state);
+    await bot(request);
+    const summary = generate.mock.calls[1]?.[0].context?.history;
+    expect(summary).toContain(JSON.stringify(action));
+    expect(summary).toContain('"source":"invalid"');
+    expect(summary).not.toContain("bad-reply");
+    runtime.setProfile({ ...profile, memory: "independent" });
+    await bot(request);
+    expect(generate.mock.calls[2]?.[0].context).toBeUndefined();
+    runtime.setProfile({ ...profile, memory: "static" });
+    const second = await bot(request);
+    bot.applied(request, second, request.state);
+    await bot(request);
+    expect(generate.mock.calls[4]?.[0].context?.history).toBe("");
+    runtime.setProfile({ ...profile, memory: "match" });
+    await bot(request);
+    expect(generate.mock.calls[5]?.[0].context?.history).toBe("");
+  } finally {
+    runtime.stop();
+  }
+});
+
 test("浏览器按输入容量跳过完整图鉴，保留可见局面相关知识", async () => {
   const request = await draw();
   request.state.player.fighter.aura = "hydro";
@@ -463,6 +652,7 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
   });
   expect(generate).not.toHaveBeenCalled();
   runtime.setProfile({
+    memory: "match",
     context: "minimal",
     style: "business",
     custom: "",

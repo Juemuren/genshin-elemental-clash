@@ -22,6 +22,7 @@ export function llmEvaluation({
   sampleMatch,
   playTrial,
   languageBot,
+  decisionHistory,
   chatCompletion,
   styles,
   calls: modelCalls,
@@ -53,14 +54,8 @@ export function llmEvaluation({
       maxDecisions: config["max-decisions"],
       opponent: () =>
         config.opponent === "basic" ? createBasicBot(sampleMatch) : decideBasic,
-      candidate: () => async (request, abort) => {
-        const row: DecisionStat = {
-          phase: request.prompt.kind,
-          seat: candidateSeat,
-          ms: 0,
-          outcome: "success",
-          attempts: [],
-        };
+      candidate: () => {
+        const history = decisionHistory();
         let received = false;
         const model: TextModel = {
           close: () => {},
@@ -84,27 +79,49 @@ export function llmEvaluation({
             return text;
           },
         };
-        const decide = languageBot(
-          model,
-          (reason) => {
-            // 适配器已收到文本但无法解包 action 时，按非法回复统计。
-            row.outcome = reason === "failed" && received ? "invalid" : reason;
-          },
-          config["decision-seconds"] * 1000,
-          () => {
-            row.outcome = "forced";
-          },
-          config.style === "custom" ? config.customStyle : styles[config.style],
-          config.context,
-          row.attempts,
-        );
-        const start = performance.now();
-        const action = await decide(request, abort);
-        row.ms = performance.now() - start;
-        for (const attempt of row.attempts) delete attempt.debug;
-        rows.push(row);
-        trial.onDecision?.(row);
-        return action;
+        const choose: ReturnType<typeof languageBot> = async (
+          request,
+          abort,
+        ) => {
+          const row: DecisionStat = {
+            phase: request.prompt.kind,
+            seat: candidateSeat,
+            ms: 0,
+            outcome: "success",
+            attempts: [],
+          };
+          received = false;
+          const decide = languageBot(
+            model,
+            (reason) => {
+              // 适配器已收到文本但无法解包 action 时，按非法回复统计。
+              row.outcome =
+                reason === "failed" && received ? "invalid" : reason;
+            },
+            config["decision-seconds"] * 1000,
+            () => {
+              row.outcome = "forced";
+            },
+            config.style === "custom"
+              ? config.customStyle
+              : styles[config.style],
+            config.context,
+            row.attempts,
+            history.read(request.state),
+          );
+          const start = performance.now();
+          const action = await decide(request, abort);
+          row.ms = performance.now() - start;
+          for (const attempt of row.attempts) delete attempt.debug;
+          rows.push(row);
+          trial.onDecision?.(row);
+          return action;
+        };
+        choose.applied = (request, action, after) => {
+          const row = rows.at(-1);
+          if (row) history.record(request, action, after, row.outcome);
+        };
+        return choose;
       },
     });
     return { ...game, character, rows };
@@ -210,11 +227,14 @@ async function run(
                     phase,
                     ms,
                     outcome,
-                    attempts: attempts.map(({ detail, status, usage }) => ({
-                      detail,
-                      status,
-                      usage,
-                    })),
+                    attempts: attempts.map(
+                      ({ detail, historyCount, status, usage }) => ({
+                        detail,
+                        historyCount,
+                        status,
+                        usage,
+                      }),
+                    ),
                   });
                 }
               : undefined,
@@ -266,4 +286,6 @@ async function run(
   console.info(
     `调用模型的决策耗时中位数 ${model.latency.medianMs?.toFixed(1) ?? "-"} ms，P95 ${model.latency.p95Ms?.toFixed(1) ?? "-"} ms，输入 / 输出 Token ${model.usage.input ?? "-"} / ${model.usage.output ?? "-"}`,
   );
+  if (model.usage.cachedInput !== undefined)
+    console.info(`输入中缓存命中 ${model.usage.cachedInput} Token`);
 }

@@ -17,6 +17,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test("对局前缀保持稳定，服务明确报告上下文超限时才允许缩短请求", async () => {
+  const send = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json(
+      { error: { code: "context_length_exceeded" } },
+      { status: 400 },
+    ),
+  );
+  vi.stubGlobal("fetch", send);
+  const signal = new AbortController().signal;
+  const request = {
+    prompt: "规则\n历史\n局面",
+    context: { knowledge: "规则\n", history: "历史\n" },
+    schema: { type: "object" },
+  };
+  await expect(
+    chatCompletion({ ...config, jsonMode: true }, request, signal),
+  ).rejects.toMatchObject({ name: "QuotaExceededError" });
+  const body = JSON.parse(String(send.mock.calls[0]?.[1].body));
+  expect(body.messages[0].content).toMatch(
+    /^规则\n历史\n.*JSON Schema[\s\S]*局面$/,
+  );
+  send.mockResolvedValueOnce(
+    Response.json({ error: { code: "other" } }, { status: 400 }),
+  );
+  await expect(chatCompletion(config, request, signal)).rejects.toMatchObject({
+    kind: "httpError",
+  });
+});
+
 test("本地列表使用自定义前缀，去重并保留服务顺序", async () => {
   const send = vi.fn(async () =>
     Response.json({ data: [{ id: "b" }, { id: "a" }, { id: "b" }] }),

@@ -8,6 +8,7 @@ export const workbenchChoices = {
   },
   servicePreset: { values: ["deepseek", "openai", "ollama", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
+  memory: { values: ["match", "static", "independent"] },
   style: { values: ["sport", "business", "defensive", "custom"] },
   example: {
     values: ["draw", "discard", "play", "answer", "sample", "custom"],
@@ -17,6 +18,7 @@ export const workbenchChoices = {
 
 const profile = z.object({
   context: z.enum(workbenchChoices.context.values).catch("auto"),
+  memory: z.enum(workbenchChoices.memory.values).catch("match"),
   style: z.enum(workbenchChoices.style.values).default("sport"),
   custom: z.string().default(""),
   sampling: samplingSchema.optional(),

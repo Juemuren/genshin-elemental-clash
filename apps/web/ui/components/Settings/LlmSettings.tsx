@@ -238,6 +238,24 @@ export function LlmSettings<P>({
                     format={(key) => copy(t, `llm.${key}`)}
                     onChange={setLlmProvider}
                   />
+                  <span>
+                    {copy(t, "llm.memory")}
+                    <HelpTip
+                      label={copy(t, "llm.memoryHelp")}
+                      text={copy(
+                        t,
+                        service ? "llm.serviceMemoryHint" : "llm.memoryHint",
+                      )}
+                    />
+                  </span>
+                  <SettingChoice
+                    placement="anchor"
+                    name="memory"
+                    label={copy(t, "llm.memory")}
+                    value={llmProfile.memory}
+                    format={(key) => copy(t, `llm.memory_${key}`)}
+                    onChange={(memory) => setLlmProfile({ memory })}
+                  />
                   <span
                     css={{
                       display: "flex",

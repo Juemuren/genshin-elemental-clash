@@ -6,6 +6,7 @@ import {
 } from "../../infrastructure/chat-completions";
 import { promptApi } from "../../infrastructure/prompt-api";
 import type { Settings } from "../settings";
+import { decisionHistory } from "./history";
 import { type FallbackReason, languageBot } from "./language";
 import type { DecisionStat, Outcome } from "./llm-statistics";
 import type {
@@ -121,8 +122,10 @@ export function createLlmRuntime() {
   }
   let style: string = styles.sport;
   let context: Settings["llmProfile"]["context"] = "auto";
+  let memory: Settings["llmProfile"]["memory"] = "match";
   function setProfile(profile: Settings["llmProfile"]) {
     context = profile.context;
+    memory = profile.memory;
     style =
       profile.style === "custom"
         ? profile.custom.trim()
@@ -198,9 +201,39 @@ export function createLlmRuntime() {
     stop();
     state.setState({ kind: "cancelled" }, true);
   }
-  function controllerFor(rows?: DecisionStat[]): BotController {
-    return async (request, signal) => {
+  function createController(match?: { rows: DecisionStat[] }) {
+    const rows = match?.rows;
+    let session:
+      | {
+          seat: number;
+          source: NonNullable<typeof active>;
+          model: TextModel;
+          mode: typeof memory;
+          history: ReturnType<typeof decisionHistory>;
+        }
+      | undefined;
+    let pending:
+      | { request: Parameters<BotController>[0]; outcome: Outcome }
+      | undefined;
+    function close() {
+      if (!session) return;
+      session.source.signal.removeEventListener("abort", close);
+      if (session.model !== session.source.model) session.model.close();
+      session = undefined;
+      pending = undefined;
+    }
+    const applied: NonNullable<BotController["applied"]> = (
+      request,
+      action,
+      after,
+    ) => {
+      if (pending?.request !== request || !session) return;
+      session.history.record(request, action, after, pending.outcome);
+      pending = undefined;
+    };
+    const decide: BotController = async (request, signal) => {
       signal?.throwIfAborted();
+      pending = undefined;
       const current = active;
       const started = performance.now();
       const row: DecisionStat = {
@@ -231,6 +264,34 @@ export function createLlmRuntime() {
         finish("unavailable");
         return report(decideBasic(request), "基础人机回退（模型未就绪）");
       }
+      // 单次调用没有对局归属，不能和其他调用共享历史。
+      const mode = match ? memory : "independent";
+      if (
+        session &&
+        (session.source !== current ||
+          session.mode !== mode ||
+          session.seat !== request.state.seat)
+      )
+        close();
+      if (mode !== "independent" && !session) {
+        session = {
+          seat: request.state.seat,
+          source: current,
+          mode,
+          // 即使服务无原生会话，也按座位隔离超限记录。
+          model: current.model.forSeat?.() ?? {
+            generate: (...args) => current.model.generate(...args),
+            fits: current.model.fits?.bind(current.model),
+            close() {},
+          },
+          history: decisionHistory(),
+        };
+        current.signal.addEventListener("abort", close, { once: true });
+      }
+      const history =
+        session?.mode === "match"
+          ? session.history.read(request.state)
+          : undefined;
       signal?.addEventListener("abort", cancelled, { once: true });
       const combined = signal
         ? AbortSignal.any([signal, current.signal])
@@ -238,7 +299,7 @@ export function createLlmRuntime() {
       try {
         let source = "LLM";
         const controller = languageBot(
-          current.model,
+          session?.model ?? current.model,
           (fallback) => {
             row.outcome = fallback;
             if (!combined.aborted) state.setState({ fallback });
@@ -257,9 +318,12 @@ export function createLlmRuntime() {
           style,
           context,
           rows ? row.attempts : undefined,
+          session ? (history ?? []) : undefined,
         );
         const action = await controller(request, combined);
         combined.throwIfAborted();
+        if (session?.mode === "match")
+          pending = { request, outcome: row.outcome };
         finish(row.outcome);
         return report(action, source);
       } catch (error) {
@@ -274,14 +338,15 @@ export function createLlmRuntime() {
         signal?.removeEventListener("abort", cancelled);
       }
     };
+    return Object.assign(decide, { applied, close });
   }
   return {
     state,
     stop,
     cancel,
     prepare,
-    decide: controllerFor(),
-    controllerFor,
+    decide: createController(),
+    controllerFor: (rows: DecisionStat[]) => createController({ rows }),
     setTimeoutSeconds,
     test,
     setProfile,

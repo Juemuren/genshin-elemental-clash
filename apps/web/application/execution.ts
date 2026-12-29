@@ -134,5 +134,7 @@ export function createExecution(
           error: { kind: "illegalAction" as const },
         };
   }
-  return { engine, request, botRequest, movePileCard, act };
+  const visible = (state: State, seat: number) =>
+    structuredClone(projectSeat(mode, match, state, seat));
+  return { engine, request, botRequest, movePileCard, act, visible };
 }

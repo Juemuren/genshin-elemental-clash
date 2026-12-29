@@ -1,5 +1,6 @@
 export { sampleMatch } from "@gec/content/mode-simulation";
 export { createBasicBot, createSearchBot, decideBasic } from "@gec/controllers";
+export { decisionHistory } from "../../application/ai/history";
 export { languageBot } from "../../application/ai/language";
 export {
   calls,

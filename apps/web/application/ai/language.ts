@@ -23,6 +23,13 @@ export type FallbackReason = "timeout" | "invalid" | "failed";
 // 同一模型会话内避开已经被拒绝的同档或更长输入，换模型后重新评估。
 const rejected = new WeakMap<TextModel, Map<Detail, number>>();
 
+function* historyVariants(records?: readonly string[]) {
+  yield records;
+  if (!records?.length) return;
+  if (records.length > 1) yield records.slice(-1);
+  yield [];
+}
+
 export function languageBot(
   model: TextModel,
   onFallback: (reason: FallbackReason) => void,
@@ -31,6 +38,7 @@ export function languageBot(
   style = "",
   context: Settings["llmProfile"]["context"] = "auto",
   attempts?: Attempt[],
+  history?: readonly string[],
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
@@ -55,67 +63,75 @@ export function languageBot(
             const { preflight, requiredInAuto } = measurement[detail];
             const requireMeasurement = context === "auto" && requiredInAuto;
             if (requireMeasurement && !model.fits) continue;
-            const prompt = renderPrompt(turn.data, style, detail);
-            const generation = { prompt, schema: turn.schema };
-            if (preflight) {
-              const limit = limits.get(detail);
-              if (limit !== undefined && prompt.length >= limit) {
-                attempts?.push({ detail, status: "cached" });
-                continue;
-              }
-              const fits = await model.fits?.(generation, abort);
-              abort.throwIfAborted();
-              if (fits === false || (requireMeasurement && !fits)) {
-                attempts?.push({ detail, status: "capacity" });
-                continue;
-              }
-            }
-            const attempt: Attempt = { detail, status: "sent" };
-            attempts?.push(attempt);
-            try {
-              if (!attempts) return await model.generate(generation, abort);
-              const observer: GenerationObserver = {
-                usage: (value) => {
-                  if (!abort.aborted) attempt.usage = value;
-                },
+            // 优先缩短历史，最后才删减本次决策的参考资料。
+            for (const records of historyVariants(history)) {
+              const historyCount = records?.length;
+              const generation = {
+                ...renderPrompt(turn.data, style, detail, records),
+                schema: turn.schema,
               };
-              if (import.meta.env.DEV) {
-                attempt.debug = { ...generation };
-                observer.request = (value) => {
-                  attempt.debug = value;
-                };
-                observer.response = (text) => {
-                  if (attempt.debug) attempt.debug.response = text;
-                };
+              const { prompt } = generation;
+              if (preflight || records?.length) {
+                const limit = limits.get(detail);
+                if (limit !== undefined && prompt.length >= limit) {
+                  attempts?.push({ detail, historyCount, status: "cached" });
+                  continue;
+                }
+                const fits = await model.fits?.(generation, abort);
+                abort.throwIfAborted();
+                if (fits === false || (requireMeasurement && !fits)) {
+                  attempts?.push({ detail, historyCount, status: "capacity" });
+                  continue;
+                }
               }
-              const text = await model.generate(generation, abort, observer);
-              abort.throwIfAborted();
-              if (import.meta.env.DEV && attempt.debug)
-                attempt.debug.response ??= text;
-              return text;
-            } catch (error) {
-              abort.throwIfAborted();
-              if (import.meta.env.DEV && attempt.debug)
-                attempt.debug.error =
-                  error instanceof Error ? error.name : "Error";
-              const info = {
-                detail,
-                characters: prompt.length,
-                phase: request.prompt.kind,
-              };
-              if (
-                error instanceof Error &&
-                error.name === "QuotaExceededError" &&
-                preflight
-              ) {
-                limits.set(detail, prompt.length);
-                attempt.status = "overflow";
-                rejected.set(model, limits);
-                if (import.meta.env.DEV) console.info("[LLM] 缩短上下文", info);
-                continue;
+              const attempt: Attempt = { detail, historyCount, status: "sent" };
+              attempts?.push(attempt);
+              try {
+                if (!attempts) return await model.generate(generation, abort);
+                const observer: GenerationObserver = {
+                  usage: (value) => {
+                    if (!abort.aborted) attempt.usage = value;
+                  },
+                };
+                if (import.meta.env.DEV) {
+                  attempt.debug = { prompt, schema: turn.schema };
+                  observer.request = (value) => {
+                    attempt.debug = value;
+                  };
+                  observer.response = (text) => {
+                    if (attempt.debug) attempt.debug.response = text;
+                  };
+                }
+                const text = await model.generate(generation, abort, observer);
+                abort.throwIfAborted();
+                if (import.meta.env.DEV && attempt.debug)
+                  attempt.debug.response ??= text;
+                return text;
+              } catch (error) {
+                abort.throwIfAborted();
+                if (import.meta.env.DEV && attempt.debug)
+                  attempt.debug.error =
+                    error instanceof Error ? error.name : "Error";
+                const info = {
+                  detail,
+                  characters: prompt.length,
+                  phase: request.prompt.kind,
+                };
+                if (
+                  error instanceof Error &&
+                  error.name === "QuotaExceededError" &&
+                  (preflight || records?.length)
+                ) {
+                  limits.set(detail, prompt.length);
+                  attempt.status = "overflow";
+                  rejected.set(model, limits);
+                  if (import.meta.env.DEV)
+                    console.info("[LLM] 缩短上下文", info);
+                  continue;
+                }
+                console.warn("[LLM] 模型调用失败", info, error);
+                throw error;
               }
-              console.warn("[LLM] 模型调用失败", info, error);
-              throw error;
             }
           }
           throw new Error("缺少可用提示词");

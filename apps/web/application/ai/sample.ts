@@ -22,7 +22,7 @@ export async function decisionSample({
   const turn = languageDecision(request);
   if (turn.kind === "forced") throw new Error("样本没有可选操作");
   return {
-    prompt: renderPrompt(
+    ...renderPrompt(
       turn.data,
       style === "custom" ? custom.trim() : styles[style],
       context === "auto" ? "focused" : context,
