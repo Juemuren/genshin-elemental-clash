@@ -1,5 +1,5 @@
 import { List, Pencil, RefreshCw } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import {
@@ -21,7 +21,7 @@ import {
   ChatFailure,
   chatCompletion,
   chatEndpoint,
-  listLocalModels,
+  listModels,
 } from "../../../infrastructure/chat-completions";
 import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
@@ -156,97 +156,124 @@ export function SamplingEditor<P>({
   );
 }
 
-function LocalModelField<P>({
+function ServiceModelField<P>({
   base,
   model,
-}: ExactProps<{ base: string; model: string }, P>) {
+  local,
+  apiKey,
+}: ExactProps<
+  { base: string; model: string; local: boolean; apiKey: string },
+  P
+>) {
   const { t } = useTranslation();
-  const [result, setResult] = useState<string[] | "failed">();
-  const models = result === "failed" ? [] : result;
+  const [models, setModels] = useState<string[]>();
+  const [error, setError] = useState<
+    "llm.modelFailed" | "llm.modelAuthError"
+  >();
   const [manual, setManual] = useState(false);
-  const [refresh, reload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const valid = !!chatEndpoint(base, true);
-  useEffect(() => {
-    if (!valid) return;
+  const pending = useRef<AbortController | undefined>(undefined);
+  const valid = !!chatEndpoint(base, local) && (local || !!apiKey.trim());
+  const load = useCallback(async () => {
+    pending.current?.abort();
     const task = new AbortController();
-    async function load() {
-      setBusy(true);
-      try {
-        const ids = await listLocalModels(base, task.signal);
-        if (!task.signal.aborted) setResult(ids);
-      } catch {
-        if (!task.signal.aborted) setResult("failed");
-      } finally {
-        if (!task.signal.aborted) setBusy(false);
+    pending.current = task;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const ids = await listModels({ base, local, key: apiKey }, task.signal);
+      if (!task.signal.aborted) setModels(ids);
+    } catch (cause) {
+      if (!task.signal.aborted) {
+        setModels([]);
+        setError(
+          cause instanceof ChatFailure && cause.kind === "authError"
+            ? "llm.modelAuthError"
+            : "llm.modelFailed",
+        );
       }
+    } finally {
+      if (!task.signal.aborted) setBusy(false);
     }
-    const timer = setTimeout(() => void load(), refresh ? 0 : 350);
+  }, [base, local, apiKey]);
+  useEffect(() => {
+    setModels(undefined);
+    setError(undefined);
+    setBusy(false);
+    setManual(false);
+    // 远程列表会发送密钥，只在玩家点击刷新后请求。
+    const timer =
+      local && valid
+        ? setTimeout(() => {
+            if (!pending.current) void load();
+          }, 350)
+        : undefined;
     return () => {
       clearTimeout(timer);
-      task.abort();
+      pending.current?.abort();
+      pending.current = undefined;
     };
-  }, [base, valid, refresh]);
+  }, [local, valid, load]);
   const available = !!models?.length;
   const label = copy(t, "llm.modelName");
   return (
-    <div
-      css={{
-        display: "flex",
-        alignItems: "center",
-        gap: spacing.xs,
-        minWidth: 0,
-      }}
-    >
+    <>
       <div
         css={{
-          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          gap: spacing.xs,
           minWidth: 0,
-          display: "grid",
-          ...choiceField({ minHeight: 44, padding: "6px 12px" }, "input"),
         }}
       >
-        {models?.length && !manual ? (
-          <ModelChoice
-            label={label}
-            placeholder={copy(t, "llm.modelChoose")}
-            value={model}
-            models={models}
-            onChange={(value) => updateService({ model: value })}
-          />
-        ) : (
-          <input
-            aria-label={label}
-            value={model}
-            placeholder={
-              models && !available
-                ? copy(
-                    t,
-                    result === "failed" ? "llm.modelFailed" : "llm.modelEmpty",
-                  )
-                : undefined
-            }
-            onChange={(e) => {
-              setManual(true);
-              updateService({ model: e.target.value });
-            }}
+        <div
+          css={{
+            flex: 1,
+            minWidth: 0,
+            display: "grid",
+            ...choiceField({ minHeight: 44, padding: "6px 12px" }, "input"),
+          }}
+        >
+          {models?.length && !manual ? (
+            <ModelChoice
+              label={label}
+              placeholder={copy(t, "llm.modelChoose")}
+              value={model}
+              models={models}
+              onChange={(value) => updateService({ model: value })}
+            />
+          ) : (
+            <input
+              aria-label={label}
+              value={model}
+              placeholder={
+                models && !available && (local || !error)
+                  ? copy(t, error ?? "llm.modelEmpty")
+                  : undefined
+              }
+              onChange={(e) => {
+                if (busy || local) setManual(true);
+                updateService({ model: e.target.value });
+              }}
+            />
+          )}
+        </div>
+        {available && (
+          <IconButton
+            icon={manual ? List : Pencil}
+            label={copy(t, manual ? "llm.modelChoose" : "llm.modelManual")}
+            onClick={() => setManual(!manual)}
           />
         )}
-      </div>
-      {available && (
         <IconButton
-          icon={manual ? List : Pencil}
-          label={copy(t, manual ? "llm.modelChoose" : "llm.modelManual")}
-          onClick={() => setManual(!manual)}
+          icon={RefreshCw}
+          label={copy(t, "llm.modelRefresh")}
+          disabled={!valid || busy}
+          onClick={() => void load()}
         />
-      )}
-      <IconButton
-        icon={RefreshCw}
-        label={copy(t, "llm.modelRefresh")}
-        disabled={!valid || busy}
-        onClick={() => reload((n) => n + 1)}
-      />
-    </div>
+      </div>
+      {!local && error && <small role="alert">{copy(t, error)}</small>}
+    </>
   );
 }
 
@@ -298,19 +325,12 @@ export function ServiceEditor() {
           </small>
         )}
         <span>{copy(t, "llm.modelName")}</span>
-        {local ? (
-          <LocalModelField
-            key={JSON.stringify([draft.preset, base])}
-            base={base}
-            model={model}
-          />
-        ) : (
-          <input
-            aria-label={copy(t, "llm.modelName")}
-            value={model}
-            onChange={(e) => updateService({ model: e.target.value })}
-          />
-        )}
+        <ServiceModelField
+          base={base}
+          model={model}
+          local={local}
+          apiKey={key}
+        />
         {!local && (
           <>
             <span>
@@ -407,7 +427,7 @@ export function ServiceEditor() {
           disabled={ready || !serviceConfig(draft)}
           onClick={() => void applyServiceConfig()}
         >
-          {copy(t, local ? "llm.localApply" : "llm.applyConfig")}
+          {copy(t, "llm.applyConfig")}
         </button>
       </footer>
     </aside>
@@ -617,9 +637,7 @@ export function Probe<P>({
               disabled={!available || !prompt.trim()}
               onClick={run}
             >
-              {service
-                ? copy(t, draft.local ? "llm.localTest" : "llm.sendTest")
-                : copy(t, "llm.run")}
+              {copy(t, "llm.run")}
             </button>
           )}
         </div>

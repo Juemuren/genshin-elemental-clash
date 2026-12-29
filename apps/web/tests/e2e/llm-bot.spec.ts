@@ -100,7 +100,7 @@ test("本地服务测试和对局共用模型，改端口后重新确认", async
   await expect(page.getByLabel("API Key")).toHaveCount(0);
   await expect(model).toHaveCount(0);
   await expect(refresh).toBeDisabled();
-  const apply = page.getByRole("button", { name: "确认用于对局" });
+  const apply = page.getByRole("button", { name: "应用配置" });
   await address.fill("https://example.invalid/v1");
   await expect(apply).toBeDisabled();
   await address.fill("http://127.0.0.1:11435/v1");
@@ -116,7 +116,7 @@ test("本地服务测试和对局共用模型，改端口后重新确认", async
   await expect(page.getByRole("status")).toHaveCount(0);
   await model.click();
   await page.getByRole("option", { name: "qwen2.5:1.5b" }).click();
-  const send = page.getByRole("button", { name: "发送本地测试" });
+  const send = page.getByRole("button", { name: "运行测试" });
   for (const [width, height] of [
     [844, 390],
     [1440, 900],
@@ -203,6 +203,14 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
     .fill("example");
   const key = page.getByLabel("API Key").and(page.locator("input"));
   await key.fill("fake-secret");
+  await page.route("https://model.invalid/v1/models", (route) =>
+    route.fulfill({ status: 403 }),
+  );
+  await page.getByRole("button", { name: "刷新模型列表" }).click();
+  await expect(warning).toContainText("请检查密钥和访问权限");
+  await expect(
+    page.getByRole("textbox", { name: "模型名称", exact: true }),
+  ).toHaveValue("example");
   await page.getByRole("combobox", { name: "测试用例" }).click();
   await page.getByRole("option", { name: "实战样本" }).click();
   await page.route(
@@ -232,7 +240,7 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
       });
     },
   );
-  const send = page.getByRole("button", { name: "发送远程测试" });
+  const send = page.getByRole("button", { name: "运行测试" });
   await send.click();
   await expect(page.getByText("Schema 校验通过 · 引擎校验通过")).toBeVisible();
   const usage = page.getByText(/^耗时 \d+ ms · Token 用量 123（含思考 45）$/);
@@ -362,7 +370,31 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
         tolerance.contract,
       );
     }
+    const refresh = page.getByRole("button", { name: "刷新模型列表" });
+    await expect(refresh).toBeDisabled();
+    const selected = `${name}-test`;
+    let calls = 0;
+    await page.route(`${base}/models`, async (route) => {
+      calls++;
+      const request = route.request();
+      expect(request.method()).toBe("GET");
+      expect(request.headers().authorization).toBe("Bearer mock-secret");
+      expect(request.postData()).toBeNull();
+      await route.fulfill({ json: { data: [{ id: name }, { id: selected }] } });
+    });
     await key.fill("mock-secret");
+    await expect(refresh).toBeEnabled();
+    expect(calls).toBe(0);
+    await refresh.click();
+    const picker = page.getByRole("combobox", {
+      name: "模型名称",
+      exact: true,
+    });
+    await expect(picker).toContainText(name);
+    expect(calls).toBe(1);
+    await picker.click();
+    await page.getByRole("option", { name: selected, exact: true }).click();
+    await expect(picker).toContainText(selected);
     const temp = page.getByRole("spinbutton", { name: "温度" });
     expectWithin(
       (await screenBox(temp)).right,
@@ -374,7 +406,7 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     await page.getByRole("spinbutton", { name: "输出上限" }).fill("512");
     await page.route(`${base}/chat/completions`, async (route) => {
       const body = route.request().postDataJSON();
-      expect(body.model).toBe(name);
+      expect(body.model).toBe(selected);
       expect(body.reasoning_effort).toBe("none");
       expect(
         body[provider === "DeepSeek" ? "max_tokens" : "max_completion_tokens"],
@@ -388,8 +420,11 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
         },
       });
     });
-    await page.getByRole("button", { name: "发送远程测试" }).click();
+    await page.getByRole("button", { name: "运行测试" }).click();
     await expect(page.getByText(/Schema 校验通过/)).toBeVisible();
+    await key.fill("changed-secret");
+    await expect(picker).toHaveCount(0);
+    await expect(model).toHaveValue(selected);
   }
 });
 

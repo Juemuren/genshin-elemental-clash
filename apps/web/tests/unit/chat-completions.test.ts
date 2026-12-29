@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   chatCompletion,
   chatEndpoint,
-  listLocalModels,
+  listModels,
 } from "../../infrastructure/chat-completions";
 
 const config = {
@@ -23,8 +23,8 @@ test("本地列表使用自定义前缀，去重并保留服务顺序", async ()
   );
   vi.stubGlobal("fetch", send);
   await expect(
-    listLocalModels(
-      "http://localhost:9999/api/v1/",
+    listModels(
+      { ...config, local: true, base: "http://localhost:9999/api/v1/" },
       new AbortController().signal,
     ),
   ).resolves.toEqual(["b", "a"]);
@@ -37,11 +37,34 @@ test("本地列表使用自定义前缀，去重并保留服务顺序", async ()
     }),
   );
 });
+test.each(["", "  "])("缺少密钥时不请求远程列表 %s", async (key) => {
+  const send = vi.fn();
+  vi.stubGlobal("fetch", send);
+  await expect(
+    listModels({ ...config, key, local: false }, new AbortController().signal),
+  ).rejects.toMatchObject({ kind: "networkError" });
+  expect(send).not.toHaveBeenCalled();
+});
+test("远程列表拒绝回显密钥，禁止跟随重定向", async () => {
+  const send = vi.fn(async () => Response.json({ data: [{ id: config.key }] }));
+  vi.stubGlobal("fetch", send);
+  await expect(
+    listModels({ ...config, local: false }, new AbortController().signal),
+  ).rejects.toMatchObject({ kind: "badReply" });
+  expect(send).toHaveBeenCalledWith(
+    "https://example.invalid/v1/models",
+    expect.objectContaining({
+      headers: { Authorization: "Bearer test-secret" },
+      redirect: "error",
+      credentials: "omit",
+    }),
+  );
+});
 test("本地列表不会请求远程服务", async () => {
   const send = vi.fn();
   vi.stubGlobal("fetch", send);
   await expect(
-    listLocalModels(config.base, new AbortController().signal),
+    listModels({ ...config, local: true }, new AbortController().signal),
   ).rejects.toMatchObject({ kind: "networkError" });
   expect(send).not.toHaveBeenCalled();
 });
