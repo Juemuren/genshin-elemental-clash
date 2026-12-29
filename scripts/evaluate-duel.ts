@@ -3,6 +3,8 @@ import { fork } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 
+import { parseArgs } from "node:util";
+
 type Runtime = typeof import("@gec/web/evaluation");
 type Step = Parameters<
   NonNullable<Parameters<Runtime["evaluate"]>[0]["onProgress"]>
@@ -23,6 +25,13 @@ const budget = {
 };
 
 function supervise() {
+  const {
+    values: { progress },
+  } = parseArgs({ options: { progress: { type: "string", default: "game" } } });
+  assert(
+    progress === "game" || progress === "round" || progress === "decision",
+    "--progress 可选 game、round 或 decision",
+  );
   const seconds = Number(process.env.DUEL_TIMEOUT_SECONDS ?? 3600);
   const timeout = seconds * 1000;
   if (!Number.isSafeInteger(seconds) || seconds < 1 || timeout > 2_147_483_647)
@@ -30,21 +39,22 @@ function supervise() {
   mkdirSync("test-results/duel", { recursive: true });
   const directory = mkdtempSync(join("test-results", "duel", "run-"));
   const started = Date.now();
-  let updated = started;
+
   let completed = 0;
-  let current: Progress | undefined;
-  function report() {
-    const now = Date.now();
-    const elapsedMs = now - started;
-    const waitingMs = now - updated;
-    const gameNumber =
-      current && current.event !== "completed" ? completed + 1 : completed;
+  console.info(`单挑 ${totalGames} 局 · 限时 ${seconds}s · ${directory}`);
+  const child = fork(import.meta.filename, [
+    "--worker",
+    directory,
+    String(started + timeout),
+    progress,
+  ]);
+  child.on("message", (message: Progress) => {
+    const gameNumber = completed + 1;
+    if (message.event === "completed") completed++;
     const row = {
       gameNumber,
-      event: "loading",
-      ...current,
-      elapsedMs,
-      waitingMs,
+      ...message,
+      elapsedMs: Date.now() - started,
       completed,
       totalGames,
     };
@@ -52,32 +62,24 @@ function supervise() {
       join(directory, "progress.jsonl"),
       `${JSON.stringify(row)}\n`,
     );
-    const prefix = `[${Math.floor(elapsedMs / 1000)}s] 已完成 ${completed}/${totalGames}`;
-    if (!current) return console.info(prefix, "正在加载评测模块");
-    const done = current.event === "completed";
-    const label = `第 ${gameNumber}/${totalGames} 局 · ${current.character} · 种子 ${current.seed} · MCTS 座位 ${current.candidateSeat}`;
-    const status = done ? "已结算" : "准备中";
-    const detail =
-      current.event === "playing"
-        ? `第 ${current.round} 轮 · 第 ${current.decisions + 1} 次决策 · 座位 ${current.seat} · ${current.phase} · 等待 ${Math.floor(waitingMs / 1000)}s`
-        : status;
-    console.info(prefix, label, "·", detail);
-  }
-  console.info(`单挑整轮时限 ${seconds} 秒，记录目录 ${directory}`);
-  report();
-  const child = fork(import.meta.filename, [
-    "--worker",
-    directory,
-    String(started + timeout),
-  ]);
-  child.on("message", (message: Progress) => {
-    current = message;
-    updated = Date.now();
-    if (message.event === "completed") completed++;
-    if (message.event !== "playing" || message.decisions === 0) report();
+    const prefix = `[${gameNumber}/${totalGames}]`;
+    if (message.event === "starting") {
+      console.info(
+        prefix,
+        message.character,
+        `种子 ${message.seed} · MCTS ${message.candidateSeat === 0 ? "先手" : "后手"}`,
+      );
+    } else if (message.event === "playing") {
+      const round = `第 ${message.round} 轮`;
+      if (progress === "round") console.info(prefix, round);
+      else
+        console.info(
+          prefix,
+          round,
+          `决策 ${message.decisions + 1} · 座位 ${message.seat} · ${message.phase}`,
+        );
+    }
   });
-  // 子进程同步搜索时，父进程仍能显示最后一次决策并执行整轮硬时限。
-  const heartbeat = setInterval(report, 5000);
   const limit = setTimeout(
     () => {
       child.kill("SIGKILL");
@@ -90,7 +92,7 @@ function supervise() {
   );
   child.once("close", (code) => {
     clearTimeout(limit);
-    clearInterval(heartbeat);
+
     if (code !== 0 || completed !== totalGames) process.exitCode = 1;
   });
 }
@@ -109,7 +111,7 @@ if (process.argv[2] === "--worker" && process.send) {
     )) as Runtime;
     const directory = process.argv[3];
     assert(directory);
-    await run(runtime, directory, Number(process.argv[4]));
+    await run(runtime, directory, Number(process.argv[4]), process.argv[5]);
   } finally {
     await server.close();
   }
@@ -127,12 +129,19 @@ async function run(
   }: Runtime,
   directory: string,
   deadline: number,
+  progress: string | undefined,
 ) {
   let completed = 0;
   function notify(message: Progress) {
     if (Date.now() >= deadline)
       throw new Error("单挑整轮评测超时，本轮不计入验收");
     process.send?.(message);
+  }
+  function saveReport(report: object) {
+    appendFileSync(
+      join(directory, "reports.jsonl"),
+      `${JSON.stringify(report)}\n`,
+    );
   }
   function counters() {
     return {
@@ -162,10 +171,20 @@ async function run(
     const searchStats = planningStatistics();
     const basicStats = planningStatistics();
 
+    let lastRound: number | undefined;
     const { games, ...report } = await evaluate({
-      onStart: (seed, candidateSeat) =>
-        notify({ event: "starting", character, seed, candidateSeat }),
-      onProgress: (step) => notify({ event: "playing", character, ...step }),
+      onStart: (seed, candidateSeat) => {
+        lastRound = undefined;
+        notify({ event: "starting", character, seed, candidateSeat });
+      },
+      onProgress:
+        progress === "game"
+          ? undefined
+          : (step) => {
+              if (progress === "round" && step.round === lastRound) return;
+              lastRound = step.round;
+              notify({ event: "playing", character, ...step });
+            },
       onGame: (game) => {
         const record = JSON.stringify({
           character,
@@ -260,25 +279,23 @@ async function run(
       else pairs.split++;
     }
     const details = process.env.DUEL_DETAILS === "1";
-    console.info(
-      JSON.stringify({
-        characters,
-        search: searchStats.summary(),
-        basic: lightweight ? undefined : basicStats.summary(),
-        budget,
-        ...report,
-        pairs,
-        first: score(rows.filter((game) => game.candidateSeat === 0)),
-        second: score(rows.filter((game) => game.candidateSeat === 1)),
-        rows: details
-          ? rows.map(({ turn, response, ...row }) => ({
-              ...row,
-              turn: turn.length,
-              response: response.length,
-            }))
-          : undefined,
-      }),
-    );
+    saveReport({
+      characters,
+      search: searchStats.summary(),
+      basic: lightweight ? undefined : basicStats.summary(),
+      budget,
+      ...report,
+      pairs,
+      first: score(rows.filter((game) => game.candidateSeat === 0)),
+      second: score(rows.filter((game) => game.candidateSeat === 1)),
+      rows: details
+        ? rows.map(({ turn, response, ...row }) => ({
+            ...row,
+            turn: turn.length,
+            response: response.length,
+          }))
+        : undefined,
+    });
     return rows;
   }
 
@@ -303,23 +320,26 @@ async function run(
   assert.equal(completed, totalGames);
   if (Date.now() >= deadline)
     throw new Error("单挑整轮评测超时，本轮不计入验收");
+  const accepted = !lightweight && overall.winRate >= requiredWinRate;
+  saveReport({
+    budget,
+    seeds,
+    ...overall,
+    requiredWinRate,
+    opponent: lightweight ? "light" : "basic",
+    accepted,
+    decisions,
+    first: score(rows.filter((g) => g.candidateSeat === 0)),
+    second: score(rows.filter((g) => g.candidateSeat === 1)),
+    byCharacter: Object.fromEntries(
+      [...new Set(rows.map((r) => r.character))].map((name) => [
+        name,
+        score(rows.filter((r) => r.character === name)),
+      ]),
+    ),
+  });
+  const verdict = accepted ? "通过" : "未通过";
   console.info(
-    JSON.stringify({
-      budget,
-      seeds,
-      ...overall,
-      requiredWinRate,
-      opponent: lightweight ? "light" : "basic",
-      accepted: !lightweight && overall.winRate >= requiredWinRate,
-      decisions,
-      first: score(rows.filter((g) => g.candidateSeat === 0)),
-      second: score(rows.filter((g) => g.candidateSeat === 1)),
-      byCharacter: Object.fromEntries(
-        [...new Set(rows.map((r) => r.character))].map((name) => [
-          name,
-          score(rows.filter((r) => r.character === name)),
-        ]),
-      ),
-    }),
+    `MCTS ${overall.wins} 胜 ${overall.draws} 平 ${overall.losses} 负 · 胜率 ${(overall.winRate * 100).toFixed(1)}% · ${lightweight ? "轻量对照" : verdict}`,
   );
 }
