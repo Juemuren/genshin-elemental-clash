@@ -11,7 +11,13 @@ import { searchCandidates, searchMatch } from "./search-match";
 
 export type SearchRules = ModeSimulation;
 export type SearchDecision =
-  | { kind: "search"; iterations: number; maxDepth: number; different: boolean }
+  | {
+      kind: "search";
+      iterations: number;
+      maxDepth: number;
+      different: boolean;
+      incomplete?: true;
+    }
   | { kind: "forced" | "answer" | "unavailable" | "timeout" };
 
 export function createSearchBot(
@@ -144,6 +150,7 @@ export function createSearchBot(
           {
             kind: "search",
             iterations: result.iterations,
+            ...(result.incomplete && { incomplete: true as const }),
             maxDepth: result.maxDepth,
             different:
               JSON.stringify(result.action) !==

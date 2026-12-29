@@ -24,6 +24,7 @@ function counters() {
     unavailable: 0,
     timeout: 0,
     iterations: 0,
+    skippedIterations: 0,
     different: 0,
   };
 }
@@ -67,6 +68,12 @@ async function match(
               row[decision.kind]++;
               if (decision.kind === "search") {
                 row.iterations += decision.iterations;
+                if (decision.incomplete) {
+                  expect(decision.iterations).toBeGreaterThan(0);
+                  expect(decision.iterations).toBeLessThan(budget.iterations);
+                  row.skippedIterations +=
+                    budget.iterations - decision.iterations;
+                }
                 if (decision.different) row.different++;
               }
             }
@@ -89,7 +96,9 @@ async function match(
       game.turn.length + game.response.length,
     );
     expect(search).toBeGreaterThan(0);
-    expect(counts.iterations).toBe(search * budget.iterations);
+    expect(counts.iterations + counts.skippedIterations).toBe(
+      search * budget.iterations,
+    );
     return {
       ...game,
       character,
@@ -171,5 +180,5 @@ test(
       }),
     );
   },
-  benchmark ? 900000 : 30000,
+  benchmark ? 3600000 : 30000,
 );

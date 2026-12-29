@@ -99,6 +99,7 @@ export async function searchMcts<S, A>(
   const roots = new Map<string, NodeStats>();
   let rootMoves: readonly SearchMove<A>[] = [];
   let maxDepth = 0;
+  let incomplete = false;
   function stopped() {
     signal?.throwIfAborted();
     return budget.expired?.() ?? false;
@@ -149,7 +150,11 @@ export async function searchMcts<S, A>(
       }
     }
     const reward = await domain.evaluate(state, signal);
-    if (stopped() || !reward) break;
+    if (stopped()) break;
+    if (!reward) {
+      incomplete = true;
+      break;
+    }
     // 按实际决策座位回传，兼容连续行动、插入响应和多方博弈。
     for (const { node, edge, seat } of path) {
       const value = reward(seat);
@@ -178,6 +183,7 @@ export async function searchMcts<S, A>(
   return {
     action: root?.visits ? moves[0]?.action : undefined,
     iterations: root?.visits ?? 0,
+    ...(incomplete && { incomplete: true as const }),
     maxDepth,
     moves,
   };
