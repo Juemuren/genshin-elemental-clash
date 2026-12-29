@@ -59,6 +59,8 @@ function fee(kind: string) {
     : 0;
 }
 
+const damageValue = 3;
+
 function benefit(context: DecisionContext, kind: string, targets: number[]) {
   const { state } = context.request;
   const { player } = state;
@@ -84,7 +86,10 @@ function benefit(context: DecisionContext, kind: string, targets: number[]) {
     const enemy = hostility(context, seat);
     const damage = (amount: number) => {
       const loss = Math.max(0, amount - sp);
-      return enemy * (loss * 3 + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0));
+      return (
+        enemy *
+        (loss * damageValue + (amount - loss) * 1.5 + (loss >= hp ? 10 : 0))
+      );
     };
     switch (kind) {
       case "普通攻击":
@@ -132,6 +137,14 @@ function benefit(context: DecisionContext, kind: string, targets: number[]) {
   return total - (kind === "引蝶" ? 3 : 0);
 }
 
+function isGift(prompt: DecisionRequest["prompt"]) {
+  return (
+    prompt.kind === "answer" &&
+    prompt.title.kind === "selectCards" &&
+    prompt.title.skill === "卖萌"
+  );
+}
+
 function response(context: DecisionContext, option: AnswerOption) {
   const { prompt, state } = context.request;
   if (prompt.kind !== "answer" || option.id === "pass") return 0;
@@ -139,6 +152,8 @@ function response(context: DecisionContext, option: AnswerOption) {
   const kind = "face" in option.label ? option.label.face.kind : "";
   // 只为影响人机响应评分的提示加权，其他提示不加分。
   switch (title.kind) {
+    case "selectCards":
+      return isGift(prompt) ? damageValue : 0;
     case "rescuePrompt": {
       const dying = state.fighters.findIndex(
         ({ fighter }) => !fighter.dead && fighter.hp <= 0,
@@ -184,16 +199,24 @@ export function basicAction(context: DecisionContext): Action {
   const faces = new Map(
     visibleCards.filter(isKnownCard).map((card) => [card.id, card.kind]),
   );
-  const value = (id: number) => retention(faces.get(id) ?? "", hp);
+  const givingCard = isGift(prompt);
+  const cardCost = (id: number) => {
+    const kind = faces.get(id) ?? "";
+    const keep = retention(kind, hp);
+    if (!givingCard) return keep * 0.5;
+    // 交牌既损失自己的牌，也补充对方的手牌。防御和救援牌还可能直接抵消收益。
+    const counter = kind === "格挡" || kind === "闪避" || kind === "甜甜花酿鸡";
+    return keep + (counter ? damageValue : 0);
+  };
   // 选牌成本可加，取最低的 count 张即为最优组合，避免枚举子集。
   function select(selection?: Selection) {
     if (!selection) return [];
     const { cards, count } = selection;
     if (cards.length === count) return [...cards];
-    return [...cards].sort((a, b) => value(a) - value(b)).slice(0, count);
+    return [...cards].sort((a, b) => cardCost(a) - cardCost(b)).slice(0, count);
   }
   const cost = (cards: number[]) =>
-    cards.reduce((sum, id) => sum + value(id) * 0.5, 0);
+    cards.reduce((sum, id) => sum + cardCost(id), 0);
   switch (prompt.kind) {
     case "discard":
       return { kind: "discard", cards: select(prompt.selection) };

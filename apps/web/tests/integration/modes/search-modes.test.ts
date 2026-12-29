@@ -185,3 +185,73 @@ test("身份目标随存活人数变化，查询目标和构造模型输入不�
   fighterAt(state.fighters, 2).dead = true;
   expect(contextFor(3).target(0).objective).toBe("duel");
 });
+
+async function beforeAttack(hand: string[]) {
+  const match = createExecution("训练模式", {
+    座位: [
+      { character: "琴", local: false },
+      { character: "可莉", local: true },
+    ],
+    初始局面: { 座位: [{ 手牌: ["普通攻击", ...hand] }, { 手牌: [] }] },
+  });
+  const bot = createSearchBot(sampleMatch, { iterations: 12, depth: 5 });
+  const start = await match.engine.start(42);
+  const draw = await match.act(start.state, 0, { kind: "draw", count: 0 });
+  if (!draw.ok) throw new Error(JSON.stringify(draw.error));
+  const play = match.request(draw.state, 0);
+  if (!play) throw new Error("缺少出牌请求");
+  return { match, bot, play, draw };
+}
+async function attackKlee(hand: string[]) {
+  const { match, draw, bot } = await beforeAttack(hand);
+  const [attack] = fighterAt(draw.state.fighters, 0).hand;
+  if (!attack) throw new Error("缺少起手牌");
+  const hit = await match.act(draw.state, 0, {
+    kind: "play",
+    card: attack.id,
+    target: 1,
+  });
+  if (!hit.ok) throw new Error(JSON.stringify(hit.error));
+  const input = match.request(hit.state, 0);
+  if (!input) throw new Error(JSON.stringify(hit.state.decision?.title));
+  expect(input.prompt).toMatchObject({
+    kind: "answer",
+    title: { kind: "selectCards", skill: "卖萌" },
+  });
+  return { match, state: hit.state, input, action: await bot(input) };
+}
+test("MCTS 响应卖萌时交出普通攻击，保留能让可莉抵消伤害的牌", async () => {
+  const { match, state, input, action } = await attackKlee([
+    "格挡",
+    "甜甜花酿鸡",
+    "普通攻击",
+  ]);
+  const gift = input.state.player.hand.find((c) => c.kind === "普通攻击");
+  if (!gift) throw new Error("缺少可交出的普通攻击");
+  expect(action).toEqual({
+    kind: "answer",
+    option: "confirm",
+    cards: [gift.id],
+  });
+  const result = await match.act(state, 0, action);
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  const klee = fighterAt(result.state.fighters, 1);
+  expect(klee.hand.map((c) => c.id)).toContain(gift.id);
+  expect(klee.hp).toBe(3);
+});
+
+test.each(["格挡", "闪避", "甜甜花酿鸡"])(
+  "MCTS 不向可莉交出仅剩的%s",
+  async (kind) => {
+    const { action } = await attackKlee([kind]);
+    expect(action).toEqual({ kind: "answer", option: "pass", cards: [] });
+  },
+);
+
+test.each([{ hand: [] }, { hand: ["格挡"] }])(
+  "MCTS 没有合适的交牌时不浪费普通攻击（$hand）",
+  async ({ hand }) => {
+    const { bot, play } = await beforeAttack(hand);
+    expect(await bot(play)).toMatchObject({ kind: "end" });
+  },
+);
