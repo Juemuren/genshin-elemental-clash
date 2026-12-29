@@ -32,7 +32,7 @@
     "lint": "biome lint && pnpm check:markdown",
     "test:unit": "vitest run tests/unit/",
     "test:integration": "vitest run tests/integration/",
-    "evaluate:duel": "vitest run apps/web/tests/integration/modes/mcts-match.test.ts --mode duel --silent=false",
+    "evaluate:duel": "node scripts/evaluate-duel.ts",
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "capture:ui": "playwright test --config apps/web/tests/e2e/screenshots.config.ts"
   },

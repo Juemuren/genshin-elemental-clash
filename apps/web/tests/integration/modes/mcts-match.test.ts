@@ -1,3 +1,5 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
 import { sampleMatch } from "@gec/content/mode-simulation";
 import { createBasicBot, createSearchBot, decideBasic } from "@gec/controllers";
 import { requireAt } from "@gec/engine/types";
@@ -14,7 +16,23 @@ const budget = benchmark
       depth: Number(process.env.DUEL_DEPTH ?? 5),
     }
   : { iterations: 4, depth: 3 };
-const seeds = benchmark ? Array.from({ length: 25 }, (_, i) => 100 + i) : [42];
+const seeds = benchmark ? Array.from({ length: 25 }, (_, i) => i + 100) : [42];
+const started = Date.now();
+const deadline = Number(process.env.DUEL_DEADLINE ?? started + 3600000);
+const directory = process.env.DUEL_DIRECTORY;
+const totalGames = seeds.length * 4;
+let completed = 0;
+
+function logProgress(event: object) {
+  const row = JSON.stringify({
+    elapsedMs: Date.now() - started,
+    completed,
+    totalGames,
+    ...event,
+  });
+  if (directory) appendFileSync(join(directory, "progress.jsonl"), `${row}\n`);
+  console.info(row);
+}
 
 function counters() {
   return {
@@ -43,7 +61,38 @@ async function match(
   const stats: ReturnType<typeof counters>[] = [];
   const searchStats = planningStatistics();
   const basicStats = planningStatistics();
+  let nextProgress = 0;
   const { games, ...report } = await evaluate({
+    onProgress: benchmark
+      ? (step) => {
+          const now = Date.now();
+          if (now >= deadline)
+            throw new Error("单挑整轮评测超时，本轮不计入验收");
+          if (step.decisions && now < nextProgress) return;
+          nextProgress = now + 10000;
+          logProgress({ event: "playing", character, ...step });
+        }
+      : undefined,
+    onGame: benchmark
+      ? (game) => {
+          if (directory) {
+            const record = JSON.stringify({
+              character,
+              budget,
+              lightweight,
+              ...game,
+            });
+            appendFileSync(join(directory, "games.jsonl"), `${record}\n`);
+          }
+          completed++;
+          logProgress({
+            event: "completed",
+            character,
+            seed: game.seed,
+            candidateSeat: game.candidateSeat,
+          });
+        }
+      : undefined,
     mode: "单挑模式",
     setup: {
       座位: characters.map((character, i) => ({ character, local: i === 0 })),
@@ -160,6 +209,9 @@ test(
       );
     }
     if (!benchmark) return;
+    expect(completed).toBe(totalGames);
+    if (Date.now() >= deadline)
+      throw new Error("单挑整轮评测超时，本轮不计入验收");
     console.info(
       JSON.stringify({
         budget,
@@ -180,5 +232,5 @@ test(
       }),
     );
   },
-  benchmark ? 3600000 : 30000,
+  benchmark ? Math.max(1, deadline - started) : 30000,
 );

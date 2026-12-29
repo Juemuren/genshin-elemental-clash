@@ -19,6 +19,14 @@ interface Scenario extends Pick<MatchConfig, "mode" | "setup"> {
   opponent: Strategy;
   maxDecisions: number;
   signal?: AbortSignal;
+  onProgress?: (step: {
+    seed: number;
+    candidateSeat: number;
+    decisions: number;
+    round: number;
+    seat: number;
+    phase: DecisionRequest["prompt"]["kind"];
+  }) => void;
 }
 
 interface Trial extends Scenario {
@@ -30,6 +38,7 @@ interface Trial extends Scenario {
 interface Plan extends Scenario {
   seeds: readonly number[];
   seats: readonly number[];
+  onGame?: (game: Awaited<ReturnType<typeof playTrial>>) => void;
 }
 
 // 与正式对局共用控制器的异步边界，仅移除界面最短等待。
@@ -65,6 +74,14 @@ export async function playTrial(trial: Trial) {
     const seat = state.decision?.seat ?? state.turn;
     const current = botRequest(state, seat);
     if (!current) throw new Error(`座位 ${seat} 缺少决策请求`);
+    trial.onProgress?.({
+      seed,
+      candidateSeat,
+      decisions: count,
+      round: state.round,
+      seat,
+      phase: current.prompt.kind,
+    });
     const sample =
       seat === candidateSeat && trial.onSample
         ? structuredClone(current)
@@ -119,7 +136,9 @@ export async function evaluate(plan: Plan) {
     throw new Error("评测需要种子和参测座位");
   for (const seed of plan.seeds) {
     for (const candidateSeat of plan.seats) {
-      games.push(await playTrial({ ...plan, seed, candidateSeat }));
+      const game = await playTrial({ ...plan, seed, candidateSeat });
+      plan.onGame?.(game);
+      games.push(game);
     }
   }
   return { mode: plan.mode, games, ...summarizeGames(games) };
