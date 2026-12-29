@@ -30,7 +30,6 @@
 - [ ] [完善角色与手牌](docs/proposals/完善角色与手牌.md)
 - [ ] [目标与伤害的结算顺序](docs/proposals/目标与伤害的结算顺序.md)
 - [ ] [高级人工智能](docs/proposals/高级人工智能.md)
-- [ ] [人机决策推演与局面估值](docs/proposals/人机决策推演与局面估值.md)
 
 ### 工程与维护
 
