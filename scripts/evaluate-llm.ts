@@ -1,77 +1,195 @@
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
-import { duelSchedule } from "./duel-options.ts";
+import type {
+  DecisionRequest,
+  DecisionStat,
+  TextModel,
+} from "@gec/web/evaluation";
+import { type Runtime, withEvaluation } from "./evaluation.ts";
+import { llmOptions, modelOptions } from "./llm-options.ts";
 
-type Runtime = typeof import("@gec/web/llm-evaluation");
-type Game = Awaited<ReturnType<Runtime["playLlmGame"]>>;
-
-const flags = {
-  source: "mock（默认）、local 或 remote，远程密钥从 LLM_API_KEY 读取",
-  model: "服务模型名称，模拟可选 basic（默认）、invalid 或 mixed",
-  base: "Chat Completions 基础地址，本地默认 http://127.0.0.1:11434/v1",
-  session: "independent（默认）或 continuous（保留最近四次有效问答）",
-  context: "auto（默认）、full、focused、core 或 minimal",
-  style: "sport（默认）、business 或 defensive",
-  opponent: "light（默认）或 basic",
-  character: "角色名，逗号分隔，默认迪卢克",
-  seed: "起始种子，默认 42",
-  games: "总局数，默认每个角色两局，须能按角色交换座位",
-  "decision-seconds": "单次决策时限，默认 30 秒",
-  "timeout-seconds": "整轮时限，默认 3600 秒",
-  "max-decisions": "单局决策上限，默认 20000",
-  output: "结果根目录，默认 test-results/llm",
-};
-const { values } = parseArgs({
-  options: {
-    ...Object.fromEntries(
-      Object.keys(flags).map((key) => [key, { type: "string" as const }]),
-    ),
-    "json-mode": { type: "boolean" },
-    details: { type: "boolean" },
-    help: { type: "boolean", short: "h" },
-  },
-});
-if (values.help) {
-  console.info("pnpm evaluate:llm [选项]");
-  for (const [key, desc] of Object.entries(flags))
-    console.info(`  --${key.padEnd(18)} ${desc}`);
-  console.info("  --details            保存每次决策的耗时和调用结果");
-  console.info("  --json-mode          使用 json_object，默认 json_schema");
-} else {
-  process.env.NODE_ENV = "production";
-  const { createServer } = await import("vite");
-  const server = await createServer({
-    configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    appType: "custom",
-    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
-  });
-  try {
-    const runtime = (await server.ssrLoadModule(
-      "@gec/web/llm-evaluation",
-    )) as Runtime;
-    await run(runtime, values);
-  } finally {
-    await server.close();
+if (import.meta.main) {
+  const options = llmOptions(process.argv.slice(2));
+  if (options) {
+    process.env.NODE_ENV = "production";
+    await withEvaluation((runtime) => run(runtime, options));
   }
+}
+type Config = ReturnType<typeof modelOptions>;
+export function llmEvaluation({
+  createBasicBot,
+  decideBasic,
+  sampleMatch,
+  playTrial,
+  languageBot,
+  chatCompletion,
+  styles,
+  calls: modelCalls,
+  summarize,
+  summarizeGames,
+  latency,
+}: Runtime) {
+  type Trial = {
+    character: string;
+    seed: number;
+    candidateSeat: number;
+    signal?: AbortSignal;
+    onDecision?: (stat: DecisionStat) => void;
+  };
+  type Message = { role: "user" | "assistant"; content: string };
+
+  async function playLlmGame(config: Config, trial: Trial, key = "") {
+    const { character, seed, candidateSeat, signal } = trial;
+    if (config.source === "remote" && !key.trim())
+      throw new Error("远程评测需设置 LLM_API_KEY");
+    const rows: DecisionStat[] = [];
+    const history: Message[] = [];
+    let calls = 0;
+    const game = await playTrial({
+      mode: "单挑模式",
+      setup: { 座位: [true, false].map((local) => ({ character, local })) },
+      seed,
+      candidateSeat,
+      signal,
+      maxDecisions: config["max-decisions"],
+      opponent: () =>
+        config.opponent === "basic" ? createBasicBot(sampleMatch) : decideBasic,
+      candidate: () => async (request, abort) => {
+        const row: DecisionStat = {
+          phase: request.prompt.kind,
+          seat: candidateSeat,
+          ms: 0,
+          outcome: "success",
+          attempts: [],
+        };
+        let received = false;
+        let exchange: Message[] = [];
+        const model: TextModel = {
+          close: () => {},
+          generate: async (input, signal, observer) => {
+            calls++;
+            if (config.source === "mock") {
+              observer?.usage({ input: 2, output: 1, total: 3 });
+              return mockReply(config.model, request, calls);
+            }
+            const { text } = await chatCompletion(
+              {
+                base: config.base,
+                local: config.source === "local",
+                key,
+                model: config.model,
+                jsonMode: config["json-mode"],
+                history,
+                onReply: () => {
+                  received = true;
+                },
+              },
+              input,
+              signal,
+              observer,
+            );
+            exchange = [
+              { role: "user", content: input.prompt },
+              { role: "assistant", content: text },
+            ];
+            return text;
+          },
+        };
+        const decide = languageBot(
+          model,
+          (reason) => {
+            // 适配器已收到文本但无法解包 action 时，按非法回复统计。
+            row.outcome = reason === "failed" && received ? "invalid" : reason;
+          },
+          config["decision-seconds"] * 1000,
+          () => {
+            row.outcome = "forced";
+          },
+          styles[config.style],
+          config.context,
+          row.attempts,
+        );
+        const start = performance.now();
+        const action = await decide(request, abort);
+        row.ms = performance.now() - start;
+        // 只在本局内保留最近四次通过候选校验的问答。引擎拒绝操作时整局中止。
+        if (config.session === "continuous" && row.outcome === "success") {
+          history.push(...exchange);
+          if (history.length > 8) history.splice(0, 2);
+        }
+        for (const attempt of row.attempts) delete attempt.debug;
+        rows.push(row);
+        trial.onDecision?.(row);
+        return action;
+      },
+    });
+    return { ...game, character, rows };
+  }
+
+  function mockReply(
+    model: "basic" | "invalid" | "mixed",
+    request: DecisionRequest,
+    call: number,
+  ) {
+    switch (model) {
+      case "basic":
+        return JSON.stringify(decideBasic(request));
+      case "invalid":
+        return "{}";
+      case "mixed":
+        return call % 2 === 0 ? "{}" : JSON.stringify(decideBasic(request));
+      default:
+        return model satisfies never;
+    }
+  }
+
+  type Game = Awaited<ReturnType<typeof playLlmGame>>;
+  function llmReport(games: Game[]) {
+    const outcomes = summarizeGames(games);
+    const rows = games.flatMap((game) => game.rows);
+    const stats = summarize(rows);
+    if (stats.decisions !== outcomes.total.count)
+      throw new Error("决策数与对局记录不一致");
+    const replies = stats.success + stats.invalid;
+    const fallbacks =
+      stats.invalid + stats.timeout + stats.failed + stats.unavailable;
+    const withModel = games.filter((game) =>
+      game.rows.some((row) => row.outcome === "success"),
+    );
+    return {
+      ...outcomes,
+      withModel: withModel.length ? summarizeGames(withModel) : null,
+      fallbackOnly: games.filter(
+        (game) =>
+          game.rows.every((row) => row.outcome !== "success") &&
+          game.rows.some((row) => row.outcome !== "forced"),
+      ).length,
+      model: {
+        ...stats,
+        latency: latency(
+          rows.filter((row) => modelCalls(row).length > 0).map((row) => row.ms),
+        ),
+        fallbacks,
+        replies,
+        legalRate: replies ? stats.success / replies : null,
+      },
+    };
+  }
+
+  return { playLlmGame, llmReport };
 }
 
 async function run(
-  { modelOptions, playLlmGame, llmReport }: Runtime,
-  options: Record<string, string | boolean | undefined>,
+  runtime: Runtime,
+  options: NonNullable<ReturnType<typeof llmOptions>>,
 ) {
-  const config = modelOptions(options);
+  const { playLlmGame, llmReport } = llmEvaluation(runtime);
+  type Game = Awaited<ReturnType<typeof playLlmGame>>;
+  const config = modelOptions(runtime, options.values);
   const key = config.source === "remote" ? process.env.LLM_API_KEY?.trim() : "";
   if (config.source === "remote" && !key)
     throw new Error("远程评测需设置 LLM_API_KEY");
-  const { characters, totalGames, seed, seedCount } = duelSchedule(
-    String(options.character ?? "迪卢克"),
-    options.games === undefined ? undefined : String(options.games),
-    String(options.seed ?? 42),
-  );
-  const output = String(options.output ?? "test-results/llm").trim();
-  if (!output) throw new Error("--output 不能为空");
+  const { characters, totalGames, seed, seedCount, output } = options;
   mkdirSync(output, { recursive: true });
   const directory = mkdtempSync(join(output, "run-"));
   console.info(`评测目录 ${directory}`);
@@ -85,7 +203,7 @@ async function run(
     totalGames,
     seed,
     seedCount,
-    details: !!options.details,
+    details: !!options.values.details,
   });
   const signal = AbortSignal.timeout(config["timeout-seconds"] * 1000);
   const games: Game[] = [];
@@ -102,7 +220,7 @@ async function run(
           {
             ...trial,
             signal,
-            onDecision: options.details
+            onDecision: options.values.details
               ? ({ phase, ms, outcome, attempts }) => {
                   append("decisions.jsonl", {
                     ...trial,

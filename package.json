@@ -33,7 +33,7 @@
     "test:unit": "vitest run tests/unit/",
     "test:integration": "vitest run tests/integration/",
     "evaluate:llm": "node scripts/evaluate-llm.ts",
-    "evaluate:duel": "node scripts/evaluate-duel.ts",
+    "evaluate:mcts": "node scripts/evaluate-mcts.ts",
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
     "capture:ui": "playwright test --config apps/web/tests/e2e/screenshots.config.ts"
   },

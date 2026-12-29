@@ -1,16 +1,55 @@
+import * as runtime from "@gec/web/evaluation";
 import { afterEach, expect, test, vi } from "vitest";
+import { llmEvaluation } from "../../scripts/evaluate-llm";
 import {
-  llmReport,
-  modelOptions,
-  playLlmGame,
-} from "../../fixtures/llm-evaluation";
+  llmOptions,
+  modelOptions as readOptions,
+} from "../../scripts/llm-options";
 
+const { playLlmGame, llmReport } = llmEvaluation(runtime);
+const modelOptions = (options: Record<string, string | number>) =>
+  readOptions(runtime, options);
 const trial = { character: "琴", seed: 42, candidateSeat: 0 };
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
+test.each(["ollama", "deepseek", "openai"] as const)(
+  "命令行和工作台共用 %s 的来源、地址、默认模型和输出格式",
+  (preset) => {
+    const expected = runtime.servicePresets[preset];
+    const args = llmOptions([
+      "--preset",
+      preset,
+      ...(expected.model ? [] : ["--model", "installed"]),
+    ]);
+    if (!args) throw new Error("缺少评测选项");
+    expect(readOptions(runtime, args.values)).toMatchObject({
+      preset,
+      source: expected.source,
+      base: expected.base,
+      model: expected.model || "installed",
+      "json-mode": expected.jsonMode,
+    });
+    expect(modelOptions({ preset, model: "other" }).model).toBe("other");
+  },
+);
+test("拒绝将命名预设与自定义地址、来源或协议混用", () => {
+  for (const extra of [
+    { base: "https://example.invalid" },
+    { source: "local" },
+    { "json-mode": true },
+  ]) {
+    expect(() =>
+      readOptions(runtime, { preset: "deepseek", ...extra }),
+    ).toThrow("--preset");
+  }
+  expect(() => modelOptions({ preset: "ollama" })).toThrow("--model");
+  expect(modelOptions({ source: "local", model: "installed" })).toMatchObject({
+    base: runtime.servicePresets[runtime.defaultLocalPreset].base,
+  });
+});
 test("模拟模型换座后分开统计有效决策、唯一操作和全程回退", async () => {
   const mixed = await playLlmGame(
     modelOptions({ model: "mixed", opponent: "light" }),

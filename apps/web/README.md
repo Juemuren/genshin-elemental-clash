@@ -61,12 +61,13 @@ const report = await evaluate({
 ```sh
 pnpm evaluate:llm
 pnpm evaluate:llm --model mixed --character 琴,迪卢克 --games 4 --details
-pnpm evaluate:llm --source local --model qwen2.5:1.5b --context minimal --details
+pnpm evaluate:llm --preset ollama --model qwen2.5:1.5b --context minimal --details
 pnpm evaluate:llm --help
 ```
 
 - **模拟服务**。默认的 `--model basic` 将轻量策略的操作作为模型回复。`mixed` 每隔一次返回非法操作，`invalid` 始终返回非法操作。每次调用模拟输入 2 个、输出 1 个 Token，仅用于验证统计。
-- **本地与远程服务**。本地默认使用 Ollama 的 `http://127.0.0.1:11434/v1`。远程需指定 `--source remote --base <HTTPS 基础地址> --model <模型名>`，密钥从环境变量 `LLM_API_KEY` 读取。使用 Chat Completions 和 `json_schema`，需要 `json_object` 时追加 `--json-mode`。远程会发送参测座位可见的局面，长局可能产生大量付费请求。脚本在 Node 中运行，不调用浏览器内置模型。
+- **服务预设**。`--preset ollama`、`--preset deepseek` 和 `--preset openai` 直接使用 [模型工作台的预设](application/ai/service-presets.ts)。Ollama 需用 `--model` 指定已安装的模型。远程预设可用同一参数覆盖默认模型。密钥从环境变量 `LLM_API_KEY` 读取。远程会发送参测座位可见的局面，长局可能产生大量付费请求。
+- **自定义服务**。省略 `--preset`，使用 `--source local` 或 `--source remote`，配合 `--base` 和 `--model` 指定基础地址和模型。仅本地可省略地址，此时采用工作台默认本地服务地址。使用 Chat Completions 和 `json_schema`，需要 `json_object` 时追加 `--json-mode`。脚本在 Node 中运行，不调用浏览器内置模型。
 - **对局与会话**。`--opponent basic` 使用房间的基础人机，默认的 `light` 使用轻量策略。可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理) 和对手风格。默认每次请求独立，`--session continuous` 向服务附带本局该座位最近四次有效问答，每次仍发送当前提示词与候选约束。模拟模型只按预设生成回复。
 - **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
 
@@ -84,26 +85,26 @@ pnpm evaluate:llm --help
 
 #### 单挑 MCTS 对战
 
-在仓库根目录运行 `pnpm evaluate:duel`。[对战评测](../../scripts/evaluate-duel.ts) 默认使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。[常规集成测试](tests/integration/modes/mcts-match.test.ts) 只用一个种子轮换座位，验证流程。
+在仓库根目录运行 `pnpm evaluate:mcts`。[对战评测](../../scripts/evaluate-mcts.ts) 默认使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。[常规集成测试](tests/integration/modes/mcts-match.test.ts) 只用一个种子轮换座位，验证流程。
 
-运行 `pnpm evaluate:duel --help` 查看全部参数。显式命令行选项优先于对应环境变量，未指定时采用默认值。环境变量名在选项名前加 `DUEL_`，转为大写并用下划线替换连字符。例如 `--timeout-seconds` 对应 `DUEL_TIMEOUT_SECONDS`。布尔值支持 `1`、`0`、`true`、`false`。用 `--no-details` 可覆盖 `DUEL_DETAILS=1`。
+运行 `pnpm evaluate:mcts --help` 查看全部参数。显式命令行选项优先于对应环境变量，未指定时采用默认值。环境变量名在选项名前加 `MCTS_`，转为大写并用下划线替换连字符。例如 `--timeout-seconds` 对应 `MCTS_TIMEOUT_SECONDS`。布尔值支持 `1`、`0`、`true`、`false`。用 `--no-details` 可覆盖 `MCTS_DETAILS=1`。
 
 `--games` 是总局数，必须能被角色数乘以 2 整除。`--character` 接受逗号分隔的角色名。每个角色从 `--seed` 指定的种子开始递增，每个种子交换一次座位。
 
 ```sh
-pnpm evaluate:duel --character 琴 --seed 100 --games 2 --progress round
-pnpm evaluate:duel --iterations 12 --depth 5 --opponent light --details
+pnpm evaluate:mcts --character 琴 --seed 100 --games 2 --progress round
+pnpm evaluate:mcts --iterations 12 --depth 5 --opponent light --details
 ```
 
 `--max-decisions` 设置单局决策上限，默认为 20000。`--win-rate` 指定 0 到 1 之间的自定义胜率目标，汇总报告用 `targetMet` 标明是否达到目标。`accepted` 仍按基础人机对手和 75% 胜率判定。
 
-默认对手使用房间的基础人机。将 `DUEL_OPPONENT` 设为 `light` 可单独对照轻量策略，这组结果不参与验收。每次搜索默认迭代 12 次，每次迭代最多搜索 5 层，唯一的强制响应和估值前补完的响应另计。可用环境变量 `DUEL_ITERATIONS` 和 `DUEL_DEPTH` 分别调整这两项正整数预算。比较预算时每次只改一项，保持种子、角色和运行环境一致。
+默认对手使用房间的基础人机。将 `MCTS_OPPONENT` 设为 `light` 可单独对照轻量策略，这组结果不参与验收。每次搜索默认迭代 12 次，每次迭代最多搜索 5 层，唯一的强制响应和估值前补完的响应另计。可用环境变量 `MCTS_ITERATIONS` 和 `MCTS_DEPTH` 分别调整这两项正整数预算。比较预算时每次只改一项，保持种子、角色和运行环境一致。
 
-[评测入口](../../scripts/evaluate-duel.ts) 默认给整轮一小时，可在启动前用 `DUEL_TIMEOUT_SECONDS` 指定总秒数。时限涵盖启动、所有角色和种子，不会随换局重新计算。到时由父进程终止评测，不将部分结果计为通过。
+[评测入口](../../scripts/evaluate-mcts.ts) 默认给整轮一小时，可在启动前用 `MCTS_TIMEOUT_SECONDS` 指定总秒数。时限涵盖启动、所有角色和种子，不会随换局重新计算。到时由父进程终止评测，不将部分结果计为通过。
 
-用 `--output` 指定结果根目录。每次运行默认写入独立的 `test-results/duel/run-*` 目录。默认在每局开始时输出一行，显示局序号、角色、种子和 MCTS 先后手。用 `pnpm evaluate:duel --progress round` 追加每轮首次决策的提示，或用 `pnpm evaluate:duel --progress decision` 显示每次决策。显式指定 `--progress game` 可使用默认粒度。进度只在对应事件发生时更新。
+用 `--output` 指定结果根目录。每次运行默认写入独立的 `test-results/mcts/run-*` 目录。默认在每局开始时输出一行，显示局序号、角色、种子和 MCTS 先后手。用 `pnpm evaluate:mcts --progress round` 追加每轮首次决策的提示，或用 `pnpm evaluate:mcts --progress decision` 显示每次决策。显式指定 `--progress game` 可使用默认粒度。进度只在对应事件发生时更新。
 
-`progress.jsonl` 保存开局、结算和所选粒度的进度，`games.jsonl` 逐局保存结果和耗时。终端最后显示胜平负、胜率和验收结果。`reports.jsonl` 按角色分别给出同角色对局的战绩与耗时，以及双方推演的引擎推进次数、完成的搜索迭代数、超时率和回退原因，最后一份汇总总体、先后手和各角色的胜率。查看最后一份报告的 `accepted` 可判断总体战绩是否达到脚本的默认标准。脚本正常退出仅表示评测完成。将环境变量 `DUEL_DETAILS` 设为 `1` 可同时输出逐局数据。达到决策上限会中止整组评测，不将未结束的对局算成平局。
+`progress.jsonl` 保存开局、结算和所选粒度的进度，`games.jsonl` 逐局保存结果和耗时。终端最后显示胜平负、胜率和验收结果。`reports.jsonl` 按角色分别给出同角色对局的战绩与耗时，以及双方推演的引擎推进次数、完成的搜索迭代数、超时率和回退原因，最后一份汇总总体、先后手和各角色的胜率。查看最后一份报告的 `accepted` 可判断总体战绩是否达到脚本的默认标准。脚本正常退出仅表示评测完成。将环境变量 `MCTS_DETAILS` 设为 `1` 可同时输出逐局数据。达到决策上限会中止整组评测，不将未结束的对局算成平局。
 
 | 统计字段                 | 含义                                           |
 | ------------------------ | ---------------------------------------------- |

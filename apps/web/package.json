@@ -2,8 +2,7 @@
   "name": "@gec/web",
   "private": true,
   "exports": {
-    "./llm-evaluation": "./tests/fixtures/llm-evaluation.ts",
-    "./evaluation": "./tests/fixtures/duel-runtime.ts"
+    "./evaluation": "./tests/fixtures/evaluation-runtime.ts"
   },
   "type": "module",
   "dependencies": {

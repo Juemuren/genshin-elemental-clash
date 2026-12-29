@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
+import { type Runtime, withEvaluation } from "./evaluation.ts";
+import { mctsOptions } from "./mcts-options.ts";
 
-import { duelOptions } from "./duel-options.ts";
-
-type Runtime = typeof import("@gec/web/evaluation");
 type Step = Parameters<
   NonNullable<Parameters<Runtime["evaluate"]>[0]["onProgress"]>
 >[0];
@@ -16,7 +15,7 @@ type Progress = { character: string; seed: number; candidateSeat: number } & (
 
 const worker = process.argv[2] === "--worker" && !!process.send;
 const args = process.argv.slice(worker ? 5 : 2);
-const config = duelOptions(args, process.env);
+const config = mctsOptions(args, process.env);
 if (!config) process.exit(0);
 const {
   characters,
@@ -99,23 +98,11 @@ function supervise() {
 }
 
 if (worker) {
-  const { createServer } = await import("vite");
-  const server = await createServer({
-    configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    appType: "custom",
-    server: { middlewareMode: true, hmr: false, watch: null },
-  });
-  try {
-    const runtime = (await server.ssrLoadModule(
-      "@gec/web/evaluation",
-    )) as Runtime;
-    const directory = process.argv[3];
-    assert(directory);
-    await run(runtime, directory, Number(process.argv[4]));
-  } finally {
-    await server.close();
-  }
+  const directory = process.argv[3];
+  assert(directory);
+  await withEvaluation((runtime) =>
+    run(runtime, directory, Number(process.argv[4])),
+  );
 } else supervise();
 
 async function run(

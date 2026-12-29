@@ -1,5 +1,7 @@
 import { parseArgs } from "node:util";
 
+import { duelSchedule, integer } from "./duel-schedule.ts";
+
 const options = {
   progress: ["game", "game、round 或 decision"],
   opponent: ["basic", "basic 或 light"],
@@ -11,14 +13,14 @@ const options = {
   "timeout-seconds": ["3600", "整轮时限（秒）"],
   "max-decisions": ["20000", "单局决策上限"],
   "win-rate": ["0.75", "目标胜率（0 到 1）"],
-  output: ["test-results/duel", "结果根目录"],
+  output: ["test-results/mcts", "结果根目录"],
 } as const;
 
 function variable(key: string) {
-  return `DUEL_${key.replaceAll("-", "_").toUpperCase()}`;
+  return `MCTS_${key.replaceAll("-", "_").toUpperCase()}`;
 }
 
-export function duelOptions(args: string[], env: NodeJS.ProcessEnv) {
+export function mctsOptions(args: string[], env: NodeJS.ProcessEnv) {
   const { values }: { values: Record<string, string | boolean | undefined> } =
     parseArgs({
       args,
@@ -41,7 +43,7 @@ export function duelOptions(args: string[], env: NodeJS.ProcessEnv) {
   }
   if (flag("help")) {
     console.info(
-      "pnpm evaluate:duel [选项]\n命令行优先于环境变量，其次使用默认值。",
+      "pnpm evaluate:mcts [选项]\n命令行优先于环境变量，其次使用默认值。",
     );
     for (const [key, [fallback, description]] of Object.entries(options)) {
       console.info(
@@ -49,7 +51,7 @@ export function duelOptions(args: string[], env: NodeJS.ProcessEnv) {
       );
     }
     console.info(
-      "  --[no-]details      DUEL_DETAILS           在报告中附加逐局明细（默认 0）\n  -h, --[no-]help     DUEL_HELP              显示帮助（默认 0）",
+      "  --[no-]details      MCTS_DETAILS           在报告中附加逐局明细（默认 0）\n  -h, --[no-]help     MCTS_HELP              显示帮助（默认 0）",
     );
     return;
   }
@@ -84,35 +86,4 @@ export function duelOptions(args: string[], env: NodeJS.ProcessEnv) {
     output: read("output"),
     details: flag("details"),
   };
-}
-
-function integer(
-  key: string,
-  raw: string,
-  min = 1,
-  max = Number.MAX_SAFE_INTEGER,
-) {
-  const n = Number(raw);
-  if (!/^\d+$/.test(raw) || n < min || n > max)
-    throw new Error(`--${key} 必须是 ${min} 到 ${max} 之间的整数`);
-  return n;
-}
-
-export function duelSchedule(
-  character: string,
-  games?: string,
-  firstSeed = "100",
-) {
-  const characters = character.split(/[,，]/).map((name) => name.trim());
-  if (characters.includes("") || new Set(characters).size !== characters.length)
-    throw new Error("--character 不能包含空名称或重复角色");
-  const totalGames = integer("games", games ?? String(characters.length * 2));
-  const group = characters.length * 2;
-  if (totalGames % group)
-    throw new Error(`轮换座位要求 --games 是 ${group} 的倍数`);
-  const seedCount = totalGames / group;
-  const seed = integer("seed", firstSeed, 0, 0xffffffff);
-  if (seed + seedCount > 2 ** 32)
-    throw new Error("种子超出 32 位无符号整数范围");
-  return { characters, totalGames, seed, seedCount };
 }

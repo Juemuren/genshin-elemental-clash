@@ -5,7 +5,7 @@ import {
   chatEndpoint,
 } from "../../infrastructure/chat-completions";
 import { promptApi } from "../../infrastructure/prompt-api";
-import type { Settings, workbenchChoices } from "../settings";
+import type { Settings } from "../settings";
 import { type FallbackReason, languageBot } from "./language";
 import type { DecisionStat, Outcome } from "./llm-statistics";
 import type {
@@ -17,6 +17,14 @@ import type {
   TextModel,
 } from "./model";
 import { styles } from "./presets";
+import {
+  availablePresets,
+  defaultLocalPreset,
+  type Effort,
+  type PresetId,
+  type ServicePreset,
+  servicePresets,
+} from "./service-presets";
 
 type Status =
   | {
@@ -34,45 +42,6 @@ type Status =
       fallback?: FallbackReason;
     };
 
-type Effort = (typeof workbenchChoices.effort.values)[number];
-type ServicePreset = {
-  base: string;
-  model: string;
-  jsonMode: boolean;
-  efforts: readonly Effort[];
-  limitField: "max_tokens" | "max_completion_tokens";
-};
-type PresetId = (typeof workbenchChoices.servicePreset.values)[number];
-const servicePresets = {
-  deepseek: {
-    base: "https://api.deepseek.com",
-    model: "deepseek-flash",
-    jsonMode: true,
-    efforts: ["default", "disabled", "low", "high", "max"],
-    limitField: "max_tokens",
-  },
-  openai: {
-    base: "https://api.openai.com/v1",
-    model: "gpt-5.4-mini",
-    jsonMode: false,
-    efforts: ["default", "disabled", "low", "medium", "high", "xhigh"],
-    limitField: "max_completion_tokens",
-  },
-  ollama: {
-    base: "http://127.0.0.1:11434/v1",
-    model: "",
-    jsonMode: false,
-    efforts: ["default"],
-    limitField: "max_tokens",
-  },
-  customApi: {
-    base: "",
-    model: "",
-    jsonMode: false,
-    efforts: ["default", "disabled", "low", "medium", "high"],
-    limitField: "max_tokens",
-  },
-} satisfies Record<PresetId, ServicePreset>;
 const initialService: ServicePreset & {
   local: boolean;
   preset: PresetId;
@@ -92,11 +61,7 @@ const initialService: ServicePreset & {
 export const serviceSettings = createStore(() => initialService);
 export function selectServicePreset(preset: PresetId) {
   const { local, preset: current } = serviceSettings.getState();
-  if (
-    preset === current ||
-    (preset !== "customApi" && (preset === "ollama") !== local)
-  )
-    return;
+  if (preset === current || !availablePresets(local).includes(preset)) return;
   llmRuntime.stop();
   serviceSettings.setState(
     { ...initialService, ...servicePresets[preset], local, preset },
@@ -338,8 +303,8 @@ export function configureModel(
       id === "local"
         ? {
             ...initialService,
-            ...servicePresets.ollama,
-            preset: "ollama",
+            ...servicePresets[defaultLocalPreset],
+            preset: defaultLocalPreset,
             local: true,
           }
         : initialService,

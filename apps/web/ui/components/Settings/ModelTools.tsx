@@ -17,6 +17,7 @@ import type {
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { decisionSample } from "../../../application/ai/sample";
+import { availablePresets } from "../../../application/ai/service-presets";
 import {
   ChatFailure,
   chatCompletion,
@@ -293,11 +294,7 @@ export function ServiceEditor() {
           label={copy(t, "llm.servicePreset")}
           value={draft.preset}
           format={(key) => copy(t, `llm.${key}`)}
-          allowed={
-            local
-              ? ["ollama", "customApi"]
-              : ["deepseek", "openai", "customApi"]
-          }
+          allowed={availablePresets(local)}
           onChange={selectServicePreset}
         />
         <span>
