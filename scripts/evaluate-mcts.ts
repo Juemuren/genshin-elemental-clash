@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
-import { type Runtime, withEvaluation } from "./evaluation.ts";
+import {
+  decisionProgress,
+  type Runtime,
+  withEvaluation,
+} from "./evaluation.ts";
 import { mctsOptions } from "./mcts-options.ts";
 
 type Step = Parameters<
@@ -159,20 +163,13 @@ async function run(
     const searchStats = planningStatistics();
     const basicStats = planningStatistics();
 
-    let lastRound: number | undefined;
     const { games, ...report } = await evaluate({
       onStart: (seed, candidateSeat) => {
-        lastRound = undefined;
         notify({ event: "starting", character, seed, candidateSeat });
       },
-      onProgress:
-        progress === "game"
-          ? undefined
-          : (step) => {
-              if (progress === "round" && step.round === lastRound) return;
-              lastRound = step.round;
-              notify({ event: "playing", character, ...step });
-            },
+      onProgress: decisionProgress(progress, (step) =>
+        notify({ event: "playing", character, ...step }),
+      ),
       onGame: (game) => {
         const record = JSON.stringify({
           character,

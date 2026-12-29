@@ -5,11 +5,15 @@ import type {
   DecisionStat,
   TextModel,
 } from "@gec/web/evaluation";
-import { type Runtime, withEvaluation } from "./evaluation.ts";
+import {
+  decisionProgress,
+  type Runtime,
+  withEvaluation,
+} from "./evaluation.ts";
 import { llmOptions, modelOptions } from "./llm-options.ts";
 
 if (import.meta.main) {
-  const options = llmOptions(process.argv.slice(2));
+  const options = llmOptions(process.argv.slice(2), process.env);
   if (options) {
     process.env.NODE_ENV = "production";
     await withEvaluation((runtime) => run(runtime, options));
@@ -34,6 +38,7 @@ export function llmEvaluation({
     seed: number;
     candidateSeat: number;
     signal?: AbortSignal;
+    onProgress?: Parameters<Runtime["playTrial"]>[0]["onProgress"];
     onDecision?: (stat: DecisionStat) => void;
   };
   type Message = { role: "user" | "assistant"; content: string };
@@ -51,6 +56,7 @@ export function llmEvaluation({
       seed,
       candidateSeat,
       signal,
+      onProgress: trial.onProgress,
       maxDecisions: config["max-decisions"],
       opponent: () =>
         config.opponent === "basic" ? createBasicBot(sampleMatch) : decideBasic,
@@ -78,6 +84,7 @@ export function llmEvaluation({
                 local: config.source === "local",
                 key,
                 model: config.model,
+                ...config.parameters,
                 jsonMode: config["json-mode"],
                 history,
                 onReply: () => {
@@ -105,7 +112,7 @@ export function llmEvaluation({
           () => {
             row.outcome = "forced";
           },
-          styles[config.style],
+          config.style === "custom" ? config.customStyle : styles[config.style],
           config.context,
           row.attempts,
         );
@@ -203,7 +210,8 @@ async function run(
     totalGames,
     seed,
     seedCount,
-    details: !!options.values.details,
+    details: options.values.details,
+    progress: options.progress,
   });
   const signal = AbortSignal.timeout(config["timeout-seconds"] * 1000);
   const games: Game[] = [];
@@ -215,11 +223,25 @@ async function run(
           `[${games.length + 1}/${totalGames}] ${character} 种子 ${trial.seed} · LLM ${candidateSeat + 1} 号位`,
         );
         let decision = 0;
+        append("progress.jsonl", { event: "starting", ...trial });
         const game = await playLlmGame(
           config,
           {
             ...trial,
             signal,
+            onProgress: decisionProgress(options.progress, (step) => {
+              append("progress.jsonl", {
+                event: "playing",
+                character,
+                ...step,
+              });
+              const round = `第 ${step.round} 轮`;
+              console.info(
+                options.progress === "round"
+                  ? round
+                  : `${round} · 决策 ${step.decisions + 1} · ${step.seat + 1} 号位 · ${step.phase}`,
+              );
+            }),
             onDecision: options.values.details
               ? ({ phase, ms, outcome, attempts }) => {
                   append("decisions.jsonl", {
@@ -248,6 +270,7 @@ async function run(
         };
         append("games.jsonl", record);
         games.push(game);
+        append("progress.jsonl", { event: "completed", ...trial });
         console.info(
           `模型决策 ${report.model.success}，回退 ${report.model.fallbacks}，唯一操作 ${report.model.forced}`,
         );

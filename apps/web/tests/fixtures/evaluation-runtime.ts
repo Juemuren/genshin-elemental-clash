@@ -12,6 +12,7 @@ export { planningStatistics } from "../../application/ai/planning-statistics";
 export { styles } from "../../application/ai/presets";
 export {
   defaultLocalPreset,
+  generationParameters,
   servicePresets,
 } from "../../application/ai/service-presets";
 export { workbenchChoices } from "../../application/settings";

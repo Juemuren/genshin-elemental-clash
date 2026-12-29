@@ -21,6 +21,7 @@ import {
   availablePresets,
   defaultLocalPreset,
   type Effort,
+  generationParameters,
   type PresetId,
   type ServicePreset,
   servicePresets,
@@ -70,28 +71,26 @@ export function selectServicePreset(preset: PresetId) {
 }
 export function serviceConfig(draft: typeof initialService) {
   const { base, key, model, temperature, effort, tokenLimit } = draft;
+  const parameters = generationParameters(
+    draft,
+    effort,
+    temperature,
+    tokenLimit,
+  );
   if (
+    !parameters ||
     !chatEndpoint(base, draft.local) ||
     !model.trim() ||
-    (!draft.local && !key.trim()) ||
-    !draft.efforts.includes(effort) ||
-    (tokenLimit !== "" &&
-      (!Number.isSafeInteger(Number(tokenLimit)) || Number(tokenLimit) < 1)) ||
-    !(Number(temperature) >= 0 && Number(temperature) <= 2)
+    (!draft.local && !key.trim())
   )
     return;
-  const reasoning = effort === "disabled" ? "none" : effort;
   return {
     local: draft.local,
     base,
-    effort: reasoning === "default" ? undefined : reasoning,
-    limit: tokenLimit
-      ? { field: draft.limitField, value: Number(tokenLimit) }
-      : undefined,
+    ...parameters,
     jsonMode: draft.jsonMode,
     key,
     model,
-    temperature: temperature ? Number(temperature) : undefined,
   };
 }
 export function updateService(change: Partial<typeof initialService>) {

@@ -50,6 +50,106 @@ test("拒绝将命名预设与自定义地址、来源或协议混用", () => {
     base: runtime.servicePresets[runtime.defaultLocalPreset].base,
   });
 });
+test.each([
+  ["openai", "max_completion_tokens", "json_schema"],
+  ["deepseek", "max_tokens", "json_object"],
+] as const)(
+  "环境配置与命令行覆盖实际应用到 %s 请求",
+  async (preset, field, format) => {
+    const args = llmOptions(
+      ["--temperature", "0", "--no-details", "--custom-style", "优先保存手牌"],
+      {
+        LLM_PRESET: preset,
+        LLM_TEMPERATURE: "1",
+        LLM_TOKEN_LIMIT: "321",
+        LLM_EFFORT: "disabled",
+        LLM_DETAILS: "true",
+        LLM_STYLE: "sport",
+        LLM_CONTEXT: "minimal",
+        LLM_PROGRESS: "round",
+        LLM_CHARACTER: "迪卢克",
+        LLM_SEED: "42",
+        LLM_GAMES: "4",
+        LLM_API_KEY: "secret-test-key",
+      },
+    );
+    if (!args) throw new Error("缺少参数");
+    expect(args).toMatchObject({
+      values: { details: false },
+      progress: "round",
+      characters: ["迪卢克"],
+      seed: 42,
+      totalGames: 4,
+    });
+    expect(JSON.stringify(args)).not.toContain("secret-test-key");
+    const config = readOptions(runtime, args.values);
+    const send = vi.fn(async (_url: string, _init: RequestInit) =>
+      Response.json({ choices: [{ message: { content: "{}" } }] }),
+    );
+    vi.stubGlobal("fetch", send);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await playLlmGame(
+      config,
+      { ...trial, character: "迪卢克" },
+      "secret-test-key",
+    );
+    const first = send.mock.calls[0];
+    if (!first) throw new Error("未发送请求");
+    expect(JSON.parse(String(first[1].body))).toMatchObject({
+      temperature: 0,
+      reasoning_effort: "none",
+      [field]: 321,
+      response_format: { type: format },
+      messages: [
+        { role: "user", content: expect.stringContaining("优先保存手牌") },
+      ],
+    });
+  },
+  10000,
+);
+
+test("命令行预设替换环境中的自定义服务，显式来源也可以覆盖环境预设", () => {
+  const preset = llmOptions(["--preset", "ollama", "--model", "test"], {
+    LLM_SOURCE: "remote",
+    LLM_BASE: "https://example.invalid",
+    LLM_JSON_MODE: "true",
+  });
+  const manual = llmOptions(["--source", "remote", "--no-json-mode"], {
+    LLM_PRESET: "ollama",
+    LLM_BASE: "https://example.invalid",
+    LLM_MODEL: "test",
+    LLM_JSON_MODE: "1",
+  });
+  if (!manual || !preset) throw new Error("缺少参数");
+  expect(readOptions(runtime, preset.values)).toMatchObject({
+    source: "local",
+    "json-mode": false,
+  });
+  expect(readOptions(runtime, manual.values)).toMatchObject({
+    source: "remote",
+    "json-mode": false,
+  });
+});
+
+test("无效的生成参数和开关在开局前报错", () => {
+  for (const invalid of [
+    { effort: "unknown" },
+    { temperature: "2.1" },
+    { "token-limit": "0" },
+    { "token-limit": "1.5" },
+  ]) {
+    expect(() =>
+      readOptions(runtime, { preset: "openai", ...invalid }),
+    ).toThrow();
+  }
+  expect(() =>
+    modelOptions({ preset: "ollama", model: "m", effort: "high" }),
+  ).toThrow("--effort");
+  expect(() => modelOptions({ style: "custom" })).toThrow("--custom-style");
+  expect(() => llmOptions([], { LLM_DETAILS: "yes" })).toThrow("LLM_DETAILS");
+  expect(() => llmOptions([], { LLM_PROGRESS: "other" })).toThrow("--progress");
+});
+
 test("模拟模型换座后分开统计有效决策、唯一操作和全程回退", async () => {
   const mixed = await playLlmGame(
     modelOptions({ model: "mixed", opponent: "light" }),

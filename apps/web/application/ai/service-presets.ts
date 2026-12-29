@@ -54,3 +54,26 @@ export function availablePresets(local: boolean) {
       servicePresets[id].source === source,
   );
 }
+
+export function generationParameters(
+  preset: Pick<ServicePreset, "efforts" | "limitField">,
+  effort: Effort,
+  temperature: string,
+  tokenLimit: string,
+) {
+  if (
+    !preset.efforts.includes(effort) ||
+    (tokenLimit !== "" &&
+      (!Number.isSafeInteger(Number(tokenLimit)) || Number(tokenLimit) < 1)) ||
+    !(Number(temperature) >= 0 && Number(temperature) <= 2)
+  )
+    return;
+  const reasoning = effort === "disabled" ? "none" : effort;
+  return {
+    effort: reasoning === "default" ? undefined : reasoning,
+    limit: tokenLimit
+      ? { field: preset.limitField, value: Number(tokenLimit) }
+      : undefined,
+    temperature: temperature ? Number(temperature) : undefined,
+  };
+}

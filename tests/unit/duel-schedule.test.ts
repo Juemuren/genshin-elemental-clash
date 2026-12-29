@@ -1,6 +1,43 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { duelSchedule } from "../../scripts/duel-schedule";
+import { llmOptions } from "../../scripts/llm-options";
 import { mctsOptions } from "../../scripts/mcts-options";
+
+test("两种评测的帮助表包含环境变量和反向开关，不显示环境中的实际值", () => {
+  const table = vi.spyOn(console, "table").mockImplementation(() => {});
+  const info = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    expect(
+      llmOptions([], {
+        LLM_HELP: "true",
+        LLM_MODEL: "private-model",
+        LLM_API_KEY: "private-key",
+      }),
+    ).toBeUndefined();
+    expect(mctsOptions(["-h"], {})).toBeUndefined();
+    expect(table.mock.calls[0]?.[0]).toMatchObject({
+      "--source": { 默认值: "mock" },
+      "--model": { 默认值: "basic" },
+      "--style": { 默认值: "sport" },
+      "--games": { 默认值: "角色数 × 2" },
+      "--effort": { 默认值: "default" },
+    });
+    for (const [index, prefix] of ["LLM", "MCTS"].entries()) {
+      const rows = table.mock.calls[index]?.[0];
+      expect(rows).toMatchObject({
+        "--[no-]details": { 环境变量: `${prefix}_DETAILS` },
+        "-h, --[no-]help": { 环境变量: `${prefix}_HELP` },
+      });
+      expect(Object.values(rows ?? {})).not.toContainEqual(
+        expect.objectContaining({ 说明: expect.stringContaining("默认") }),
+      );
+      expect(JSON.stringify(rows)).not.toContain("private-");
+    }
+  } finally {
+    table.mockRestore();
+    info.mockRestore();
+  }
+});
 
 test("单挑评测按角色和座位配对，MCTS 保持原有默认分组", () => {
   expect(duelSchedule("琴，迪卢克", undefined, "42")).toEqual({

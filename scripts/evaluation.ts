@@ -1,3 +1,4 @@
+import type { ProgressMode } from "./evaluation-options.ts";
 export type Runtime = typeof import("@gec/web/evaluation");
 
 export async function withEvaluation(run: (runtime: Runtime) => Promise<void>) {
@@ -16,4 +17,19 @@ export async function withEvaluation(run: (runtime: Runtime) => Promise<void>) {
   } finally {
     await server.close();
   }
+}
+
+type Step = NonNullable<Parameters<Runtime["playTrial"]>[0]["onProgress"]>;
+export function decisionProgress(
+  mode: ProgressMode,
+  report: Step,
+): Step | undefined {
+  if (mode === "game") return;
+  let lastRound: number | undefined;
+  return (step) => {
+    if (mode === "round" && step.decisions !== 0 && step.round === lastRound)
+      return;
+    lastRound = step.round;
+    report(step);
+  };
 }

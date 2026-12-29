@@ -1,6 +1,5 @@
-import { parseArgs } from "node:util";
-
 import { duelSchedule, integer } from "./duel-schedule.ts";
+import { evaluationOptions, progressMode } from "./evaluation-options.ts";
 
 const options = {
   progress: ["game", "game、round 或 decision"],
@@ -13,63 +12,19 @@ const options = {
   "timeout-seconds": ["3600", "整轮时限（秒）"],
   "max-decisions": ["20000", "单局决策上限"],
   "win-rate": ["0.75", "目标胜率（0 到 1）"],
+  details: [false, "在报告中附加逐局明细"],
   output: ["test-results/mcts", "结果根目录"],
 } as const;
 
-function variable(key: string) {
-  return `MCTS_${key.replaceAll("-", "_").toUpperCase()}`;
-}
-
 export function mctsOptions(args: string[], env: NodeJS.ProcessEnv) {
-  const { values }: { values: Record<string, string | boolean | undefined> } =
-    parseArgs({
-      args,
-      allowNegative: true,
-      options: {
-        ...Object.fromEntries(
-          Object.keys(options).map((key) => [key, { type: "string" as const }]),
-        ),
-        details: { type: "boolean" },
-        help: { type: "boolean", short: "h" },
-      },
-    });
-
-  function flag(key: "details" | "help") {
-    const raw = values[key] ?? env[variable(key)] ?? "0";
-    if (typeof raw === "boolean") return raw;
-    if (raw === "1" || raw === "true") return true;
-    if (raw === "0" || raw === "false") return false;
-    throw new Error(`${variable(key)} 只接受 1、0、true 或 false`);
-  }
-  if (flag("help")) {
-    console.info(
-      "pnpm evaluate:mcts [选项]\n命令行优先于环境变量，其次使用默认值。",
-    );
-    for (const [key, [fallback, description]] of Object.entries(options)) {
-      console.info(
-        `  --${key.padEnd(17)} ${variable(key).padEnd(22)} ${description}（默认 ${fallback}）`,
-      );
-    }
-    console.info(
-      "  --[no-]details      MCTS_DETAILS           在报告中附加逐局明细（默认 0）\n  -h, --[no-]help     MCTS_HELP              显示帮助（默认 0）",
-    );
-    return;
-  }
-  function read(key: keyof typeof options) {
-    const raw = String(
-      values[key] ?? env[variable(key)] ?? options[key][0],
-    ).trim();
-    if (!raw) throw new Error(`--${key} 不能为空`);
-    return raw;
-  }
-  const progress = read("progress");
-  if (!["game", "round", "decision"].includes(progress))
-    throw new Error("--progress 可选 game、round 或 decision");
-  const opponent = read("opponent");
+  const values = evaluationOptions("MCTS", args, env, options);
+  if (!values) return;
+  const progress = progressMode(values.progress);
+  const opponent = values.opponent;
   if (opponent !== "light" && opponent !== "basic")
     throw new Error("--opponent 可选 basic 或 light");
-  const schedule = duelSchedule(read("character"), read("games"), read("seed"));
-  const targetWinRate = Number(read("win-rate"));
+  const schedule = duelSchedule(values.character, values.games, values.seed);
+  const targetWinRate = Number(values["win-rate"]);
   if (!(targetWinRate >= 0 && targetWinRate <= 1))
     throw new Error("--win-rate 必须介于 0 和 1 之间");
   return {
@@ -78,12 +33,12 @@ export function mctsOptions(args: string[], env: NodeJS.ProcessEnv) {
     ...schedule,
     targetWinRate,
     budget: {
-      iterations: integer("iterations", read("iterations")),
-      depth: integer("depth", read("depth")),
+      iterations: integer("iterations", values.iterations),
+      depth: integer("depth", values.depth),
     },
-    seconds: integer("timeout-seconds", read("timeout-seconds"), 1, 2147483),
-    maxDecisions: integer("max-decisions", read("max-decisions")),
-    output: read("output"),
-    details: flag("details"),
+    seconds: integer("timeout-seconds", values["timeout-seconds"], 1, 2147483),
+    maxDecisions: integer("max-decisions", values["max-decisions"]),
+    output: values.output,
+    details: values.details,
   };
 }
