@@ -6,13 +6,37 @@ import {
   modelOptions as readOptions,
 } from "../../scripts/llm-options";
 
-const { playLlmGame, llmReport } = llmEvaluation(runtime);
+const { playLlmGame, llmReport } = llmEvaluation({
+  ...runtime,
+  createBasicBot: () => runtime.decideBasic,
+});
 const modelOptions = (options: Record<string, string | number>) =>
   readOptions(runtime, options);
 const trial = { character: "琴", seed: 42, candidateSeat: 0 };
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+test.each(["basic", "light"])("对局使用 %s 对手", async (opponent) => {
+  const basic = vi.fn(runtime.decideBasic);
+  const evaluation = llmEvaluation({
+    ...runtime,
+    createBasicBot: () => basic,
+    playTrial: async (trial) => {
+      expect(trial.opponent()).toBe(
+        opponent === "basic" ? basic : runtime.decideBasic,
+      );
+      throw new Error("已检查对手");
+    },
+  });
+  const args = llmOptions(["--preset", "ollama", "--model", "example"], {
+    LLM_OPPONENT: opponent,
+  });
+  if (!args) throw new Error("缺少评测选项");
+  await expect(
+    evaluation.playLlmGame(readOptions(runtime, args.values), trial),
+  ).rejects.toThrow("已检查对手");
 });
 
 test.each(["ollama", "deepseek", "openai"] as const)(
@@ -30,25 +54,26 @@ test.each(["ollama", "deepseek", "openai"] as const)(
       source: expected.source,
       base: expected.base,
       model: expected.model || "installed",
-      "json-mode": expected.jsonMode,
+      responseFormat: expected.jsonMode ? "json_object" : "json_schema",
     });
     expect(modelOptions({ preset, model: "other" }).model).toBe("other");
   },
 );
-test("拒绝将命名预设与自定义地址、来源或协议混用", () => {
+test("拒绝将命名预设与自定义地址或协议混用", () => {
   for (const extra of [
     { base: "https://example.invalid" },
-    { source: "local" },
-    { "json-mode": true },
+    { "response-format": "json_object" },
   ]) {
     expect(() =>
       readOptions(runtime, { preset: "deepseek", ...extra }),
     ).toThrow("--preset");
   }
   expect(() => modelOptions({ preset: "ollama" })).toThrow("--model");
-  expect(modelOptions({ source: "local", model: "installed" })).toMatchObject({
-    base: runtime.servicePresets[runtime.defaultLocalPreset].base,
-  });
+  expect(() => modelOptions({})).toThrow("--preset");
+  expect(modelOptions({ preset: "openai" }).opponent).toBe("basic");
+  expect(() => modelOptions({ preset: "openai", opponent: "mcts" })).toThrow(
+    "--opponent",
+  );
 });
 test.each([
   ["openai", "max_completion_tokens", "json_schema"],
@@ -108,26 +133,26 @@ test.each([
   10000,
 );
 
-test("命令行预设替换环境中的自定义服务，显式来源也可以覆盖环境预设", () => {
+test("命令行预设替换环境中的自定义服务，显式地址覆盖环境预设", () => {
   const preset = llmOptions(["--preset", "ollama", "--model", "test"], {
-    LLM_SOURCE: "remote",
     LLM_BASE: "https://example.invalid",
-    LLM_JSON_MODE: "true",
+    LLM_RESPONSE_FORMAT: "json_object",
   });
-  const manual = llmOptions(["--source", "remote", "--no-json-mode"], {
-    LLM_PRESET: "ollama",
-    LLM_BASE: "https://example.invalid",
-    LLM_MODEL: "test",
-    LLM_JSON_MODE: "1",
-  });
+  const manual = llmOptions(
+    ["--base", "https://example.invalid", "--response-format", "json_object"],
+    {
+      LLM_PRESET: "ollama",
+      LLM_MODEL: "test",
+    },
+  );
   if (!manual || !preset) throw new Error("缺少参数");
   expect(readOptions(runtime, preset.values)).toMatchObject({
     source: "local",
-    "json-mode": false,
+    responseFormat: "json_schema",
   });
   expect(readOptions(runtime, manual.values)).toMatchObject({
     source: "remote",
-    "json-mode": false,
+    responseFormat: "json_object",
   });
 });
 
@@ -145,24 +170,41 @@ test("无效的生成参数和开关在开局前报错", () => {
   expect(() =>
     modelOptions({ preset: "ollama", model: "m", effort: "high" }),
   ).toThrow("--effort");
-  expect(() => modelOptions({ style: "custom" })).toThrow("--custom-style");
+  expect(() => modelOptions({ style: "custom" })).toThrow("--style");
   expect(() => llmOptions([], { LLM_DETAILS: "yes" })).toThrow("LLM_DETAILS");
   expect(() => llmOptions([], { LLM_PROGRESS: "other" })).toThrow("--progress");
 });
 
 test("模拟模型换座后分开统计有效决策、唯一操作和全程回退", async () => {
-  const mixed = await playLlmGame(
-    modelOptions({ model: "mixed", opponent: "light" }),
-    trial,
-  );
+  const sizes: number[] = [];
+  const headers: string[] = [];
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    sizes.push(JSON.parse(String(init.body)).messages.length);
+    headers.push(new Headers(init.headers).get("Authorization") ?? "");
+    const content = sizes.length === 1 ? '{"kind":"draw","count":1}' : "{}";
+    return Response.json({
+      choices: [{ message: { content } }],
+      usage: { prompt_tokens: 2, completion_tokens: 1, total_tokens: 3 },
+    });
+  });
+  const config = modelOptions({
+    base: "https://example.invalid/v1",
+    model: "example",
+    context: "minimal",
+  });
+  const mixed = await playLlmGame(config, trial, "secret");
   const invalid = await playLlmGame(
-    modelOptions({ model: "invalid", opponent: "light" }),
+    config,
     { ...trial, candidateSeat: 1 },
+    "secret",
   );
+  expect(new Set(sizes)).toEqual(new Set([1]));
+  expect(new Set(headers)).toEqual(new Set(["Bearer secret"]));
+  expect(JSON.stringify(mixed)).not.toContain("secret");
   const first = llmReport([mixed]);
   expect(first.model.success).toBeGreaterThan(0);
   expect(first.model.forced).toBeGreaterThan(0);
-  expect(first.model.invalid).toBe(Math.floor(first.model.requests / 2));
+  expect(first.model.invalid).toBe(first.model.requests - 1);
   const fallback = llmReport([invalid]);
   expect(fallback).toMatchObject({
     fallbackOnly: 1,
@@ -187,42 +229,6 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
   expect(JSON.stringify(report)).not.toContain("prompt");
 }, 30000);
 
-test("连续会话只沿用本局已接受的回答，独立请求不携带历史", async () => {
-  const sizes: number[] = [];
-  const secret = "fake-llm-secret";
-  const headers: string[] = [];
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const body = JSON.parse(String(init.body));
-    sizes.push(body.messages.length);
-    headers.push(new Headers(init.headers).get("Authorization") ?? "");
-    const content = sizes.length === 1 ? '{"kind":"draw","count":1}' : "{}";
-    return Response.json({ choices: [{ message: { content } }] });
-  });
-  const settings = {
-    source: "remote",
-    base: "https://example.invalid/v1",
-    model: "example",
-    opponent: "light",
-    context: "minimal",
-  };
-  for (const session of ["continuous", "continuous", "independent"]) {
-    sizes.length = 0;
-    const game = await playLlmGame(
-      modelOptions({ ...settings, session }),
-      trial,
-      secret,
-    );
-    expect(sizes[0]).toBe(1);
-    expect(sizes.length).toBeGreaterThan(2);
-    expect(new Set(sizes.slice(1))).toEqual(
-      new Set([session === "continuous" ? 3 : 1]),
-    );
-    expect(llmReport([game]).model.success).toBe(1);
-    expect(JSON.stringify(game)).not.toContain(secret);
-  }
-  expect(new Set(headers)).toEqual(new Set([`Bearer ${secret}`]));
-}, 30000);
-
 test("本地超时、请求失败和非法回复分别计数，未收到回复不计入合法率分母", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const send = vi
@@ -233,7 +239,7 @@ test("本地超时、请求失败和非法回复分别计数，未收到回复�
     .mockResolvedValueOnce(new Response(null, { status: 503 }));
   vi.stubGlobal("fetch", send);
   const config = modelOptions({
-    source: "local",
+    preset: "ollama",
     model: "example",
     "decision-seconds": 1,
     context: "minimal",
@@ -247,22 +253,16 @@ test("本地超时、请求失败和非法回复分别计数，未收到回复�
   expect(model.usage.input).toBeUndefined();
 }, 10000);
 
-test("评测开始前拒绝错误来源、缺失的远程密钥和未支持的会话模式", async () => {
+test("评测前拒绝非安全地址和缺失的远程密钥", async () => {
   expect(() =>
-    modelOptions({
-      source: "local",
-      model: "m",
-      base: "https://example.invalid",
-    }),
-  ).toThrow();
-  expect(() =>
-    modelOptions({ source: "remote", model: "m", base: "http://localhost/v1" }),
-  ).toThrow();
-  expect(() => modelOptions({ session: "unknown" })).toThrow();
+    modelOptions({ base: "http://example.invalid", model: "m" }),
+  ).toThrow("--base");
+  expect(modelOptions({ base: "http://localhost/v1", model: "m" }).source).toBe(
+    "local",
+  );
   await expect(
     playLlmGame(
       modelOptions({
-        source: "remote",
         model: "m",
         base: "https://example.invalid",
       }),

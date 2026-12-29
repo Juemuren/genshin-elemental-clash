@@ -6,7 +6,7 @@ type DefaultValue =
   | boolean
   | undefined
   | { readonly deferred: string };
-type Definitions = Record<string, readonly [DefaultValue, string]>;
+type Definitions = Record<string, readonly [DefaultValue, string, string?]>;
 type Values<T extends Definitions> = {
   [K in keyof T]: T[K][0] extends boolean
     ? boolean
@@ -87,12 +87,34 @@ export function evaluationOptions<const T extends Definitions>(
         },
       ] as const;
     });
-    console.table(Object.fromEntries(rows));
+    const table = Object.fromEntries(rows);
+    if (process.stdout.columns < 100) {
+      console.table(table, ["默认值", "说明"]);
+      console.info(
+        `环境变量以 ${prefix}_ 开头，选项名转大写，连字符改为下划线。`,
+      );
+    } else {
+      console.table(table);
+    }
+    for (const [key, [, , note]] of entries) {
+      if (note) console.info(`--${key}  ${note}`);
+    }
     return;
   }
   return Object.fromEntries(
     entries.map(([key, [fallback]]) => [key, read(key, fallback)]),
   ) as Values<T>;
+}
+
+export const opponentOption = [
+  "basic",
+  "对手策略",
+  "basic 房间基础人机，light 不进行推演",
+] as const;
+
+export function opponentMode(value: unknown) {
+  if (value === "basic" || value === "light") return value;
+  throw new Error("--opponent 可选 basic 或 light");
 }
 
 export type ProgressMode = "game" | "round" | "decision";

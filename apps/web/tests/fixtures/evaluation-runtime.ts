@@ -1,5 +1,4 @@
 export { sampleMatch } from "@gec/content/mode-simulation";
-export type { DecisionRequest } from "@gec/controllers";
 export { createBasicBot, createSearchBot, decideBasic } from "@gec/controllers";
 export { languageBot } from "../../application/ai/language";
 export {
@@ -11,7 +10,6 @@ export type { TextModel } from "../../application/ai/model";
 export { planningStatistics } from "../../application/ai/planning-statistics";
 export { styles } from "../../application/ai/presets";
 export {
-  defaultLocalPreset,
   generationParameters,
   servicePresets,
 } from "../../application/ai/service-presets";

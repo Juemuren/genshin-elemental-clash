@@ -1,10 +1,6 @@
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type {
-  DecisionRequest,
-  DecisionStat,
-  TextModel,
-} from "@gec/web/evaluation";
+import type { DecisionStat, TextModel } from "@gec/web/evaluation";
 import {
   decisionProgress,
   type Runtime,
@@ -41,15 +37,12 @@ export function llmEvaluation({
     onProgress?: Parameters<Runtime["playTrial"]>[0]["onProgress"];
     onDecision?: (stat: DecisionStat) => void;
   };
-  type Message = { role: "user" | "assistant"; content: string };
 
   async function playLlmGame(config: Config, trial: Trial, key = "") {
     const { character, seed, candidateSeat, signal } = trial;
     if (config.source === "remote" && !key.trim())
       throw new Error("远程评测需设置 LLM_API_KEY");
     const rows: DecisionStat[] = [];
-    const history: Message[] = [];
-    let calls = 0;
     const game = await playTrial({
       mode: "单挑模式",
       setup: { 座位: [true, false].map((local) => ({ character, local })) },
@@ -69,15 +62,9 @@ export function llmEvaluation({
           attempts: [],
         };
         let received = false;
-        let exchange: Message[] = [];
         const model: TextModel = {
           close: () => {},
           generate: async (input, signal, observer) => {
-            calls++;
-            if (config.source === "mock") {
-              observer?.usage({ input: 2, output: 1, total: 3 });
-              return mockReply(config.model, request, calls);
-            }
             const { text } = await chatCompletion(
               {
                 base: config.base,
@@ -85,8 +72,7 @@ export function llmEvaluation({
                 key,
                 model: config.model,
                 ...config.parameters,
-                jsonMode: config["json-mode"],
-                history,
+                jsonMode: config.responseFormat === "json_object",
                 onReply: () => {
                   received = true;
                 },
@@ -95,10 +81,6 @@ export function llmEvaluation({
               signal,
               observer,
             );
-            exchange = [
-              { role: "user", content: input.prompt },
-              { role: "assistant", content: text },
-            ];
             return text;
           },
         };
@@ -119,11 +101,6 @@ export function llmEvaluation({
         const start = performance.now();
         const action = await decide(request, abort);
         row.ms = performance.now() - start;
-        // 只在本局内保留最近四次通过候选校验的问答。引擎拒绝操作时整局中止。
-        if (config.session === "continuous" && row.outcome === "success") {
-          history.push(...exchange);
-          if (history.length > 8) history.splice(0, 2);
-        }
         for (const attempt of row.attempts) delete attempt.debug;
         rows.push(row);
         trial.onDecision?.(row);
@@ -131,23 +108,6 @@ export function llmEvaluation({
       },
     });
     return { ...game, character, rows };
-  }
-
-  function mockReply(
-    model: "basic" | "invalid" | "mixed",
-    request: DecisionRequest,
-    call: number,
-  ) {
-    switch (model) {
-      case "basic":
-        return JSON.stringify(decideBasic(request));
-      case "invalid":
-        return "{}";
-      case "mixed":
-        return call % 2 === 0 ? "{}" : JSON.stringify(decideBasic(request));
-      default:
-        return model satisfies never;
-    }
   }
 
   type Game = Awaited<ReturnType<typeof playLlmGame>>;
@@ -289,8 +249,11 @@ async function run(
       ...llmReport(games.filter((g) => g.candidateSeat === candidateSeat)),
     })),
   });
+  const played = total.withModel;
   console.info(
-    `共 ${total.count} 局，${total.wins} 胜 ${total.draws} 平 ${total.losses} 负，胜率 ${(total.winRate * 100).toFixed(1)}%，全程回退 ${total.fallbackOnly} 局`,
+    played
+      ? `共 ${total.count} 局，采用模型操作的 ${played.count} 局中，${played.wins} 胜 ${played.draws} 平 ${played.losses} 负，胜率 ${(played.winRate * 100).toFixed(1)}%`
+      : "所有对局均未采用模型操作，无法计算模型胜率",
   );
   const { model } = total;
   const rate =

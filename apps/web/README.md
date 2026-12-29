@@ -60,22 +60,18 @@ const report = await evaluate({
 
 #### 单挑 LLM 对战
 
-在仓库根目录运行 [评测脚本](../../scripts/evaluate-llm.ts)。默认使用模拟模型与轻量策略进行两局迪卢克单挑，种子为 42。每个角色、每个种子都交换一次座位。总局数必须能被角色数的两倍整除。种子控制起手牌和牌堆，候选顺序与模型回复仍可能变化。
+在仓库根目录运行 [评测脚本](../../scripts/evaluate-llm.ts)。指定模型服务后，默认与房间的基础人机进行两局迪卢克单挑，种子为 42。每个角色、每个种子都交换一次座位。总局数必须能被角色数的两倍整除。种子控制起手牌和牌堆，候选顺序与模型回复仍可能变化。
 
 ```sh
-pnpm evaluate:llm
-pnpm evaluate:llm --model mixed --character 琴,迪卢克 --games 4 --details
 pnpm evaluate:llm --preset ollama --model qwen2.5:1.5b --context minimal --details
 pnpm evaluate:llm --help
 ```
 
-- **模拟服务**。默认的 `--model basic` 将轻量策略的操作作为模型回复。`mixed` 每隔一次返回非法操作，`invalid` 始终返回非法操作。每次调用模拟输入 2 个、输出 1 个 Token，仅用于验证统计。
 - **服务预设**。`--preset ollama`、`--preset deepseek` 和 `--preset openai` 直接使用 [模型工作台的预设](application/ai/service-presets.ts)。Ollama 需用 `--model` 指定已安装的模型。远程预设可用同一参数覆盖默认模型。密钥从环境变量 `LLM_API_KEY` 读取。远程会发送参测座位可见的局面，长局可能产生大量付费请求。
-- **自定义服务**。省略 `--preset`，使用 `--source local` 或 `--source remote`，配合 `--base` 和 `--model` 指定基础地址和模型。仅本地可省略地址，此时采用工作台默认本地服务地址。使用 Chat Completions 和 `json_schema`，需要 `json_object` 时追加 `--json-mode`。脚本在 Node 中运行，不调用浏览器内置模型。
-- **生成参数**。`--temperature` 接受 0 到 2，`--token-limit` 接受正整数，`--effort` 仅接受当前预设支持的思考强度。省略时由服务决定。模拟模型不接受这三项参数。
-- **对手风格**。可用 `--style` 指定内置风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义风格。若指定 `--style custom`，需同时提供自定义内容。自定义文本会随配置保存，勿填入密钥。
-- **参数覆盖**。命令行指定 `--preset` 时忽略环境中的 `LLM_SOURCE`、`LLM_BASE` 和 `LLM_JSON_MODE`。显式指定 `--source` 时忽略 `LLM_PRESET`。同一层级不能同时指定预设和自定义服务。
-- **对局与会话**。`--opponent basic` 使用房间的基础人机，默认的 `light` 使用轻量策略。可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理) 和对手风格。默认每次请求独立，`--session continuous` 向服务附带本局该座位最近四次有效问答，每次仍发送当前提示词与候选约束。模拟模型只按预设生成回复。
+- **自定义服务**。使用 `--base` 和 `--model` 指定 Chat Completions 基础地址和模型。本机回环地址不发送密钥，远程地址必须使用 HTTPS。默认使用 `json_schema`，可用 `--response-format json_object` 切换。命令行指定地址或预设时会覆盖环境中的另一种配置。
+- **生成参数**。`--temperature` 接受 0 到 2，`--token-limit` 接受正整数，`--effort` 仅接受当前预设支持的思考强度。省略时由服务决定。
+- **模型风格**。可用 `--style` 指定内置风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义风格。自定义文本会随配置保存，勿填入密钥。
+- **对局**。两种评测共用对手选项。`--opponent basic` 使用房间里的基础人机，`--opponent light` 使用不进行推演的启发式策略。每次决策独立请求，可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理)。终端仅统计至少采用一次模型操作的对局胜率。
 - **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
 
 每次运行在 `test-results/llm/run-*` 下写入 `config.json` 和逐局的 `games.jsonl`。用 `--output` 更换根目录。`--details` 另写 `decisions.jsonl`，只记录参测座位的决策阶段、耗时、结果、档位和用量，不记录密钥、提示词或回复正文。

@@ -111,7 +111,6 @@ export async function chatCompletion(
     effort?: string;
     limit?: { field: "max_tokens" | "max_completion_tokens"; value: number };
     onReply?: () => void;
-    history?: readonly { role: "user" | "assistant"; content: string }[];
     jsonMode?: boolean;
     timeoutMs?: number;
   },
@@ -168,7 +167,7 @@ export async function chatCompletion(
       headers: { "Content-Type": "application/json", ...options.headers },
       body: JSON.stringify({
         model: config.model.trim(),
-        messages: [...(config.history ?? []), { role: "user", content }],
+        messages: [{ role: "user", content }],
         temperature: config.temperature,
         reasoning_effort: config.effort,
         ...(config.limit && { [config.limit.field]: config.limit.value }),

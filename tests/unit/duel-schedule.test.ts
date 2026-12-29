@@ -16,21 +16,34 @@ test("两种评测的帮助表包含环境变量和反向开关，不显示环�
     ).toBeUndefined();
     expect(mctsOptions(["-h"], {})).toBeUndefined();
     expect(table.mock.calls[0]?.[0]).toMatchObject({
-      "--source": { 默认值: "mock" },
-      "--model": { 默认值: "basic" },
+      "--opponent": { 默认值: "basic" },
+      "--model": { 默认值: "随服务预设" },
       "--style": { 默认值: "sport" },
       "--games": { 默认值: "角色数 × 2" },
       "--effort": { 默认值: "default" },
     });
     for (const [index, prefix] of ["LLM", "MCTS"].entries()) {
-      const rows = table.mock.calls[index]?.[0];
+      const rows = table.mock.calls[index]?.[0] as Record<
+        string,
+        { 说明: string }
+      >;
       expect(rows).toMatchObject({
+        "--opponent": {
+          环境变量: `${prefix}_OPPONENT`,
+          默认值: "basic",
+          说明: "对手策略",
+        },
         "--[no-]details": { 环境变量: `${prefix}_DETAILS` },
         "-h, --[no-]help": { 环境变量: `${prefix}_HELP` },
       });
-      expect(Object.values(rows ?? {})).not.toContainEqual(
+      expect(Object.values(rows)).not.toContainEqual(
         expect.objectContaining({ 说明: expect.stringContaining("默认") }),
       );
+      for (const { 说明 } of Object.values(rows)) {
+        expect(说明.replace(/[^\x20-\x7e]/g, "xx").length).toBeLessThanOrEqual(
+          16,
+        );
+      }
       expect(JSON.stringify(rows)).not.toContain("private-");
     }
   } finally {
