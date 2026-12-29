@@ -82,7 +82,7 @@ flowchart TD
 1. [Web 对局](../../../apps/web/application/execution.ts) 用 [decisionRequest](../../content/mode-view.ts) 构造当前座位的私有视图。其他座位的手牌、隐藏身份和暗牌由视图层处理。模型只能读取这份视图，不能读取引擎完整状态或存档。
 2. 摸牌时，Web 端先打乱候选顺序，同一次决策降档重试时沿用该顺序。[languageDecision](../ai/llm.ts) 排除投降和主动议和，保留其余候选的传入顺序。只有一个候选且无需选牌时直接执行。
 3. Web 端按 [决策模板占位符](#决策模板占位符) 填入对局风格、规则、图鉴和请求。序列化时省略所有层级的 `instanceId`。生成约束和校验结果使用同一组候选。
-4. [Web 决策服务](../../../apps/web/application/ai/language.ts) 按 [上下文管理](#上下文管理) 选择档位，把提示词和 JSON Schema 交给模型。[控制器](../ai/llm.ts) 先用 `@gec/engine/types` 的 `actionSchema` 校验回复，拒绝额外字段，再用 `@gec/engine/core` 的 `isLegal` 检查当前候选及分组顺序。
+4. [Web 决策服务](../../../apps/web/application/ai/language.ts) 按 [上下文管理](#上下文管理) 选择档位，把提示词和 JSON Schema 交给模型。[控制器](../ai/llm.ts) 复用引擎的 `actionSchema` 严格校验操作格式，再校验本次候选约束，最后调用引擎的 `isLegal` 复核选牌和分组顺序。
 
 ### 调整决策模板
 
@@ -194,11 +194,13 @@ flowchart TD
 
 ### 从候选生成 JSON Schema
 
-[actionConstraint](../ai/llm.ts) 读取每个候选的 `action` 和 `selection`。新增操作时，固定参数直接随引擎候选进入约束。只有引入新的可变输入时，才需要扩展约束生成器及对应测试。
+[控制器](../ai/llm.ts) 从本次候选的 `action` 和 `selection` 构造 Zod 约束。模型收到的 JSON Schema 和回复校验共用这份约束。只有通过候选约束和引擎复核的回复才能取得 `LegalModelAction` 类型标记。`parseModelAction` 只检查格式，供失败诊断使用。
+
+新增决策时，`pnpm typecheck` 检查 [提示词](../../../apps/web/application/ai/prompt.ts) 是否覆盖所有决策类型。新增操作时，`selectionField` 必须声明是否允许选牌，声明与引擎的 `Action` 字段不符时无法编译。具体牌号、目标和顺序随对局变化，运行时按以下规则检查。
 
 | 候选差异                   | 生成的约束                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 固定字段                   | 用 `const` 固定值，要求提供所有已定义的字段，禁止附加字段                                              |
+| 固定字段                   | 用 `const` 固定值，多目标数组按顺序匹配。要求提供所有已定义的字段，禁止附加字段                        |
 | 同类操作只有一个字段不同   | 字段集合和选牌条件相同时，用 `enum` 列出该字段实际可选值。例如摸牌只枚举合法张数，包括允许跳过时的 0   |
 | 多个字段联动或操作类型不同 | 用 `anyOf` 保留独立分支，避免把一张牌与另一张牌的目标组合                                              |
 | 需要选牌                   | 用 `selection.cards` 限定牌编号，按 `selection.count` 固定数组长度。编号去重、分组和排列规则由引擎校验 |
