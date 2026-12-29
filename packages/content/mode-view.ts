@@ -52,7 +52,12 @@ export interface PlayerState {
 }
 
 export interface DecisionRequest {
-  publicPlay?: { before: PlayerState; card: number; targets: number[] };
+  publicPlay?: {
+    before: PlayerState;
+    card: number;
+    targets: number[];
+    conversion?: { skill: string; as: string; materials: number[] };
+  };
   prompt: ActionPrompt;
   offers: NonEmptyArray<Offer>;
   state: PlayerState;

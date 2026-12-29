@@ -36,10 +36,8 @@ export function createExecution(
   }
   const engine = { ...rules, isLocal };
   // 只在本次出牌引发的询问链内保留起点。请求发出前才按响应者投影。
-  const plays = new WeakMap<
-    State,
-    { before: State; card: number; targets: number[] }
-  >();
+  type PublicPlay = Omit<NonNullable<DecisionRequest["publicPlay"]>, "before">;
+  const plays = new WeakMap<State, { before: State; play: PublicPlay }>();
 
   function request(state: State, seat: number): DecisionRequest | undefined {
     return decisionRequest(mode, match, state, seat);
@@ -55,8 +53,7 @@ export function createExecution(
     ) {
       input.publicPlay = structuredClone({
         before: projectSeat(mode, match, origin.before, seat),
-        card: origin.card,
-        targets: origin.targets,
+        ...origin.play,
       });
     }
     return input;
@@ -71,19 +68,37 @@ export function createExecution(
       result.state.turn === state.turn &&
       result.state.round === state.round
     ) {
-      if (action?.kind === "play" && !state.decision) {
+      if (
+        !state.decision &&
+        (action?.kind === "play" || (action?.kind === "skill" && action.当作))
+      ) {
         for (const { message } of result.events) {
-          if (
-            message.kind !== "played" ||
-            message.character.seat !== seat ||
-            message.face.id !== action.card
-          )
+          if (message.kind !== "played" && message.kind !== "convertedUse")
             continue;
-          plays.set(result.state, {
-            before: state,
-            card: message.face.id,
-            targets: message.characters.map((c) => c.seat),
-          });
+          if (message.character.seat !== seat) continue;
+          const targets = message.characters.map((c) => c.seat);
+          const play: PublicPlay = { card: message.face.id, targets };
+          if (message.kind === "convertedUse") {
+            if (
+              action.kind !== "skill" ||
+              message.skill !== action.skill ||
+              message.face.kind !== action.当作
+            )
+              continue;
+            const materials = message.materials.map((card) => card.id);
+            if (
+              materials.length !== action.cards.length ||
+              materials.some((id, i) => id !== action.cards[i])
+            )
+              continue;
+            play.conversion = {
+              skill: message.skill,
+              as: message.face.kind,
+              materials,
+            };
+          } else if (action.kind !== "play" || action.card !== message.face.id)
+            continue;
+          plays.set(result.state, { before: state, play });
           break;
         }
       } else if (action?.kind === "answer") {

@@ -54,12 +54,13 @@ export async function preview(
   signal?: AbortSignal,
 ) {
   const root = rules.state;
-  const direct =
-    action.kind === "play" &&
-    !!cardEffects(
-      fighterAt(root.fighters, root.turn).hand.find((c) => c.id === action.card)
-        ?.kind ?? "",
-    ).damage;
+  let face: string | undefined;
+  if (action.kind === "play")
+    face = fighterAt(root.fighters, root.turn).hand.find(
+      (card) => card.id === action.card,
+    )?.kind;
+  if (action.kind === "skill") face = action.当作;
+  const direct = !!face && !!cardEffects(face).damage;
   let state = await rules.advance(root, action);
   for (let i = 0; i < 8 && state.decision; i++) {
     signal?.throwIfAborted();

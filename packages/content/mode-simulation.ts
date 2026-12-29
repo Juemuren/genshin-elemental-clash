@@ -1,5 +1,5 @@
 import type { SettledState } from "@gec/engine/control";
-import { shuffle } from "@gec/engine/core";
+import { isLegal, shuffle } from "@gec/engine/core";
 import {
   type Action,
   type Fighter,
@@ -21,7 +21,7 @@ import {
 function sampleState(
   state: PlayerState,
   seed: number,
-  played?: number,
+  played: readonly number[] = [],
 ): SettledState | undefined {
   const { phase } = state;
   if (
@@ -51,10 +51,24 @@ function sampleState(
   );
   if (unknown.length !== count + state.deckCount + state.discardCount) return;
   const random = { seed };
-  if (played !== undefined) {
-    const index = unknown.findIndex((card) => card.id === played);
-    if (index < 0 || !fighterAt(state.fighters, state.turn).handCount) return;
-    fighterAt(fighters, state.turn).hand = unknown.splice(index, 1);
+  // 公开材料可能已在装备区。只将未入可见区域的材料从未知池放回手牌。
+  if (played.length) {
+    const actor = fighterAt(fighters, state.turn);
+    const placed = new Set(
+      Object.values(actor.piles)
+        .flat()
+        .map((card) => card.id),
+    );
+    for (const id of played) {
+      if (placed.has(id)) continue;
+      const index = unknown.findIndex((card) => card.id === id);
+      if (
+        index < 0 ||
+        actor.hand.length >= fighterAt(state.fighters, state.turn).handCount
+      )
+        return;
+      actor.hand.push(...unknown.splice(index, 1));
+    }
   }
   shuffle(random, unknown);
   for (const [i, f] of state.fighters.entries()) {
@@ -121,12 +135,26 @@ export function samplePublicPlay(
   origin: NonNullable<DecisionRequest["publicPlay"]>,
   seed: number,
 ) {
-  const { before, card, targets } = origin;
+  const { before, card, targets, conversion } = origin;
   if (before.phase !== "play" || before.seat === before.turn) return;
-  const rules = samplePosition(before, seed, card);
+  const rules = samplePosition(before, seed, conversion?.materials ?? [card]);
   if (!rules) return;
   const request = rules.request(rules.state);
-  for (const { action } of request?.offers ?? []) {
+  if (!request) return;
+  if (conversion) {
+    const [first, ...rest] = targets;
+    if (first === undefined || conversion.materials[0] !== card) return;
+    const action: Action = {
+      kind: "skill",
+      skill: conversion.skill,
+      当作: conversion.as,
+      cards: conversion.materials.slice(),
+      targets: [first, ...rest],
+    };
+    if (isLegal(request.offers, action)) return { rules, action };
+    return;
+  }
+  for (const { action } of request.offers) {
     if (action.kind !== "play" || action.card !== card) continue;
     const seats = action.targets ?? [action.target];
     if (
@@ -140,7 +168,7 @@ export function samplePublicPlay(
 function samplePosition(
   view: PlayerState,
   seed: number,
-  played?: number,
+  played: readonly number[] = [],
 ): ModeSimulation | undefined {
   const division = simulationDivision(view.mode);
   if (!division) return;

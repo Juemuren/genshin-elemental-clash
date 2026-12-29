@@ -3,7 +3,8 @@ import {
   samplePublicPlay,
 } from "@gec/content/mode-simulation";
 import type { SettledState } from "@gec/engine/control";
-import type { Action } from "@gec/engine/types";
+import { isLegal } from "@gec/engine/core";
+import { type Action, decisionFor } from "@gec/engine/types";
 import type { BotController, DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
 import { decisionContext, type SimulationFactory } from "./decision";
@@ -67,6 +68,25 @@ async function resume(
   return follow(rules, action, input, metrics, signal);
 }
 
+// 选项唯一仍可能有多种选牌顺序。只接受不需选择或所有位置都已固定的回答。
+function forcedAnswer(request: DecisionRequest) {
+  const choices = decisionContext(request).candidates;
+  const [only] = choices;
+  if (choices.length !== 1 || !only || only.action.kind !== "answer") return;
+  const { action, selection } = only;
+  if (!selection || selection.count === 0) return action;
+  const { cards, count, distribution } = selection;
+  if (cards.length !== count) return;
+  if (
+    count > 1 &&
+    (!distribution?.groupBy ||
+      distribution.lanes.some((lane) => lane.count > 1))
+  )
+    return;
+  const answer = { ...action, cards: cards.slice() };
+  if (isLegal(choices, answer)) return answer;
+}
+
 async function follow(
   rules: ModeSimulation,
   action: Action,
@@ -80,6 +100,11 @@ async function follow(
   const expected = JSON.stringify(input);
   for (let i = 0; i < 8 && state.decision; i++) {
     signal?.throwIfAborted();
+    // 双方都能先提交时，按本人视角恢复询问。另一方在采样分支中独立作答。
+    if (state.decision.seat !== input.state.seat) {
+      const decision = decisionFor(state, input.state.seat);
+      if (decision) state = { ...state, decision };
+    }
     const current = rules.request(state);
     if (!current) return;
     if (current.state.seat === input.state.seat)
@@ -87,14 +112,13 @@ async function follow(
         ? { ...rules, state }
         : undefined;
     // 不能猜测其他座位在真实对局中做了什么选择。
-    const choices = decisionContext(current).candidates;
-    const [only] = choices;
-    if (choices.length !== 1 || !only || only.selection) {
+    const answer = forcedAnswer(current);
+    if (!answer) {
       metrics.replay = "ambiguous";
       return;
     }
     metrics.advances++;
-    state = await rules.advance(state, only.action);
+    state = await rules.advance(state, answer);
   }
   if (state.decision) metrics.replay = "depth";
 }

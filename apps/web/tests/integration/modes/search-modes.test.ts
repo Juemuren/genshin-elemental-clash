@@ -1,5 +1,5 @@
 import { simulationDivision } from "@gec/content/mode-setup";
-import { sampleMatch } from "@gec/content/mode-simulation";
+import { sampleMatch, samplePublicPlay } from "@gec/content/mode-simulation";
 import { visibleRelation } from "@gec/content/mode-view";
 import {
   createSearchBot,
@@ -175,6 +175,118 @@ test("回合外首个响应从公开出牌恢复，普通请求和攻击者暗�
       iterations: 4,
     }),
   );
+});
+
+test("公开转化用牌按材料顺序重放，不能借用响应者的手牌", async () => {
+  const match = createExecution("训练模式", {
+    座位: [
+      { character: "琴", local: true },
+      { character: "迪卢克", local: false },
+    ],
+    初始局面: {
+      座位: [{ 手牌: ["决斗之枪", "闪避", "格挡"] }, { 手牌: ["闪避"] }],
+    },
+  });
+  const start = await match.engine.start(42);
+  const draw = await match.act(start.state, 0, { kind: "draw", count: 0 });
+  if (!draw.ok) throw new Error("未进入出牌阶段");
+  const player = fighterAt(draw.state.fighters, 0);
+  const weapon = player.hand.find((card) => card.kind === "决斗之枪");
+  if (!weapon) throw new Error("缺少武器");
+  player.hand = player.hand.filter((card) => card !== weapon);
+  player.piles.装备区 = [weapon];
+  const cards = player.hand.map((card) => card.id).reverse();
+  const action: Action = {
+    kind: "skill",
+    skill: "斗士",
+    当作: "普通攻击",
+    targets: [1],
+    cards,
+  };
+  const result = await match.act(draw.state, 0, action);
+  if (!result.ok) throw new Error("转化失败");
+  const input = match.botRequest(result.state, 1);
+  if (!input?.publicPlay) throw new Error("缺少公开转化事件");
+  const { publicPlay, ...request } = input;
+  const replay = samplePublicPlay(publicPlay, 1000);
+  if (!replay) throw new Error("未恢复转化操作");
+  expect(replay.action).toEqual(action);
+  const next = await replay.rules.advance(replay.rules.state, replay.action);
+  expect(replay.rules.request(next)).toEqual(request);
+  const own = request.state.player.hand[0];
+  if (!own || !publicPlay.conversion) throw new Error("缺少材料");
+  expect(
+    samplePublicPlay(
+      {
+        ...publicPlay,
+        conversion: {
+          ...publicPlay.conversion,
+          materials: [publicPlay.card, own.id],
+        },
+      },
+      1000,
+    ),
+  ).toBeUndefined();
+});
+
+test("同时拼点从本座位恢复，对手未公开的提交不改变本人的请求和搜索", async () => {
+  const match = createExecution("训练模式", {
+    座位: [
+      { character: "琴", local: true },
+      { character: "迪卢克", local: false },
+    ],
+    初始局面: {
+      座位: [
+        { 手牌: ["蔓生飞叶", "普通攻击", "格挡"] },
+        { 手牌: ["闪避", "格挡"] },
+      ],
+    },
+  });
+  const start = await match.engine.start(42);
+  const draw = await match.act(start.state, 0, { kind: "draw", count: 0 });
+  if (!draw.ok) throw new Error("未进入出牌阶段");
+  const card = fighterAt(draw.state.fighters, 0).hand.find(
+    (c) => c.kind === "蔓生飞叶",
+  );
+  if (!card) throw new Error("缺少拼点牌");
+  const play = await match.act(draw.state, 0, {
+    kind: "play",
+    card: card.id,
+    target: 1,
+  });
+  if (!play.ok) throw new Error("未发起拼点");
+  const input = match.botRequest(play.state, 1);
+  if (!input?.publicPlay) throw new Error("缺少公开出牌");
+  const decide = async (request: typeof input) => {
+    const observe = vi.fn();
+    const bot = createSearchBot(
+      sampleMatch,
+      { iterations: 4, depth: 3 },
+      undefined,
+      observe,
+    );
+    const action = await bot(request);
+    expect(observe).toHaveBeenCalledWith(
+      expect.objectContaining({ replay: "publicPlay", iterations: 4 }),
+    );
+    expect(isLegal(request.offers, action)).toBe(true);
+    return action;
+  };
+  const expected = await decide(input);
+  const hand = fighterAt(play.state.fighters, 0).hand;
+  expect(hand).toHaveLength(2);
+  for (const material of hand) {
+    const chosen = await match.act(play.state, 0, {
+      kind: "answer",
+      option: "confirm",
+      cards: [material.id],
+    });
+    if (!chosen.ok) throw new Error("提交失败");
+    const next = match.botRequest(chosen.state, 1);
+    if (!next) throw new Error("缺少对手提交后的请求");
+    expect(next).toEqual(input);
+    expect(await decide(next)).toEqual(expected);
+  }
 });
 
 test("关卡和未注册模式不提供常规模拟", () => {
