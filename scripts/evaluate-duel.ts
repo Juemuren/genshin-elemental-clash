@@ -3,7 +3,7 @@ import { fork } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 
-import { parseArgs } from "node:util";
+import { duelOptions } from "./duel-options.ts";
 
 type Runtime = typeof import("@gec/web/evaluation");
 type Step = Parameters<
@@ -13,31 +13,32 @@ type Progress = { character: string; seed: number; candidateSeat: number } & (
   | { event: "starting" | "completed" }
   | ({ event: "playing" } & Step)
 );
-const characters = ["琴", "迪卢克"];
-const seeds = Array.from({ length: 25 }, (_, i) => 100 + i);
-const seats = [0, 1];
-const totalGames = characters.length * seeds.length * seats.length;
-const lightweight = process.env.DUEL_OPPONENT === "light";
+
+const worker = process.argv[2] === "--worker" && !!process.send;
+const args = process.argv.slice(worker ? 5 : 2);
+const config = duelOptions(args, process.env);
+if (!config) process.exit(0);
+const {
+  characters,
+  totalGames,
+  seed,
+  seedCount,
+  targetWinRate,
+  budget,
+  lightweight,
+  progress,
+  details,
+  seconds,
+  output,
+  maxDecisions,
+} = config;
 const requiredWinRate = 0.75;
-const budget = {
-  iterations: Number(process.env.DUEL_ITERATIONS ?? 12),
-  depth: Number(process.env.DUEL_DEPTH ?? 5),
-};
+const seats = [0, 1];
 
 function supervise() {
-  const {
-    values: { progress },
-  } = parseArgs({ options: { progress: { type: "string", default: "game" } } });
-  assert(
-    progress === "game" || progress === "round" || progress === "decision",
-    "--progress 可选 game、round 或 decision",
-  );
-  const seconds = Number(process.env.DUEL_TIMEOUT_SECONDS ?? 3600);
   const timeout = seconds * 1000;
-  if (!Number.isSafeInteger(seconds) || seconds < 1 || timeout > 2_147_483_647)
-    throw new Error("DUEL_TIMEOUT_SECONDS 必须是 1 到 2147483 之间的整数");
-  mkdirSync("test-results/duel", { recursive: true });
-  const directory = mkdtempSync(join("test-results", "duel", "run-"));
+  mkdirSync(output, { recursive: true });
+  const directory = mkdtempSync(join(output, "run-"));
   const started = Date.now();
 
   let completed = 0;
@@ -46,7 +47,7 @@ function supervise() {
     "--worker",
     directory,
     String(started + timeout),
-    progress,
+    ...args,
   ]);
   child.on("message", (message: Progress) => {
     const gameNumber = completed + 1;
@@ -97,7 +98,7 @@ function supervise() {
   });
 }
 
-if (process.argv[2] === "--worker" && process.send) {
+if (worker) {
   const { createServer } = await import("vite");
   const server = await createServer({
     configFile: false,
@@ -111,7 +112,7 @@ if (process.argv[2] === "--worker" && process.send) {
     )) as Runtime;
     const directory = process.argv[3];
     assert(directory);
-    await run(runtime, directory, Number(process.argv[4]), process.argv[5]);
+    await run(runtime, directory, Number(process.argv[4]));
   } finally {
     await server.close();
   }
@@ -129,9 +130,9 @@ async function run(
   }: Runtime,
   directory: string,
   deadline: number,
-  progress: string | undefined,
 ) {
   let completed = 0;
+  const seeds = Array.from({ length: seedCount }, (_, i) => seed + i);
   function notify(message: Progress) {
     if (Date.now() >= deadline)
       throw new Error("单挑整轮评测超时，本轮不计入验收");
@@ -206,7 +207,7 @@ async function run(
         座位: characters.map((character, i) => ({ character, local: i === 0 })),
       },
       // 双方可反复回血、补充护盾和重洗弃牌，长局保留到引擎实际结算。
-      maxDecisions: 20000,
+      maxDecisions,
       seeds,
       seats,
       candidate: () => {
@@ -278,7 +279,7 @@ async function run(
       else if (wins === 0) pairs.bothLosses++;
       else pairs.split++;
     }
-    const details = process.env.DUEL_DETAILS === "1";
+
     saveReport({
       characters,
       search: searchStats.summary(),
@@ -320,12 +321,16 @@ async function run(
   assert.equal(completed, totalGames);
   if (Date.now() >= deadline)
     throw new Error("单挑整轮评测超时，本轮不计入验收");
+  const targetMet = overall.winRate >= targetWinRate;
   const accepted = !lightweight && overall.winRate >= requiredWinRate;
   saveReport({
     budget,
     seeds,
     ...overall,
+    targetWinRate,
     requiredWinRate,
+    targetMet,
+    maxDecisions,
     opponent: lightweight ? "light" : "basic",
     accepted,
     decisions,
@@ -339,7 +344,9 @@ async function run(
     ),
   });
   const verdict = accepted ? "通过" : "未通过";
+  const targetLabel = targetMet ? " · 达到自定目标" : " · 未达到自定目标";
+  const target = targetWinRate === requiredWinRate ? "" : targetLabel;
   console.info(
-    `MCTS ${overall.wins} 胜 ${overall.draws} 平 ${overall.losses} 负 · 胜率 ${(overall.winRate * 100).toFixed(1)}% · ${lightweight ? "轻量对照" : verdict}`,
+    `MCTS ${overall.wins} 胜 ${overall.draws} 平 ${overall.losses} 负 · 胜率 ${(overall.winRate * 100).toFixed(1)}% · ${lightweight ? "轻量对照" : verdict}${target}`,
   );
 }

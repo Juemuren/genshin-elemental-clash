@@ -56,15 +56,26 @@ const report = await evaluate({
 
 #### 单挑 MCTS 对战
 
-在仓库根目录运行 `pnpm evaluate:duel`。[对战评测](../../scripts/evaluate-duel.ts) 使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。[常规集成测试](tests/integration/modes/mcts-match.test.ts) 只用一个种子轮换座位，验证流程。
+在仓库根目录运行 `pnpm evaluate:duel`。[对战评测](../../scripts/evaluate-duel.ts) 默认使用种子 100 至 124，分别进行琴对琴、迪卢克对迪卢克。每个角色、每个种子进行两局，保持两座位的起手牌和牌堆顺序不变，只交换 MCTS 与基础人机的座位，共 100 局。[常规集成测试](tests/integration/modes/mcts-match.test.ts) 只用一个种子轮换座位，验证流程。
+
+运行 `pnpm evaluate:duel --help` 查看全部参数。显式命令行选项优先于对应环境变量，未指定时采用默认值。环境变量名在选项名前加 `DUEL_`，转为大写并用下划线替换连字符。例如 `--timeout-seconds` 对应 `DUEL_TIMEOUT_SECONDS`。布尔值支持 `1`、`0`、`true`、`false`。用 `--no-details` 可覆盖 `DUEL_DETAILS=1`。
+
+`--games` 是总局数，必须能被角色数乘以 2 整除。`--character` 接受逗号分隔的角色名。每个角色从 `--seed` 指定的种子开始递增，每个种子交换一次座位。
+
+```sh
+pnpm evaluate:duel --character 琴 --seed 100 --games 2 --progress round
+pnpm evaluate:duel --iterations 12 --depth 5 --opponent light --details
+```
+
+`--max-decisions` 设置单局决策上限，默认为 20000。`--win-rate` 指定 0 到 1 之间的自定义胜率目标，汇总报告用 `targetMet` 标明是否达到目标。`accepted` 仍按基础人机对手和 75% 胜率判定。
 
 默认对手使用房间的基础人机。将 `DUEL_OPPONENT` 设为 `light` 可单独对照轻量策略，这组结果不参与验收。每次搜索默认迭代 12 次，每次迭代最多搜索 5 层，唯一的强制响应和估值前补完的响应另计。可用环境变量 `DUEL_ITERATIONS` 和 `DUEL_DEPTH` 分别调整这两项正整数预算。比较预算时每次只改一项，保持种子、角色和运行环境一致。
 
 [评测入口](../../scripts/evaluate-duel.ts) 默认给整轮一小时，可在启动前用 `DUEL_TIMEOUT_SECONDS` 指定总秒数。时限涵盖启动、所有角色和种子，不会随换局重新计算。到时由父进程终止评测，不将部分结果计为通过。
 
-每次运行独立写入控制台提示的 `test-results/duel/run-*` 目录。默认在每局开始时输出一行，显示局序号、角色、种子和 MCTS 先后手。用 `pnpm evaluate:duel --progress round` 追加每轮首次决策的提示，或用 `pnpm evaluate:duel --progress decision` 显示每次决策。显式指定 `--progress game` 可使用默认粒度。进度只在对应事件发生时更新。
+用 `--output` 指定结果根目录。每次运行默认写入独立的 `test-results/duel/run-*` 目录。默认在每局开始时输出一行，显示局序号、角色、种子和 MCTS 先后手。用 `pnpm evaluate:duel --progress round` 追加每轮首次决策的提示，或用 `pnpm evaluate:duel --progress decision` 显示每次决策。显式指定 `--progress game` 可使用默认粒度。进度只在对应事件发生时更新。
 
-`progress.jsonl` 保存开局、结算和所选粒度的进度，`games.jsonl` 逐局保存结果和耗时。终端最后显示胜平负、胜率和验收结果。`reports.jsonl` 的前两份报告分别给出两组同角色对局的战绩与耗时，以及双方推演的引擎推进次数、完成的搜索迭代数、超时率和回退原因，最后一份汇总总体、先后手和各角色的胜率。按 [验收标准](../../docs/proposals/高级人工智能.md#对战评测与验收) 查看最后一份报告的 `accepted`。脚本正常退出仅表示评测完成。将环境变量 `DUEL_DETAILS` 设为 `1` 可同时输出逐局数据。达到决策上限会中止整组评测，不将未结束的对局算成平局。
+`progress.jsonl` 保存开局、结算和所选粒度的进度，`games.jsonl` 逐局保存结果和耗时。终端最后显示胜平负、胜率和验收结果。`reports.jsonl` 按角色分别给出同角色对局的战绩与耗时，以及双方推演的引擎推进次数、完成的搜索迭代数、超时率和回退原因，最后一份汇总总体、先后手和各角色的胜率。按 [验收标准](../../docs/proposals/高级人工智能.md#对战评测与验收) 查看最后一份报告的 `accepted`。脚本正常退出仅表示评测完成。将环境变量 `DUEL_DETAILS` 设为 `1` 可同时输出逐局数据。达到决策上限会中止整组评测，不将未结束的对局算成平局。
 
 | 统计字段                 | 含义                                           |
 | ------------------------ | ---------------------------------------------- |
