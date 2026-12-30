@@ -5,16 +5,16 @@
   "dependencies": {
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
-    "@playwright/test": "^1.65.2",
-    "github-slugger": "^2.0.0",
-    "markdown-it": "^15.0.3",
-    "pdf-lib": "^1.17.1",
-    "vite": "^8.4.1"
+    "@playwright/test": "catalog:",
+    "github-slugger": "catalog:",
+    "markdown-it": "catalog:",
+    "pdf-lib": "catalog:",
+    "vite": "catalog:"
   },
   "scripts": {
     "test": "pnpm -w exec vitest run apps/publication/tests/"
   },
   "devDependencies": {
-    "vitest": "^5.1.2"
+    "vitest": "catalog:"
   }
 }

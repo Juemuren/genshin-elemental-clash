@@ -20,6 +20,6 @@
     "test": "pnpm -w exec vitest run packages/data/tests/"
   },
   "devDependencies": {
-    "vitest": "^5.1.2"
+    "vitest": "catalog:"
   }
 }

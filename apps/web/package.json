@@ -6,35 +6,35 @@
   },
   "type": "module",
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
+    "@emotion/react": "catalog:",
+    "@emotion/styled": "catalog:",
     "@gec/content": "workspace:*",
     "@gec/controllers": "workspace:*",
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
     "@gec/engine": "workspace:*",
-    "ajv": "^8.20.0",
-    "effect": "^4.2.0",
-    "github-slugger": "^2.0.0",
-    "i18next": "^27.2.10",
-    "jsqr": "^1.4.0",
-    "lucide-react": "^1.91.0",
-    "markdown-it": "^15.0.3",
-    "motion": "^14.14.0",
-    "qrcode.react": "^4.2.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.3",
-    "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "ajv": "catalog:",
+    "effect": "catalog:",
+    "github-slugger": "catalog:",
+    "i18next": "catalog:",
+    "jsqr": "catalog:",
+    "lucide-react": "catalog:",
+    "markdown-it": "catalog:",
+    "motion": "catalog:",
+    "qrcode.react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-i18next": "catalog:",
+    "zod": "catalog:",
+    "zustand": "catalog:"
   },
   "scripts": {
     "test": "pnpm -w exec vitest run apps/web/tests/",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "@playwright/test": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }
