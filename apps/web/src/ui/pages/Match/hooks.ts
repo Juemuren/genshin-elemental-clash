@@ -18,7 +18,7 @@ export function useInteraction(
   input: DecisionInput = empty,
   auto: boolean,
   submit: (action: Action) => void,
-  revision?: number,
+  revision?: string,
 ) {
   const intent = decisionIntent(input);
   const identity = revision ?? input;

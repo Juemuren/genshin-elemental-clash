@@ -67,14 +67,18 @@ export function useNavigation(
     {},
   );
   const [focus, setFocus] = useState<Area>();
-  const [previous, change] = useState(identity);
+  const [previous, change] = useState({ identity, seat: game.seat });
   const [ending, end] = useState(false);
   const [inspect, inspectObject] = useState(false);
-  if (identity !== previous) {
-    change(identity);
+  if (identity !== previous.identity) {
+    change({ identity, seat: game.seat });
     carry(undefined);
     setFocus(undefined);
-    remember({ hand: memory.hand });
+    if (previous.seat === game.seat) remember({ hand: memory.hand });
+    else {
+      onOrder([]);
+      remember({});
+    }
     end(false);
     inspectObject(false);
     details.clear();
@@ -171,13 +175,13 @@ export function useNavigation(
     groups.find((g) => g.area === focus) ?? (primary ? groups[0] : undefined);
   const area = group?.area;
   // 预览行可能整个消失。保留自动聚焦的行，避免下一次按键直接触发“跳过”。
-  if (!focus && area?.startsWith("row") && previous === identity)
+  if (!focus && area?.startsWith("row") && previous.identity === identity)
     setFocus(area);
   const items: Item[] = group?.items ?? [];
   const position = area ? memory[area] : undefined;
   const { id, index, stale } = locate(items, position);
   // 同一决策刷新候选时，首次高亮的项也可能消失。确认前先让玩家看到新的焦点。
-  if (area && id !== undefined && !position && previous === identity)
+  if (area && id !== undefined && !position && previous.identity === identity)
     remember({ ...memory, [area]: { id, index } });
   const active =
     enabled &&

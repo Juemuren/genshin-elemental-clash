@@ -19,7 +19,10 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
 
   const perspectives = useMatch((s) => s.perspectives);
   const switchSeat = useMatch((s) => s.switchSeat);
-  const revision = useMatch((s) => s.decisionId);
+  const decisionId = useMatch((s) => s.decisionId);
+  // 手动换座不会推进对局指令，但选择草稿和导航都属于当前座位。
+  const revision =
+    decisionId === undefined ? undefined : `${game.seat}:${decisionId}`;
   const locked = useMatch(
     (state) =>
       state.paused ||
@@ -32,8 +35,18 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
   const events = useMatch((state) => state.events);
   const submit = useMatch((state) => state.submit);
   const error = useMatch((state) => state.error);
-  const [pile, setPile] = useState<{ seat: Seat; name: string }>();
-  const [pilesOpen, setPilesOpen] = useState(false);
+  const [dialog, setDialog] = useState<
+    | { kind: "character"; viewer: Seat; seat: Seat; name: string }
+    | { kind: "training"; viewer: Seat }
+  >();
+  if (dialog && dialog.viewer !== game.seat) setDialog(undefined);
+  const pile = dialog?.kind === "character" ? dialog : undefined;
+  function openPile(seat: Seat, name: string) {
+    setDialog({ kind: "character", viewer: game.seat, seat, name });
+  }
+  function managePiles() {
+    if (game.editablePiles) setDialog({ kind: "training", viewer: game.seat });
+  }
   const [pendingSurrender, setPendingSurrender] = useState<typeof game>();
   const leaving = !!game && pendingSurrender === game;
   const details = useDetails();
@@ -115,11 +128,9 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     details,
     hand,
     rows,
-    locked || help || pilesOpen || !!pile,
+    locked || help || !!dialog,
     revision ?? game,
-    () => {
-      if (game.editablePiles) setPilesOpen(true);
-    },
+    managePiles,
     leaving,
     (value) => setPendingSurrender(value ? game : undefined),
     truce,
@@ -153,9 +164,10 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     events,
     error,
     pile,
-    setPile,
-    pilesOpen,
-    setPilesOpen,
+    openPile,
+    pilesOpen: dialog?.kind === "training",
+    managePiles,
+    closePile: () => setDialog(undefined),
     setPendingSurrender,
     leaving,
     details,

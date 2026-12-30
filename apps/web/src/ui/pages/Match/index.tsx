@@ -10,7 +10,7 @@ import { Distribution } from "./Distribution";
 import { DuelPanel } from "./DuelPanel";
 import { Effects } from "./Effects";
 import { FighterPanel } from "./FighterPanel";
-import { MatchInfo, useInfoPanel } from "./MatchInfo";
+import { MatchInfo } from "./MatchInfo";
 import { Observation } from "./Observation";
 import { FloatingDetails, Help } from "./Overlays";
 import { PlayerFooter } from "./PlayerFooter";
@@ -18,10 +18,13 @@ import { StatisticsButton } from "./Statistics";
 import { opponentSeats } from "./seats";
 import * as S from "./styles";
 import { TrainingPiles } from "./TrainingPiles";
-import { type MatchProps, usePlayerView } from "./usePlayerView";
+import {
+  type MatchProps,
+  type PlayerViewModel,
+  usePlayerView,
+} from "./usePlayerView";
 export function MatchScreen(props: MatchProps) {
   const { game } = props;
-  const panel = useInfoPanel();
   const { t } = useTranslation();
   const events = useMatch((state) => state.events);
   const lastEvent = events.at(-1);
@@ -57,42 +60,35 @@ export function MatchScreen(props: MatchProps) {
           <Broadcast events={liveEvents} />
         )}
       </S.Center>
-      <PlayerView key={game.seat} {...props} panel={panel} />
+      <PlayerView {...props} />
       {props.help && <Help close={props.closeHelp} seat={game.seat} />}
     </S.Board>
   );
 }
 
-function PlayerView(
-  props: MatchProps & { panel: ReturnType<typeof useInfoPanel> },
-) {
+function PlayerView(props: MatchProps) {
   const view = usePlayerView(props);
   const observation = useMatch((s) => s.observation);
   const {
     game,
     help,
     t,
-    revision,
     locked,
     events,
-    error,
     pile,
-    setPile,
+    openPile,
+    closePile,
     pilesOpen,
-    setPilesOpen,
+    managePiles,
     details,
     detail,
-    continuingSkill,
-    preview,
     distributing,
     nav,
     targeting,
     targetSeats,
     targetControl,
     pileCards,
-    interaction,
   } = view;
-  const { actions, submitAction } = interaction;
   const board = (
     <div
       style={{ display: "contents" }}
@@ -113,7 +109,7 @@ function PlayerView(
               <FighterPanel
                 {...fighterAt(game.fighters, seat)}
                 cursor={nav.at("seat", seat) || nav.at("public", seat)}
-                openPile={(name) => setPile({ seat, name })}
+                openPile={(name) => openPile(seat, name)}
                 seat={seat}
                 phase={
                   game.turn === seat && !game.result ? game.phase : undefined
@@ -130,24 +126,9 @@ function PlayerView(
       {observation ? (
         <Observation game={game} observation={observation} />
       ) : (
-        <ActionBar view={view} />
-      )}
-      {distributing && continuingSkill && (
-        <Distribution
-          inert={help || locked}
-          key={revision ?? preview.map((card) => card.id).join("-")}
-          seat={game.seat}
-          cards={preview}
-          offers={actions}
-          title={entity(t, "skills", continuingSkill, "name")}
-          inspect={details.bind}
-          clear={details.clear}
-          submit={submitAction}
-          error={error && formatMessage(t, error)}
-        />
+        <DecisionControls key={`controls:${game.seat}`} view={view} />
       )}
       <MatchInfo
-        panel={props.panel}
         browsing={nav.at("log")}
         counters={
           <S.MatchCounters
@@ -156,7 +137,7 @@ function PlayerView(
             aria-label={
               game.editablePiles ? copy(t, "pile.management") : undefined
             }
-            onClick={game.editablePiles ? () => setPilesOpen(true) : undefined}
+            onClick={game.editablePiles ? managePiles : undefined}
             data-guide="counters"
             data-cursor={nav.at("pile")}
           >
@@ -180,7 +161,7 @@ function PlayerView(
         events={events}
         inert={help}
       />
-      <PlayerFooter view={view} />
+      <PlayerFooter key={`footer:${game.seat}`} view={view} />
       {!help && !locked && detail && <FloatingDetails detail={detail} />}
     </div>
   );
@@ -191,14 +172,50 @@ function PlayerView(
         <CharacterPileDialog
           name={pile.name}
           cards={pileCards}
-          close={() => setPile(undefined)}
+          close={closePile}
         />
       ) : null}
       {pilesOpen && game.editablePiles && (
         <TrainingPiles
           piles={game.editablePiles}
           locked={!!game.result || game.preview.length > 0}
-          close={() => setPilesOpen(false)}
+          close={closePile}
+        />
+      )}
+    </>
+  );
+}
+
+function DecisionControls({ view }: { view: PlayerViewModel }) {
+  const {
+    game,
+    help,
+    t,
+    revision,
+    locked,
+    error,
+    details,
+    continuingSkill,
+    preview,
+    distributing,
+    interaction,
+  } = view;
+  const { actions, submitAction } = interaction;
+  return (
+    <>
+      <ActionBar view={view} />
+      {distributing && continuingSkill && (
+        <Distribution
+          inert={help || locked}
+          key={revision ?? preview.map((card) => card.id).join("-")}
+          seat={game.seat}
+          cards={preview}
+          offers={actions}
+          title={entity(t, "skills", continuingSkill, "name")}
+          inspect={details.bind}
+          clear={details.clear}
+          submit={submitAction}
+          error={error && formatMessage(t, error)}
         />
       )}
     </>

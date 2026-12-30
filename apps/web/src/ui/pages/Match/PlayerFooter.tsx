@@ -14,7 +14,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
     game,
     help,
     t,
-    setPile,
+    openPile,
     setPendingSurrender,
     leaving,
     details,
@@ -145,7 +145,7 @@ export function PlayerFooter({ view }: { view: PlayerViewModel }) {
         <FighterPanel
           {...game.player}
           cursor={nav.at("seat", game.seat) || nav.at("public", game.seat)}
-          openPile={(name) => setPile({ seat: game.seat, name })}
+          openPile={(name) => openPile(game.seat, name)}
           seat={game.seat}
           phase={
             game.turn === game.seat && !game.result ? game.phase : undefined

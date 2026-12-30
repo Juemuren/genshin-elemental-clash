@@ -117,24 +117,7 @@ export function EventMessage({
 type Game = NonNullable<ReturnType<typeof matchStore.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 
-// 浏览状态属于整局，切换视角时只重新绑定当前座位的 DOM 和操作。
-export function useInfoPanel() {
-  return {
-    tab: useState<keyof typeof tabLabels>("matchLog"),
-    seat: useState<Seat>(),
-    draft: useState(""),
-    unread: useState(false),
-    position: useRef<{
-      seat?: Seat;
-      top: number;
-      follow: boolean;
-      last?: GameEvent["id"];
-    }>({ top: 0, follow: true }),
-  };
-}
-
 export function MatchInfo({
-  panel,
   browsing,
   counters,
   game,
@@ -142,7 +125,6 @@ export function MatchInfo({
   inert,
   inspect,
 }: {
-  panel: ReturnType<typeof useInfoPanel>;
   browsing?: boolean;
   counters: React.ReactNode;
   game: Game;
@@ -151,17 +133,15 @@ export function MatchInfo({
   inspect: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const [tab, setTab] = panel.tab;
-  const [draft, setDraft] = panel.draft;
-  const [seat, setSeat] = panel.seat;
-  const [unread, setUnread] = panel.unread;
-  const { position } = panel;
+  const [tab, setTab] = useState<"objective" | "matchLog" | "chat">("matchLog");
   useEffect(() => {
     if (browsing) setTab("matchLog");
-  }, [browsing, setTab]);
+  }, [browsing]);
   const messages = useMatch((state) => state.messages);
   const sendChat = useMatch((state) => state.sendChat) ?? receiveChat;
+  const [draft, setDraft] = useState("");
   const chat = useRef<HTMLDivElement>(null);
+  const [seat, setSeat] = useState<Seat>();
   const log = useRef<HTMLDivElement>(null);
   const drag = useRef<{
     id: number;
@@ -199,12 +179,18 @@ export function MatchInfo({
     },
   };
   const shown = useMemo(() => logRows(events, seat), [events, seat]);
-
+  const position = useRef({
+    seat,
+    top: 0,
+    follow: true,
+    last: shown.at(-1)?.id,
+  });
+  const [unread, setUnread] = useState(false);
   const followLog = useCallback(() => {
     position.current.follow = true;
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
     setUnread(false);
-  }, [position, setUnread]);
+  }, []);
   const last = shown.at(-1)?.id;
   useLayoutEffect(() => {
     const previous = position.current;
@@ -217,7 +203,7 @@ export function MatchInfo({
     }
     previous.last = last;
     previous.seat = seat;
-  }, [tab, seat, last, followLog, position, setUnread]);
+  }, [tab, seat, last, followLog]);
   useEffect(() => {
     if (tab === "chat" && messages.length && chat.current)
       chat.current.scrollTop = chat.current.scrollHeight;
