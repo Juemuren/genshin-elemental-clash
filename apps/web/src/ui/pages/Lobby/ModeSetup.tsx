@@ -11,6 +11,8 @@ import {
 import { nextSeed } from "../../../infrastructure/services";
 import { Button } from "../../components/Button";
 import { Choice } from "../../components/Choice";
+import { useBotConfirmation } from "../../components/ConfirmBasic";
+import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import { LocalSeat } from "./RoomSeat";
@@ -29,6 +31,10 @@ export function ModeSetup({
   const [min, max] = definition?.阵营.人数 ?? [2, 2];
   const [count, setCount] = useState(min);
   const [randomSeats, setRandomSeats] = useState(false);
+  const [watch, setWatch] = useState(false);
+  const start = useMatch((s) => s.start);
+  const busy = useMatch((s) => s.busy);
+  const { confirmBots, confirmation } = useBotConfirmation();
   const [group, setGroup] = useState(0);
   const [bots, setBots] = useState<(BotType | undefined)[]>([]);
   const factionCount = Math.min(
@@ -40,10 +46,14 @@ export function ModeSetup({
   );
   if (!definition) return null;
   const groups = definition.阵营.控制分配?.[count];
-  const opponents = Array.from({ length: count - 1 }, (_, i) => bots[i]);
+  const opponents = Array.from(
+    { length: watch ? count : count - 1 },
+    (_, i) => bots[i],
+  );
   const full = opponents.every((bot) => bot !== undefined);
   return (
     <S.Setup>
+      {confirmation}
       <S.RoomControls data-region="setup">
         {factionCount > 0 &&
           availableFactions.map((faction) => (
@@ -80,13 +90,33 @@ export function ModeSetup({
               onChange={(next) => {
                 setCount(next);
                 setGroup(0);
-                setBots((current) => current.slice(0, next - 1));
+                setBots((current) => current.slice(0, watch ? next : next - 1));
               }}
             />
           </div>
         )}
         <SeatOrder random={randomSeats} change={setRandomSeats} />
-        {!randomSeats && (
+        <label>
+          <input
+            type="checkbox"
+            checked={watch}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setBots(
+                enabled
+                  ? [
+                      ...opponents.slice(0, group),
+                      undefined,
+                      ...opponents.slice(group),
+                    ]
+                  : opponents.filter((_, i) => i !== group),
+              );
+              setWatch(enabled);
+            }}
+          />
+          {copy(t, "lobby.spectate")}
+        </label>
+        {!watch && !randomSeats && (
           <div>
             {copy(t, "lobby.controlledSeats")}
             <Choice
@@ -132,7 +162,7 @@ export function ModeSetup({
                   .map((n) => definition.阵营.座位身份?.[n - 1])
                   .join("、")}`
               : undefined;
-          if (position === group)
+          if (!watch && position === group)
             return (
               <LocalSeat
                 mode={mode}
@@ -142,7 +172,7 @@ export function ModeSetup({
                 occupant="player"
               />
             );
-          const index = position < group ? position : position - 1;
+          const index = watch || position < group ? position : position - 1;
           const bot = opponents[index];
           const change = (next?: BotType) =>
             setBots(
@@ -173,12 +203,12 @@ export function ModeSetup({
           data-start=""
           type="button"
           variant="primary"
-          disabled={!full || factions.length !== factionCount}
+          disabled={busy || !full || factions.length !== factionCount}
           onClick={() => {
             const draft = draftLocalMatch(
               definition,
               count,
-              group,
+              watch ? undefined : group,
               nextSeed(),
               factions,
               {
@@ -186,7 +216,12 @@ export function ModeSetup({
                 shuffleSeed: randomSeats ? nextSeed() : undefined,
               },
             );
-            if (full) enter(assignBots(draft, opponents));
+            if (!full) return;
+            const room = assignBots(draft, opponents);
+            if (!watch) return enter(room);
+            confirmBots(mode, room.bots, (bots) => {
+              void start({ mode, setup: draft.finish([]), bots });
+            });
           }}
         >
           {copy(t, "lobby.startMatch")}

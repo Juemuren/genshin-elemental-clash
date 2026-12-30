@@ -26,6 +26,7 @@ export function TrainingSetup({
   const { t } = useTranslation(["translation", "training"]);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const [first, setFirst] = useState<BotType>();
   const [bot, setBot] = useState<BotType>("idleBot");
   const [picks, setPicks] = useState<{ player?: string; bot: string }>({
     bot: setup.默认对手,
@@ -40,35 +41,51 @@ export function TrainingSetup({
   return (
     <Room.Setup>
       {confirmation}
+      <Room.RoomControls data-region="setup">
+        <label>
+          <input
+            type="checkbox"
+            checked={!!first}
+            onChange={(e) =>
+              setFirst(e.target.checked ? "basicBot" : undefined)
+            }
+          />
+          {copy(t, "lobby.spectate")}
+        </label>
+      </Room.RoomControls>
       <Room.RoomSeats
         data-region="seats"
         aria-label={copy(t, "lobby.roomSeats")}
       >
-        {(["player", "bot"] as const).map((occupant, index) => (
-          <LocalSeat
-            mode={mode}
-            key={occupant}
-            number={index + 1}
-            occupant={occupant}
-            name={
-              picks[occupant] &&
-              t("seatCharacter", {
-                ns: "training",
-                occupant: copy(
-                  t,
-                  occupant === "bot" ? botLabels[bot] : "fighter.localSeat",
-                ),
-                character: entity(t, "characters", picks[occupant], "name"),
-              })
-            }
-            bot={occupant === "bot" ? bot : undefined}
-            onChangeBot={occupant === "bot" ? setBot : undefined}
-            onChooseCharacter={() => {
-              setSeat(occupant);
-              dialog.current?.showModal();
-            }}
-          />
-        ))}
+        {(["player", "bot"] as const).map((occupant, index) => {
+          const controller = occupant === "bot" ? bot : first;
+          const change = occupant === "bot" ? setBot : setFirst;
+          return (
+            <LocalSeat
+              mode={mode}
+              key={occupant}
+              number={index + 1}
+              occupant={first ? "bot" : occupant}
+              name={
+                picks[occupant] &&
+                t("seatCharacter", {
+                  ns: "training",
+                  occupant: copy(
+                    t,
+                    controller ? botLabels[controller] : "fighter.localSeat",
+                  ),
+                  character: entity(t, "characters", picks[occupant], "name"),
+                })
+              }
+              bot={controller}
+              onChangeBot={controller ? change : undefined}
+              onChooseCharacter={() => {
+                setSeat(occupant);
+                dialog.current?.showModal();
+              }}
+            />
+          );
+        })}
       </Room.RoomSeats>
       <Room.RoomActions data-region="start">
         {error && <p role="alert">{formatMessage(t, error)}</p>}
@@ -80,18 +97,22 @@ export function TrainingSetup({
           onClick={() => {
             const player = picks.player;
             if (!player) return;
-            confirmBots(mode, { 1: bot }, (bots) => {
-              void start({
-                mode,
-                setup: {
-                  座位: [
-                    { character: player, local: true },
-                    { character: picks.bot, local: false },
-                  ],
-                },
-                bots,
-              });
-            });
+            confirmBots(
+              mode,
+              first ? { 0: first, 1: bot } : { 1: bot },
+              (bots) => {
+                void start({
+                  mode,
+                  setup: {
+                    座位: [
+                      { character: player, local: !first },
+                      { character: picks.bot, local: false },
+                    ],
+                  },
+                  bots,
+                });
+              },
+            );
           }}
         >
           {t("start", { ns: "training" })}

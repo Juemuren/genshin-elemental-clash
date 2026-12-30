@@ -65,6 +65,7 @@ const recordSchema = z.strictObject({
   }),
   commands: z.array(
     z.discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("takeover"), seat: index }),
       z.strictObject({
         kind: z.literal("action"),
         seat: index,

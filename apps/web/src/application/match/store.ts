@@ -12,6 +12,7 @@ import {
   type Snapshot,
   snapshotVersion,
 } from "../record";
+import type { BotType } from "../room";
 import { ControllerFailure } from "../thinking-time";
 import { openMatch, type RunningMatch } from "./bots";
 import { appendMessage, type ChatMessage } from "./chat";
@@ -38,6 +39,7 @@ type Executing = {
   kind: "executing";
   cancel: AbortController;
   checkpoint?: Snapshot;
+  match: RunningMatch;
   answerDuel?: (action: Action) => void;
   unblock?: () => void;
 };
@@ -57,6 +59,17 @@ type Run =
   | { kind: "action"; local: Local; seat: number; action: Action };
 
 export interface Match {
+  observation?: {
+    fixed?: number;
+    acting: number;
+    speed: number;
+    frozen: boolean;
+    bots?: Readonly<Record<number, BotType>>;
+  };
+  observe: (seat?: number) => void;
+  setSpeed: (speed: number) => void;
+  freeze: (value: boolean) => void;
+  takeover: () => void;
   statistics?: LlmStatistics;
   messages: ChatMessage[];
   sendChat?: (seat: number, text: string) => void;
@@ -110,6 +123,7 @@ export const matchStore = createStore<Match>((set, get) => {
     const previous = session;
     const task: Executing = {
       kind: "executing",
+      match,
       cancel: new AbortController(),
     };
     session = task;
@@ -140,20 +154,43 @@ export const matchStore = createStore<Match>((set, get) => {
       for (const seat of controlled)
         if (!localSeats.includes(seat)) match.releaseSeat(seat);
       localSeats = controlled;
-      const perspective = selectPerspective(
-        controlled,
-        state.result
-          ? undefined
-          : (localDuel ?? state.decision?.seat ?? state.turn),
+      const acting = state.decision?.seat ?? state.turn;
+      const watching = controlled.length === 0;
+      const controls =
         input.kind === "start" && !task.checkpoint
           ? undefined
-          : get().game?.seat,
-      );
+          : get().observation;
+      const observation =
+        watching && !state.result
+          ? {
+              speed: controls?.speed ?? 1,
+              frozen: controls?.frozen ?? false,
+              fixed: controls?.fixed,
+              acting,
+              bots: current.config.bots,
+            }
+          : undefined;
+      const perspective = watching
+        ? selectPerspective(
+            match.seats.map((_, i) => i),
+            undefined,
+            controls?.fixed ?? acting,
+          )
+        : selectPerspective(
+            controlled,
+            state.result
+              ? undefined
+              : (localDuel ?? state.decision?.seat ?? state.turn),
+            input.kind === "start" && !task.checkpoint
+              ? undefined
+              : get().game?.seat,
+          );
       const views = perspectives(perspective, (seat) =>
         view(mode, match, state, { kind: "local", seat }),
       );
       return {
         ...views,
+        observation,
         statistics: match.statistics,
         decisionId:
           saved.record.commands.length -
@@ -163,6 +200,9 @@ export const matchStore = createStore<Match>((set, get) => {
       };
     }
     const progress = {
+      get speed() {
+        return get().observation?.speed;
+      },
       get signal() {
         return task.cancel.signal;
       },
@@ -172,13 +212,15 @@ export const matchStore = createStore<Match>((set, get) => {
       isActive,
       waitWhilePaused: () => {
         async function wait() {
-          while (get().paused && isActive()) {
+          while ((get().paused || get().observation?.frozen) && isActive()) {
             await new Promise<void>((resolve) => {
               task.unblock = resolve;
             });
           }
         }
-        return get().paused && isActive() ? wait() : undefined;
+        return (get().paused || get().observation?.frozen) && isActive()
+          ? wait()
+          : undefined;
       },
       publish(step: Step) {
         if (!isActive()) return;
@@ -237,6 +279,7 @@ export const matchStore = createStore<Match>((set, get) => {
       session = previous;
       set({
         statistics,
+        observation: undefined,
         perspectives: undefined,
         game,
         events,
@@ -259,6 +302,66 @@ export const matchStore = createStore<Match>((set, get) => {
     busy: false,
 
     paused: false,
+    observe(fixed) {
+      const { observation, perspectives } = get();
+      if (!observation) return;
+      const game = perspectives?.read(fixed ?? observation.acting);
+      if (game) set({ game, observation: { ...observation, fixed } });
+    },
+    setSpeed(speed) {
+      const { observation } = get();
+      if (observation && [0.5, 1, 2, 4].includes(speed))
+        set({ observation: { ...observation, speed } });
+    },
+    freeze(frozen) {
+      const { observation, paused } = get();
+      if (
+        !observation ||
+        paused ||
+        session.kind !== "executing" ||
+        observation.frozen === frozen
+      )
+        return;
+      if (frozen) session.cancel.abort(decisionPaused);
+      else session.cancel = new AbortController();
+      set({ observation: { ...observation, frozen } });
+      if (!frozen) session.unblock?.();
+    },
+    takeover() {
+      const { game, observation, paused } = get();
+      if (
+        paused ||
+        !game ||
+        !observation?.frozen ||
+        session.kind !== "executing" ||
+        !session.checkpoint
+      )
+        return;
+      const { checkpoint, match } = session;
+      const { state, record } = checkpoint;
+      const seat = game.seat;
+      if (state.fighters[seat]?.dead) return;
+      match.takeover(state, seat);
+      match.releaseSeat(seat);
+      session.cancel.abort(decisionPaused);
+      session.unblock?.();
+      const local: Local = {
+        kind: "local",
+        match,
+        state,
+        record: {
+          ...record,
+          commands: [...record.commands, { kind: "takeover", seat }],
+        },
+      };
+      session = local;
+      set({
+        observation: undefined,
+        perspectives: undefined,
+        game: view(record.config.mode, match, state),
+      });
+      void run({ kind: "resume", local });
+    },
     pause(value) {
       if (get().playback || get().paused === value) return;
       if (session.kind === "executing") {
@@ -277,6 +380,10 @@ export const matchStore = createStore<Match>((set, get) => {
       const { mode, setup } = record.config;
       const total = record.commands.length;
       const match = createMatch(mode, setup);
+      const change = record.commands.findIndex((c) => c.kind === "takeover");
+      const command = record.commands[change];
+      const claimed = command ? createMatch(mode, setup) : undefined;
+      if (command) claimed?.claimSeat(command.seat);
       let frames = replay(record);
       let cursor = -1;
       let events: GameEvent[] = [];
@@ -306,7 +413,11 @@ export const matchStore = createStore<Match>((set, get) => {
               events.push(...frame.value.events);
               if (!active()) return;
               if (cursor === index) {
-                const game = view(mode, match, frame.value.state);
+                const game = view(
+                  mode,
+                  claimed && index > change ? claimed : match,
+                  frame.value.state,
+                );
                 set({
                   game: { ...game, offers: [], editablePiles: undefined },
                   events: [...events],
@@ -371,6 +482,8 @@ export const matchStore = createStore<Match>((set, get) => {
       closeBots?.();
       const match = openMatch(sendChat, config);
       closeBots = match.closeBots;
+      for (const command of saved.record.commands)
+        if (command.kind === "takeover") match.claimSeat(command.seat);
       const game = view(config.mode, match, saved.state);
 
       const local: Local = {
@@ -389,7 +502,13 @@ export const matchStore = createStore<Match>((set, get) => {
         failure: undefined,
         error: undefined,
       });
-      if (session === local && (game.waitingFor !== undefined || game.duel))
+      if (
+        session === local &&
+        (!match.isLocal(saved.state, game.seat) ||
+          game.waitingFor !== undefined ||
+          game.duel) &&
+        !game.result
+      )
         void run({ kind: "resume", local });
     },
     async start(input, overrides) {
@@ -476,6 +595,7 @@ export const matchStore = createStore<Match>((set, get) => {
         sendChat: undefined,
         decisionId: undefined,
         game: undefined,
+        observation: undefined,
         statistics: undefined,
         events: [],
         restoredEventCount: 0,

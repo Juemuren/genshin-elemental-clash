@@ -44,12 +44,12 @@ export function createTeamMatch(
   roster?: Readonly<Record<string, CharacterRule>>,
 ) {
   const { teams, initial } = team;
-  if (seats.length !== teams.length || !seats.some(({ local }) => local))
+  if (seats.length !== teams.length || !seats.length)
     throw new Error("Invalid team seats");
   const localTeams = new Set(
     teams.filter((_, seat) => requireAt(seats, seat, "模式座位").local),
   );
-  if (localTeams.size !== 1) throw new Error("Local seats must share a team");
+  if (localTeams.size > 1) throw new Error("Local seats must share a team");
   const defaults = definition.开始.初始手牌;
   if (initial && initial.座位.length !== seats.length)
     throw new Error("初始局面座位数量无效");

@@ -44,6 +44,7 @@ export function outcome(game: Resolution, defeated?: Seat): Result | undefined {
     (remaining.size === 1 ? remaining.values().next().value : undefined);
   if (winner !== undefined) {
     game.state.winningTeam = winner;
+    if (!seats.some((s) => s.local)) return "completed";
     return currentTeams.some(
       (team, seat) =>
         team === winner && requireAt(seats, seat, "模式座位").local,
@@ -51,7 +52,7 @@ export function outcome(game: Resolution, defeated?: Seat): Result | undefined {
       ? "victory"
       : "defeat";
   }
-  if (team.continueAfterElimination) return;
+  if (team.continueAfterElimination || !seats.some((s) => s.local)) return;
   const localTeam = currentTeams[seats.findIndex(({ local }) => local)];
   if (
     !active.some((seat) => requireAt(seats, seat, "模式座位").local) &&

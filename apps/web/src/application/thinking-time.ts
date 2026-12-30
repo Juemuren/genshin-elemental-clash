@@ -47,6 +47,7 @@ type Scheduled = BotController & {
 export function decision(
   controller: Scheduled,
   request: DecisionRequest,
+  speed = 1,
 ): Effect.Effect<Action, ControllerFailure, DecisionServices> {
   return Effect.gen(function* () {
     const services = yield* DecisionServices;
@@ -55,7 +56,7 @@ export function decision(
     const ms =
       request.prompt.kind === "answer" ? schedule.answerMs : schedule.actionMs;
     const [action] = yield* Effect.all(
-      [decision(schedule.decide, request), services.wait(ms)],
+      [decision(schedule.decide, request), services.wait(ms / speed)],
       { concurrency: 2 },
     );
     return action;
@@ -68,9 +69,10 @@ export async function runController(
   request: DecisionRequest,
   signal?: AbortSignal,
   services: Layer.Layer<DecisionServices> = liveDecisions,
+  speed = 1,
 ): Promise<Action> {
   return runTask(
-    Effect.provide(decision(controller, request), services),
+    Effect.provide(decision(controller, request, speed), services),
     signal,
   );
 }

@@ -25,6 +25,7 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
       state.paused ||
       !!state.playback ||
       (state.busy &&
+        !state.observation &&
         state.game?.waitingFor === undefined &&
         !(state.game?.duel && state.game.decision && !state.sendAction)),
   );

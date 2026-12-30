@@ -68,7 +68,7 @@ export type Seating = { shuffleSeed?: number; lordSeed?: number };
 export function draftLocalMatch(
   mode: 模式定义,
   count: number,
-  group: number,
+  group: number | undefined,
   seed: number,
   factions: readonly string[] = availableFactions.slice(0, mode.开始.势力数),
   seating: Seating = {},

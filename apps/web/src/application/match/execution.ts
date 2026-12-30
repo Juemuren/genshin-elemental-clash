@@ -15,7 +15,6 @@ export function createExecution(
 ) {
   const match = createModeMatch(mode, setup, options);
   const { actionsAt: _actionsAt, ...rules } = match;
-  const localSeat = rules.seats.findIndex(({ local }) => local);
   function isLocal(state: State, seat: number) {
     if (rules.seats[seat]?.local) return true;
     if (
@@ -26,6 +25,8 @@ export function createExecution(
     )
       return false;
     // 最后一名本地角色阵亡后按座次接管存活的同阵营角色。
+    const localSeat = rules.seats.findIndex((s) => s.local);
+    if (localSeat < 0) return false;
     const teams = rules.teamsFor(state);
     return (
       teams.findIndex(
@@ -34,7 +35,20 @@ export function createExecution(
       ) === seat
     );
   }
-  const engine = { ...rules, isLocal };
+  function takeover(state: State, seat: number) {
+    if (
+      state.result ||
+      !rules.seats[seat] ||
+      fighterAt(state.fighters, seat).dead
+    )
+      throw new Error("无法接管座位");
+    rules.claimSeat(seat);
+  }
+  const engine = {
+    ...rules,
+    isLocal,
+    takeover,
+  };
   // 只在本次出牌引发的询问链内保留起点。请求发出前才按响应者投影。
   type PublicPlay = Omit<NonNullable<DecisionRequest["publicPlay"]>, "before">;
   const plays = new WeakMap<State, { before: State; play: PublicPlay }>();

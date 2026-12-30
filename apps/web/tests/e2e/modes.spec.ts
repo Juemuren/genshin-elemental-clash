@@ -372,3 +372,25 @@ test("单机四模式可切换座位分配，固定单挑可以选后手", async
   await page.getByRole("button", { name: "开始对局", exact: true }).click();
   await expect(page.getByText(/单挑模式 · 2 号位 · 后/)).toBeVisible();
 });
+
+test("全人机观战可暂停、切换视角、调速和接管", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await page.getByRole("button", { name: "单挑模式", exact: true }).click();
+  await page.getByRole("checkbox", { name: "全人机观战" }).check();
+  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "基础人机" }).click();
+  await page.getByRole("button", { name: "开始对局" }).click();
+  const controls = page.locator('[data-guide="controls"]');
+  await controls
+    .getByRole("button", { name: "暂停", exact: true })
+    .click({ timeout: 5000 });
+  await page.setViewportSize({ width: 568, height: 320 });
+  const perspective = controls.getByRole("combobox", { name: "观战视角" });
+  await perspective.click();
+  await page.getByRole("option", { name: /2 号位/ }).click();
+  await controls.getByRole("combobox", { name: "播放速度" }).click();
+  await page.getByRole("option", { name: "4×", exact: true }).click();
+  await controls.getByRole("button", { name: "接管 2 号位" }).click();
+  await expect(perspective).toHaveCount(0);
+});

@@ -1,4 +1,4 @@
-import { decideIdle } from "@gec/ai";
+import { decideBasic, decideIdle } from "@gec/ai";
 import type { Answer } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
@@ -459,4 +459,43 @@ test("指令无效时停在已发布的帧，仍能回退和再次定位", async
   await store().seek(1);
   expect(store().playback?.failedAt).toBeUndefined();
   expect(store().events).toEqual(snapshot.events);
+});
+
+test("全人机可暂停切换视角并接管，读档保留控制权", async () => {
+  const pending = store().start({
+    ...config,
+    setup: { ...config.setup, 座位: [{ ...player, local: false }, bot] },
+  });
+  await vi.waitFor(() => {
+    if (store().failure) throw store().failure?.cause;
+    expect(store().observation, JSON.stringify(store().error)).toBeDefined();
+  });
+  store().freeze(true);
+  store().observe(1);
+  expect(store().game?.seat).toBe(1);
+  expect(store().game?.offers).toEqual([]);
+  store().observe();
+  expect(store().game?.seat).toBe(0);
+  store().takeover();
+  await pending;
+  await vi.waitFor(() => expect(store().busy).toBe(false));
+  expect(store().game?.offers.length).toBeGreaterThan(0);
+  const snapshot = saved();
+  await checkReplay(snapshot);
+  store().leave();
+  store().restore(snapshot);
+  expect(store().game?.offers.length).toBeGreaterThan(0);
+});
+
+test("全人机对局结算显示获胜座位，回放保持一致", async () => {
+  await store().start(
+    {
+      ...config,
+      setup: { ...config.setup, 座位: [{ ...player, local: false }, bot] },
+    },
+    { 0: decideBasic, 1: decideIdle },
+  );
+  expect(store().game?.result).toBe("completed");
+  expect(store().game?.winners).toEqual([1]);
+  await checkReplay(saved());
 });

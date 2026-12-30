@@ -39,7 +39,7 @@ export function createModeMatch(
   const fixed = 开始.选角.flatMap((entry) =>
     "固定角色" in entry ? [entry.固定角色] : [],
   );
-  const seats: readonly SeatSetup[] = [
+  const seats: SeatSetup[] = [
     ...setup.座位,
     ...fixed.map((character) => ({ character, local: false })),
   ];
@@ -144,6 +144,10 @@ export function createModeMatch(
   const match = createTeamMatch(definition, assigned, team, roster);
   return {
     ...match,
+    claimSeat(index: number) {
+      if (seats.some((s) => s.local)) throw new Error("已有本地玩家");
+      seats[index] = { ...requireAt(seats, index, "接管座位"), local: true };
+    },
     ...(level
       ? {
           start: () => match.start(level.种子),
@@ -161,10 +165,12 @@ export function createModeMatch(
       (开始.初始公开身份?.includes(requireAt(roles, seat, "身份")) ?? false) ||
       (Boolean(进行?.阵亡公开身份) && fighterAt(state.fighters, seat).dead),
     teamsFor: (state: State) => teamsFor(team, state),
-    seats: seats.map(({ character, deputy, local }, seat) => ({
+    seats: seats.map(({ character, deputy }, seat) => ({
       character,
       deputy,
-      local,
+      get local() {
+        return requireAt(seats, seat, "模式座位").local;
+      },
       role: requireAt(roles, seat, "身份"),
       team: requireAt(teams, seat, "阵营"),
       rule: seatRule(seat),

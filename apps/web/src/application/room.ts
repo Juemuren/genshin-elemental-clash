@@ -57,8 +57,7 @@ export function assignBots(
   draft: LocalMatchDraft,
   bots: readonly BotType[],
 ): RoomDraft {
-  const local = draft.seats.find((s) => s.local)?.player;
-  if (local === undefined) throw new Error("Missing local player");
+  const local = draft.seats.find((s) => s.local)?.player ?? bots.length;
   return {
     ...draft,
     bots: Object.fromEntries(

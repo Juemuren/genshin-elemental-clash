@@ -8,6 +8,7 @@ export type PileCommand = {
   target: "hand" | { kind: "insert" | "swap"; index: number };
 };
 export type MatchCommand =
+  | { kind: "takeover"; seat: number }
   | PileCommand
   | { kind: "action"; seat: number; action: Action };
 

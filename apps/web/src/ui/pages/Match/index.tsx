@@ -11,6 +11,7 @@ import { DuelPanel } from "./DuelPanel";
 import { Effects } from "./Effects";
 import { FighterPanel } from "./FighterPanel";
 import { MatchInfo } from "./MatchInfo";
+import { Observation } from "./Observation";
 import { FloatingDetails, Help } from "./Overlays";
 import { PlayerFooter } from "./PlayerFooter";
 import { StatisticsButton } from "./Statistics";
@@ -36,7 +37,13 @@ export function MatchScreen(props: MatchProps) {
         {game.result ? (
           <S.Result role="status" data-hint-area="compact">
             <div>
-              <h2>{entity(t, "results", game.result)}</h2>
+              <h2>
+                {game.winners?.length
+                  ? copy(t, "match.winnerSeats", {
+                      seats: game.winners.join("、"),
+                    })
+                  : entity(t, "results", game.result)}
+              </h2>
               {lastEvent?.message.kind === "finished" && (
                 <p>{formatMessage(t, lastEvent.message.reason)}</p>
               )}
@@ -57,6 +64,7 @@ export function MatchScreen(props: MatchProps) {
 function PlayerView(props: MatchProps) {
   const { closeHelp } = props;
   const view = usePlayerView(props);
+  const observation = useMatch((s) => s.observation);
   const {
     game,
     help,
@@ -115,7 +123,11 @@ function PlayerView(props: MatchProps) {
           ),
         )}
       </S.Arena>
-      <ActionBar view={view} />
+      {observation ? (
+        <Observation game={game} observation={observation} />
+      ) : (
+        <ActionBar view={view} />
+      )}
       {distributing && continuingSkill && (
         <Distribution
           inert={help || locked}

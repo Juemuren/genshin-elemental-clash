@@ -1,12 +1,7 @@
 import type { createModeMatch } from "@gec/content/mode-match";
 import { projectSeat } from "@gec/content/mode-view";
 import type { PlayerState } from "@gec/controllers/types";
-import {
-  type Card,
-  decisionFor,
-  requireAt,
-  type State,
-} from "@gec/engine/types";
+import { type Card, decisionFor, type State } from "@gec/engine/types";
 
 type RunningMatch = Omit<ReturnType<typeof createModeMatch>, "actionsAt"> & {
   isLocal: (state: State, seat: number) => boolean;
@@ -34,7 +29,7 @@ export function selectPerspective(
   const viewingSeat =
     preferred !== undefined && controlledSeats.includes(preferred)
       ? preferred
-      : requireAt(controlledSeats, 0, "可控座位");
+      : (controlledSeats[0] ?? actingSeat ?? 0);
   return { kind: "watching", viewingSeat, controlledSeats };
 }
 
@@ -60,7 +55,7 @@ export function playerState(
     match,
     state,
     seat,
-    viewer?.kind === "private"
+    viewer?.kind === "private" || !match.isLocal(state, seat)
       ? undefined
       : (index) => match.isLocal(state, index),
   );
@@ -96,6 +91,14 @@ export function visibleState(
     ...visible,
     duel,
     result: state.result,
+    winners:
+      state.result === "completed" && state.winningTeam
+        ? match
+            .teamsFor(state)
+            .flatMap((team, index) =>
+              team === state.winningTeam ? [index + 1] : [],
+            )
+        : undefined,
     decision: decision?.title,
     responseContext: decision?.responseContext,
     rescueTarget:
@@ -119,9 +122,10 @@ export function view(
       : undefined;
   return {
     showSeat: match.interaction?.显示座次 ?? true,
-    editablePiles: match.interaction?.允许管理牌堆
-      ? { deck: state.deck, discard: state.discard }
-      : undefined,
+    editablePiles:
+      match.isLocal(state, visible.seat) && match.interaction?.允许管理牌堆
+        ? { deck: state.deck, discard: state.discard }
+        : undefined,
     waitingFor,
     ...visible,
     offers:

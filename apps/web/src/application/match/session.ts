@@ -15,6 +15,7 @@ export type Step = { state: SettledState; events: GameEvent[] };
 export const decisionPaused = Symbol("decisionPaused");
 export interface BotProgress {
   signal?: AbortSignal;
+  speed?: number;
   onDuel?: (answer?: (action: Action) => void) => void;
   record?: (command: MatchCommand) => void;
   publish: (step: Readonly<Step>) => void;
@@ -87,6 +88,7 @@ export function createMatch(
         turn.current,
         signal,
         services,
+        progress?.speed,
       ).catch((error: unknown): typeof decisionPaused => {
         if (error === decisionPaused && signal?.reason === decisionPaused)
           return decisionPaused;

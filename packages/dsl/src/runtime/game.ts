@@ -30,7 +30,7 @@ export type Phase =
   | "play"
   | "discard"
   | "end";
-export type Result = "victory" | "defeat" | "draw";
+export type Result = "victory" | "defeat" | "draw" | "completed";
 export const cardSchema = z.object({
   id: z.number().int(),
   instanceId: z.string().optional(),

@@ -29,6 +29,11 @@ export async function* replay({
   let step = await match.engine.start(config.seed);
   yield step;
   for (const command of commands) {
+    if (command.kind === "takeover") {
+      match.engine.takeover(step.state, command.seat);
+      yield { state: step.state, events: [] };
+      continue;
+    }
     const result =
       command.kind === "action"
         ? await match.act(step.state, command.seat, command.action)
