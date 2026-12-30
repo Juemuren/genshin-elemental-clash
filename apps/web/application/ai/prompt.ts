@@ -170,10 +170,10 @@ const decisions = {
 
 export function renderPrompt(
   data: PromptData,
-  style: string,
+  battleStyle: string,
   detail: Detail,
   history?: readonly string[],
-  chat?: string,
+  chatStyle?: string,
 ) {
   const names = new Set<string>();
   function serialize(input: unknown) {
@@ -224,12 +224,12 @@ export function renderPrompt(
   }
   const fields = new Map([
     ["modeName", mode],
-    ["style", style],
+    ["battleStyle", battleStyle],
     [
-      "chat",
-      chat === undefined
+      "chatStyle",
+      chatStyle === undefined
         ? ""
-        : `在所选操作对象内可附加可选的 chat 字段，内容会公开发送到对局聊天。适时说一句话（最多 300 字），无需发言时省略该字段。不要透露手牌、隐藏身份或计划。\n${chat}`,
+        : `在所选操作对象内可附加可选的 chat 字段，内容会公开发送到对局聊天。适时说一句话（最多 300 字），无需发言时省略该字段。不要透露手牌、隐藏身份或计划。\n${chatStyle}`,
     ],
     ["elements", JSON.stringify(elementCodes)],
     ["rules", common],

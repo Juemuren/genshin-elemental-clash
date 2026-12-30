@@ -30,8 +30,12 @@ const flags = {
   effort: [{ deferred: "default" }, "思考强度"],
   "token-limit": [{ deferred: "由服务决定" }, "输出 Token 上限"],
   context: ["auto", "上下文档位", "auto、full、focused、core、minimal"],
-  style: [{ deferred: "sport" }, "模型风格", "sport、business、defensive"],
-  "custom-style": [undefined, "自定义风格提示词"],
+  style: [
+    { deferred: "sport" },
+    "对战风格",
+    "sport、business、offensive、defensive",
+  ],
+  "custom-style": [undefined, "自定义对战风格提示词"],
 
   "decision-seconds": ["30", "决策时限（秒）"],
   "timeout-seconds": ["3600", "整轮时限（秒）"],
@@ -86,10 +90,10 @@ export function modelOptions(
     (!custom || options.style !== undefined)
   )
     throw new Error("--custom-style 需填写内容，且不能与 --style 同用");
-  const style = choice(
+  const battleStyle = choice(
     "style",
     options.style ?? flags.style[0].deferred,
-    workbenchChoices.style.values.filter((value) => value !== "custom"),
+    workbenchChoices.battleStyle.values.filter((value) => value !== "custom"),
   );
   const common = {
     context: choice(
@@ -97,8 +101,8 @@ export function modelOptions(
       options.context ?? flags.context[0],
       workbenchChoices.context.values,
     ),
-    style: custom ? ("custom" as const) : style,
-    customStyle: custom || undefined,
+    battleStyle: custom ? ("custom" as const) : battleStyle,
+    customBattleStyle: custom || undefined,
     opponent: opponentMode(options.opponent ?? flags.opponent[0]),
     "decision-seconds": integer(
       "decision-seconds",

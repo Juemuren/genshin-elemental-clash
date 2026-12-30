@@ -17,7 +17,7 @@ or {
       JsxSelfClosingElement(name=$key, attributes=$attrs)
     } where { $attrs <: r"(?s).*(?:^|\s)(?:css|className|style)\s*=.*" }
   } where {
-    $key <: r"\(?\s*(?:About|AppHeader|Button|ButtonIcon|IconButton|CloseButton|CharacterPicker|GeneralHelp|Choice|ChoiceContent|ElementIcon|ErrorNotice|FourPointStar|HelpTip|KeyHint|KeyGroup|CommandHints|NavigationHints|Panel(?:Body|ScrollBody|Header|Footer)?|ReferenceDialog|SaveProtection|ScreenKeyboard|Settings|AdvancedSettings|SettingChoice|PlayStyle|SamplingEditor|Probe|SkillList)\s*\)?"
+    $key <: r"\(?\s*(?:About|AppHeader|Button|ButtonIcon|IconButton|CloseButton|CharacterPicker|GeneralHelp|Choice|ChoiceContent|ElementIcon|ErrorNotice|FourPointStar|HelpTip|KeyHint|KeyGroup|CommandHints|NavigationHints|Panel(?:Body|ScrollBody|Header|Footer)?|ReferenceDialog|SaveProtection|ScreenKeyboard|Settings|AdvancedSettings|SettingChoice|BattleStyle|ChatStyle|SamplingEditor|Probe|SkillList)\s*\)?"
   }
 } where {
   register_diagnostic(span=$key, message="请通过公共组件参数调整外观，页面只负责外部布局。", severity="error")

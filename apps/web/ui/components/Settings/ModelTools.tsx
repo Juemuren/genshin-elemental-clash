@@ -14,7 +14,11 @@ import type {
   Sampling,
   SamplingCapabilities,
 } from "../../../application/ai/model";
-import { chatStyles, examples, styles } from "../../../application/ai/presets";
+import {
+  battleStyles,
+  chatStyles,
+  examples,
+} from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { decisionSample } from "../../../application/ai/sample";
 import { availablePresets } from "../../../application/ai/service-presets";
@@ -35,39 +39,42 @@ import { ModelChoice, SettingChoice } from "./SettingChoice";
 
 type ProfileProps = Pick<SettingsState, "llmProfile" | "setLlmProfile">;
 
-export function PlayStyle<P>({
+export function BattleStyle<P>({
   llmProfile,
   setLlmProfile,
 }: ExactProps<ProfileProps, P>) {
   const { t } = useTranslation();
-  const { style, custom } = llmProfile;
+  const { battleStyle, customBattleStyle } = llmProfile;
 
-  const text = style === "custom" ? custom : styles[style];
+  const text =
+    battleStyle === "custom" ? customBattleStyle : battleStyles[battleStyle];
   return (
     <>
       <div data-fields="">
-        <span>{copy(t, "llm.personality")}</span>
+        <span>{copy(t, "llm.stylePreset")}</span>
         <SettingChoice
-          name="style"
-          label={copy(t, "llm.personality")}
-          value={style}
+          name="battleStyle"
+          label={copy(t, "llm.stylePreset")}
+          value={battleStyle}
           format={(key) => copy(t, `llm.${key}`)}
-          onChange={(style) => setLlmProfile({ style })}
+          onChange={(battleStyle) => setLlmProfile({ battleStyle })}
         />
       </div>
-      <strong data-caption="">{copy(t, "llm.personaPrompt")}</strong>
+      <strong data-caption="">{copy(t, "llm.battlePrompt")}</strong>
       <textarea
         rows={8}
-        aria-label={copy(t, "llm.personaPrompt")}
+        aria-label={copy(t, "llm.battlePrompt")}
         value={text}
-        readOnly={style !== "custom"}
-        placeholder={copy(t, "llm.personaPlaceholder")}
-        onChange={(e) => setLlmProfile({ custom: e.target.value })}
+        readOnly={battleStyle !== "custom"}
+        placeholder={copy(t, "llm.battlePlaceholder")}
+        onChange={(e) => setLlmProfile({ customBattleStyle: e.target.value })}
       />
-      {style !== "custom" && (
+      {battleStyle !== "custom" && (
         <button
           type="button"
-          onClick={() => setLlmProfile({ style: "custom", custom: text })}
+          onClick={() =>
+            setLlmProfile({ battleStyle: "custom", customBattleStyle: text })
+          }
         >
           {copy(t, "llm.editCopy")}
         </button>
@@ -81,16 +88,17 @@ export function ChatStyle<P>({
   setLlmProfile,
 }: ExactProps<ProfileProps, P>) {
   const { t } = useTranslation();
-  const { chatStyle, customChat } = llmProfile;
-  const chatText = chatStyle === "custom" ? customChat : chatStyles[chatStyle];
+  const { chatStyle, customChatStyle } = llmProfile;
+  const chatText =
+    chatStyle === "custom" ? customChatStyle : chatStyles[chatStyle];
   return (
     <>
       {" "}
       <div data-fields="">
-        <span>{copy(t, "llm.personality")}</span>
+        <span>{copy(t, "llm.stylePreset")}</span>
         <SettingChoice
           name="chatStyle"
-          label={copy(t, "llm.personality")}
+          label={copy(t, "llm.stylePreset")}
           value={chatStyle}
           format={(key) => copy(t, `llm.${key}`)}
           onChange={(chatStyle) => setLlmProfile({ chatStyle })}
@@ -102,13 +110,15 @@ export function ChatStyle<P>({
         aria-label={copy(t, "llm.chatPrompt")}
         readOnly={chatStyle !== "custom"}
         value={chatText}
-        onChange={(event) => setLlmProfile({ customChat: event.target.value })}
+        onChange={(event) =>
+          setLlmProfile({ customChatStyle: event.target.value })
+        }
       />
       {chatStyle !== "custom" && (
         <button
           type="button"
           onClick={() =>
-            setLlmProfile({ chatStyle: "custom", customChat: chatText })
+            setLlmProfile({ chatStyle: "custom", customChatStyle: chatText })
           }
         >
           {copy(t, "llm.editCopy")}

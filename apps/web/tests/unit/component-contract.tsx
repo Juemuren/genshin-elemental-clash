@@ -11,7 +11,8 @@ import { ScreenKeyboard } from "../../ui/components/ScreenKeyboard";
 import { Settings } from "../../ui/components/Settings";
 import { LlmSettings } from "../../ui/components/Settings/LlmSettings";
 import {
-  PlayStyle,
+  BattleStyle,
+  ChatStyle,
   Probe,
   SamplingEditor,
 } from "../../ui/components/Settings/ModelTools";
@@ -51,10 +52,14 @@ declare const llmSettings: ComponentProps<typeof LlmSettings>;
 <LlmSettings {...llmSettings} />;
 // @ts-expect-error 拒绝额外的外部样式。
 <LlmSettings {...llmSettings} {...override} />;
-declare const playStyle: ComponentProps<typeof PlayStyle>;
-<PlayStyle {...playStyle} />;
+declare const battleStyle: ComponentProps<typeof BattleStyle>;
+<BattleStyle {...battleStyle} />;
 // @ts-expect-error 拒绝额外的外部样式。
-<PlayStyle {...playStyle} {...override} />;
+<BattleStyle {...battleStyle} {...override} />;
+declare const chatStyle: ComponentProps<typeof ChatStyle>;
+<ChatStyle {...chatStyle} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<ChatStyle {...chatStyle} {...override} />;
 declare const probe: ComponentProps<typeof Probe>;
 <Probe {...probe} />;
 // @ts-expect-error 拒绝额外的外部样式。

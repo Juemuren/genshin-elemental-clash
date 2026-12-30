@@ -12,11 +12,11 @@ export const chatStyles = {
 export function chatPrompt(profile: Settings["llmProfile"]) {
   if (!profile.chat) return undefined;
   return profile.chatStyle === "custom"
-    ? profile.customChat.trim()
+    ? profile.customChatStyle.trim()
     : chatStyles[profile.chatStyle];
 }
 
-export const styles = {
+export const battleStyles = {
   sport:
     "全力争胜。评估胜利条件、手牌、行动点和对手威胁，优先选择最有利于获胜的合法操作。",
   business:
@@ -25,6 +25,12 @@ export const styles = {
     "全力进攻，尽快击败对手。尽可能把手牌和行动点用于进攻，无需为防守或后续回合保留资源。",
   defensive: "稳健防守。优先保留应对威胁的资源，保护队友，确认安全后再反击。",
 };
+
+export function battlePrompt(profile: Settings["llmProfile"]) {
+  return profile.battleStyle === "custom"
+    ? profile.customBattleStyle.trim()
+    : battleStyles[profile.battleStyle];
+}
 
 function example(
   instruction: string,

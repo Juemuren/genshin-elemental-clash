@@ -9,7 +9,9 @@ export const workbenchChoices = {
   servicePreset: { values: ["deepseek", "openai", "ollama", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
   chatStyle: { values: ["friendly", "witty", "calm", "custom"] },
-  style: { values: ["sport", "business", "offensive", "defensive", "custom"] },
+  battleStyle: {
+    values: ["sport", "business", "offensive", "defensive", "custom"],
+  },
   example: {
     values: ["draw", "discard", "play", "answer", "sample", "custom"],
   },
@@ -23,11 +25,11 @@ const profile = z.object({
     (value) => (value === "static" || value === "independent" ? false : value),
     z.boolean().catch(true),
   ),
-  style: z.enum(workbenchChoices.style.values).default("sport"),
+  battleStyle: z.enum(workbenchChoices.battleStyle.values).default("sport"),
   chat: z.boolean().catch(false),
   chatStyle: z.enum(workbenchChoices.chatStyle.values).catch("friendly"),
-  customChat: z.string().catch(""),
-  custom: z.string().default(""),
+  customChatStyle: z.string().catch(""),
+  customBattleStyle: z.string().default(""),
   sampling: samplingSchema.optional(),
   testPrompt: z.string().default(""),
   testSchema: z.string().default(""),
@@ -36,7 +38,23 @@ const storedProfile = z.preprocess(
   (value) => {
     if (typeof value === "string") {
       try {
-        return JSON.parse(value);
+        const saved: unknown = JSON.parse(value);
+        // 读取风格字段改名前保存的工作台设置。
+        if (
+          saved &&
+          typeof saved === "object" &&
+          "style" in saved &&
+          !("battleStyle" in saved)
+        ) {
+          return {
+            ...saved,
+            battleStyle: saved.style,
+            customChatStyle:
+              "customChat" in saved ? saved.customChat : undefined,
+            customBattleStyle: "custom" in saved ? saved.custom : undefined,
+          };
+        }
+        return saved;
       } catch {
         return {};
       }

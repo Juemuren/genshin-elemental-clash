@@ -17,7 +17,7 @@ import type {
   SamplingCapabilities,
   TextModel,
 } from "./model";
-import { chatPrompt, styles } from "./presets";
+import { battlePrompt, battleStyles, chatPrompt } from "./presets";
 import {
   availablePresets,
   defaultLocalPreset,
@@ -120,18 +120,15 @@ export function createLlmRuntime() {
   function setTimeoutSeconds(seconds: Settings["llmTimeout"]) {
     timeoutMs = Number(seconds) * 1000;
   }
-  let style: string = styles.sport;
+  let battleStyle: string = battleStyles.sport;
   let context: Settings["llmProfile"]["context"] = "auto";
   let memory = true;
-  let chat: string | undefined;
+  let chatStyle: string | undefined;
   function setProfile(profile: Settings["llmProfile"]) {
     context = profile.context;
     memory = profile.memory;
-    chat = chatPrompt(profile);
-    style =
-      profile.style === "custom"
-        ? profile.custom.trim()
-        : styles[profile.style];
+    chatStyle = chatPrompt(profile);
+    battleStyle = battlePrompt(profile);
   }
   async function test(request: Generation, signal: AbortSignal) {
     const current = active;
@@ -239,7 +236,7 @@ export function createLlmRuntime() {
       const { message, outcome } = pending;
       pending = undefined;
       session?.history?.record(request, action, after, outcome);
-      if (message && chat !== undefined)
+      if (message && chatStyle !== undefined)
         match?.sendChat?.(request.state.seat, message);
     };
     const decide: BotController = async (request, signal) => {
@@ -322,14 +319,14 @@ export function createLlmRuntime() {
             source = "唯一操作";
             row.outcome = "forced";
           },
-          style,
+          battleStyle,
           context,
           rows ? row.attempts : undefined,
           session ? (session.history?.read(request.state) ?? []) : undefined,
-          chat === undefined
+          chatStyle === undefined
             ? undefined
             : {
-                style: chat,
+                chatStyle,
                 receive(text) {
                   message = text;
                 },

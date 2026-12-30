@@ -24,7 +24,7 @@ export function llmEvaluation({
   languageBot,
   decisionHistory,
   chatCompletion,
-  styles,
+  battleStyles,
   calls: modelCalls,
   summarize,
   summarizeGames,
@@ -102,9 +102,9 @@ export function llmEvaluation({
             () => {
               row.outcome = "forced";
             },
-            config.style === "custom"
-              ? config.customStyle
-              : styles[config.style],
+            config.battleStyle === "custom"
+              ? config.customBattleStyle
+              : battleStyles[config.battleStyle],
             config.context,
             row.attempts,
             history.read(request.state),

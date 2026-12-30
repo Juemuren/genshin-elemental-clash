@@ -35,11 +35,11 @@ export function languageBot(
   onFallback: (reason: FallbackReason) => void,
   timeoutMs = 30000,
   onForced?: () => void,
-  style = "",
+  battleStyle = "",
   context: Settings["llmProfile"]["context"] = "auto",
   attempts?: Attempt[],
   history?: readonly string[],
-  chat?: { style: string; receive: (text: string) => void },
+  chat?: { chatStyle: string; receive: (text: string) => void },
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
@@ -68,7 +68,13 @@ export function languageBot(
             for (const records of historyVariants(history)) {
               const historyCount = records?.length;
               const generation = {
-                ...renderPrompt(turn.data, style, detail, records, chat?.style),
+                ...renderPrompt(
+                  turn.data,
+                  battleStyle,
+                  detail,
+                  records,
+                  chat?.chatStyle,
+                ),
                 schema: turn.schema,
               };
               const { prompt } = generation;

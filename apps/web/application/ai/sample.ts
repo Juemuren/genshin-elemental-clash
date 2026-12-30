@@ -1,12 +1,12 @@
 import { languageDecision } from "@gec/controllers";
 import { createExecution } from "../execution";
 import type { Settings } from "../settings";
-import { chatPrompt, styles } from "./presets";
+import { battlePrompt, chatPrompt } from "./presets";
 import { renderPrompt } from "./prompt";
 
 // 固定候选顺序和自动档位，避免模型容量或摸牌洗牌改变对照输入。
 export async function decisionSample(profile: Settings["llmProfile"]) {
-  const { style, custom, context } = profile;
+  const { context } = profile;
   const match = createExecution("单挑模式", {
     座位: [
       { character: "琴", local: true },
@@ -21,7 +21,7 @@ export async function decisionSample(profile: Settings["llmProfile"]) {
   return {
     ...renderPrompt(
       turn.data,
-      style === "custom" ? custom.trim() : styles[style],
+      battlePrompt(profile),
       context === "auto" ? "focused" : context,
       undefined,
       chatPrompt(profile),

@@ -21,8 +21,8 @@ import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { BotSetting } from "./BotSetting";
 import {
+  BattleStyle,
   ChatStyle,
-  PlayStyle,
   Probe,
   SamplingEditor,
   ServiceEditor,
@@ -160,8 +160,11 @@ export function LlmSettings<P>({
   const memoryId = useId();
   const status = useStore(llmRuntime.state);
   const chatId = useId();
-  const [tab, setTab] = useState<"style" | "chatStyle" | "probe">("style");
-  const Editor = tab === "chatStyle" && llmProfile.chat ? ChatStyle : PlayStyle;
+  const [tab, setTab] = useState<"battleStyle" | "chatStyle" | "probe">(
+    "battleStyle",
+  );
+  const Editor =
+    tab === "chatStyle" && llmProfile.chat ? ChatStyle : BattleStyle;
   const service = llmProvider === "remote" || llmProvider === "local";
   const provider = copy(t, "llm.provider");
   function action() {
@@ -225,7 +228,7 @@ export function LlmSettings<P>({
           ref={workbench}
           container="workbench"
           layout={{ width: 1240, height: 850, scroll: "body" }}
-          onClose={() => setTab("style")}
+          onClose={() => setTab("battleStyle")}
           aria-label={copy(t, "llm.title")}
         >
           <PanelHeader>
@@ -305,7 +308,7 @@ export function LlmSettings<P>({
                       checked={llmProfile.chat}
                       onChange={(event) => {
                         const chat = event.target.checked;
-                        if (!chat && tab === "chatStyle") setTab("style");
+                        if (!chat && tab === "chatStyle") setTab("battleStyle");
                         setLlmProfile({ chat });
                       }}
                     />
@@ -378,10 +381,10 @@ export function LlmSettings<P>({
                 <nav>
                   <button
                     type="button"
-                    aria-pressed={tab === "style"}
-                    onClick={() => setTab("style")}
+                    aria-pressed={tab === "battleStyle"}
+                    onClick={() => setTab("battleStyle")}
                   >
-                    {copy(t, "llm.style")}
+                    {copy(t, "llm.battleStyle")}
                   </button>
                   {llmProfile.chat && (
                     <button

@@ -9,12 +9,12 @@ const defaults = {
   llmProfile: {
     context: "auto",
     memory: true,
-    style: "sport",
-    custom: "",
+    battleStyle: "sport",
+    customBattleStyle: "",
     testPrompt: "",
     chat: false,
     chatStyle: "friendly",
-    customChat: "",
+    customChatStyle: "",
     testSchema: "",
   },
   llmTimeout: "30",
@@ -28,6 +28,25 @@ const defaults = {
 
 test("设置缺失时使用默认值", () => {
   expect(parseSettings(() => null)).toEqual(defaults);
+});
+
+test("旧版自定义对战风格不会覆盖聊天风格", () => {
+  const settings = parseSettings((key) =>
+    key === "llm-profile"
+      ? JSON.stringify({
+          style: "custom",
+          custom: "稳健反击",
+          chatStyle: "custom",
+          customChat: "惜字如金",
+        })
+      : null,
+  );
+  expect(settings.llmProfile).toMatchObject({
+    battleStyle: "custom",
+    customBattleStyle: "稳健反击",
+    chatStyle: "custom",
+    customChatStyle: "惜字如金",
+  });
 });
 
 test.each([

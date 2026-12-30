@@ -774,7 +774,7 @@ test("接口缺失时提供指引，重新检测后可查看进度并取消", as
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await expect(status).toContainText("已取消");
 });
-test("工作台保存风格和采样参数，支持自定义测试、取消和重跑", async ({
+test("工作台保存对战风格和采样参数，支持自定义测试、取消和重跑", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -833,7 +833,7 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     .poll(() => page.evaluate(() => sessionStorage.getItem("mode")))
     .toBe("creative");
   await choose("风格预设", "自定义");
-  await page.getByRole("textbox", { name: "对局提示词" }).fill("稳健反击");
+  await page.getByRole("textbox", { name: "对战提示词" }).fill("稳健反击");
   await page.getByRole("button", { name: "模型测试" }).click();
   await choose("测试用例", "自定义");
   const input = page.getByRole("textbox", { name: "Prompt", exact: true });
@@ -862,7 +862,7 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
   await page.getByRole("button", { name: "设置", exact: true }).click();
   await page.getByRole("tab", { name: "人机" }).click();
   await page.getByRole("button", { name: "配置 LLM", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "对局提示词" })).toHaveValue(
+  await expect(page.getByRole("textbox", { name: "对战提示词" })).toHaveValue(
     "稳健反击",
   );
   await expect(context).toContainText("核心规则");

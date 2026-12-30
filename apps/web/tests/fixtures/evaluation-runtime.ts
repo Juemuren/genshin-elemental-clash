@@ -9,7 +9,7 @@ export {
 } from "../../application/ai/llm-statistics";
 export type { TextModel } from "../../application/ai/model";
 export { planningStatistics } from "../../application/ai/planning-statistics";
-export { styles } from "../../application/ai/presets";
+export { battleStyles } from "../../application/ai/presets";
 export {
   generationParameters,
   servicePresets,

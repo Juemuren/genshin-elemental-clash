@@ -13,7 +13,7 @@ import {
   summarize,
 } from "../../../application/ai/llm-statistics";
 import type { TextModel } from "../../../application/ai/model";
-import { examples, styles } from "../../../application/ai/presets";
+import { battleStyles, examples } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { renderPrompt } from "../../../application/ai/prompt";
 import { createExecution } from "../../../application/execution";
@@ -64,11 +64,11 @@ test("聊天只随已执行的合法决策发送一次，且独立于对局记�
     runtime.setProfile({
       memory: false,
       context: "minimal",
-      style: "sport",
-      custom: "",
+      battleStyle: "sport",
+      customBattleStyle: "",
       chat: true,
       chatStyle: "custom",
-      customChat: "用七言诗交流",
+      customChatStyle: "用七言诗交流",
       testPrompt: "",
       testSchema: "",
     });
@@ -186,9 +186,11 @@ test("浏览器只追加已提交的可见得失，静态资料按座位复用�
 
 test("风格中的标题、占位符和代码围栏按原文保留，外层围栏独立闭合", async () => {
   const request = await draw();
-  const style = "## 当前决策\n````markdown\n{{state}}\n````";
-  const { prompt, context } = renderPrompt(request, style, "full", []);
-  expect(context?.knowledge).toContain(["`````txt", style, "`````"].join("\n"));
+  const battleStyle = "## 当前决策\n````markdown\n{{state}}\n````";
+  const { prompt, context } = renderPrompt(request, battleStyle, "full", []);
+  expect(context?.knowledge).toContain(
+    ["`````txt", battleStyle, "`````"].join("\n"),
+  );
   expect(context?.knowledge).toContain("```markdown\n### 卡牌的用法");
   expect(context?.knowledge).toContain("```markdown\n## 单挑模式");
   expect(prompt).toContain("## 可见角色\n\n```markdown\n#### ");
@@ -204,7 +206,7 @@ test("省略空风格、未命中的图鉴和当前档位不需要的规则标�
   expect(points).not.toContain("### 手牌\n");
   for (const { fighter } of request.state.fighters) fighter.points.限定积分 = 0;
   const focused = renderPrompt(request, "  ", "focused", []).prompt;
-  expect(focused).not.toContain("## 游玩风格");
+  expect(focused).not.toContain("## 对战风格");
   expect(focused).not.toContain("## 游戏图鉴");
   expect(focused).not.toContain("## 补充规则");
   expect(focused).toContain("## 可见角色");
@@ -320,12 +322,12 @@ test("回退记录实际操作，关闭对局记忆仍复用固定资料，重�
   const bot = runtime.controllerFor([]);
   const profile = {
     context: "minimal",
-    style: "sport",
-    custom: "",
+    battleStyle: "sport",
+    customBattleStyle: "",
     testPrompt: "",
     chat: false,
     chatStyle: "friendly",
-    customChat: "",
+    customChatStyle: "",
     testSchema: "",
   } as const;
   try {
@@ -763,7 +765,7 @@ test("下载需要主动确认，取消后忽略晚到的进度并关闭模型",
   expect(loaded.close).toHaveBeenCalledOnce();
 });
 
-test("准备模型不消耗测试请求，手动测试独立于对局风格", async () => {
+test("准备模型不消耗测试请求，手动测试独立于对战风格", async () => {
   const runtime = createLlmRuntime();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   await runtime.prepare({
@@ -774,18 +776,18 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
   runtime.setProfile({
     memory: true,
     context: "minimal",
-    style: "business",
-    custom: "",
+    battleStyle: "business",
+    customBattleStyle: "",
     testPrompt: "",
     chat: false,
     chatStyle: "friendly",
-    customChat: "",
+    customChatStyle: "",
     testSchema: "",
   });
   await runtime.test({ prompt: "测试" }, new AbortController().signal);
   expect(generate.mock.calls[0]?.[0]).toEqual({ prompt: "测试" });
   await runtime.decide(await draw());
-  expect(generate.mock.calls[1]?.[0].prompt).toContain(styles.business);
+  expect(generate.mock.calls[1]?.[0].prompt).toContain(battleStyles.business);
   expect(generate.mock.calls[1]?.[0].prompt).not.toContain("## 游戏规则");
   runtime.stop();
 });

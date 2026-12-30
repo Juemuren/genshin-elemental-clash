@@ -74,7 +74,7 @@ pnpm evaluate:llm --help
 - **服务预设**。`--preset ollama`、`--preset deepseek` 和 `--preset openai` 直接使用 [模型工作台的预设](application/ai/service-presets.ts)。Ollama 需用 `--model` 指定已安装的模型。远程预设可用同一参数覆盖默认模型。密钥从环境变量 `LLM_API_KEY` 读取。远程会发送参测座位可见的局面，长局可能产生大量付费请求。
 - **自定义服务**。使用 `--base` 和 `--model` 指定 Chat Completions 基础地址和模型。本机回环地址不发送密钥，远程地址必须使用 HTTPS。默认使用 `json_schema`，可用 `--response-format json_object` 切换。命令行指定地址或预设时会覆盖环境中的另一种配置。
 - **生成参数**。`--temperature` 接受 0 到 2，`--token-limit` 接受正整数，`--effort` 仅接受当前预设支持的思考强度。省略时由服务决定。
-- **模型风格**。可用 `--style` 指定内置风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义风格。自定义文本会随配置保存，勿填入密钥。
+- **对战风格**。可用 `--style` 指定内置对战风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义对战风格。自定义文本会随配置保存，勿填入密钥。
 - **对局**。两种评测共用对手选项。`--opponent basic` 使用房间里的基础人机，`--opponent light` 使用不进行推演的启发式策略。评测时启用 [对局记忆](../../packages/controllers/docs/ai.md#对局记忆)，交换先后手时清空记录，可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理)。终端仅统计至少采用一次模型操作的对局胜率。服务报告缓存命中量时，终端单独列出输入中命中的 Token 数。
 - **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
 
