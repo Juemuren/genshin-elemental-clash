@@ -288,7 +288,7 @@ export function Settings<P>({
             hidden={active !== "controlSettings"}
           >
             <div>
-              <label htmlFor={targetId} css={{ flexGrow: 1 }}>
+              <label htmlFor={targetId}>
                 {copy(t, "settings.autoSelectTarget")}
               </label>
               <HelpTip
@@ -298,6 +298,7 @@ export function Settings<P>({
               />
               <input
                 id={targetId}
+                style={{ marginInlineStart: "auto" }}
                 aria-describedby={hintId}
                 type="checkbox"
                 checked={autoSelectTarget}
