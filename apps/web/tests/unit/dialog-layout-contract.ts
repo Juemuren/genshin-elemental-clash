@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
-import type { Panel } from "../../ui/components/Panel";
-import { dialogLayout } from "../../ui/styles/mixins";
+import type { Panel } from "../../src/ui/components/Panel";
+import { dialogLayout } from "../../src/ui/styles/mixins";
 
 // @ts-expect-error 弹窗必须声明空间不足时由哪一层滚动。
 dialogLayout({ width: 560, height: "content" });

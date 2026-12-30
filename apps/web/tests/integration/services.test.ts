@@ -2,21 +2,21 @@ import { decideIdle } from "@gec/controllers";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { Network, type PeerLink } from "../../application/lan/peer";
+import { Network, type PeerLink } from "../../src/application/lan/peer";
 import {
   createRoom,
   negotiate,
   SignalFailure,
   Signaling,
-} from "../../application/lan/room";
-import { loadSaves } from "../../application/saves";
-import { createMatch } from "../../application/session";
-import { completeLevel, readProgress } from "../../application/story";
+} from "../../src/application/lan/room";
+import { loadSaves } from "../../src/application/saves";
+import { createMatch } from "../../src/application/session";
+import { completeLevel, readProgress } from "../../src/application/story";
 import {
   ControllerFailure,
   DecisionServices,
   withThinkingTime,
-} from "../../application/thinking-time";
+} from "../../src/application/thinking-time";
 import {
   Clock,
   currentTime,
@@ -27,8 +27,8 @@ import {
   Random,
   Storage,
   StorageFailure,
-} from "../../infrastructure/services";
-import { runTask } from "../../infrastructure/tasks";
+} from "../../src/infrastructure/services";
+import { runTask } from "../../src/infrastructure/tasks";
 
 test("替换控制器与计时服务，服务失败后同一种子仍能重开", async () => {
   const waits: number[] = [];

@@ -1,13 +1,13 @@
 import { decideBasic, languageDecision } from "@gec/controllers";
 import Ajv from "ajv";
 import { beforeEach, expect, test, vi } from "vitest";
-import { createLlmRuntime } from "../../../application/ai/llm-runtime";
+import { createLlmRuntime } from "../../../src/application/ai/llm-runtime";
 import {
   type DecisionStat,
   summarize,
-} from "../../../application/ai/llm-statistics";
-import type { TextModel } from "../../../application/ai/model";
-import { battleStyles } from "../../../application/ai/presets";
+} from "../../../src/application/ai/llm-statistics";
+import type { TextModel } from "../../../src/application/ai/model";
+import { battleStyles } from "../../../src/application/ai/presets";
 import { captureLlmInfo, draw, model, valid } from "./fixtures";
 
 beforeEach(() => {

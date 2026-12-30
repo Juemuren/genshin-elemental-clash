@@ -2,7 +2,7 @@ import { draftLocalMatch } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
 import { requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { assignBots } from "../../../application/room";
+import { assignBots } from "../../../src/application/room";
 
 function mode(name: string) {
   const value = modeTemplates.get(name);

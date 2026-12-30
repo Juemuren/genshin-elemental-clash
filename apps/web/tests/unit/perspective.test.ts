@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { selectPerspective } from "../../application/view";
+import { selectPerspective } from "../../src/application/view";
 
 test("本地响应优先于手动视角，等待时保留仍可控制的座位", () => {
   expect(selectPerspective([1, 3], 1, 3)).toEqual({

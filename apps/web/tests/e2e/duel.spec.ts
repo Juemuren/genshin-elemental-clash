@@ -13,11 +13,11 @@ test("拼点时对方先盖牌，确认后同时揭晓两张牌", async ({ page 
       performance
         .getEntriesByType("resource")
         .find(
-          (e) => new URL(e.name).pathname === "/apps/web/application/match.ts",
-        )?.name ?? "/apps/web/application/match.ts";
-    const { useMatch }: typeof import("../../application/match") = await import(
-      path
-    );
+          (e) =>
+            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
+        )?.name ?? "/apps/web/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
     useMatch.getState().leave();
     const store = useMatch.getState;
     await store().start({

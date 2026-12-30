@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decideIdle } from "../../ai/idle";
+import { decideIdle } from "../../src/ai/idle";
 
 test("强制回答按选项顺序选牌，允许放弃时优先放弃", () => {
   const option = {

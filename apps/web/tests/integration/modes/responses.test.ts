@@ -2,10 +2,10 @@ import { createModeMatch } from "@gec/content/mode-match";
 import { decideBasic, decideIdle } from "@gec/controllers";
 import { fighterAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
-import { useMatch } from "../../../application/match";
-import { createMatch } from "../../../application/session";
-import { basic, idle } from "../../../application/thinking-time";
-import { playerState, view } from "../../../application/view";
+import { useMatch } from "../../../src/application/match";
+import { createMatch } from "../../../src/application/session";
+import { basic, idle } from "../../../src/application/thinking-time";
+import { playerState, view } from "../../../src/application/view";
 import { queueFrames } from "../../fixtures/frames";
 import { card } from "../../fixtures/training";
 

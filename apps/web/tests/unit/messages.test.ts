@@ -1,9 +1,9 @@
 import type { GameEvent } from "@gec/engine/types";
 import { createInstance } from "i18next";
 import { expect, test } from "vitest";
-import { formatMessage } from "../../ui/i18n";
-import { zhCN } from "../../ui/i18n/locales/zh-CN";
-import { logRows } from "../../ui/pages/Match/logRows";
+import { formatMessage } from "../../src/ui/i18n";
+import { zhCN } from "../../src/ui/i18n/locales/zh-CN";
+import { logRows } from "../../src/ui/pages/Match/logRows";
 
 test("记录、提示和选项分组维护模板，句中不用实体分隔符", () => {
   const seen = new Set<string>();

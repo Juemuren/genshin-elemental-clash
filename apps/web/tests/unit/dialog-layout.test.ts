@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dialogLayout } from "../../ui/styles/mixins";
+import { dialogLayout } from "../../src/ui/styles/mixins";
 
 test("内容弹窗按内容高度收缩并受视口高度限制", () => {
   const layout = dialogLayout({

@@ -3,7 +3,10 @@ import { deputiesFor } from "@gec/content/mode-setup";
 import { modeTemplates } from "@gec/data/modes";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createTable, type Operation } from "../../../application/lan/table";
+import {
+  createTable,
+  type Operation,
+} from "../../../src/application/lan/table";
 
 function room(seed = 2 ** 31) {
   const table = createTable(async () => seed);

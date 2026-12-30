@@ -1,6 +1,6 @@
-import { observeLayout } from "../../ui/hooks/observeLayout";
-import { choiceField } from "../../ui/styles/choiceField";
-import { stageSize } from "../../ui/styles/mixins";
+import { observeLayout } from "../../src/ui/hooks/observeLayout";
+import { choiceField } from "../../src/ui/styles/choiceField";
+import { stageSize } from "../../src/ui/styles/mixins";
 
 // @ts-expect-error 舞台尺寸必须区分基础值、布局上限和屏幕下限。
 stageSize(36, 58, 28);

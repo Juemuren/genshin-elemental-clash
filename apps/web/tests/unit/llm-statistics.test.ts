@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import {
   type DecisionStat,
   summarize,
-} from "../../application/ai/llm-statistics";
+} from "../../src/application/ai/llm-statistics";
 
 test("取消不影响延迟与成功率，超时计入，降档预检不算调用", () => {
   const rows: DecisionStat[] = Array.from({ length: 9 }, (_, i) => ({

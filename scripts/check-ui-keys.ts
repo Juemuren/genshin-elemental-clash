@@ -11,7 +11,7 @@ import {
 import { API } from "typescript/unstable/sync";
 
 const { events }: { events: Record<string, string> } = JSON.parse(
-  readFileSync("apps/web/ui/i18n/locales/zh-CN/messages.json", "utf8"),
+  readFileSync("apps/web/src/ui/i18n/locales/zh-CN/messages.json", "utf8"),
 );
 for (const [key, template] of Object.entries(events)) {
   if (key === "skillActivated") {
@@ -30,7 +30,7 @@ for (const [key, template] of Object.entries(events)) {
 }
 
 const ui: Record<string, Record<string, string>> = JSON.parse(
-  readFileSync("apps/web/ui/i18n/locales/zh-CN/ui.json", "utf8"),
+  readFileSync("apps/web/src/ui/i18n/locales/zh-CN/ui.json", "utf8"),
 );
 const unused = new Set(
   Object.entries(ui).flatMap(([group, entries]) =>
@@ -74,7 +74,7 @@ try {
     }
     node.forEachChild(visit);
   }
-  for (const path of globSync("apps/web/ui/**/*.{ts,tsx}")) {
+  for (const path of globSync("apps/web/src/ui/**/*.{ts,tsx}")) {
     const file = program.getSourceFile(resolve(path));
     if (!file) throw new Error(`项目中找不到界面源码：${path}`);
     visit(file);

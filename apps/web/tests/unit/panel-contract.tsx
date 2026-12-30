@@ -4,7 +4,7 @@ import {
   PanelFooter,
   PanelHeader,
   PanelScrollBody,
-} from "../../ui/components/Panel";
+} from "../../src/ui/components/Panel";
 
 const layout = { width: 480, height: "content", scroll: "body" } as const;
 const override = { className: "custom", children: "内容" };

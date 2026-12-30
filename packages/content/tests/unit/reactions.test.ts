@@ -6,7 +6,7 @@ import {
   elements,
   loadReactions,
   reactionFor,
-} from "../../elements";
+} from "../../src/elements";
 
 const reactions = [
   ["hydro", "pyro", "蒸发反应"],

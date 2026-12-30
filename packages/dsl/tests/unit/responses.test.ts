@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { programSchema, responses } from "../../ir";
+import { programSchema, responses } from "../../src/ir";
 
 test("自动响应拒绝错配的取消、重复取消和重复时机", () => {
   const 时机 = { 事件: "伤害结算前", 元素: "火" };

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { settingSpecs } from "../../application/settings";
-import ui from "../../ui/i18n/locales/zh-CN/ui.json" with { type: "json" };
+import { settingSpecs } from "../../src/application/settings";
+import ui from "../../src/ui/i18n/locales/zh-CN/ui.json" with { type: "json" };
 import { openApp, reloadApp } from "./app";
 import { controller, enableControls } from "./controls";
 import {

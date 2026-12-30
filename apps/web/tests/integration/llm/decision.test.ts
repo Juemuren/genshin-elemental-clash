@@ -6,8 +6,8 @@ import {
 } from "@gec/controllers";
 import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
-import { languageBot } from "../../../application/ai/language";
-import type { TextModel } from "../../../application/ai/model";
+import { languageBot } from "../../../src/application/ai/language";
+import type { TextModel } from "../../../src/application/ai/model";
 import { playTrial } from "../../fixtures/evaluation";
 import { draw, model, setup } from "./fixtures";
 

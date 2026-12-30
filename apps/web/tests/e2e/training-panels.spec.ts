@@ -122,9 +122,10 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
           .getEntriesByType("resource")
           .find(
             (entry) =>
-              new URL(entry.name).pathname === "/apps/web/application/match.ts",
-          )?.name ?? "/apps/web/application/match.ts";
-      const { useMatch }: typeof import("../../application/match") =
+              new URL(entry.name).pathname ===
+              "/apps/web/src/application/match.ts",
+          )?.name ?? "/apps/web/src/application/match.ts";
+      const { useMatch }: typeof import("../../src/application/match") =
         await import(path);
       const { events } = useMatch.getState();
       useMatch.setState({

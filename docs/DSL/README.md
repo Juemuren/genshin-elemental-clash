@@ -17,7 +17,7 @@
 
 ## 公共约定
 
-- 常用定义函数从 [`@gec/dsl`](../../packages/dsl/README.md#定义与校验) 导入。模式使用 [`@gec/dsl/types/modes`](../../packages/dsl/types/modes.ts)，关卡使用 [`@gec/dsl/types/stories`](../../packages/dsl/types/stories.ts)。添加元素反应时，直接使用 [反应模板文件](../../packages/data/templates/reactions.ts) 中已绑定状态和积分索引的 `定义元素反应`。
+- 常用定义函数从 [`@gec/dsl`](../../packages/dsl/README.md#定义与校验) 导入。模式使用 [`@gec/dsl/types/modes`](../../packages/dsl/src/types/modes.ts)，关卡使用 [`@gec/dsl/types/stories`](../../packages/dsl/src/types/stories.ts)。添加元素反应时，直接使用 [反应模板文件](../../packages/data/src/templates/reactions.ts) 中已绑定状态和积分索引的 `定义元素反应`。
 - DSL 接口名、字段名和枚举值不能混用汉字和 ASCII 字符。中文名称中的数字用汉字，例如 `距离为一的所有角色`。独立的 `AP`、`HP` 和数值参数仍按原格式填写。修改 DSL 或元素反应的校验定义后，运行 `pnpm check` 验证 [命名规则](../../scripts/biome/dsl-names.grit)。
 - 模板的 `名称` 使用全称，不含【】。同类模板不能重名。引用元素反应、状态和积分时也写全称，例如 `"冻结反应"`、`"冻结状态"`、`"生命积分"`。
 - 手牌、角色、技能和模式各用一个 TypeScript 文件定义并默认导出。加载器递归扫描对应目录，按模板声明的 `名称` 自动注册，无需手动维护清单。状态、积分和元素反应则在各自的模板文件中追加条目。
@@ -26,7 +26,7 @@
 
 ## 排查程序错误
 
-[编译器](../../packages/dsl/language/compiler.ts) 将技能编译为 [中间表示（IR）](../../packages/dsl/ir/index.ts)。按错误中的模板名和路径定位指令。例如，`效果.steps.1.body` 指向顺序中的第二步所包含的子程序。遇到绑定错误时，先检查引用类型，再检查声明是否覆盖了读取它的分支。
+[编译器](../../packages/dsl/src/language/compiler.ts) 将技能编译为 [中间表示（IR）](../../packages/dsl/src/ir/index.ts)。按错误中的模板名和路径定位指令。例如，`效果.steps.1.body` 指向顺序中的第二步所包含的子程序。遇到绑定错误时，先检查引用类型，再检查声明是否覆盖了读取它的分支。
 
 同一效果用于多个响应时，每个时机都要提供它读取的事件信息。例如，只有确定存在伤害来源的分支可以引用来源角色。分支结束后，后续指令不能继续使用该分支引入的绑定。
 

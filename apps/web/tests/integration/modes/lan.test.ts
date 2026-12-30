@@ -2,15 +2,15 @@ import { fighterAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { duel, present, publicLog } from "../../../application/lan/duel";
+import { duel, present, publicLog } from "../../../src/application/lan/duel";
 import {
   Network,
   type PeerHandlers,
   shareSignal,
-} from "../../../application/lan/peer";
-import { createRoom } from "../../../application/lan/room";
-import { useMatch } from "../../../application/match";
-import { liveRandom } from "../../../infrastructure/services";
+} from "../../../src/application/lan/peer";
+import { createRoom } from "../../../src/application/lan/room";
+import { useMatch } from "../../../src/application/match";
+import { liveRandom } from "../../../src/infrastructure/services";
 
 test("单挑按决策座位校验，过期操作不改变局面", async () => {
   const { frame, submit } = await duel("迪卢克", "琴", 42);

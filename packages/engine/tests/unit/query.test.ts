@@ -12,7 +12,7 @@ import {
   设为,
 } from "@gec/dsl/language/query";
 import { expect, test } from "vitest";
-import { query } from "../../query";
+import { query } from "../../src/query";
 
 const facts = { hp: 4, ap: 3, self: "甲", available: 10, playDamage: 0 };
 
@@ -46,7 +46,7 @@ test("注册拒绝跨事件读取与错误结果种类", () => {
 });
 
 import { cardRequirement } from "@gec/dsl/language/cards";
-import { cardGroups } from "../../dsl";
+import { cardGroups } from "../../src/dsl";
 
 test("选牌条件经 JSON 往返后先过滤再按指定字段分组，保留组内顺序", () => {
   const rule = cardRequirement.parse(

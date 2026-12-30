@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { wrap } from "../../card/layout";
-import { face, marker, sizes } from "../../card/svg";
-import { artwork } from "../../content/artwork";
-import { archive, characters, effectText, hands } from "../../content/catalog";
-import { deck, examples, rulesWithImages } from "../../deck";
-import { archiveBook, rulesBook } from "../../print/book";
-import { inventory, reverseColumns, sheets } from "../../print/sheets";
+import { wrap } from "../../src/card/layout";
+import { face, marker, sizes } from "../../src/card/svg";
+import { artwork } from "../../src/content/artwork";
+import {
+  archive,
+  characters,
+  effectText,
+  hands,
+} from "../../src/content/catalog";
+import { deck, examples, rulesWithImages } from "../../src/deck";
+import { archiveBook, rulesBook } from "../../src/print/book";
+import { inventory, reverseColumns, sheets } from "../../src/print/sheets";
 
 const fullWidth = () => 1;
 const cards = deck(fullWidth);

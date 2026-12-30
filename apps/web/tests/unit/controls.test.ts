@@ -1,14 +1,14 @@
 import type { Offer } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { pulse, readPad } from "../../ui/hooks/controls";
+import { pulse, readPad } from "../../src/ui/hooks/controls";
 import {
   adjacent,
   insertCard,
   locate,
   orderedRegions,
   switchRegion,
-} from "../../ui/hooks/regions";
-import { restoreDraft } from "../../ui/pages/Match/hooks";
+} from "../../src/ui/hooks/regions";
+import { restoreDraft } from "../../src/ui/pages/Match/hooks";
 
 test("接入时忽略按住的键，只有方向允许重复", () => {
   const update = pulse();

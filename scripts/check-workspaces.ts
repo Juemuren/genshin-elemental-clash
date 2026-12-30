@@ -183,9 +183,9 @@ function checkRuntime(root: string) {
     visited.add(path);
     const route = [...chain, relative(".", path)];
     if (
-      path === resolve("packages/dsl/language/compiler.ts") ||
-      path === resolve("packages/dsl/language/ast.ts") ||
-      path === resolve("packages/dsl/language/index.ts")
+      path === resolve("packages/dsl/src/language/compiler.ts") ||
+      path === resolve("packages/dsl/src/language/ast.ts") ||
+      path === resolve("packages/dsl/src/language/index.ts")
     ) {
       report(root, `运行时不能依赖编写层：${route.join(" → ")}`);
       return;
@@ -195,9 +195,9 @@ function checkRuntime(root: string) {
   visit(resolve(root), []);
 }
 for (const root of [
-  "packages/engine/index.ts",
-  "packages/engine/interpreter.ts",
-  "packages/dsl/runtime/program.ts",
-  "packages/dsl/ir/index.ts",
+  "packages/engine/src/index.ts",
+  "packages/engine/src/interpreter.ts",
+  "packages/dsl/src/runtime/program.ts",
+  "packages/dsl/src/ir/index.ts",
 ])
   checkRuntime(root);

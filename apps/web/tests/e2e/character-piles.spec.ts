@@ -23,11 +23,11 @@ async function preparePile(page: Page) {
         .getEntriesByType("resource")
         .find(
           (entry) =>
-            new URL(entry.name).pathname === "/apps/web/application/match.ts",
-        )?.name ?? "/apps/web/application/match.ts";
-    const { useMatch }: typeof import("../../application/match") = await import(
-      path
-    );
+            new URL(entry.name).pathname ===
+            "/apps/web/src/application/match.ts",
+        )?.name ?? "/apps/web/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
     const game = useMatch.getState().game;
     if (!game) throw Error("未进入对局");
     const 梅 = Array.from({ length: 30 }, (_, id) =>

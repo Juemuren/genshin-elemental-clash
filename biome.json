@@ -20,17 +20,17 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/application/ai/prompt.ts"],
+      "includes": ["apps/web/src/application/ai/prompt.ts"],
       "plugins": ["./scripts/biome/decision-config.grit"]
     },
     {
-      "includes": ["apps/web/ui/i18n/**/*.ts"],
+      "includes": ["apps/web/src/ui/i18n/**/*.ts"],
       "plugins": ["./scripts/biome/message-branches.grit"]
     },
     {
       "includes": [
-        "apps/web/ui/components/Settings/**",
-        "!apps/web/ui/components/Settings/SettingChoice.tsx"
+        "apps/web/src/ui/components/Settings/**",
+        "!apps/web/src/ui/components/Settings/SettingChoice.tsx"
       ],
       "plugins": ["./scripts/biome/setting-choice.grit"]
     },
@@ -39,15 +39,21 @@
       "plugins": ["./scripts/biome/dsl-names.grit"]
     },
     {
-      "includes": ["apps/web/ui/**", "!apps/web/ui/styles/choiceField.ts"],
+      "includes": [
+        "apps/web/src/ui/**",
+        "!apps/web/src/ui/styles/choiceField.ts"
+      ],
       "plugins": ["./scripts/biome/choice-field.grit"]
     },
     {
-      "includes": ["apps/web/ui/**", "!apps/web/ui/hooks/observeLayout.ts"],
+      "includes": [
+        "apps/web/src/ui/**",
+        "!apps/web/src/ui/hooks/observeLayout.ts"
+      ],
       "plugins": ["./scripts/biome/observe-layout.grit"]
     },
     {
-      "includes": ["apps/web/ui/**"],
+      "includes": ["apps/web/src/ui/**"],
       "plugins": [
         "./scripts/biome/validation-alert.grit",
         "./scripts/biome/help-tip.grit",
@@ -76,19 +82,19 @@
     },
     {
       "includes": [
-        "apps/web/ui/**",
-        "!apps/web/ui/components/Panel.tsx",
-        "!apps/web/ui/pages/Match/PausePanel.tsx",
-        "!apps/web/ui/pages/Lan/codeStyles.ts"
+        "apps/web/src/ui/**",
+        "!apps/web/src/ui/components/Panel.tsx",
+        "!apps/web/src/ui/pages/Match/PausePanel.tsx",
+        "!apps/web/src/ui/pages/Lan/codeStyles.ts"
       ],
       "plugins": ["./scripts/biome/panel-root.grit"]
     },
     {
-      "includes": ["apps/web/ui/**", "!apps/web/ui/styles/**"],
+      "includes": ["apps/web/src/ui/**", "!apps/web/src/ui/styles/**"],
       "plugins": ["./scripts/biome/viewport-sizing.grit"]
     },
     {
-      "includes": ["apps/web/ui/pages/**"],
+      "includes": ["apps/web/src/ui/pages/**"],
       "plugins": ["./scripts/biome/page-tokens.grit"]
     },
     {

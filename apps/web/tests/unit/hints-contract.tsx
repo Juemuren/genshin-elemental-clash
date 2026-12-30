@@ -1,4 +1,8 @@
-import { CommandHints, KeyGroup, KeyHint } from "../../ui/components/KeyHint";
+import {
+  CommandHints,
+  KeyGroup,
+  KeyHint,
+} from "../../src/ui/components/KeyHint";
 
 const keys = ["left", "right"] as const;
 <KeyGroup keys={keys} />;

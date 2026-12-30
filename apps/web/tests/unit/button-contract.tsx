@@ -4,7 +4,7 @@ import {
   ButtonIcon,
   CloseButton,
   IconButton,
-} from "../../ui/components/Button";
+} from "../../src/ui/components/Button";
 
 const close = { label: "关闭", onClick: () => {} };
 <IconButton {...close} icon={X} hint="back" />;

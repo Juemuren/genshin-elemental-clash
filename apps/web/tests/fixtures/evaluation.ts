@@ -3,15 +3,15 @@ import { type Action, requireAt } from "@gec/engine/types";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { createExecution } from "../../application/execution";
-import type { MatchConfig } from "../../application/record";
+import { createExecution } from "../../src/application/execution";
+import type { MatchConfig } from "../../src/application/record";
 import {
   ControllerFailure,
   DecisionServices,
   decision,
   liveDecisions,
-} from "../../application/thinking-time";
-import { runTask } from "../../infrastructure/tasks";
+} from "../../src/application/thinking-time";
+import { runTask } from "../../src/infrastructure/tasks";
 
 type Strategy = () => BotController;
 interface Scenario extends Pick<MatchConfig, "mode" | "setup"> {

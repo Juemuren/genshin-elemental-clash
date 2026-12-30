@@ -1,21 +1,21 @@
 import type { ComponentProps } from "react";
-import { About } from "../../ui/components/About";
-import { AppHeader } from "../../ui/components/AppHeader";
-import { GeneralHelp } from "../../ui/components/CharacterPicker";
-import { ErrorNotice } from "../../ui/components/ErrorNotice";
-import { NavigationHints } from "../../ui/components/NavigationHints";
-import ReferenceDialog from "../../ui/components/ReferenceDialog";
-import { ReferenceDialog as LazyDialog } from "../../ui/components/ReferenceDialog/lazy";
-import { SaveProtection } from "../../ui/components/SaveProtection";
-import { ScreenKeyboard } from "../../ui/components/ScreenKeyboard";
-import { Settings } from "../../ui/components/Settings";
-import { LlmSettings } from "../../ui/components/Settings/LlmSettings";
+import { About } from "../../src/ui/components/About";
+import { AppHeader } from "../../src/ui/components/AppHeader";
+import { GeneralHelp } from "../../src/ui/components/CharacterPicker";
+import { ErrorNotice } from "../../src/ui/components/ErrorNotice";
+import { NavigationHints } from "../../src/ui/components/NavigationHints";
+import ReferenceDialog from "../../src/ui/components/ReferenceDialog";
+import { ReferenceDialog as LazyDialog } from "../../src/ui/components/ReferenceDialog/lazy";
+import { SaveProtection } from "../../src/ui/components/SaveProtection";
+import { ScreenKeyboard } from "../../src/ui/components/ScreenKeyboard";
+import { Settings } from "../../src/ui/components/Settings";
+import { LlmSettings } from "../../src/ui/components/Settings/LlmSettings";
 import {
   BattleStyle,
   ChatStyle,
   Probe,
   SamplingEditor,
-} from "../../ui/components/Settings/ModelTools";
+} from "../../src/ui/components/Settings/ModelTools";
 
 const override = { className: "override" };
 const close = () => {};

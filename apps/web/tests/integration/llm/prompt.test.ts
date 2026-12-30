@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
-import { languageBot } from "../../../application/ai/language";
-import type { TextModel } from "../../../application/ai/model";
-import { renderPrompt } from "../../../application/ai/prompt";
+import { languageBot } from "../../../src/application/ai/language";
+import type { TextModel } from "../../../src/application/ai/model";
+import { renderPrompt } from "../../../src/application/ai/prompt";
 import { readDecision } from "../../fixtures/decision-prompt";
 import { draw, model, valid } from "./fixtures";
 

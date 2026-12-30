@@ -3,12 +3,16 @@ import { stories } from "@gec/data/stories";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
-import { useMatch } from "../../../application/match";
-import { decodeSave, trackMatches, useSaves } from "../../../application/saves";
-import { createMatch } from "../../../application/session";
-import { readProgress, storyConfig } from "../../../application/story";
-import { liveApp } from "../../../infrastructure/services";
-import { runTask } from "../../../infrastructure/tasks";
+import { useMatch } from "../../../src/application/match";
+import {
+  decodeSave,
+  trackMatches,
+  useSaves,
+} from "../../../src/application/saves";
+import { createMatch } from "../../../src/application/session";
+import { readProgress, storyConfig } from "../../../src/application/story";
+import { liveApp } from "../../../src/infrastructure/services";
+import { runTask } from "../../../src/infrastructure/tasks";
 
 async function open(index = 0) {
   const { mode, setup, seed } = storyConfig(

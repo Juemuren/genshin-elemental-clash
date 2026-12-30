@@ -3,15 +3,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./modes": "./modes.ts",
-    "./modes/身份模式": "./modes/身份模式.ts",
-    "./registry": "./registry.ts",
-    "./registry.generated": "./registry.generated.d.ts",
-    "./stories": "./stories.ts",
-    "./templates": "./templates.ts",
-    "./templates/points": "./templates/points.ts",
-    "./templates/reactions": "./templates/reactions.ts",
-    "./templates/statuses": "./templates/statuses.ts"
+    "./modes": "./src/modes.ts",
+    "./modes/身份模式": "./src/modes/身份模式.ts",
+    "./registry": "./src/registry.ts",
+    "./registry.generated": "./src/registry.generated.d.ts",
+    "./stories": "./src/stories.ts",
+    "./templates": "./src/templates.ts",
+    "./templates/points": "./src/templates/points.ts",
+    "./templates/reactions": "./src/templates/reactions.ts",
+    "./templates/statuses": "./src/templates/statuses.ts"
   },
   "dependencies": {
     "@gec/dsl": "workspace:*"

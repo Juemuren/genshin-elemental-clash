@@ -5,8 +5,8 @@ import {
   decideIdle,
 } from "@gec/controllers";
 import { expect, test } from "vitest";
-import { createMatch } from "../../../application/session";
-import { playerState } from "../../../application/view";
+import { createMatch } from "../../../src/application/session";
+import { playerState } from "../../../src/application/view";
 
 const bot = { character: "琴", local: false };
 const opponent = { character: "迪卢克", local: false };

@@ -17,11 +17,11 @@ pnpm exec playwright install chromium
 ### 主要生成命令
 
 - `pnpm generate:check` 对比仓库中的生成物，发现差异时报告文件名。只想检查是否过期时用这条命令。
-- `pnpm generate:docs` 更新 [模板类型索引](../../../packages/data/registry.generated.d.ts)、游戏图鉴、规则正文中的插图引用和 [示例 SVG](../../../assets/cards/examples/)。
+- `pnpm generate:docs` 更新 [模板类型索引](../../../packages/data/src/registry.generated.d.ts)、游戏图鉴、规则正文中的插图引用和 [示例 SVG](../../../assets/cards/examples/)。
 - `pnpm generate` 同时更新文档并生成全部 PDF。只需要 PDF 时见 [完整出版物](#完整出版物)。
 - 需要嵌入图片时，先配置 [本地插图](#本地插图)，再生成样张检查裁切和换行。
 
-[生成入口](../main.ts) 在生成文档和检查文档时都使用当前模板。若检查失败，先核对 [数据来源](../README.md#按产物排查)。涉及规则或图鉴的改动须事先确认，再重新生成并复查差异。生成物一致仍需通过样张检查排版。
+[生成入口](../src/main.ts) 在生成文档和检查文档时都使用当前模板。若检查失败，先核对 [数据来源](../README.md#按产物排查)。涉及规则或图鉴的改动须事先确认，再重新生成并复查差异。生成物一致仍需通过样张检查排版。
 
 ### 样张
 
@@ -82,7 +82,7 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 
 ### 设计变量
 
-[templates.ts](../card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
+[templates.ts](../src/card/templates.ts) 定义静态设计参数。尺寸和坐标均使用毫米。
 
 目前的设计变量包含：
 
@@ -106,19 +106,19 @@ pnpm generate:pdf:deck       # 原神杀-实体卡套装.pdf
 - 甘雨：`图片: "角色牌/甘雨.png"`
 - 风鹰剑：`图片: "手牌/装备牌/武器牌/风鹰剑.png"`
 
-构建时如果添加 `--art`，则 [artwork.ts](../content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
+构建时如果添加 `--art`，则 [artwork.ts](../src/content/artwork.ts) 会读取对应图片并嵌入牌面。如果省略图片字段或图片文件不存在，则不嵌入图片，保留原模板的背景。
 
 由于插图来自原神公开的解包数据，考虑到版权风险，`assets/resources/` 不提交到 Git 仓库，仅供本地使用。
 
 ### 图鉴与规则排版
 
-[book.ts](../print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
+[book.ts](../src/print/book.ts) 将一级、二级标题编入首页目录，点击目录项可跳转到对应章节。PDF 书签保留完整的标题层级。
 
 - 图鉴在每个条目旁展示一张代表牌面。手牌有多个变体时，选用第一个变体。
 - 规则在正文中嵌入示例插图，离线阅读时无需另附图片文件。
 
 ### 封面与打印
 
-[实体卡封面](../print/deck-cover.html) 显示卡牌统计和末页页码，[图鉴与规则封面](../print/book-cover.html) 嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
+[实体卡封面](../src/print/deck-cover.html) 显示卡牌统计和末页页码，[图鉴与规则封面](../src/print/book-cover.html) 嵌入带页码的目录。修改版式后检查目录跳转和末页页码，实体卡制作步骤见实体卡封面。
 
-[print.css](../print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。
+[print.css](../src/print/print.css) 控制 A4 纸张、裁切分界线及图鉴和规则的阅读样式。

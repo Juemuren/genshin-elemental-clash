@@ -8,17 +8,17 @@
 
 名称找不到时，先查 [数据索引](../data/README.md#模板与索引)，确认模板已加载且引用的条目也已注册。模板能加载但开局配置或效果不符时，按下表区分转换与执行。
 
-| 问题                       | 内容层                                                             | 引擎层                                                                      |
-| -------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| 座位或开局手牌不符         | [角色池与座位分配](mode-setup.ts)、[模式规则](mode-engine.ts)      | [开局顺序](../engine/README.md#模式规则)                                    |
-| 元素组合正确但结算次序不符 | [反应索引](elements.ts) 按无序元素对查找                           | [技能与响应](../engine/docs/resolution.md#技能与响应) 保留附着先后          |
-| 等待选牌后效果中断         | 先核对 [模板中的引用作用域](../../docs/DSL/README.md#排查程序错误) | 再核对 [选牌与交互](../engine/docs/resolution.md#选牌与交互) 中保存的牌引用 |
+| 问题                       | 内容层                                                                | 引擎层                                                                      |
+| -------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 座位或开局手牌不符         | [角色池与座位分配](src/mode-setup.ts)、[模式规则](src/mode-engine.ts) | [开局顺序](../engine/README.md#模式规则)                                    |
+| 元素组合正确但结算次序不符 | [反应索引](src/elements.ts) 按无序元素对查找                          | [技能与响应](../engine/docs/resolution.md#技能与响应) 保留附着先后          |
+| 等待选牌后效果中断         | 先核对 [模板中的引用作用域](../../docs/DSL/README.md#排查程序错误)    | 再核对 [选牌与交互](../engine/docs/resolution.md#选牌与交互) 中保存的牌引用 |
 
 ## 规则转换
 
-- [`@gec/content/mode-setup`](mode-setup.ts) 提供角色池与座位分配。[`@gec/content/mode-match`](mode-match.ts) 的 `createModeMatch` 根据模式创建对局，内部通过 [模式规则表](mode-engine.ts) 组装引擎所需的规则。
-- [手牌](cards.ts) 和 [角色](characters.ts) 加载器处理模板与实例。[故事模式](story.ts) 处理关卡目标。
-- [元素反应](elements.ts) 和 [状态表](statuses.ts) 将声明转换为结算所需的规则。重复的元素组合会在建立索引时被拒绝。
+- [`@gec/content/mode-setup`](src/mode-setup.ts) 提供角色池与座位分配。[`@gec/content/mode-match`](src/mode-match.ts) 的 `createModeMatch` 根据模式创建对局，内部通过 [模式规则表](src/mode-engine.ts) 组装引擎所需的规则。
+- [手牌](src/cards.ts) 和 [角色](src/characters.ts) 加载器处理模板与实例。[故事模式](src/story.ts) 处理关卡目标。
+- [元素反应](src/elements.ts) 和 [状态表](src/statuses.ts) 将声明转换为结算所需的规则。重复的元素组合会在建立索引时被拒绝。
 
 ## 设计要求
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { groupedOptions } from "../../ui/presentation/filter-order";
+import { groupedOptions } from "../../src/ui/presentation/filter-order";
 
 test("按声明顺序排列可用分组和子项，保留未声明的候选项", () => {
   const order = { 甲: ["一", "二", "三"], 乙: ["四"], 丙: ["五"] };

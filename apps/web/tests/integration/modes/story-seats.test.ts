@@ -1,10 +1,10 @@
 import { stories } from "@gec/data/stories";
 import { requireAt } from "@gec/engine/types";
 import { expect, it, vi } from "vitest";
-import { useMatch } from "../../../application/match";
-import { decodeSave } from "../../../application/saves";
-import { createMatch } from "../../../application/session";
-import { storyConfig } from "../../../application/story";
+import { useMatch } from "../../../src/application/match";
+import { decodeSave } from "../../../src/application/saves";
+import { createMatch } from "../../../src/application/session";
+import { storyConfig } from "../../../src/application/story";
 
 vi.mock("@gec/data/stories", async () => {
   const { 定义关卡 } = await import("@gec/dsl/types/stories");

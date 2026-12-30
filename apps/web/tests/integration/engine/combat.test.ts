@@ -1,9 +1,9 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt, isKnownCard } from "@gec/engine/types";
 import { describe, expect, test } from "vitest";
-import { createExecution } from "../../../application/execution";
-import { createMatch } from "../../../application/session";
-import { view } from "../../../application/view";
+import { createExecution } from "../../../src/application/execution";
+import { createMatch } from "../../../src/application/session";
+import { view } from "../../../src/application/view";
 import { queueFrames } from "../../fixtures/frames";
 import { card, playing, send } from "../../fixtures/training";
 import {

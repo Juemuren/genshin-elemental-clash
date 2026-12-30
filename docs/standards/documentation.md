@@ -70,5 +70,5 @@
 - [游戏规则](../user/rules.md) 面向玩家，应能独立阅读。修改 [游戏图鉴](../user/archives.md) 等生成物时，从源数据更新并重新生成。
 - [提案](../proposals/) 按独立改动组织，不按版本编号安排先后，写清待选方案、依赖和未完成工作。分批落地时，将仍有用的设计结论和约束移入对应指南，删去已完成部分。没有待办时移除提案并更新引用。
 - 精简已有文档时，用原文支持的任务复查。如果读者需要额外搜索多个文件、猜测操作顺序或自行补全关键示例，就应补回缺失的指引。
-- 调整 Markdown 结构前确认哪些程序、生成器和测试会读取它。[出版入口](../../apps/publication/main.ts) 会更新规则插图，[提示词渲染器](../../apps/web/application/ai/prompt.ts) 按标题和层级选取规则与图鉴。链接检查无法发现章节提取失败。经确认修改这类输入后，核对 [出版产物](../../apps/publication/docs/publication.md#构建与产物) 和 [实际提示词](../../packages/controllers/docs/ai.md#验证提示词) 中受影响的内容。
+- 调整 Markdown 结构前确认哪些程序、生成器和测试会读取它。[出版入口](../../apps/publication/src/main.ts) 会更新规则插图，[提示词渲染器](../../apps/web/src/application/ai/prompt.ts) 按标题和层级选取规则与图鉴。链接检查无法发现章节提取失败。经确认修改这类输入后，核对 [出版产物](../../apps/publication/docs/publication.md#构建与产物) 和 [实际提示词](../../packages/controllers/docs/ai.md#验证提示词) 中受影响的内容。
 - 修改后检查相对路径、章节锚点和示例是否仍然有效。涉及操作流程时，按文档顺序验证关键步骤。

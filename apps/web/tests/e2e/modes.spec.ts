@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choiceButtonContract } from "../../ui/styles/contracts";
+import { choiceButtonContract } from "../../src/ui/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 import {

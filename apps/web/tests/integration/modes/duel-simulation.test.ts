@@ -12,8 +12,8 @@ import { expect, test, vi } from "vitest";
 import {
   searchController,
   searchSettings,
-} from "../../../application/ai/search-runtime";
-import { createExecution } from "../../../application/execution";
+} from "../../../src/application/ai/search-runtime";
+import { createExecution } from "../../../src/application/execution";
 
 const characters = ["琴", "琴"] as const;
 

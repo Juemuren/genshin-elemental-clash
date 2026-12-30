@@ -3,7 +3,7 @@ import {
   chatCompletion,
   chatEndpoint,
   listModels,
-} from "../../infrastructure/chat-completions";
+} from "../../src/infrastructure/chat-completions";
 
 const config = {
   base: "https://example.invalid/v1",

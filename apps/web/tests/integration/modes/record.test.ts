@@ -7,10 +7,10 @@ import {
   llmRuntime,
   serviceSettings,
   updateService,
-} from "../../../application/ai/llm-runtime";
-import { useMatch } from "../../../application/match";
-import { replay, type Snapshot } from "../../../application/record";
-import { decodeSave } from "../../../application/saves";
+} from "../../../src/application/ai/llm-runtime";
+import { useMatch } from "../../../src/application/match";
+import { replay, type Snapshot } from "../../../src/application/record";
+import { decodeSave } from "../../../src/application/saves";
 import { queueFrames } from "../../fixtures/frames";
 import { captureLlmInfo } from "../llm/fixtures";
 

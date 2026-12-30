@@ -16,9 +16,9 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
           .getEntriesByType("resource")
           .find(
             (e) =>
-              new URL(e.name).pathname === "/apps/web/application/match.ts",
-          )?.name ?? "/apps/web/application/match.ts";
-      const { useMatch }: typeof import("../../application/match") =
+              new URL(e.name).pathname === "/apps/web/src/application/match.ts",
+          )?.name ?? "/apps/web/src/application/match.ts";
+      const { useMatch }: typeof import("../../src/application/match") =
         await import(path);
       const game = useMatch.getState().game;
       if (!game) throw Error("未进入对局");
@@ -117,9 +117,9 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
               .find(
                 (entry) =>
                   new URL(entry.name).pathname ===
-                  "/apps/web/application/match.ts",
-              )?.name ?? "/apps/web/application/match.ts";
-          const { useMatch }: typeof import("../../application/match") =
+                  "/apps/web/src/application/match.ts",
+              )?.name ?? "/apps/web/src/application/match.ts";
+          const { useMatch }: typeof import("../../src/application/match") =
             await import(path);
           const game = useMatch.getState().game;
           if (!game) throw Error("未进入对局");
@@ -317,11 +317,11 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
       performance
         .getEntriesByType("resource")
         .find(
-          (e) => new URL(e.name).pathname === "/apps/web/application/match.ts",
-        )?.name ?? "/apps/web/application/match.ts";
-    const { useMatch }: typeof import("../../application/match") = await import(
-      path
-    );
+          (e) =>
+            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
+        )?.name ?? "/apps/web/src/application/match.ts";
+    const { useMatch }: typeof import("../../src/application/match") =
+      await import(path);
     const game = useMatch.getState().game;
     if (!game) throw Error("未进入对局");
     const player = { ...game.player, skills: ["质变"] };
@@ -377,9 +377,10 @@ test("顺手牵羊跨区查看暗牌，预览行删掉当前牌后不会选中�
           .getEntriesByType("resource")
           .find(
             (entry) =>
-              new URL(entry.name).pathname === "/apps/web/application/match.ts",
-          )?.name ?? "/apps/web/application/match.ts";
-      const { useMatch }: typeof import("../../application/match") =
+              new URL(entry.name).pathname ===
+              "/apps/web/src/application/match.ts",
+          )?.name ?? "/apps/web/src/application/match.ts";
+      const { useMatch }: typeof import("../../src/application/match") =
         await import(path);
       const { game } = useMatch.getState();
       if (!game) throw new Error("未进入对局");
@@ -467,14 +468,15 @@ test("单目标随光标确认，重复视图保留草稿，失效目标不会�
   const update = async (targets: number[], decisionId = 88) =>
     page.evaluate(
       async ({ targets, decisionId }) => {
-        const { useMatch }: typeof import("../../application/match") =
+        const { useMatch }: typeof import("../../src/application/match") =
           await import(
             performance
               .getEntriesByType("resource")
               .find(
                 (e) =>
-                  new URL(e.name).pathname === "/apps/web/application/match.ts",
-              )?.name ?? "/apps/web/application/match.ts"
+                  new URL(e.name).pathname ===
+                  "/apps/web/src/application/match.ts",
+              )?.name ?? "/apps/web/src/application/match.ts"
           );
         const game = useMatch.getState().game;
         if (!game) throw Error("未进入对局");

@@ -1,16 +1,16 @@
 import type { Offer } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { decisionIntent } from "../../application/interaction";
+import { decisionIntent } from "../../src/application/interaction";
 import {
   accepts,
   distributionPlans,
   placeGroup,
-} from "../../ui/pages/Match/Distribution/model";
+} from "../../src/ui/pages/Match/Distribution/model";
 import {
   initial,
   interactionView,
   transition,
-} from "../../ui/pages/Match/interaction";
+} from "../../src/ui/pages/Match/interaction";
 
 test("响应仅高亮原牌，发动斗士后切换到材料，取消后恢复", () => {
   const face = { id: 1, suit: "heart" as const, rank: 5, kind: "元素攻击" };

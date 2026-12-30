@@ -1,6 +1,6 @@
 # 消息
 
-[消息类型](../../dsl/runtime/game-message.ts) 通过 `kind` 区分用途。`GameMessage` 包括操作提示、选项和事件消息。只有 `EventMessage` 可以写入对局记录。
+[消息类型](../../dsl/src/runtime/game-message.ts) 通过 `kind` 区分用途。`GameMessage` 包括操作提示、选项和事件消息。只有 `EventMessage` 可以写入对局记录。
 
 ## 生成记录
 
@@ -10,14 +10,14 @@
 
 ## 技能发动与结果
 
-每次发动都发布独立的 `skillActivated`，用它的事件编号标识本次发动。[技能执行入口](../dsl-skills.ts) 在 `Resolution.withActivation` 中运行效果。作用域内新发布的事件用可选的 `activationId` 指向发动事件。嵌套发动的标题指向外层，嵌套效果指向自己的标题。技能名、座位和事件相邻关系都不能代替这个引用。
+每次发动都发布独立的 `skillActivated`，用它的事件编号标识本次发动。[技能执行入口](../src/dsl-skills.ts) 在 `Resolution.withActivation` 中运行效果。作用域内新发布的事件用可选的 `activationId` 指向发动事件。嵌套发动的标题指向外层，嵌套效果指向自己的标题。技能名、座位和事件相邻关系都不能代替这个引用。
 
-通过 [结算栈与询问](../core.ts) 安排后续操作，保留各自入栈或等待时的归属。[执行入口](../index.ts) 在取帧和回答时恢复对应作用域。推进阶段的 `advance` 帧独立于技能，避免把下一阶段归入跳过阶段的技能。每条消息仍需独立可读，发布次数、顺序和关联座位不随展示分组改变。
+通过 [结算栈与询问](../src/core.ts) 安排后续操作，保留各自入栈或等待时的归属。[执行入口](../src/index.ts) 在取帧和回答时恢复对应作用域。推进阶段的 `advance` 帧独立于技能，避免把下一阶段归入跳过阶段的技能。每条消息仍需独立可读，发布次数、顺序和关联座位不随展示分组改变。
 
 ## 新增消息
 
-1. 在 [消息类型](../../dsl/runtime/game-message.ts) 中声明消息及必要字段。对局记录加入 `EventMessage`，其他提示加入 `GameMessage`。
-2. 按 [文案用途](../../../apps/web/docs/ui.md#文案) 将同名模板写入 [messages.json](../../../apps/web/ui/i18n/locales/zh-CN/messages.json) 的 `events`、`prompts` 或 `options` 分组。
-3. 在 [记录格式](../../../apps/web/ui/i18n/event-formats.ts) 中处理事件，或在 [消息键](../../../apps/web/ui/i18n/message-keys.ts) 中登记提示。详见 [消息展示](../../../apps/web/docs/ui.md#消息展示)。
-4. 联机需要公开的事件还要检查 [可见性过滤](../../../apps/web/application/lan/duel.ts)，确保消息只包含可公开的数据。
+1. 在 [消息类型](../../dsl/src/runtime/game-message.ts) 中声明消息及必要字段。对局记录加入 `EventMessage`，其他提示加入 `GameMessage`。
+2. 按 [文案用途](../../../apps/web/docs/ui.md#文案) 将同名模板写入 [messages.json](../../../apps/web/src/ui/i18n/locales/zh-CN/messages.json) 的 `events`、`prompts` 或 `options` 分组。
+3. 在 [记录格式](../../../apps/web/src/ui/i18n/event-formats.ts) 中处理事件，或在 [消息键](../../../apps/web/src/ui/i18n/message-keys.ts) 中登记提示。详见 [消息展示](../../../apps/web/docs/ui.md#消息展示)。
+4. 联机需要公开的事件还要检查 [可见性过滤](../../../apps/web/src/application/lan/duel.ts)，确保消息只包含可公开的数据。
 5. 从仓库根目录运行 `pnpm exec vitest run apps/web/tests/unit/messages.test.ts`，按 [消息测试](../../../apps/web/tests/unit/messages.test.ts) 核对分组、插值和回放进度下的展示。文案正确后，仍要单独检查 [联机可见性](../../../apps/web/docs/multiplayer.md#决策与可见信息)。

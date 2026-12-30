@@ -1,2 +1,2 @@
-export { createModeRulebook, type createTeamMatch } from "../mode-engine";
-export { statuses } from "../statuses";
+export { createModeRulebook, type createTeamMatch } from "../src/mode-engine";
+export { statuses } from "../src/statuses";

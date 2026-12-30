@@ -2,7 +2,7 @@ import { createModeMatch } from "@gec/content/mode-match";
 import { decideIdle } from "@gec/controllers";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createMatch } from "../../../application/session";
+import { createMatch } from "../../../src/application/session";
 
 const bot = { character: "琴", local: false };
 const player = { character: "迪卢克", local: true };
