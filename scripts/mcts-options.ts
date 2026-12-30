@@ -1,49 +1,44 @@
-import { duelSchedule, integer } from "./duel-schedule.ts";
+import { duelSchedule } from "./duel-schedule.ts";
 import {
   evaluationOptions,
-  opponentMode,
+  flag,
+  gamesOption,
+  integer,
+  maxDecisionsOption,
+  numeric,
   opponentOption,
-  progressMode,
+  progressOption,
+  seedOption,
+  text,
+  timeoutOption,
 } from "./evaluation-options.ts";
 
 const options = {
   opponent: opponentOption,
-  character: ["琴,迪卢克", "角色（逗号分隔）"],
-  seed: ["100", "起始种子"],
-  games: ["100", "总局数", "须为角色数 × 2 的整数倍"],
-
-  iterations: ["12", "每次搜索迭代次数"],
-  depth: ["5", "搜索深度"],
-  "win-rate": ["0.75", "目标胜率（0～1）"],
-
-  "timeout-seconds": ["3600", "整轮时限（秒）"],
-  "max-decisions": ["20000", "单局决策上限"],
-
-  progress: ["game", "进度频率", "game、round、decision"],
-  output: ["test-results/mcts", "结果根目录"],
-  details: [false, "附加逐局明细"],
-} as const;
+  character: text("角色（逗号分隔）", "琴,迪卢克"),
+  seed: seedOption(100),
+  games: gamesOption,
+  iterations: integer("每次搜索迭代次数", 12),
+  depth: integer("搜索深度", 5),
+  "win-rate": numeric("目标胜率", 0.75, { min: 0, max: 1 }),
+  "timeout-seconds": timeoutOption,
+  "max-decisions": maxDecisionsOption,
+  progress: progressOption,
+  output: text("结果根目录", "test-results/mcts"),
+  details: flag("附加逐局明细"),
+};
 
 export function mctsOptions(args: string[], env: NodeJS.ProcessEnv) {
   const values = evaluationOptions("MCTS", args, env, options);
   if (!values) return;
-  const progress = progressMode(values.progress);
-  const opponent = opponentMode(values.opponent);
-  const schedule = duelSchedule(values.character, values.games, values.seed);
-  const targetWinRate = Number(values["win-rate"]);
-  if (!(targetWinRate >= 0 && targetWinRate <= 1))
-    throw new Error("--win-rate 必须介于 0 和 1 之间");
   return {
-    progress,
-    lightweight: opponent === "light",
-    ...schedule,
-    targetWinRate,
-    budget: {
-      iterations: integer("iterations", values.iterations),
-      depth: integer("depth", values.depth),
-    },
-    seconds: integer("timeout-seconds", values["timeout-seconds"], 1, 2147483),
-    maxDecisions: integer("max-decisions", values["max-decisions"]),
+    progress: values.progress,
+    lightweight: values.opponent === "light",
+    ...duelSchedule(values),
+    targetWinRate: values["win-rate"],
+    budget: { iterations: values.iterations, depth: values.depth },
+    seconds: values["timeout-seconds"],
+    maxDecisions: values["max-decisions"],
     output: values.output,
     details: values.details,
   };

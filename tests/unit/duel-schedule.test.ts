@@ -1,5 +1,4 @@
 import { expect, test, vi } from "vitest";
-import { duelSchedule } from "../../scripts/duel-schedule";
 import { llmOptions } from "../../scripts/llm-options";
 import { mctsOptions } from "../../scripts/mcts-options";
 
@@ -17,10 +16,14 @@ test("两种评测的帮助表包含环境变量和反向开关，不显示环�
     expect(mctsOptions(["-h"], {})).toBeUndefined();
     expect(table.mock.calls[0]?.[0]).toMatchObject({
       "--opponent": { 默认值: "basic" },
-      "--model": { 默认值: "随服务预设" },
-      "--style": { 默认值: "sport" },
-      "--games": { 默认值: "角色数 × 2" },
+      "--model": { 默认值: "—" },
+      "--style": { 默认值: "—" },
+      "--games": { 默认值: "—" },
       "--effort": { 默认值: "default" },
+    });
+    expect(table.mock.calls[1]?.[0]).toMatchObject({
+      "--games": { 默认值: 100 },
+      "--[no-]details": { 默认值: false },
     });
     for (const [index, prefix] of ["LLM", "MCTS"].entries()) {
       const rows = table.mock.calls[index]?.[0] as Record<
@@ -53,7 +56,7 @@ test("两种评测的帮助表包含环境变量和反向开关，不显示环�
 });
 
 test("单挑评测按角色和座位配对，MCTS 保持原有默认分组", () => {
-  expect(duelSchedule("琴，迪卢克", undefined, "42")).toEqual({
+  expect(llmOptions(["--character", "琴，迪卢克"])).toMatchObject({
     characters: ["琴", "迪卢克"],
     totalGames: 4,
     seed: 42,
@@ -88,5 +91,23 @@ test.each([
   ["琴", "4", "4294967295"],
   ["琴", "0", "0"],
 ])("拒绝不完整或重复的赛程 %s %s %s", (characters, games, seed) => {
-  expect(() => duelSchedule(characters, games, seed)).toThrow();
+  expect(() =>
+    mctsOptions(
+      ["--character", characters, "--games", games, "--seed", seed],
+      {},
+    ),
+  ).toThrow();
+});
+
+test("胜率接受两个端点，拒绝越界值和非数字", () => {
+  for (const rate of [0, 1]) {
+    expect(mctsOptions(["--win-rate", String(rate)], {})?.targetWinRate).toBe(
+      rate,
+    );
+  }
+  for (const rate of ["-0.1", "1.01", "NaN"]) {
+    expect(() => mctsOptions([], { MCTS_WIN_RATE: rate })).toThrow(
+      "--win-rate",
+    );
+  }
 });

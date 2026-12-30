@@ -10,8 +10,13 @@ const { playLlmGame, llmReport } = llmEvaluation({
   ...runtime,
   createBasicBot: () => runtime.decideBasic,
 });
-const modelOptions = (options: Record<string, string | number>) =>
-  readOptions(runtime, options);
+function modelOptions(options: Partial<Record<string, string | number>>) {
+  const parsed = llmOptions(
+    Object.entries(options).map(([key, value]) => `--${key}=${value}`),
+  );
+  if (!parsed) throw new Error("缺少评测选项");
+  return readOptions(runtime, parsed.values);
+}
 const trial = { character: "琴", seed: 42, candidateSeat: 0 };
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -64,9 +69,9 @@ test("拒绝将命名预设与自定义地址或协议混用", () => {
     { base: "https://example.invalid" },
     { "response-format": "json_object" },
   ]) {
-    expect(() =>
-      readOptions(runtime, { preset: "deepseek", ...extra }),
-    ).toThrow("--preset");
+    expect(() => modelOptions({ preset: "deepseek", ...extra })).toThrow(
+      "--preset",
+    );
   }
   expect(() => modelOptions({ preset: "ollama" })).toThrow("--model");
   expect(() => modelOptions({})).toThrow("--preset");
@@ -163,9 +168,7 @@ test("无效的生成参数和开关在开局前报错", () => {
     { "token-limit": "0" },
     { "token-limit": "1.5" },
   ]) {
-    expect(() =>
-      readOptions(runtime, { preset: "openai", ...invalid }),
-    ).toThrow();
+    expect(() => modelOptions({ preset: "openai", ...invalid })).toThrow();
   }
   expect(() =>
     modelOptions({ preset: "ollama", model: "m", effort: "high" }),
