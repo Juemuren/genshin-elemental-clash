@@ -19,7 +19,7 @@ const regions = [
   { id: "controls", title: "help.operations", text: "help.controls" },
 ] as const;
 
-export function Help({ close }: { close: () => void }) {
+export function Help({ close, seat }: { close: () => void; seat: number }) {
   const { t } = useTranslation();
   const [selected, setSelected] =
     useState<(typeof regions)[number]["id"]>("equipment");
@@ -32,19 +32,18 @@ export function Help({ close }: { close: () => void }) {
   }, []);
   useLayoutEffect(() => {
     const overlay = layer.current;
+    const board = overlay?.parentElement;
+    const player = board?.querySelector<HTMLElement>(
+      `[data-view-seat="${seat}"]`,
+    );
     const anchor =
-      overlay?.parentElement?.querySelector<HTMLElement>(
+      (selected === "center" ? board : player)?.querySelector<HTMLElement>(
         `[data-guide="${selected}"]`,
-      ) ??
-      overlay?.parentElement?.querySelector<HTMLElement>(
-        '[data-guide="center"]',
-      );
+      ) ?? board?.querySelector<HTMLElement>('[data-guide="center"]');
     if (!overlay || !anchor) return;
     const controls =
       selected === "center"
-        ? overlay.parentElement?.querySelector<HTMLElement>(
-            '[data-guide="controls"]',
-          )
+        ? player?.querySelector<HTMLElement>('[data-guide="controls"]')
         : undefined;
     const update = () => {
       const box = localBox(anchor, overlay);
@@ -60,7 +59,7 @@ export function Help({ close }: { close: () => void }) {
       anchor,
       ...(controls ? [controls] : []),
     );
-  }, [selected]);
+  }, [selected, seat]);
   return (
     <S.HelpLayer
       ref={layer}

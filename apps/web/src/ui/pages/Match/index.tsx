@@ -10,7 +10,7 @@ import { Distribution } from "./Distribution";
 import { DuelPanel } from "./DuelPanel";
 import { Effects } from "./Effects";
 import { FighterPanel } from "./FighterPanel";
-import { MatchInfo } from "./MatchInfo";
+import { MatchInfo, useInfoPanel } from "./MatchInfo";
 import { Observation } from "./Observation";
 import { FloatingDetails, Help } from "./Overlays";
 import { PlayerFooter } from "./PlayerFooter";
@@ -21,6 +21,7 @@ import { TrainingPiles } from "./TrainingPiles";
 import { type MatchProps, usePlayerView } from "./usePlayerView";
 export function MatchScreen(props: MatchProps) {
   const { game } = props;
+  const panel = useInfoPanel();
   const { t } = useTranslation();
   const events = useMatch((state) => state.events);
   const lastEvent = events.at(-1);
@@ -56,13 +57,15 @@ export function MatchScreen(props: MatchProps) {
           <Broadcast events={liveEvents} />
         )}
       </S.Center>
-      <PlayerView key={game.seat} {...props} />
+      <PlayerView key={game.seat} {...props} panel={panel} />
+      {props.help && <Help close={props.closeHelp} seat={game.seat} />}
     </S.Board>
   );
 }
 
-function PlayerView(props: MatchProps) {
-  const { closeHelp } = props;
+function PlayerView(
+  props: MatchProps & { panel: ReturnType<typeof useInfoPanel> },
+) {
   const view = usePlayerView(props);
   const observation = useMatch((s) => s.observation);
   const {
@@ -93,6 +96,7 @@ function PlayerView(props: MatchProps) {
   const board = (
     <div
       style={{ display: "contents" }}
+      data-view-seat={game.seat}
       inert={locked || pilesOpen || !!pileCards?.length}
       {...details.handlers}
     >
@@ -143,6 +147,7 @@ function PlayerView(props: MatchProps) {
         />
       )}
       <MatchInfo
+        panel={props.panel}
         browsing={nav.at("log")}
         counters={
           <S.MatchCounters
@@ -177,7 +182,6 @@ function PlayerView(props: MatchProps) {
       />
       <PlayerFooter view={view} />
       {!help && !locked && detail && <FloatingDetails detail={detail} />}
-      {help && <Help close={closeHelp} />}
     </div>
   );
   return (

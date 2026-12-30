@@ -388,9 +388,46 @@ test("全人机观战可暂停、切换视角、调速和接管", async ({ page 
   await page.setViewportSize({ width: 568, height: 320 });
   const perspective = controls.getByRole("combobox", { name: "观战视角" });
   await perspective.click();
+  await page.getByRole("option", { name: /1 号位/ }).click();
+  await expect(
+    controls.getByRole("button", { name: "接管 1 号位" }),
+  ).toBeVisible();
+  const info = page.locator('[data-guide="log"]');
+  const filter = info.getByRole("button", { name: "1 号位", exact: true });
+  await filter.click();
+  const objective = info.getByRole("button", { name: "目标", exact: true });
+  await objective.click();
+  await perspective.click();
   await page.getByRole("option", { name: /2 号位/ }).click();
+  await expect(objective).toHaveAttribute("aria-pressed", "true");
+  await info.getByRole("button", { name: "对局", exact: true }).click();
+  await expect(filter).toHaveAttribute("aria-pressed", "true");
   await controls.getByRole("combobox", { name: "播放速度" }).click();
   await page.getByRole("option", { name: "4×", exact: true }).click();
   await controls.getByRole("button", { name: "接管 2 号位" }).click();
   await expect(perspective).toHaveCount(0);
+});
+
+test("自动跟随换座时帮助保留选中的区域", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await page.getByRole("button", { name: "单挑模式", exact: true }).click();
+  await page.getByRole("checkbox", { name: "全人机观战" }).check();
+  await page.getByRole("button", { name: "填满人机" }).click();
+  await page.getByRole("button", { name: "无为人机" }).click();
+  await page.getByRole("button", { name: "开始对局" }).click();
+  const controls = page.locator('[data-guide="controls"]');
+  await controls.getByRole("combobox", { name: "播放速度" }).click();
+  await page.getByRole("option", { name: "4×", exact: true }).click();
+  await page.getByRole("button", { name: "帮助", exact: true }).click();
+  const help = page.getByRole("dialog", { name: "帮助" });
+  const hand = help.getByRole("button", { name: "手牌区" });
+  await hand.click();
+  const view = page.locator("[data-view-seat]");
+  const initial = await view.getAttribute("data-view-seat");
+  await expect(view).not.toHaveAttribute("data-view-seat", String(initial), {
+    timeout: 10000,
+  });
+  await expect(hand).toHaveAttribute("aria-pressed", "true");
+  await expect(help.locator('[data-help-highlight="hand"]')).toBeVisible();
 });
