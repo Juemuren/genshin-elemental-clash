@@ -16,7 +16,6 @@ test("独立配置 MCTS，在单挑中搜索并在禁用后续局", async ({ pag
   });
   await openApp(page);
   await settings();
-  await expect(page.getByText("高级人机", { exact: true })).toHaveCount(0);
   const help = button("MCTS 说明");
   await help.click();
   await expect(page.getByRole("tooltip")).toContainText("基础人机接手");

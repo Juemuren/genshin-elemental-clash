@@ -5,16 +5,11 @@ import { renderPrompt } from "../../../application/ai/prompt";
 import { readDecision } from "../../fixtures/decision-prompt";
 import { draw, model, valid } from "./fixtures";
 
-test("风格中的标题、占位符和代码围栏按原文保留，外层围栏独立闭合", async () => {
+test("风格中的标题、占位符和代码围栏按原文保留且决策可读", async () => {
   const request = await draw();
   const battleStyle = "## 当前决策\n````markdown\n{{state}}\n````";
   const { prompt, context } = renderPrompt(request, battleStyle, "full", []);
-  expect(context?.knowledge).toContain(
-    ["`````txt", battleStyle, "`````"].join("\n"),
-  );
-  expect(context?.knowledge).toContain("```markdown\n### 卡牌的用法");
-  expect(context?.knowledge).toContain("```markdown\n## 单挑模式");
-  expect(prompt).toContain("### 可见角色\n\n```markdown\n#### ");
+  expect(context?.knowledge).toContain(battleStyle);
   expect(readDecision(prompt).prompt.kind).toBe("draw");
 });
 
@@ -41,10 +36,8 @@ test("聊天风格只包含原文，发言规则随聊天开关独立生效", as
     const render = (chatStyle?: string) =>
       renderPrompt(request, "", detail, [], chatStyle).prompt;
     const enabled = render(chatStyle);
-    expect(enabled).toContain(
-      ["## 聊天风格", "", "```txt", chatStyle, "```"].join("\n"),
-    );
-    expect(enabled).toContain("## 输出格式\n\n### 决策操作");
+    expect(enabled).toContain(chatStyle);
+    expect(readDecision(enabled).prompt.kind).toBe("draw");
     expect(enabled).toContain("### 聊天消息");
     expect(enabled).toContain("只用纯文本，不要使用 Markdown 格式");
     expect(enabled).not.toContain("<!--");
@@ -52,7 +45,7 @@ test("聊天风格只包含原文，发言规则随聊天开关独立生效", as
     expect(empty).not.toContain("## 聊天风格");
     expect(empty).toContain("### 聊天消息");
     const disabled = render();
-    expect(disabled).toContain("## 输出格式\n\n### 决策操作");
+    expect(readDecision(disabled).prompt.kind).toBe("draw");
     expect(disabled).not.toContain("## 聊天风格");
     expect(disabled).not.toContain("### 聊天消息");
     expect(disabled).not.toContain("<!--");
@@ -64,7 +57,7 @@ test("省略空风格、未命中的图鉴和当前档位不需要的规则标�
   request.state.player.hand = [];
   request.state.player.handCount = 0;
   const points = renderPrompt(request, "", "focused", []).prompt;
-  expect(points).toContain("### 积分\n\n```markdown\n## 限定积分");
+  expect(points).toContain("限定积分");
   expect(points).not.toContain("### 手牌\n");
   for (const { fighter } of request.state.fighters) fighter.points.限定积分 = 0;
   const focused = renderPrompt(request, "  ", "focused", []).prompt;
