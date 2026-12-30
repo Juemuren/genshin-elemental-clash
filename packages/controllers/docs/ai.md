@@ -116,7 +116,7 @@ flowchart TD
 
 #### 验证提示词
 
-从仓库根目录运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts`。[集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「精简上下文保留摸牌预测」检查决策数据中的预测字段。若要核对新措辞，在该用例调用 `readDecision` 前查看 `generate.mock.calls[0]?.[0].prompt` 全文。模拟提供方无法验证真实模型是否会按新提示改变策略。
+从仓库根目录运行 `pnpm exec vitest run apps/web/tests/integration/llm apps/web/tests/unit/prompt-template.test.ts`。[提示词测试](../../../apps/web/tests/integration/llm/prompt.test.ts) 中的「精简上下文保留摸牌预测」检查决策数据中的预测字段。若要核对新措辞，在该用例调用 `readDecision` 前查看 `generate.mock.calls[0]?.[0].prompt` 全文。模拟提供方无法验证真实模型是否会按新提示改变策略。
 
 ### 决策模板占位符
 
@@ -185,7 +185,7 @@ flowchart TD
 | 发出请求后又换档        | 浏览器报告 `QuotaExceededError` 或服务在会话中明确返回 `context_length_exceeded` 时，按上述顺序缩短输入。开发环境的「[LLM] 缩短上下文」日志记录被拒档位、字符数和决策阶段。预检跳档不会产生这条日志。                         |
 | 基础人机接手            | 最低档仍超限、其他调用错误、超时或回复未通过校验都会触发回退。主动取消不触发回退。                                                                                                                                            |
 
-用 [提示词验证命令](#验证提示词) 复查。对照 [集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「浏览器按输入容量跳过完整图鉴」和「上下文超限时缩短参考资料并保留请求和约束」，前者检查首次发送的内容，后者比较重试前后的请求。持续失败时看「模型持续返回」用例中的调用次数和回退原因。
+用 [提示词验证命令](#验证提示词) 复查。对照 [上下文测试](../../../apps/web/tests/integration/llm/context.test.ts) 中的「浏览器按输入容量跳过完整图鉴」和「上下文超限时缩短参考资料并保留请求和约束」，前者检查首次发送的内容，后者比较重试前后的请求。持续失败时看「模型持续返回」用例中的调用次数和回退原因。
 
 #### 各档位的占位符替换内容
 
@@ -259,7 +259,7 @@ flowchart TD
 
 对局记忆开关、[上下文档位](#上下文管理)、自定义提示词、测试内容和采样设置保存在当前浏览器。接入新的提供方时，凭据由提供方单独管理，不写入工作台配置。
 
-[集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 用 Ajv 检查候选约束，并让模拟提供方返回基础人机选出的操作，验证整局交互。[浏览器测试](../../../apps/web/tests/e2e/llm-bot.spec.ts) 覆盖模型准备、实际提交摸牌操作和续局回退。模型的策略表现和浏览器支持的 Schema 关键字仍需实机验证。
+[决策测试](../../../apps/web/tests/integration/llm/decision.test.ts) 用 Ajv 检查候选约束，并让模拟提供方返回基础人机选出的操作，验证整局交互。[浏览器测试](../../../apps/web/tests/e2e/llm-bot.spec.ts) 覆盖模型准备、实际提交摸牌操作和续局回退。模型的策略表现和浏览器支持的 Schema 关键字仍需实机验证。
 
 ### 人机统计
 
