@@ -14,12 +14,13 @@ test("切换可控座位后不重播已结束的事件", async ({ page }) => {
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    useMatch.getState().leave();
-    void useMatch.getState().start(
+    matchStore.getState().leave();
+    void matchStore.getState().start(
       {
         mode: "弑神模式",
         seed: 42,
@@ -35,7 +36,7 @@ test("切换可控座位后不重播已结束的事件", async ({ page }) => {
       {
         0: () =>
           new Promise(() => {
-            useMatch.setState({
+            matchStore.setState({
               events: [
                 {
                   id: 1,

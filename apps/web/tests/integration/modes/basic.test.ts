@@ -2,8 +2,8 @@ import { decideBasic, decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
 import type { DecisionRequest } from "@gec/controllers";
 import { expect, test } from "vitest";
-import { createMatch } from "../../../src/application/session";
-import { playerState } from "../../../src/application/view";
+import { createMatch } from "../../../src/application/match/session";
+import { playerState } from "../../../src/application/match/view";
 
 const bot = { character: "琴", local: false };
 const opponent = { character: "迪卢克", local: false };

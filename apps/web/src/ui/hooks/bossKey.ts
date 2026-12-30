@@ -1,4 +1,4 @@
-import { useMatch } from "../../application/match";
+import { matchStore } from "../../application/match/store";
 import { autoSave } from "../../application/saves";
 import { bossUrl, type Settings } from "../../application/settings";
 
@@ -17,7 +17,7 @@ export function shortcutName(e: KeyboardEvent) {
 export function jumpToWork(settings: Settings["bossKey"]) {
   const url = bossUrl(settings);
   if (!url) return;
-  const match = useMatch.getState();
+  const match = matchStore.getState();
   if (match.game && !match.game.result && !match.playback && !match.error) {
     const snapshot = match.snapshot();
     if (snapshot && !autoSave(snapshot)) return;

@@ -1,5 +1,5 @@
 import { languageDecision } from "@gec/ai";
-import { createExecution } from "../execution";
+import { createExecution } from "../match/execution";
 import type { Settings } from "../settings";
 import { battlePrompt, chatPrompt } from "./presets";
 import { renderPrompt } from "./prompt";

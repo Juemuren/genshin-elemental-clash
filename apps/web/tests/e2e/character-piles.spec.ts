@@ -24,11 +24,11 @@ async function preparePile(page: Page) {
         .find(
           (entry) =>
             new URL(entry.name).pathname ===
-            "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    const game = useMatch.getState().game;
+    const game = matchStore.getState().game;
     if (!game) throw Error("未进入对局");
     const 梅 = Array.from({ length: 30 }, (_, id) =>
       id === 0
@@ -52,7 +52,7 @@ async function preparePile(page: Page) {
       ...sample,
       id: id + 1000,
     }));
-    useMatch.setState({
+    matchStore.setState({
       game: { ...game, fighters, player: { ...game.player, hand } },
     });
   });

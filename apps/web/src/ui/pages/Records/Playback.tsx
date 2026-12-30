@@ -1,11 +1,11 @@
 import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
 import { IconButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { useControls } from "../../hooks/controls";
 import { useCommands } from "../../hooks/scene";
+import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { stageSize } from "../../styles/mixins";

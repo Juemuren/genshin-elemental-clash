@@ -6,8 +6,8 @@ import {
   human,
 } from "@gec/controllers";
 import { createStore } from "zustand/vanilla";
+import type { SearchJob } from "../../infrastructure/workers/search-worker";
 import { type SearchProfile, searchDefaults } from "../settings";
-import type { SearchJob } from "./search-worker";
 
 export const searchSettings = createStore<{
   enabled: boolean;
@@ -32,9 +32,15 @@ export function searchController(
   const expired = new Error("MCTS 决策超时");
   function ask(request: DecisionRequest, signal?: AbortSignal) {
     return new Promise<unknown>((resolve, reject) => {
-      worker ??= new Worker(new URL("./search-worker.ts", import.meta.url), {
-        type: "module",
-      });
+      worker ??= new Worker(
+        new URL(
+          "../../infrastructure/workers/search-worker.ts",
+          import.meta.url,
+        ),
+        {
+          type: "module",
+        },
+      );
       const active = worker;
       const ms = profile.seconds * 1000;
       const timeout = setTimeout(() => fail(expired), ms);

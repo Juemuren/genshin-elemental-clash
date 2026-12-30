@@ -5,7 +5,7 @@ import {
 } from "@gec/ai";
 import { sampleMatch } from "@gec/content/mode-simulation";
 import type { DecisionRequest } from "@gec/controllers";
-import type { SearchProfile } from "../settings";
+import type { SearchProfile } from "../../application/settings";
 
 export interface SearchJob {
   request: DecisionRequest;

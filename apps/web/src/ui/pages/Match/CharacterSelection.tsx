@@ -1,10 +1,10 @@
 import { requireAt } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
 import type { RoomDraft } from "../../../application/room";
 import { CharacterPicker, GeneralHelp } from "../../components/CharacterPicker";
 import { useBotConfirmation } from "../../components/ConfirmBasic";
+import { useMatch } from "../../hooks/useMatch";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./selection.styles";
 

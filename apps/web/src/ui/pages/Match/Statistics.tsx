@@ -9,12 +9,12 @@ import {
   summarize,
   usageOf,
 } from "../../../application/ai/llm-statistics";
-import { useMatch } from "../../../application/match";
 import { contextLevels } from "../../../application/settings";
 import { Button, CloseButton } from "../../components/Button";
 import { Choice } from "../../components/Choice";
 import { HelpTip } from "../../components/HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../../components/Panel";
+import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 import { radius, spacing } from "../../styles/tokens";
 

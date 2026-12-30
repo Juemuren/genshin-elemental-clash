@@ -2,10 +2,10 @@ import { decideBasic, decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
-import { useMatch } from "../../../src/application/match";
-import { createMatch } from "../../../src/application/session";
+import { createMatch } from "../../../src/application/match/session";
+import { matchStore } from "../../../src/application/match/store";
+import { playerState, view } from "../../../src/application/match/view";
 import { basic, idle } from "../../../src/application/thinking-time";
-import { playerState, view } from "../../../src/application/view";
 import { queueFrames } from "../../fixtures/frames";
 import { card } from "../../fixtures/training";
 
@@ -19,7 +19,7 @@ const identity = {
     { character: "七七", local: false, role: "内奸" },
   ],
 };
-const store = useMatch.getState;
+const store = matchStore.getState;
 const bots = [
   ["无为", idle],
   ["基础", basic],

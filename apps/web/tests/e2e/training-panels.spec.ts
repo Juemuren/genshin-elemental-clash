@@ -123,12 +123,12 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
           .find(
             (entry) =>
               new URL(entry.name).pathname ===
-              "/apps/web/src/application/match.ts",
-          )?.name ?? "/apps/web/src/application/match.ts";
-      const { useMatch }: typeof import("../../src/application/match") =
+              "/apps/web/src/application/match/store.ts",
+          )?.name ?? "/apps/web/src/application/match/store.ts";
+      const { matchStore }: typeof import("../../src/application/match/store") =
         await import(path);
-      const { events } = useMatch.getState();
-      useMatch.setState({
+      const { events } = matchStore.getState();
+      matchStore.setState({
         events: [
           ...events,
           {

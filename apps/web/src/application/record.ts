@@ -1,8 +1,8 @@
 import type { 模式开局 } from "@gec/dsl/types/modes";
-import type { MatchCommand } from "./commands";
-import { createExecution } from "./execution";
+import type { MatchCommand } from "./match/commands";
+import { createExecution } from "./match/execution";
+import type { Step } from "./match/session";
 import type { BotType } from "./room";
-import type { Step } from "./session";
 
 export interface MatchConfig {
   mode: string;

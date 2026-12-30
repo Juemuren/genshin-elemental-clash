@@ -4,7 +4,7 @@ import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../application/match";
+import { matchStore } from "../application/match/store";
 import type { RoomDraft } from "../application/room";
 import { autoSave, type Entry, useSaves } from "../application/saves";
 import { AppHeader } from "./components/AppHeader";
@@ -18,6 +18,7 @@ import { SaveProtection } from "./components/SaveProtection";
 import { ScreenKeyboard } from "./components/ScreenKeyboard";
 import { Controls, useDevices } from "./hooks/controls";
 import { openMenuSelector, Scenes } from "./hooks/scene";
+import { useMatch } from "./hooks/useMatch";
 import { useSettings } from "./hooks/useSettings";
 import { useViewport } from "./hooks/useViewport";
 import { copy } from "./i18n";
@@ -189,7 +190,7 @@ export function App() {
   function openEntry({ id, snapshot }: Entry) {
     if (snapshot.state.result) {
       setPage("records");
-      void useMatch.getState().watch(snapshot);
+      void matchStore.getState().watch(snapshot);
       return;
     }
     const { record } = snapshot;
@@ -201,7 +202,7 @@ export function App() {
           bots === record.config.bots || !record.config.bots
             ? record.config
             : { ...record.config, bots };
-        useMatch
+        matchStore
           .getState()
           .restore({ ...snapshot, record: { ...record, config } });
       }
@@ -210,7 +211,7 @@ export function App() {
     });
   }
   function saveProgress(exit: boolean, id?: string, name?: string) {
-    const current = useMatch.getState().snapshot();
+    const current = matchStore.getState().snapshot();
     if (!current) return false;
     if (exit) {
       if (autoSave(current)) {
@@ -236,20 +237,20 @@ export function App() {
     setPage("home");
   }
   function restart() {
-    const current = useMatch.getState().snapshot();
+    const current = matchStore.getState().snapshot();
     if (!current) return;
     const { config } = current.record;
     confirmBots(config.mode, config.bots ?? {}, (bots) => {
       leaveScene();
-      void useMatch.getState().start({ ...config, bots });
+      void matchStore.getState().start({ ...config, bots });
     });
   }
   function watchResult() {
-    const current = useMatch.getState().snapshot();
+    const current = matchStore.getState().snapshot();
     if (!current) return;
     leaveScene();
     setPage("records");
-    void useMatch.getState().watch(current);
+    void matchStore.getState().watch(current);
   }
   const renderMatch = () => {
     if (game) {

@@ -3,13 +3,13 @@ import { stories } from "@gec/data/stories";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
-import { useMatch } from "../../../src/application/match";
+import { createMatch } from "../../../src/application/match/session";
+import { matchStore } from "../../../src/application/match/store";
 import {
   decodeSave,
   trackMatches,
   useSaves,
 } from "../../../src/application/saves";
-import { createMatch } from "../../../src/application/session";
 import { readProgress, storyConfig } from "../../../src/application/story";
 import { liveApp } from "../../../src/infrastructure/services";
 import { runTask } from "../../../src/infrastructure/tasks";
@@ -64,7 +64,7 @@ it("persists completed levels separately and replays a two-card victory", async 
     removeItem: (k: string) => storage.delete(k),
   });
   const stop = await trackMatches();
-  const store = useMatch.getState;
+  const store = matchStore.getState;
   modeTemplates.set(mode, { ...template, 名称: mode });
   try {
     for (const level of stories.slice(0, 2)) {

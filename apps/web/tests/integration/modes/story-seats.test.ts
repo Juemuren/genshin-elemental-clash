@@ -1,9 +1,9 @@
 import { stories } from "@gec/data/stories";
 import { requireAt } from "@gec/engine/types";
 import { expect, it, vi } from "vitest";
-import { useMatch } from "../../../src/application/match";
+import { createMatch } from "../../../src/application/match/session";
+import { matchStore } from "../../../src/application/match/store";
 import { decodeSave } from "../../../src/application/saves";
-import { createMatch } from "../../../src/application/session";
 import { storyConfig } from "../../../src/application/story";
 
 vi.mock("@gec/data/stories", async () => {
@@ -50,7 +50,7 @@ vi.mock("@gec/data/stories", async () => {
 it("保存所有座位的初始区域与控制类型，第二名玩家击败一名敌人后继续游戏", async () => {
   const config = storyConfig("故事模式", requireAt(stories, 0, "关卡"));
   expect(config.bots).toEqual({ 2: "idleBot", 3: "basicBot" });
-  const store = useMatch.getState;
+  const store = matchStore.getState;
   try {
     await store().start(config);
     const initial = store().snapshot()?.state;

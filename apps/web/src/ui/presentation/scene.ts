@@ -1,4 +1,4 @@
-import type { useMatch } from "../../application/match";
+import type { matchStore } from "../../application/match/store";
 export type Page = "home" | "lobby" | "records";
 export type Scene = Page | "selection" | "match" | "result" | "playback";
 
@@ -9,7 +9,7 @@ export function currentScene(
   {
     game,
     playback,
-  }: Pick<ReturnType<typeof useMatch.getState>, "game" | "playback">,
+  }: Pick<ReturnType<typeof matchStore.getState>, "game" | "playback">,
 ): Scene {
   if (playback) return "playback";
   if (game) return game.result ? "result" : "match";

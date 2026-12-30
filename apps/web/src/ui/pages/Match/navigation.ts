@@ -1,7 +1,7 @@
 import { isKnownCard, type Offer, type PreviewCard } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { useMatch } from "../../../application/match";
+import type { matchStore } from "../../../application/match/store";
 import type { HintItem } from "../../components/KeyHint";
 import { useControls } from "../../hooks/controls";
 import {
@@ -17,7 +17,7 @@ import { characterDetails, ruleDetails } from "./EntityDetails";
 import type { useInteraction } from "./hooks";
 import type { DetailContent, useDetails } from "./useDetails";
 
-type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
+type Game = NonNullable<ReturnType<typeof matchStore.getState>["game"]>;
 type Area =
   | "hand"
   | "skill"

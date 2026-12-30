@@ -41,11 +41,12 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    const { game, leave } = useMatch.getState();
+    const { game, leave } = matchStore.getState();
     if (!game) throw new Error("对局未开始");
     // 布局样本只取开局视图。取消人机任务，避免它覆盖下面注入的静态局面。
     leave();
@@ -58,7 +59,7 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
         ["狼的末路", "玉璋护盾", "降临之翼", "守候之翼", "命运圣书"][id] ??
         "普通攻击",
     }));
-    useMatch.setState({
+    matchStore.setState({
       game: {
         ...game,
         turn: (game.seat + 2) % 8,
@@ -181,12 +182,13 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    const { events } = useMatch.getState();
-    useMatch.setState({
+    const { events } = matchStore.getState();
+    matchStore.setState({
       events: [
         ...events,
         { id: (events.at(-1)?.id ?? 0) + 1, message: { kind: "reshuffled" } },
@@ -232,12 +234,13 @@ test("拼点记录包含双方选择和胜负", async ({ page }) => {
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    const { events } = useMatch.getState();
-    useMatch.setState({
+    const { events } = matchStore.getState();
+    matchStore.setState({
       events: [
         ...events,
         ...[5, 12, 3].map((second, index) => ({
@@ -288,12 +291,13 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    const { events } = useMatch.getState();
-    useMatch.setState({
+    const { events } = matchStore.getState();
+    matchStore.setState({
       events: [
         ...events,
         {

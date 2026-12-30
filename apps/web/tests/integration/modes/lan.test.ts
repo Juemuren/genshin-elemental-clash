@@ -9,7 +9,7 @@ import {
   shareSignal,
 } from "../../../src/application/lan/peer";
 import { createRoom } from "../../../src/application/lan/room";
-import { useMatch } from "../../../src/application/match";
+import { matchStore } from "../../../src/application/match/store";
 import { liveRandom } from "../../../src/infrastructure/services";
 
 test("单挑按决策座位校验，过期操作不改变局面", async () => {
@@ -224,7 +224,7 @@ test("联机重复快照和暂停恢复不解除提交锁，旧拒绝不能覆�
     });
     await expect.poll(() => updates).toBe(next);
   }
-  const send = () => useMatch.getState().submit({ kind: "draw", count: 0 });
+  const send = () => matchStore.getState().submit({ kind: "draw", count: 0 });
   try {
     await refresh();
     await send();
@@ -234,7 +234,7 @@ test("联机重复快照和暂停恢复不解除提交锁，旧拒绝不能覆�
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ op: { submission: 1 } });
     await refresh(false, 1);
-    expect(useMatch.getState().busy).toBe(false);
+    expect(matchStore.getState().busy).toBe(false);
     expect(requests).toHaveLength(1);
     await send();
     receive({
@@ -243,11 +243,11 @@ test("联机重复快照和暂停恢复不解除提交锁，旧拒绝不能覆�
       submission: 1,
     });
     await refresh();
-    expect(useMatch.getState().busy).toBe(true);
+    expect(matchStore.getState().busy).toBe(true);
     await send();
     expect(requests).toHaveLength(2);
     await refresh(false, 2);
-    expect(useMatch.getState().busy).toBe(false);
+    expect(matchStore.getState().busy).toBe(false);
   } finally {
     room.close();
   }

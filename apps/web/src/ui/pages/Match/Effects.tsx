@@ -3,13 +3,13 @@ import type { GameEvent } from "@gec/engine/types";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { useMatch } from "../../../application/match";
+import type { matchStore } from "../../../application/match/store";
 import { FourPointStar } from "../../components/FourPointStar";
 import { copy, entity } from "../../i18n";
 import { matchLayers, radius } from "../../styles/tokens";
 import { localPointer } from "./localPointer";
 
-type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
+type Game = NonNullable<ReturnType<typeof matchStore.getState>["game"]>;
 type Position = { x: number; y: number };
 type Cue = {
   from: Position;

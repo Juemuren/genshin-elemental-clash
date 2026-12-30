@@ -14,12 +14,13 @@ test("拼点时对方先盖牌，确认后同时揭晓两张牌", async ({ page 
         .getEntriesByType("resource")
         .find(
           (e) =>
-            new URL(e.name).pathname === "/apps/web/src/application/match.ts",
-        )?.name ?? "/apps/web/src/application/match.ts";
-    const { useMatch }: typeof import("../../src/application/match") =
+            new URL(e.name).pathname ===
+            "/apps/web/src/application/match/store.ts",
+        )?.name ?? "/apps/web/src/application/match/store.ts";
+    const { matchStore }: typeof import("../../src/application/match/store") =
       await import(path);
-    useMatch.getState().leave();
-    const store = useMatch.getState;
+    matchStore.getState().leave();
+    const store = matchStore.getState;
     await store().start({
       mode: "训练模式",
       seed: 73,

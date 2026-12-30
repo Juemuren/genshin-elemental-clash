@@ -9,8 +9,8 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
 import type { ExactProps } from "../../exactProps";
+import { useMatch } from "../../hooks/useMatch";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy, referenceLabels } from "../../i18n";
 import { Playback } from "../../pages/Records/Playback";

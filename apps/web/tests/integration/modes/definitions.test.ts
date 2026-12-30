@@ -1,8 +1,8 @@
 import { decideIdle } from "@gec/ai";
 import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, it } from "vitest";
-import { useMatch } from "../../../src/application/match";
-import { createMatch } from "../../../src/application/session";
+import { createMatch } from "../../../src/application/match/session";
+import { matchStore } from "../../../src/application/match/store";
 import { card } from "../../fixtures/training";
 
 const player = { character: "迪卢克", local: true };
@@ -146,7 +146,7 @@ describe("mode declarations", () => {
 });
 
 it("等待人机时可切换本地手牌，轮到本地角色时自动跟随", async () => {
-  const { start, leave, switchSeat } = useMatch.getState();
+  const { start, leave, switchSeat } = matchStore.getState();
   const viewed: number[] = [];
   let hand: number[] = [];
   try {
@@ -158,10 +158,10 @@ it("等待人机时可切换本地手牌，轮到本地角色时自动跟随", a
       },
       {
         0: (request) => {
-          viewed.push(useMatch.getState().game?.seat ?? -1);
+          viewed.push(matchStore.getState().game?.seat ?? -1);
           switchSeat(3);
           switchSeat(2);
-          const { game } = useMatch.getState();
+          const { game } = matchStore.getState();
           expect(game?.seat).toBe(3);
           hand = game?.player.hand.map((card) => card.id) ?? [];
           expect(game?.offers).toEqual([]);
@@ -169,16 +169,16 @@ it("等待人机时可切换本地手牌，轮到本地角色时自动跟随", a
         },
       },
     );
-    expect(useMatch.getState().failure).toBeUndefined();
+    expect(matchStore.getState().failure).toBeUndefined();
     expect(hand).toEqual(
-      useMatch
+      matchStore
         .getState()
         .snapshot()
         ?.state.fighters[3]?.hand.map((card) => card.id),
     );
     expect(viewed.slice(0, 2)).toEqual([1, 3]);
-    expect(useMatch.getState().game?.seat).toBe(1);
-    expect(useMatch.getState().game?.offers.length).toBeGreaterThan(0);
+    expect(matchStore.getState().game?.seat).toBe(1);
+    expect(matchStore.getState().game?.offers.length).toBeGreaterThan(0);
   } finally {
     leave();
   }

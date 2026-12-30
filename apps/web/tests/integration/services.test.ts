@@ -9,8 +9,8 @@ import {
   SignalFailure,
   Signaling,
 } from "../../src/application/lan/room";
+import { createMatch } from "../../src/application/match/session";
 import { loadSaves } from "../../src/application/saves";
-import { createMatch } from "../../src/application/session";
 import { completeLevel, readProgress } from "../../src/application/story";
 import {
   ControllerFailure,

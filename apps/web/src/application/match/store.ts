@@ -1,104 +1,34 @@
-import { createBasicBot } from "@gec/ai";
-import { sampleMatch } from "@gec/content/mode-simulation";
 import type { BotController } from "@gec/controllers";
 import type { SettledState as State } from "@gec/engine/control";
 import type { Action, GameEvent, GameMessage } from "@gec/engine/types";
-import { create } from "zustand";
-import { nextSeed } from "../infrastructure/services";
-import { serialTasks } from "../infrastructure/tasks";
-import { llmRuntime } from "./ai/llm-runtime";
-import type { LlmStatistics } from "./ai/llm-statistics";
-import { planningStatistics } from "./ai/planning-statistics";
-import {
-  searchController,
-  searchSettings,
-  supportsSearch,
-} from "./ai/search-runtime";
-import type { MatchCommand, PileCommand } from "./commands";
+import { createStore } from "zustand/vanilla";
+import { nextSeed } from "../../infrastructure/services";
+import { serialTasks } from "../../infrastructure/tasks";
+import type { LlmStatistics } from "../ai/llm-statistics";
 import {
   type MatchConfig,
   type MatchRecord,
   replay,
   type Snapshot,
   snapshotVersion,
-} from "./record";
-import { controllers } from "./room";
+} from "../record";
+import { ControllerFailure } from "../thinking-time";
+import { openMatch, type RunningMatch } from "./bots";
+import { appendMessage, type ChatMessage } from "./chat";
+import type { MatchCommand, PileCommand } from "./commands";
+import { type Game, perspectives } from "./perspective";
 import { createMatch, decisionPaused, type Step } from "./session";
-import { ControllerFailure, withThinkingTime } from "./thinking-time";
-import {
-  controlledSeats,
-  type Perspective,
-  selectPerspective,
-  view,
-} from "./view";
+import { controlledSeats, selectPerspective, view } from "./view";
 
-type RunningMatch = ReturnType<typeof openMatch>;
-
-function openMatch(
-  config: MatchConfig,
-  overrides?: Readonly<Record<number, BotController>>,
-) {
-  if (
-    !Number.isInteger(config.seed) ||
-    config.seed < 0 ||
-    config.seed > 0xffffffff
-  )
-    throw new Error("随机种子无效");
-  const statistics: LlmStatistics = { seats: [], rows: [] };
-  const resources = new Map<number, () => void>();
-  const disposers: (() => void)[] = [];
-  const bots = config.setup.座位.map((_, seat) => {
-    const type = config.bots?.[seat] ?? "idleBot";
-    const override = overrides?.[seat];
-    if (type === "basicBot" || type === "mctsBot") {
-      if (override) return override;
-      const stats = import.meta.env.DEV ? planningStatistics() : undefined;
-      const settings = searchSettings.getState();
-      const search =
-        type === "mctsBot" && settings.enabled && supportsSearch(config.mode)
-          ? searchController(settings.profile, stats?.observe)
-          : undefined;
-      if (search) resources.set(seat, search.close);
-      const bot = search?.decide ?? createBasicBot(sampleMatch, stats?.observe);
-      if (stats)
-        disposers.push(() =>
-          console.info(
-            "[人机推演]",
-            seat,
-            search ? "MCTS" : "基础",
-            stats.summary(),
-          ),
-        );
-      return withThinkingTime(stats?.measure(bot) ?? bot, 1000, 1500);
-    }
-    const controller = override ?? controllers[type];
-    if (controller !== llmRuntime.decide) return controller;
-    statistics.seats.push(seat);
-    const tracked = llmRuntime.controllerFor(statistics.rows, (sender, text) =>
-      (useMatch.getState().sendChat ?? receiveChat)(sender, text),
-    );
-    resources.set(seat, tracked.close);
-    return tracked;
-  });
-  function releaseBots() {
-    for (const close of resources.values()) close();
-  }
-  return {
-    releaseBots,
-    releaseSeat(seat: number) {
-      resources.get(seat)?.();
-    },
-    closeBots() {
-      releaseBots();
-      resources.clear();
-      for (const close of disposers) close();
-      disposers.length = 0;
-    },
-    ...createMatch(config.mode, config.setup, bots),
-    statistics: statistics.seats.length ? statistics : undefined,
-  };
+export { perspectives };
+export function receiveChat(seat: number, text: string) {
+  matchStore.setState(({ messages }) => ({
+    messages: appendMessage(messages, seat, text),
+  }));
 }
-
+function sendChat(seat: number, text: string) {
+  (matchStore.getState().sendChat ?? receiveChat)(seat, text);
+}
 type Local = {
   kind: "local";
   match: RunningMatch;
@@ -127,42 +57,9 @@ type Run =
   | { kind: "resume"; local: Local }
   | { kind: "action"; local: Local; seat: number; action: Action };
 
-type Game = ReturnType<typeof view>;
-
-export function perspectives(
-  perspective: Perspective,
-  read: (seat: number) => Game,
-) {
-  const game = read(perspective.viewingSeat);
-  if (
-    game.result ||
-    perspective.kind === "acting" ||
-    perspective.controlledSeats.length < 2
-  )
-    return { game, perspectives: undefined };
-  const seats = perspective.controlledSeats;
-  return {
-    game,
-    perspectives: {
-      seats,
-      read: (seat: number) => (seats.includes(seat) ? read(seat) : undefined),
-    },
-  };
-}
-
-export function receiveChat(seat: number, text: string) {
-  const expires = Date.now() + 5000;
-  useMatch.setState(({ messages }) => ({
-    messages: [
-      ...messages.slice(-99),
-      { id: (messages.at(-1)?.id ?? 0) + 1, seat, text, expires },
-    ],
-  }));
-}
-
-interface Match {
+export interface Match {
   statistics?: LlmStatistics;
-  messages: { id: number; seat: number; text: string; expires: number }[];
+  messages: ChatMessage[];
   sendChat?: (seat: number, text: string) => void;
   perspectives?: {
     seats: readonly number[];
@@ -197,7 +94,7 @@ interface Match {
   leave: () => void;
 }
 
-export const useMatch = create<Match>((set, get) => {
+export const matchStore = createStore<Match>((set, get) => {
   let closeBots: (() => void) | undefined;
   let session: Session = { kind: "idle" };
 
@@ -473,7 +370,7 @@ export const useMatch = create<Match>((set, get) => {
       const saved = structuredClone(snapshot);
       const config = saved.record.config;
       closeBots?.();
-      const match = openMatch(config);
+      const match = openMatch(sendChat, config);
       closeBots = match.closeBots;
       const game = view(config.mode, match, saved.state);
 
@@ -506,7 +403,7 @@ export const useMatch = create<Match>((set, get) => {
         return run({
           kind: "start",
           record: { config, commands: [] },
-          match: openMatch(config, overrides),
+          match: openMatch(sendChat, config, overrides),
         });
       } catch {
         set({ error: { kind: "illegalAction" } });

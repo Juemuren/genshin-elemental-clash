@@ -1,7 +1,7 @@
 import { fighterAt } from "@gec/engine/types";
 import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
+import { useMatch } from "../../hooks/useMatch";
 import { copy, entity, formatMessage } from "../../i18n";
 import { ActionBar } from "./ActionBar";
 import { Broadcast } from "./Broadcast";

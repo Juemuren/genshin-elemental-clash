@@ -5,8 +5,8 @@ import * as Layer from "effect/Layer";
 import { z } from "zod";
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
-import { perspectives, receiveChat, useMatch } from "../match";
-import { selectPerspective } from "../view";
+import { matchStore, perspectives, receiveChat } from "../match/store";
+import { selectPerspective } from "../match/view";
 import { present } from "./duel";
 import {
   type Failure,
@@ -92,7 +92,7 @@ export async function createRoom(
     lastReport = report();
     for (const link of peers.values()) link.close();
     peers.clear();
-    if (current?.frames.length) useMatch.getState().leave();
+    if (current?.frames.length) matchStore.getState().leave();
     current = undefined;
   }
   function fail(reason: Failure) {
@@ -134,14 +134,14 @@ export async function createRoom(
     update(state);
     if (!state.frames.length) {
       awaiting = undefined;
-      if (previous?.frames.length) useMatch.getState().leave();
+      if (previous?.frames.length) matchStore.getState().leave();
       return;
     }
     const perspective = selectPerspective(
       state.frames.map((f) => f.game.seat),
       state.frames.find((f) => f.game.duel && f.game.decision)?.game.seat ??
         state.acting,
-      useMatch.getState().game?.seat,
+      matchStore.getState().game?.seat,
     );
     function frameAt(seat: number) {
       const frame = state.frames.find((f) => f.game.seat === seat);
@@ -155,7 +155,7 @@ export async function createRoom(
       submission === awaiting?.id
     )
       awaiting = undefined;
-    useMatch.setState({
+    matchStore.setState({
       events: frame.events,
       ...perspectives(perspective, (seat) => present(frameAt(seat)).game),
       decisionId: frame.revision,
@@ -175,7 +175,7 @@ export async function createRoom(
         if (
           current !== state ||
           state.paused ||
-          useMatch.getState().busy ||
+          matchStore.getState().busy ||
           frame.game.waitingFor !== undefined
         )
           return;
@@ -184,7 +184,7 @@ export async function createRoom(
           seat: frame.game.seat,
           revision: frame.revision,
         };
-        useMatch.setState({ busy: true, error: undefined });
+        matchStore.setState({ busy: true, error: undefined });
         send(state, {
           kind: "play",
           submission: sequence,

@@ -1,10 +1,9 @@
 import { stories } from "@gec/data/stories";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
 import { useSaves } from "../../../application/saves";
 import { storyConfig } from "../../../application/story";
-
 import { Button } from "../../components/Button";
+import { useMatch } from "../../hooks/useMatch";
 import { copy, formatMessage } from "../../i18n";
 import * as S from "./styles";
 

@@ -3,13 +3,13 @@ import { type BotController, human } from "@gec/controllers";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
 import type { Action, GameEvent, State } from "@gec/engine/types";
-import type { MatchCommand } from "./commands";
-import { createExecution } from "./execution";
 import {
   ControllerFailure,
   liveDecisions,
   runController,
-} from "./thinking-time";
+} from "../thinking-time";
+import type { MatchCommand } from "./commands";
+import { createExecution } from "./execution";
 
 export type Step = { state: SettledState; events: GameEvent[] };
 export const decisionPaused = Symbol("decisionPaused");

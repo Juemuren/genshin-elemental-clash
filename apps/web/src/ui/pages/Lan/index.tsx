@@ -16,7 +16,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../../assets/card-back.svg";
 import { validAddress } from "../../../application/lan/peer";
-import { useMatch } from "../../../application/match";
 import { Button, ButtonIcon, CloseButton } from "../../components/Button";
 import { HelpTip } from "../../components/HelpTip";
 import {
@@ -25,6 +24,7 @@ import {
   PanelHeader,
   PanelScrollBody,
 } from "../../components/Panel";
+import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 
 import { LanCode } from "../LanCode";

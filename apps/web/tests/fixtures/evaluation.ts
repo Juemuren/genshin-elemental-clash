@@ -3,7 +3,7 @@ import { type Action, requireAt } from "@gec/engine/types";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { createExecution } from "../../src/application/execution";
+import { createExecution } from "../../src/application/match/execution";
 import type { MatchConfig } from "../../src/application/record";
 import {
   ControllerFailure,

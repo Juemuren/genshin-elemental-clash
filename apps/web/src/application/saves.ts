@@ -15,7 +15,7 @@ import {
   StorageFailure,
 } from "../infrastructure/services";
 import { runSync, runTask } from "../infrastructure/tasks";
-import { useMatch } from "./match";
+import { matchStore } from "./match/store";
 import { replay, type Snapshot, snapshotVersion } from "./record";
 import { botTypes } from "./room";
 import { completeLevel, readProgress, storyConfig } from "./story";
@@ -362,7 +362,7 @@ export function autoSave(snapshot: Snapshot) {
 
 export async function trackMatches() {
   useSaves.setState(await runTask(Effect.provide(loadSaves, liveApp)));
-  return useMatch.subscribe((current, previous) => {
+  return matchStore.subscribe((current, previous) => {
     if (
       !current.game ||
       current.busy ||

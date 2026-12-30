@@ -8,13 +8,13 @@ import {
   serviceSettings,
   updateService,
 } from "../../../src/application/ai/llm-runtime";
-import { useMatch } from "../../../src/application/match";
+import { matchStore } from "../../../src/application/match/store";
 import { replay, type Snapshot } from "../../../src/application/record";
 import { decodeSave } from "../../../src/application/saves";
 import { queueFrames } from "../../fixtures/frames";
 import { captureLlmInfo } from "../llm/fixtures";
 
-const store = useMatch.getState;
+const store = matchStore.getState;
 const player = { character: "迪卢克", local: true };
 const bot = { character: "琴", local: false };
 const config = {

@@ -1,14 +1,15 @@
 import type { Action, Seat } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../../application/match";
+import type { matchStore } from "../../../application/match/store";
+import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 import { useInteraction } from "./hooks";
 import { useNavigation } from "./navigation";
 import { type Detail, useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
 export interface MatchProps {
-  game: NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
+  game: NonNullable<ReturnType<typeof matchStore.getState>["game"]>;
   help: boolean;
   closeHelp: () => void;
   autoSelectTarget: boolean;

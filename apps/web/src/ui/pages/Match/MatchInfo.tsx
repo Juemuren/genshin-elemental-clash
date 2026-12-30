@@ -9,7 +9,8 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { receiveChat, useMatch } from "../../../application/match";
+import { type matchStore, receiveChat } from "../../../application/match/store";
+import { useMatch } from "../../hooks/useMatch";
 import { cardFace, copy, entity, formatMessage } from "../../i18n";
 import type { MessageEntity } from "../../i18n/format-message";
 import { cardDetails } from "./CardButton";
@@ -113,7 +114,7 @@ export function EventMessage({
   return <>{parts}</>;
 }
 
-type Game = NonNullable<ReturnType<typeof useMatch.getState>["game"]>;
+type Game = NonNullable<ReturnType<typeof matchStore.getState>["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 
 export function MatchInfo({

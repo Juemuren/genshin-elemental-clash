@@ -9,7 +9,7 @@ import {
   searchController,
   searchSettings,
 } from "../../../src/application/ai/search-runtime";
-import { createExecution } from "../../../src/application/execution";
+import { createExecution } from "../../../src/application/match/execution";
 
 const characters = ["琴", "琴"] as const;
 

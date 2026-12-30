@@ -3,8 +3,8 @@ import { modeTemplates } from "@gec/data/modes";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import { actionSchema, decisionFor, type GameEvent } from "@gec/engine/types";
 import { z } from "zod";
-import { createExecution } from "../execution";
-import { view } from "../view";
+import { createExecution } from "../match/execution";
+import { view } from "../match/view";
 
 const mode = "单挑模式";
 export const command = z.strictObject({
