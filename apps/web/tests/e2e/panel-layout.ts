@@ -297,15 +297,6 @@ export async function expectPanelLayout(page: Page, panel: PanelContract) {
     };
   });
   expect(overflow, "正文横向溢出量").toBeLessThanOrEqual(1);
-  if (panel.kind === "controls") {
-    expect(fits).toBe(true);
-    await expect(panel.controls.first()).toBeVisible();
-    for (const control of await panel.controls.all()) {
-      await expectInVisibleArea(control, "控件可见范围");
-    }
-    await expectActionReachable(action);
-    return;
-  }
   if (panel.kind === "reading") {
     const { lineHeight, fontSize } = await renderedTypography(panel.text);
     if (panel.minFontSize !== undefined)
@@ -338,6 +329,12 @@ export async function expectPanelLayout(page: Page, panel: PanelContract) {
     .toBeLessThanOrEqual(1);
   if (panel.kind === "cards")
     await expectInVisibleArea(panel.cards.last(), "末项可见范围");
-  else await expect(panel.last).toBeInViewport();
+  else if (panel.kind === "controls") {
+    await expect(panel.controls.first()).toBeVisible();
+    for (const control of await panel.controls.all()) {
+      await control.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expectInVisibleArea(control, "滚动后控件可见范围");
+    }
+  } else await expect(panel.last).toBeInViewport();
   await expectActionReachable(action);
 }

@@ -1,4 +1,5 @@
 import {
+  bossTarget,
   type SearchProfile,
   type Settings as Stored,
   searchOptions,
@@ -8,8 +9,9 @@ import {
 import type { ExactProps } from "../../exactProps";
 import { Choice, type ChoicePlacement } from "../Choice";
 
-type Settings = Stored &
-  SearchProfile & {
+type Settings = Stored & {
+  bossTarget: Stored["bossKey"]["target"];
+} & SearchProfile & {
     [K in keyof typeof workbenchChoices]: (typeof workbenchChoices)[K]["values"][number];
   };
 type EnumName = {
@@ -19,6 +21,7 @@ type EnumName = {
 const choices: {
   [K in EnumName]: { values: readonly Settings[K][] };
 } = {
+  bossTarget,
   ...settingSpecs,
   ...workbenchChoices,
   depth: { values: searchOptions.depth },

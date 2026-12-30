@@ -11,6 +11,7 @@ import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
+import { BossKey } from "./BossKey";
 import { useFullscreen } from "./hooks";
 import { LlmSettings } from "./LlmSettings";
 import { MctsSettings } from "./MctsSettings";
@@ -146,6 +147,8 @@ export function Settings<P>({
   keyboard,
   gamepad,
   hints,
+  bossKey,
+  setBossKey,
   changeDevice,
   changeHints,
   autoSelectTarget,
@@ -326,6 +329,7 @@ export function Settings<P>({
                 onChange={changeHints}
               />
             </div>
+            <BossKey bossKey={bossKey} setBossKey={setBossKey} />
           </PanelScrollBody>
           <PanelScrollBody
             data-region="preferences"

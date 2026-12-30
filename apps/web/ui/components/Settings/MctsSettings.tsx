@@ -9,7 +9,7 @@ import { spacing } from "../../styles/tokens";
 import { Button, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { BotSetting } from "./BotSetting";
+import { ConfigurableSetting } from "./ConfigurableSetting";
 import { SettingChoice } from "./SettingChoice";
 
 type Props = Pick<
@@ -34,8 +34,8 @@ export function MctsSettings<P>({
   const title = copy(t, "mcts.title");
   return (
     <>
-      <BotSetting
-        strategy="mcts"
+      <ConfigurableSetting
+        setting="mcts"
         enabled={mctsBot}
         onChange={setMctsBot}
         configure={() => dialog.current?.showModal()}
@@ -61,7 +61,7 @@ export function MctsSettings<P>({
                   <div key={key} css={{ display: "contents" }}>
                     <span>{label}</span>
                     <HelpTip
-                      label={copy(t, "bots.help", { label })}
+                      label={copy(t, "settings.help", { label })}
                       text={copy(t, `mcts.${key}Hint`)}
                     />
                     <SettingChoice

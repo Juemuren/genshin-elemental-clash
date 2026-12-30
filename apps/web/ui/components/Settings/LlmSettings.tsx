@@ -19,7 +19,7 @@ import {
 import { CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { BotSetting } from "./BotSetting";
+import { ConfigurableSetting } from "./ConfigurableSetting";
 import {
   BattleStyle,
   ChatStyle,
@@ -217,8 +217,8 @@ export function LlmSettings<P>({
   }
   return (
     <>
-      <BotSetting
-        strategy="llm"
+      <ConfigurableSetting
+        setting="llm"
         enabled={llmBot}
         onChange={setLlmBot}
         configure={() => workbench.current?.showModal()}

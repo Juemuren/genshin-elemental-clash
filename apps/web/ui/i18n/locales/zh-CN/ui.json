@@ -73,6 +73,8 @@
     "settings": "设置"
   },
   "settings": {
+    "configure": "配置",
+    "help": "{{label}} 说明",
     "aiSettings": "人机",
     "aspectRatio": "宽高比",
     "aspectRatioAuto": "自适应",
@@ -93,12 +95,29 @@
     "fullscreenUnavailable": "当前浏览器或页面不支持全屏",
     "interfaceSettings": "界面"
   },
+  "boss": {
+    "name": "老板键",
+    "configure": "老板键配置",
+    "hint": "按快捷键在当前标签页打开指定网站，无需开启键盘控制。单机对局有自动存档，联机对局会被断开。",
+    "shortcut": "快捷键",
+    "record": "请按键（Esc 取消）",
+    "unsupported": "请用 F1–F12，或按住 Ctrl、Alt、Meta 之一再按字母、数字或反引号。请避开浏览器快捷键。",
+    "destination": "跳转目标",
+    "microsoft": "Microsoft 365",
+    "google": "Google Docs",
+    "tencent": "腾讯文档",
+    "feishu": "飞书文档",
+    "wps": "金山文档",
+    "customUrl": "自定义网址",
+    "invalidUrl": "请输入完整的 HTTP 或 HTTPS 网址，网址中不能包含账号或密码。",
+    "replaceHistory": "替换当前历史记录",
+    "jump": "测试跳转",
+    "replaceHint": "开启后，浏览器后退会跳过当前游戏页面。关闭后，可后退返回游戏。"
+  },
   "bots": {
-    "configure": "配置",
     "seconds": "{{seconds}} 秒",
     "confirmBasic": "部分人机不可用，是否将这些座位改为基础人机？",
-    "useBasic": "改用基础人机",
-    "help": "{{label}} 说明"
+    "useBasic": "改用基础人机"
   },
   "llm": {
     "name": "LLM",

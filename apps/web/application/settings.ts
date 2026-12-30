@@ -113,6 +113,54 @@ const searchProfile = z.object({
     .catch(searchDefaults.exploration),
 });
 export type SearchProfile = z.output<typeof searchProfile>;
+export const bossTarget = {
+  values: [
+    "microsoft",
+    "google",
+    "tencent",
+    "feishu",
+    "wps",
+    "custom",
+  ] as const,
+};
+const bossTargets = {
+  microsoft: "https://www.microsoft365.com/",
+  google: "https://docs.google.com/document/",
+  tencent: "https://docs.qq.com/",
+  feishu: "https://docs.feishu.cn/",
+  wps: "https://www.kdocs.cn/",
+};
+export const bossShortcut = z
+  .string()
+  .regex(
+    /^(?=Ctrl|Alt|Meta|(?:Shift\+)?F\d)(?:Ctrl\+)?(?:Alt\+)?(?:Meta\+)?(?:Shift\+)?(?:F(?:[1-9]|1[0-2])|[A-Z0-9]|Backquote)$/,
+  );
+const bossKey = z.object({
+  enabled: z.boolean(),
+  shortcut: bossShortcut,
+  target: z.enum(bossTarget.values),
+  custom: z.string(),
+  replace: z.boolean(),
+});
+const defaultBossKey = {
+  enabled: false,
+  shortcut: "Ctrl+Backquote",
+  target: "microsoft",
+  custom: "",
+  replace: true,
+} as const;
+export function bossUrl(value: z.output<typeof bossKey>) {
+  const url = URL.parse(
+    value.target === "custom" ? value.custom : bossTargets[value.target],
+  );
+  if (
+    url &&
+    ["https:", "http:"].includes(url.protocol) &&
+    !url.username &&
+    !url.password
+  )
+    return url.href;
+}
 export const settingSpecs = {
   mctsBot: spec("mcts-bot", z.stringbool().catch(false)),
   mctsProfile: spec(
@@ -138,6 +186,18 @@ export const settingSpecs = {
   ratio: enumSpec("display-ratio", ratioValues, "auto"),
   landscape: spec("display-landscape", z.stringbool().catch(true)),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
+  bossKey: spec(
+    "boss-key",
+    z.preprocess((raw) => {
+      if (typeof raw === "string")
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return undefined;
+        }
+      return undefined;
+    }, bossKey.catch(defaultBossKey)),
+  ),
   keyboard: spec("control-keyboard", z.stringbool().catch(false)),
   gamepad: spec("control-gamepad", z.stringbool().catch(false)),
   hints: enumSpec("control-hints", hintValues, "none"),
@@ -190,6 +250,7 @@ export function parseSettings(read: (key: string) => string | null): Settings {
       settingSpecs.autoSelectTarget,
       read(settingSpecs.autoSelectTarget.key),
     ),
+    bossKey: parseSetting(settingSpecs.bossKey, read(settingSpecs.bossKey.key)),
     keyboard: parseSetting(
       settingSpecs.keyboard,
       read(settingSpecs.keyboard.key),

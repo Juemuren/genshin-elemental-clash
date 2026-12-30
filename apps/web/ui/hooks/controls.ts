@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { jumpToWork, shortcutName } from "./bossKey";
 import { createRouter, sceneRegistry } from "./scene";
 import type { SettingsState } from "./useSettings";
 export const bindings = {
@@ -64,7 +65,7 @@ export function pulse() {
   };
 }
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
-export function useDevices({ keyboard, gamepad }: SettingsState) {
+export function useDevices({ keyboard, gamepad, bossKey }: SettingsState) {
   const [device, setDevice] = useState<
     "none" | "mouse" | "keyboard" | "gamepad"
   >(() =>
@@ -87,6 +88,19 @@ export function useDevices({ keyboard, gamepad }: SettingsState) {
       return handled;
     }
     function down(e: KeyboardEvent) {
+      if (e.target instanceof Element && e.target.closest("[data-recording]"))
+        return;
+      if (
+        bossKey.enabled &&
+        !e.isComposing &&
+        !e.defaultPrevented &&
+        shortcutName(e) === bossKey.shortcut
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) jumpToWork(bossKey);
+        return;
+      }
       if (
         !keyboard ||
         e.isComposing ||
@@ -159,7 +173,7 @@ export function useDevices({ keyboard, gamepad }: SettingsState) {
       window.removeEventListener("blur", reset);
       window.removeEventListener("gamepaddisconnected", reset);
     };
-  }, [keyboard, gamepad, scenes]);
+  }, [keyboard, gamepad, scenes, bossKey]);
   return {
     navigation,
     device: device === "mouse" ? "keyboard" : device,

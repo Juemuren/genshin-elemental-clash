@@ -111,6 +111,9 @@ export function useSettings() {
     setAutoSelectTarget(value: boolean) {
       update("autoSelectTarget", value);
     },
+    setBossKey(patch: Partial<Settings["bossKey"]>) {
+      update("bossKey", { ...settings.bossKey, ...patch });
+    },
     changeDevice(device: "keyboard" | "gamepad", enabled: boolean) {
       update(device, enabled);
     },

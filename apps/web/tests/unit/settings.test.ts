@@ -21,6 +21,13 @@ const defaults = {
   ratio: "auto",
   landscape: true,
   autoSelectTarget: true,
+  bossKey: {
+    enabled: false,
+    shortcut: "Ctrl+Backquote",
+    target: "microsoft",
+    custom: "",
+    replace: true,
+  },
   keyboard: false,
   gamepad: false,
   hints: "none",

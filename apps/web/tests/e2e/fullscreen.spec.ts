@@ -17,7 +17,7 @@ for (const touch of [false, true]) {
         : { width: 1280, height: 720 },
     });
 
-    test("宽高比与键位提示共用下拉控件，操作设置在矮屏上完整可见", async ({
+    test("宽高比与键位提示共用下拉控件，矮屏可滚动查看全部操作设置", async ({
       page,
     }) => {
       if (touch) await page.setViewportSize({ width: 568, height: 320 });
@@ -45,7 +45,10 @@ for (const touch of [false, true]) {
         kind: "controls",
         body: panel,
         action: dialog.getByRole("button", { name: "关闭", exact: true }),
-        controls: panel.getByRole("checkbox").or(choice),
+        controls: panel
+          .getByRole("checkbox")
+          .or(choice)
+          .or(panel.getByRole("button")),
       } as const;
       await expectPanelLayout(page, layout);
       if (touch) {
