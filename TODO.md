@@ -23,6 +23,11 @@
 
 - [ ] 改进 scripts\evaluation-options.ts 相关的参数解析和参数帮助信息，可以考虑是否引入 [Commander.js](https://github.com/tj/commander.js) 或者 [Citty](https://github.com/unjs/citty)
 
+### 重构
+
+- [ ] 当前大文件有点多，需要拆分；然后整个项目的目录结构也非常混乱，是时候重构一下了；如有必要可以再拆几个 packages
+- [ ] pnpm 使用 catalog 集成管理依赖的版本
+
 ## 提案
 
 ### 玩法与内容
