@@ -35,7 +35,7 @@ const flags = {
     "对战风格",
     "sport、business、offensive、defensive",
   ],
-  "custom-style": [undefined, "自定义对战风格提示词"],
+  "custom-style": [undefined, "自定义对战风格"],
 
   "decision-seconds": ["30", "决策时限（秒）"],
   "timeout-seconds": ["3600", "整轮时限（秒）"],
