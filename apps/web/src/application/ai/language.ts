@@ -1,9 +1,5 @@
-import {
-  type BotController,
-  decideBasic,
-  languageDecision,
-  parseModelAction,
-} from "@gec/controllers";
+import { decideBasic, languageDecision, parseModelAction } from "@gec/ai";
+import type { BotController } from "@gec/controllers";
 import * as Effect from "effect/Effect";
 import * as Random from "effect/Random";
 import { runSync, runTask } from "../../infrastructure/tasks";

@@ -366,6 +366,9 @@ importers:
       '@emotion/styled':
         specifier: 'catalog:'
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
+      '@gec/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@gec/content':
         specifier: workspace:*
         version: link:../../packages/content
@@ -434,6 +437,25 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
+  packages/ai:
+    dependencies:
+      '@gec/content':
+        specifier: workspace:*
+        version: link:../content
+      '@gec/controllers':
+        specifier: workspace:*
+        version: link:../controllers
+      '@gec/engine':
+        specifier: workspace:*
+        version: link:../engine
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
+
   packages/content:
     dependencies:
       '@gec/data':
@@ -458,13 +480,6 @@ importers:
       '@gec/engine':
         specifier: workspace:*
         version: link:../engine
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(terser@5.51.4))
 
   packages/data:
     dependencies:

@@ -1,4 +1,4 @@
-import { decideIdle } from "@gec/controllers";
+import { decideIdle } from "@gec/ai";
 import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, it } from "vitest";
 import { useMatch } from "../../../src/application/match";

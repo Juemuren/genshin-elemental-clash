@@ -3,6 +3,7 @@ import {
   cardEffects,
   skillEffects,
 } from "@gec/content/action-effects";
+import type { DecisionRequest } from "@gec/controllers";
 import {
   type Action,
   type AnswerOption,
@@ -10,7 +11,6 @@ import {
   isKnownCard,
   type Selection,
 } from "@gec/engine/types";
-import type { DecisionRequest } from "../types";
 import { type DecisionContext, decisionContext } from "./decision";
 import { selectionOrder } from "./selection";
 

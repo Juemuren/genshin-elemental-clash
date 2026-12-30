@@ -1,10 +1,9 @@
+import { decideBasic, type ObserveDecision } from "@gec/ai";
 import { simulationDivision } from "@gec/content/mode-setup";
 import {
   type BotController,
   type DecisionRequest,
-  decideBasic,
   human,
-  type ObserveDecision,
 } from "@gec/controllers";
 import { createStore } from "zustand/vanilla";
 import { type SearchProfile, searchDefaults } from "../settings";

@@ -1,4 +1,5 @@
-import { actionConstraint, type DecisionRequest } from "@gec/controllers";
+import { actionConstraint } from "@gec/ai";
+import type { DecisionRequest } from "@gec/controllers";
 import type { Offer } from "@gec/engine/types";
 import type { Settings } from "../settings";
 import type { Generation } from "./model";

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { selectionGroups } from "../../src/ai/selection";
+import { selectionGroups } from "../../src/selection";
 
 function unused(): never {
   throw new Error("固定牌组无需估值");

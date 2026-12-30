@@ -8,6 +8,7 @@
   "dependencies": {
     "@emotion/react": "catalog:",
     "@emotion/styled": "catalog:",
+    "@gec/ai": "workspace:*",
     "@gec/content": "workspace:*",
     "@gec/controllers": "workspace:*",
     "@gec/data": "workspace:*",

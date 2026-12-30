@@ -1,5 +1,5 @@
 import type { ModeSimulation } from "@gec/content/mode-simulation";
-import type { DecisionRequest } from "../types";
+import type { DecisionRequest } from "@gec/controllers";
 
 export type ReplayResult =
   | "none"

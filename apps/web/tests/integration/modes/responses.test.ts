@@ -1,5 +1,5 @@
+import { decideBasic, decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
-import { decideBasic, decideIdle } from "@gec/controllers";
 import { fighterAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
 import { useMatch } from "../../../src/application/match";

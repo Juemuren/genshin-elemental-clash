@@ -1,4 +1,4 @@
-import { decideIdle } from "@gec/controllers";
+import { decideIdle } from "@gec/ai";
 import type { Answer } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";

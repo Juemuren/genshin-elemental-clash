@@ -1,5 +1,5 @@
+import { createBasicBot, createSearchBot } from "@gec/ai";
 import { sampleMatch } from "@gec/content/mode-simulation";
-import { createBasicBot, createSearchBot } from "@gec/controllers";
 import { expect, test } from "vitest";
 import { evaluate } from "../../fixtures/evaluation";
 

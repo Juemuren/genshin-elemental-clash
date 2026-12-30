@@ -1,4 +1,4 @@
-import { decideBasic, decideIdle } from "@gec/controllers";
+import { decideBasic, decideIdle } from "@gec/ai";
 import type { BotController, DecisionRequest } from "@gec/controllers/types";
 import type { Action } from "@gec/engine/types";
 import * as Context from "effect/Context";

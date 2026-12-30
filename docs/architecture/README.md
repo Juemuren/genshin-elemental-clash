@@ -4,7 +4,7 @@
 
 ## 工作区边界
 
-在仓库根目录运行 pnpm 命令。两个应用和五个内部包直接使用 TypeScript 源码，跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
+在仓库根目录运行 pnpm 命令。两个应用和六个内部包直接使用 TypeScript 源码，跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
 
 `pnpm check` 检查 [依赖方向和导入路径](../../scripts/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查 [测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
 
@@ -18,7 +18,8 @@
 | [`@gec/data`](../../packages/data/README.md)               | 收录角色、卡牌、技能、模式和关卡，供游戏与出版应用共用。             |
 | [`@gec/engine`](../../packages/engine/README.md)           | 校验指令、推进回合并结算效果。与数据包分别依赖 DSL，不加载具体模板。 |
 | [`@gec/content`](../../packages/content/README.md)         | 将数据包中的模板和模式定义转换为引擎规则。                           |
-| [`@gec/controllers`](../../packages/controllers/README.md) | 根据决策请求收集本地操作或运行人机策略。                             |
+| [`@gec/ai`](../../packages/ai/README.md)                   | 基础策略、搜索、规划与模型决策校验。                                 |
+| [`@gec/controllers`](../../packages/controllers/README.md) | 定义控制器契约，校验本地操作。                                       |
 
 ## 从模板到对局
 
@@ -26,7 +27,7 @@
 
 - **对局**。[内容层](../../packages/content/README.md#规则转换) 把模板和模式组合成规则。[引擎](../../packages/engine/README.md#注册与测试准备) 注册规则并为每局准备独立实例。若模板能加载但效果不符，先 [区分转换与执行问题](../../packages/content/README.md#定位内容问题)。
 - **出版**。[出版应用](../../apps/publication/README.md#数据流) 提取描述并展开牌面副本。若对局正确而印刷份数不符，查 [印刷清单与拼版](../../apps/publication/README.md#按产物排查)。
-- **LLM 人机**。[模板渲染器](../../packages/controllers/docs/ai.md#各档位的占位符替换内容) 还会读取规则和图鉴。模板已更新而提示词仍缺资料时，先核对 [生成物](../../apps/publication/docs/publication.md#主要生成命令)，再查 [实际使用的档位](../../packages/controllers/docs/ai.md#排查降档与回退)。
+- **LLM 人机**。[模板渲染器](../../packages/ai/docs/ai.md#各档位的占位符替换内容) 还会读取规则和图鉴。模板已更新而提示词仍缺资料时，先核对 [生成物](../../apps/publication/docs/publication.md#主要生成命令)，再查 [实际使用的档位](../../packages/ai/docs/ai.md#排查降档与回退)。
 
 ## 对局边界
 

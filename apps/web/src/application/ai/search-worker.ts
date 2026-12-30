@@ -1,10 +1,10 @@
-import { sampleMatch } from "@gec/content/mode-simulation";
 import {
   createSearchBot,
   type DecisionMetrics,
-  type DecisionRequest,
   type SearchDecision,
-} from "@gec/controllers";
+} from "@gec/ai";
+import { sampleMatch } from "@gec/content/mode-simulation";
+import type { DecisionRequest } from "@gec/controllers";
 import type { SearchProfile } from "../settings";
 
 export interface SearchJob {

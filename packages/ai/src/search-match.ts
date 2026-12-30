@@ -1,6 +1,6 @@
+import type { DecisionRequest } from "@gec/controllers";
 import { isLegal } from "@gec/engine/core";
 import type { Action } from "@gec/engine/types";
-import type { DecisionRequest } from "../types";
 import { basicAction, decideBasic } from "./basic";
 import { decisionContext } from "./decision";
 import {

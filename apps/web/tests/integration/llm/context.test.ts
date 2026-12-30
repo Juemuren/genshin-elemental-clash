@@ -1,4 +1,4 @@
-import { decideBasic } from "@gec/controllers";
+import { decideBasic } from "@gec/ai";
 import { expect, test, vi } from "vitest";
 import { languageBot } from "../../../src/application/ai/language";
 import {

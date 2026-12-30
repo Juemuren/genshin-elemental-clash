@@ -3,12 +3,12 @@ import { samplePublicPlay } from "@gec/content/mode-simulation";
 import { decisionRequest, projectSeat } from "@gec/content/mode-view";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { scorePlay } from "../../src/ai/basic";
-import { decisionContext } from "../../src/ai/decision";
-import { evaluate } from "../../src/ai/position";
-import { settle } from "../../src/ai/replay";
-import { searchCandidates } from "../../src/ai/search-match";
-import { selectionOrder } from "../../src/ai/selection";
+import { scorePlay } from "../../src/basic";
+import { decisionContext } from "../../src/decision";
+import { evaluate } from "../../src/position";
+import { settle } from "../../src/replay";
+import { searchCandidates } from "../../src/search-match";
+import { selectionOrder } from "../../src/selection";
 
 test("反击共用同一份采样，胜负分别结算伤害和额外弃牌后才估值", async () => {
   const match = createModeMatch("训练模式", {

@@ -10,7 +10,7 @@
 ## 操作指南
 
 - **游戏内容**。[编写模板](DSL/README.md) · [定位内容问题](../packages/content/README.md#定位内容问题) · [生成图鉴和印刷文件](../apps/publication/docs/publication.md#构建与产物)
-- **人机策略**。[添加人机](guides/add-bot.md) · [评测策略](../apps/web/README.md#人机评测) · [调整决策模板](../packages/controllers/docs/ai.md#调整决策模板) · [排查降档与回退](../packages/controllers/docs/ai.md#排查降档与回退)
+- **人机策略**。[添加人机](guides/add-bot.md) · [评测策略](../apps/web/README.md#人机评测) · [调整决策模板](../packages/ai/docs/ai.md#调整决策模板) · [排查降档与回退](../packages/ai/docs/ai.md#排查降档与回退)
 - **对局与联机**。[排查结算问题](../packages/engine/README.md#排查结算问题) · [验证存档与回放](../apps/web/docs/store.md#验证存档与回放) · [验证多人联机](../apps/web/docs/multiplayer.md#验证)
 - **界面与消息**。[调整面板布局](../apps/web/docs/panels.md) · [新增消息](../packages/engine/docs/message.md#新增消息) · [检查输入与焦点](../apps/web/docs/controls.md#回归检查)
 

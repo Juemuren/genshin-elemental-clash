@@ -6,7 +6,7 @@
 
 - [界面入口](src/ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md)、[面板布局](docs/panels.md) 和 [键盘和手柄控制](docs/controls.md)。
 - [会话](src/application/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
-- [高级人机](src/application/ai/) 支持单独启用或同时启用 LLM 和 [MCTS](../../packages/controllers/docs/ai.md#mcts-人机)，在房间中按座位选择。见 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/controllers/docs/ai.md#排查降档与回退)。
+- [高级人机](src/application/ai/) 支持单独启用或同时启用 LLM 和 [MCTS](../../packages/ai/docs/ai.md#mcts-人机)，在房间中按座位选择。见 [调整决策模板](../../packages/ai/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/ai/docs/ai.md#排查降档与回退)。
 - [存储](docs/store.md) 说明快照、回放和导入校验。读档后出现差异时，按 [验证存档与回放](docs/store.md#验证存档与回放) 复现。
 - [多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。新增对局记录或操作提示时，按 [新增消息](../../packages/engine/docs/message.md#新增消息) 核对文案和可见范围。
 
@@ -35,7 +35,7 @@ LLM 会话和 MCTS 搜索线程按局、按座位隔离。玩家接管队友时�
 在 [模式集成测试](tests/integration/modes/) 中调用 `evaluate`，每个种子依次轮换指定座位，每局只有一个座位使用参测策略，其他座位使用对手策略。工厂按局、按座位调用，有记忆的控制器应在工厂内创建独立上下文。更换模式或角色组合时单独运行并保留开局配置。
 
 ```ts
-import { decideBasic } from "@gec/controllers";
+import { decideBasic } from "@gec/ai";
 import { evaluate } from "../../fixtures/evaluation";
 
 const report = await evaluate({
@@ -75,7 +75,7 @@ pnpm evaluate:llm --help
 - **自定义服务**。使用 `--base` 和 `--model` 指定 Chat Completions 基础地址和模型。本机回环地址不发送密钥，远程地址必须使用 HTTPS。默认使用 `json_schema`，可用 `--response-format json_object` 切换。命令行指定地址或预设时会覆盖环境中的另一种配置。
 - **生成参数**。`--temperature` 接受 0 到 2，`--token-limit` 接受正整数，`--effort` 仅接受当前预设支持的思考强度。省略时由服务决定。
 - **对战风格**。可用 `--style` 指定内置对战风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义对战风格。自定义文本会随配置保存，勿填入密钥。
-- **对局**。两种评测共用对手选项。`--opponent basic` 使用房间里的基础人机，`--opponent light` 使用不进行推演的启发式策略。评测时启用 [对局记忆](../../packages/controllers/docs/ai.md#对局记忆)，交换先后手时清空记录，可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理)。终端仅统计至少采用一次模型操作的对局胜率。服务报告缓存命中量时，终端单独列出输入中命中的 Token 数。
+- **对局**。两种评测共用对手选项。`--opponent basic` 使用房间里的基础人机，`--opponent light` 使用不进行推演的启发式策略。评测时启用 [对局记忆](../../packages/ai/docs/ai.md#对局记忆)，交换先后手时清空记录，可调整 [上下文档位](../../packages/ai/docs/ai.md#上下文管理)。终端仅统计至少采用一次模型操作的对局胜率。服务报告缓存命中量时，终端单独列出输入中命中的 Token 数。
 - **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
 
 每次运行在 `test-results/llm/run-*` 下写入 `config.json` 和逐局的 `games.jsonl`。用 `--output` 更换根目录。`--details` 另写 `decisions.jsonl`，记录参测座位的决策阶段、耗时、结果、档位、历史条数和用量，不记录密钥、提示词或回复正文。
@@ -119,4 +119,4 @@ pnpm evaluate:mcts --iterations 12 --depth 5 --opponent light --details
 | `answer`                 | 由基础人机处理的询问次数，包含己方回合内的询问 |
 | `unavailable`、`timeout` | 无法还原局面、超时未完成任何迭代而回退的次数   |
 
-解读战绩时请同时检查 [搜索策略的适用范围](../../packages/controllers/docs/ai.md#mcts-人机)。同角色对战可以排除双方角色强度和克制关系的差异。各角色的结果仍应分别解读。
+解读战绩时请同时检查 [搜索策略的适用范围](../../packages/ai/docs/ai.md#mcts-人机)。同角色对战可以排除双方角色强度和克制关系的差异。各角色的结果仍应分别解读。

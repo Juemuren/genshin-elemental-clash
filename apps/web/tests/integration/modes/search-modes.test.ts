@@ -1,13 +1,13 @@
-import { simulationDivision } from "@gec/content/mode-setup";
-import { sampleMatch, samplePublicPlay } from "@gec/content/mode-simulation";
-import { visibleRelation } from "@gec/content/mode-view";
 import {
   createSearchBot,
   decideBasic,
   decisionContext,
   languageDecision,
   type SearchDecision,
-} from "@gec/controllers";
+} from "@gec/ai";
+import { simulationDivision } from "@gec/content/mode-setup";
+import { sampleMatch, samplePublicPlay } from "@gec/content/mode-simulation";
+import { visibleRelation } from "@gec/content/mode-view";
 import type { SettledState } from "@gec/engine/control";
 import { isLegal } from "@gec/engine/core";
 import { type Action, fighterAt } from "@gec/engine/types";

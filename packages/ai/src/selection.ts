@@ -1,6 +1,6 @@
 import { cardEffects } from "@gec/content/action-effects";
+import type { DecisionRequest } from "@gec/controllers";
 import { isKnownCard, requireAt, type Selection } from "@gec/engine/types";
-import type { DecisionRequest } from "../types";
 import { retention } from "./position";
 
 // 只使用本人可见牌面。暗牌保持请求顺序，编号不作为牌面或价值的线索。

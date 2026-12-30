@@ -1,0 +1,20 @@
+{
+  "name": "@gec/ai",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@gec/content": "workspace:*",
+    "@gec/engine": "workspace:*",
+    "zod": "catalog:",
+    "@gec/controllers": "workspace:*"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/ai/tests/"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

@@ -1,5 +1,5 @@
+import type { DecisionRequest } from "@gec/controllers";
 import type { Action, Selection } from "@gec/engine/types";
-import type { DecisionRequest } from "../types";
 import { decisionContext } from "./decision";
 
 function firstCards({ cards, count }: Selection) {

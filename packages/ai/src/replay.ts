@@ -2,10 +2,10 @@ import {
   type ModeSimulation,
   samplePublicPlay,
 } from "@gec/content/mode-simulation";
+import type { BotController, DecisionRequest } from "@gec/controllers";
 import type { SettledState } from "@gec/engine/control";
 import { isLegal } from "@gec/engine/core";
 import { type Action, decisionFor } from "@gec/engine/types";
-import type { BotController, DecisionRequest } from "../types";
 import { decideBasic } from "./basic";
 import { decisionContext, type SimulationFactory } from "./decision";
 import {

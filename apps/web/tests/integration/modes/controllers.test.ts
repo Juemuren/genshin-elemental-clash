@@ -1,5 +1,5 @@
+import { decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
-import { decideIdle } from "@gec/controllers";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { createMatch } from "../../../src/application/session";

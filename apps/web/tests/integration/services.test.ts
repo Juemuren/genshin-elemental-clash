@@ -1,4 +1,4 @@
-import { decideIdle } from "@gec/controllers";
+import { decideIdle } from "@gec/ai";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";

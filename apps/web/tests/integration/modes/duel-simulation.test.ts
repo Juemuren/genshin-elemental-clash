@@ -1,11 +1,7 @@
+import { createSearchBot, decideBasic, type SearchDecision } from "@gec/ai";
 import { cards, createDeck } from "@gec/content/cards";
 import { sampleMatch } from "@gec/content/mode-simulation";
-import {
-  createSearchBot,
-  type DecisionRequest,
-  decideBasic,
-  type SearchDecision,
-} from "@gec/controllers";
+import type { DecisionRequest } from "@gec/controllers";
 import type { SettledState } from "@gec/engine/control";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test, vi } from "vitest";

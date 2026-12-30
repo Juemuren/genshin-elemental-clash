@@ -1,6 +1,6 @@
 # 添加人机
 
-在 [AI 策略目录](../../packages/controllers/src/ai/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的 [无为人机和基础人机](../../packages/controllers/docs/ai.md) 分别展示了按顺序选择和按收益评分的做法。
+在 [AI 策略目录](../../packages/ai/src/) 新建 `example.ts`。先写能立即返回操作的纯函数，便于单独测试，再把它注册为房间选项。现有的 [无为人机和基础人机](../../packages/ai/docs/ai.md) 分别展示了按顺序选择和按收益评分的做法。
 
 ## 实现决策函数
 
@@ -53,7 +53,7 @@ function select({ cards, count }: Selection) {
 
 ## 接入房间
 
-1. 在 [控制器入口](../../packages/controllers/src/index.ts) 导出 `example`。如需模拟思考时间，可在 [Web 决策服务](../../apps/web/src/application/thinking-time.ts) 中用 `withThinkingTime(example, 1000, 1500)` 包装它，分别设置询问和回合行动的最短等待毫秒数。
+1. 在 [策略入口](../../packages/ai/src/index.ts) 导出 `example`。如需模拟思考时间，可在 [Web 决策服务](../../apps/web/src/application/thinking-time.ts) 中用 `withThinkingTime(example, 1000, 1500)` 包装它，分别设置询问和回合行动的最短等待毫秒数。
 2. 在 [房间配置](../../apps/web/src/application/room.ts) 导入策略，向 `botTypes` 添加 `"exampleBot"`，向 `controllers` 添加 `exampleBot: example`。该标识也用于 [存档校验](../../apps/web/src/application/saves.ts)，更名会影响旧存档。
 3. 在 [botLabels](../../apps/web/src/ui/i18n/text.ts) 添加 `exampleBot: "lobby.exampleBot"`，在 [中文文案](../../apps/web/src/ui/i18n/locales/zh-CN/ui.json) 的 `lobby` 下添加显示名称。[房间选择器](../../apps/web/src/ui/pages/Lobby/BotPicker.tsx) 会遍历注册列表。
 
@@ -68,4 +68,4 @@ pnpm build
 
 在本地房间选择新人机，确认它能完成回合和回合外响应。若策略异步运行，在等待时退出并新开一局，确认旧结果不会进入新对局。
 
-比较新策略和已有策略时，按 [人机评测](../../apps/web/README.md#人机评测) 固定开局和种子、轮换座位，分别检查胜率和决策耗时。若只需调整已有 LLM 人机的决策指引，见 [调整决策模板](../../packages/controllers/docs/ai.md#调整决策模板)。
+比较新策略和已有策略时，按 [人机评测](../../apps/web/README.md#人机评测) 固定开局和种子、轮换座位，分别检查胜率和决策耗时。若只需调整已有 LLM 人机的决策指引，见 [调整决策模板](../../packages/ai/docs/ai.md#调整决策模板)。

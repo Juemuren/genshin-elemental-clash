@@ -1,9 +1,5 @@
-import {
-  actionConstraint,
-  type DecisionRequest,
-  decideBasic,
-  languageDecision,
-} from "@gec/controllers";
+import { actionConstraint, decideBasic, languageDecision } from "@gec/ai";
+import type { DecisionRequest } from "@gec/controllers";
 import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
 import { languageBot } from "../../../src/application/ai/language";

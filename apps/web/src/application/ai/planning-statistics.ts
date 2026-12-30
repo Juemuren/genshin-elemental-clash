@@ -1,4 +1,5 @@
-import type { BotController, DecisionMetrics } from "@gec/controllers";
+import type { DecisionMetrics } from "@gec/ai";
+import type { BotController } from "@gec/controllers";
 
 // 每个座位单独计时。只保留聚合值和计算分位数所需的耗时。
 function bucket() {

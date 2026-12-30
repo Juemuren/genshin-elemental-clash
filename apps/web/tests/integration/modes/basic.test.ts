@@ -1,9 +1,6 @@
+import { decideBasic, decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
-import {
-  type DecisionRequest,
-  decideBasic,
-  decideIdle,
-} from "@gec/controllers";
+import type { DecisionRequest } from "@gec/controllers";
 import { expect, test } from "vitest";
 import { createMatch } from "../../../src/application/session";
 import { playerState } from "../../../src/application/view";

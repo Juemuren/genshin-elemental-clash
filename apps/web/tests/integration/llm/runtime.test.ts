@@ -1,4 +1,4 @@
-import { decideBasic, languageDecision } from "@gec/controllers";
+import { decideBasic, languageDecision } from "@gec/ai";
 import Ajv from "ajv";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createLlmRuntime } from "../../../src/application/ai/llm-runtime";

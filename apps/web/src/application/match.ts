@@ -1,5 +1,6 @@
+import { createBasicBot } from "@gec/ai";
 import { sampleMatch } from "@gec/content/mode-simulation";
-import { type BotController, createBasicBot } from "@gec/controllers";
+import type { BotController } from "@gec/controllers";
 import type { SettledState as State } from "@gec/engine/control";
 import type { Action, GameEvent, GameMessage } from "@gec/engine/types";
 import { create } from "zustand";

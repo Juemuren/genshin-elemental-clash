@@ -8,13 +8,6 @@
   },
   "dependencies": {
     "@gec/content": "workspace:*",
-    "@gec/engine": "workspace:*",
-    "zod": "catalog:"
-  },
-  "scripts": {
-    "test": "pnpm -w exec vitest run packages/controllers/tests/"
-  },
-  "devDependencies": {
-    "vitest": "catalog:"
+    "@gec/engine": "workspace:*"
   }
 }

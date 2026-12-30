@@ -1,4 +1,5 @@
-import { type BotController, decideIdle, human } from "@gec/controllers";
+import { decideIdle } from "@gec/ai";
+import { type BotController, human } from "@gec/controllers";
 import type { 模式开局 } from "@gec/dsl/types/modes";
 import type { SettledState } from "@gec/engine/control";
 import type { Action, GameEvent, State } from "@gec/engine/types";

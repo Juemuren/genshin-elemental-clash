@@ -1,5 +1,5 @@
 import type { ModeSimulation } from "@gec/content/mode-simulation";
-import type { BotController } from "../types";
+import type { BotController } from "@gec/controllers";
 import { basicAction } from "./basic";
 import { decisionContext, type SimulationFactory } from "./decision";
 import type { SearchBudget } from "./mcts";

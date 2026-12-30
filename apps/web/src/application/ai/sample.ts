@@ -1,4 +1,4 @@
-import { languageDecision } from "@gec/controllers";
+import { languageDecision } from "@gec/ai";
 import { createExecution } from "../execution";
 import type { Settings } from "../settings";
 import { battlePrompt, chatPrompt } from "./presets";

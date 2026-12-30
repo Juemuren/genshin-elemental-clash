@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type SearchDomain, searchMcts } from "../../src/ai/mcts";
+import { type SearchDomain, searchMcts } from "../../src/mcts";
 
 // 安全路线得 0.25，冒险路线由下一位行动者选择胜负。
 function game(next: number): SearchDomain<string, string> {

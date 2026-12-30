@@ -1,4 +1,5 @@
-import { type BotController, decideBasic } from "@gec/controllers";
+import { decideBasic } from "@gec/ai";
+import type { BotController } from "@gec/controllers";
 import { createStore } from "zustand/vanilla";
 import {
   chatCompletion,

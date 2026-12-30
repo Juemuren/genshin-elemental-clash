@@ -3,14 +3,15 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite";
 
 const allowed: Record<string, string[]> = {
-  root: ["web", "data", "dsl", "content", "controllers", "engine"],
+  root: ["web", "data", "dsl", "content", "ai", "controllers", "engine"],
   dsl: [],
   data: ["dsl"],
   engine: ["dsl"],
   content: ["dsl", "data", "engine"],
+  ai: ["content", "controllers", "engine"],
   controllers: ["content", "engine"],
   publication: ["data", "dsl"],
-  web: ["dsl", "data", "engine", "content", "controllers"],
+  web: ["dsl", "data", "engine", "content", "ai", "controllers"],
 };
 
 function manifest(path: string) {

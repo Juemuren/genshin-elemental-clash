@@ -1,6 +1,6 @@
 import type { ModeSimulation } from "@gec/content/mode-simulation";
 import { targetGoal } from "@gec/content/mode-view";
-import type { DecisionRequest } from "../types";
+import type { DecisionRequest } from "@gec/controllers";
 
 export type SimulationFactory = (
   request: DecisionRequest,

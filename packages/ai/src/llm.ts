@@ -1,7 +1,7 @@
+import type { DecisionRequest } from "@gec/controllers";
 import { isLegal } from "@gec/engine/core";
 import { type Action, actionSchema, type Offer } from "@gec/engine/types";
 import * as z from "zod";
-import type { DecisionRequest } from "../types";
 import { decisionContext } from "./decision";
 
 type Candidate = Pick<Offer, "action" | "selection">;
