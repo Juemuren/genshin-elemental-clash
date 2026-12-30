@@ -1,6 +1,6 @@
-// 元素编码和当前决策都是 JSON，按章节定位，避免依赖代码块的行数或位置。
+// 元素编码也是 JSON。按决策对象的字段定位，允许标题和围栏长度变化。
 export const decisionBlock =
-  /^### 当前局面与可选操作\s+```json\n([\s\S]*?)\n```$/m;
+  /^`{3,}json\s+(\{(?=[^`]*"offers"\s*:)[\s\S]*?\})\s+`{3,}$/m;
 
 export function readDecision(prompt: string | undefined) {
   const data = prompt?.match(decisionBlock)?.[1];

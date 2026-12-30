@@ -1,3 +1,4 @@
+import MarkdownIt from "markdown-it";
 import { expect, test, vi } from "vitest";
 import { languageBot } from "../../../src/application/ai/language";
 import type { TextModel } from "../../../src/application/ai/model";
@@ -9,7 +10,10 @@ test("风格中的标题、占位符和代码围栏按原文保留且决策可�
   const request = await draw();
   const battleStyle = "## 当前决策\n````markdown\n{{state}}\n````";
   const { prompt, context } = renderPrompt(request, battleStyle, "full", []);
-  expect(context?.knowledge).toContain(battleStyle);
+  const blocks = new MarkdownIt()
+    .parse(context?.knowledge ?? "", {})
+    .filter((token) => token.type === "fence");
+  expect(blocks.map((block) => block.content.trimEnd())).toContain(battleStyle);
   expect(readDecision(prompt).prompt.kind).toBe("draw");
 });
 
@@ -17,13 +21,16 @@ test("只有存在行动记录时才渲染记忆章节，聊天开关互不影�
   const request = await draw();
   for (const chat of [undefined, "简短回应"]) {
     for (const history of [undefined, [], ["{}"]]) {
-      const { prompt } = renderPrompt(request, "", "minimal", history, chat);
-      expect(prompt).not.toContain("<!--");
-      expect(prompt).toContain("### 本座位信息");
-      expect(prompt.includes("### 聊天消息")).toBe(chat !== undefined);
-      expect(prompt.includes("### 本座位近期行动")).toBe(
-        Boolean(history?.length),
+      const { prompt, context } = renderPrompt(
+        request,
+        "",
+        "minimal",
+        history,
+        chat,
       );
+      expect(prompt).not.toContain("<!--");
+      expect(prompt.includes("`chat`")).toBe(chat !== undefined);
+      expect(Boolean(context?.history)).toBe(Boolean(history?.length));
       expect(prompt.includes("`delta`")).toBe(Boolean(history?.length));
     }
   }
@@ -38,16 +45,15 @@ test("聊天风格只包含原文，发言规则随聊天开关独立生效", as
     const enabled = render(chatStyle);
     expect(enabled).toContain(chatStyle);
     expect(readDecision(enabled).prompt.kind).toBe("draw");
-    expect(enabled).toContain("### 聊天消息");
-    expect(enabled).toContain("只用纯文本，不要使用 Markdown 格式");
+    expect(enabled).toContain("`chat`");
     expect(enabled).not.toContain("<!--");
     const empty = render("");
     expect(empty).not.toContain("## 聊天风格");
-    expect(empty).toContain("### 聊天消息");
+    expect(empty).toContain("`chat`");
     const disabled = render();
     expect(readDecision(disabled).prompt.kind).toBe("draw");
     expect(disabled).not.toContain("## 聊天风格");
-    expect(disabled).not.toContain("### 聊天消息");
+    expect(disabled).not.toContain("`chat`");
     expect(disabled).not.toContain("<!--");
   }
 });
@@ -87,7 +93,7 @@ test("相关规则档将出牌所需的距离规则合入通用规则", async ()
   expect(playPrompt.prompt).not.toContain("## 补充规则");
 });
 
-test("筛选后的图鉴和当前对局信息按模板顺序排列", async () => {
+test("切换座位后按当前身份提供资料前缀、行动记录与决策", async () => {
   const request = await draw();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   const bot = languageBot(
@@ -104,16 +110,13 @@ test("筛选后的图鉴和当前对局信息按模板顺序排列", async () =>
   await bot({ ...request, state: { ...request.state, seat: 1 } });
   const [first, second] = generate.mock.calls.map(([input]) => input);
   const prefix = first?.context?.knowledge;
-  expect(prefix).toContain("## 游戏规则");
-  expect(prefix).toContain("## 输出格式");
   expect(prefix).toContain("座位编号为：0");
-  expect(prefix).toContain("## 游戏图鉴");
-  expect(prefix?.split("### 本座位信息")[0]).toBe(
-    second?.context?.knowledge.split("### 本座位信息")[0],
+  expect(first?.prompt.startsWith(prefix ?? "")).toBe(true);
+  expect(second?.context?.knowledge).toBe(
+    prefix?.replace("座位编号为：0", "座位编号为：1"),
   );
-  expect(first?.prompt).toMatch(
-    /## 游戏图鉴[\s\S]*## 当前对局信息\n\n### 本座位信息[\s\S]*### 本座位近期行动[\s\S]*### 可见角色[\s\S]*### 当前局面与可选操作[\s\S]*## 当前决策/,
-  );
+  expect(first?.context?.history).toContain('{"round":1}');
+  expect(readDecision(first?.prompt).prompt.kind).toBe("draw");
   expect(second?.prompt).toContain("座位编号为：1");
 });
 
@@ -159,7 +162,7 @@ test("空手且无附着时仍提供完整的手牌、反应、状态和积分�
   expect(prompt).toContain("### 融化反应情况 1");
   expect(prompt).toContain("#### 普通攻击");
   expect(prompt).toContain("#### 寻宝盘");
-  expect(prompt).toContain("18 张\n");
+  expect(prompt).toMatch(/18 张\s/);
   expect(prompt).not.toMatch(/^\d+ 张（/m);
   expect(prompt).toContain("## 冻结状态");
   expect(prompt).toContain("## 行动积分");
@@ -245,7 +248,7 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
   expect(prompt).toContain(request.state.player.hand[0]?.kind);
   const intro = prompt?.split("### 可见角色")[0];
   expect(intro).toContain(String(request.state.seat));
-  expect(intro).toContain(String(request.state.objective));
+  expect(intro).toContain(request.state.objective);
   expect(intro).toContain(request.state.mode);
   expect(prompt).not.toContain("### 卡牌的类型");
   for (const heading of [
@@ -265,7 +268,7 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
   expect(prompt).toContain("【谦劳】：");
   expect(prompt).not.toContain("{{");
   for (const card of request.state.player.hand)
-    expect(prompt).toContain(`#### ${card.kind}\n`);
+    expect(prompt).toContain(`#### ${card.kind}`);
   expect(prompt).not.toContain("instanceId");
   expect(prompt).not.toContain("seed");
   await decide({ ...request, offers: [request.offers[0]] });

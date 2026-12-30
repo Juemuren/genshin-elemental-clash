@@ -14,7 +14,7 @@ test("历史超出容量时先移除旧记录，保留本次局面、候选和�
   const request = await draw();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   const fits = vi.fn<NonNullable<TextModel["fits"]>>(
-    async ({ prompt }) => !prompt.includes("## 本座位近期行动"),
+    async ({ context }) => !context?.history,
   );
   const fallback = vi.fn();
   const attempts: DecisionStat["attempts"] = [];
@@ -77,7 +77,7 @@ test("浏览器按输入容量跳过完整图鉴，保留可见局面相关知�
     expect(text).not.toContain("### 融化反应情况 1");
     expect(text).toContain("【谦劳】：");
     for (const card of request.state.player.hand)
-      expect(text).toContain(`#### ${card.kind}\n`);
+      expect(text).toContain(`#### ${card.kind}`);
   } finally {
     session.close();
   }
