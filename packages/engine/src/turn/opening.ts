@@ -1,14 +1,14 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import type { 初始局面 } from "@gec/dsl/types/modes";
 import type { 关卡定义 } from "@gec/dsl/types/stories";
-import { Resolution, shuffle } from "../resolution/core";
+import { Resolution } from "../resolution/core";
 import type { Rulebook } from "../rules/rules";
 import {
   requireCardRule,
   requireCharacterRule,
   requireSkillRule,
 } from "../rules/rules";
-import { drawCards } from "../state/cards";
+import { drawCards, shuffle } from "../state/cards";
 import { initializeGenerals } from "../state/generals";
 import type { Fighter, State } from "../types";
 import { fighterAt, requireAt } from "../types";

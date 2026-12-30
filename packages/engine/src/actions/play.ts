@@ -6,11 +6,16 @@ import {
   targetBounds,
   targetsFor,
 } from "../program/dsl";
-import { type Resolution, wingSlotCards } from "../resolution/core";
+import type { Resolution } from "../resolution/core";
 import { queueSkillTriggers } from "../resolution/triggers";
 import { runCardEffect } from "../rules/dsl-skills";
 import { requireCardRule } from "../rules/rules";
-import { equipCard, placeInPile, removeForUse } from "../state/cards";
+import {
+  equipCard,
+  placeInPile,
+  removeForUse,
+  wingSlotCards,
+} from "../state/cards";
 import { payForCard } from "../state/resources";
 import { cardId, characterId as instanceId, locations } from "../state/zones";
 import {

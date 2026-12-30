@@ -1,5 +1,7 @@
+import type { Input } from "../inputs";
 import type { Numeric } from "../numeric";
-import type { SlotKind } from "./index";
+
+export type SlotKind = Input["kind"] | "number";
 export function expressionChecks(
   symbols: ReadonlyMap<string, SlotKind>,
   skill: boolean,

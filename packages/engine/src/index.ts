@@ -22,8 +22,8 @@ import {
   rescue,
 } from "./combat/combat";
 import { resolveReaction, statusDamage } from "./combat/elements";
-import { advanceProgram, resumeJudgment } from "./program/program";
-import { promptResponse } from "./program/response";
+import { advanceProgram } from "./program/advance";
+import { promptResponse, resumeJudgment } from "./program/response";
 import { visionElement } from "./query/modifiers";
 import {
   controlOf,

@@ -20,7 +20,6 @@ import { type Game, perspectives } from "./perspective";
 import { createMatch, decisionPaused, type Step } from "./session";
 import { controlledSeats, selectPerspective, view } from "./view";
 
-export { perspectives };
 export function receiveChat(seat: number, text: string) {
   matchStore.setState(({ messages }) => ({
     messages: appendMessage(messages, seat, text),

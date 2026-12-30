@@ -9,9 +9,9 @@ import { applyAttribute } from "../state/attributes";
 import { cardId, characterId, seatOf } from "../state/zones";
 import type { Card, Hit, Seat } from "../types";
 import { fighterAt } from "../types";
+import { advanceProgram } from "./advance";
 import { readContext } from "./dsl";
 import { directCommand } from "./interpreter";
-import { advanceProgram } from "./program";
 
 export function applyCard(
   game: Resolution,

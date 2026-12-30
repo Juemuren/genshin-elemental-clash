@@ -6,5 +6,5 @@ export type { Query, Test } from "./query-schema";
 export type { Actor, EquipmentSubtype } from "./references";
 export { type AutomaticResponse, responses } from "./responses";
 export { type Program, programSchema } from "./skills";
-export type { SlotKind } from "./validation";
 export { validateProgram } from "./validation";
+export type { SlotKind } from "./validation/expressions";

@@ -5,7 +5,8 @@ import * as Layer from "effect/Layer";
 import { z } from "zod";
 import { Random } from "../../infrastructure/services";
 import { runTask, serialTasks } from "../../infrastructure/tasks";
-import { matchStore, perspectives, receiveChat } from "../match/store";
+import { perspectives } from "../match/perspective";
+import { matchStore, receiveChat } from "../match/store";
 import { selectPerspective } from "../match/view";
 import { present } from "./duel";
 import {

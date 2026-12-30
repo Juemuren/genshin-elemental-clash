@@ -5,6 +5,7 @@ import { pass, withPass } from "../actions/options";
 import { payMaterials } from "../actions/payments";
 import { cardConversions, convertedCard } from "../actions/skill-offers";
 import { selectTargets } from "../actions/targets";
+import { resumeAllocation, resumeSplit } from "../program/allocation";
 import { applyCard } from "../program/card-program";
 import {
   cardAction,
@@ -15,16 +16,13 @@ import {
   targetBounds,
   targetsFor,
 } from "../program/dsl";
+import { resumeDuel, resumeResponse } from "../program/response";
 import {
-  resumeAllocation,
   resumeChoice,
   resumeCost,
-  resumeDuel,
-  resumeResponse,
   resumeSelection,
-  resumeSplit,
   resumeTarget,
-} from "../program/program";
+} from "../program/selection";
 import { adjustedDamage, modifiedDamageElement } from "../query/modifiers";
 import type { Resolution } from "../resolution/core";
 import { queueSkillTriggers } from "../resolution/triggers";

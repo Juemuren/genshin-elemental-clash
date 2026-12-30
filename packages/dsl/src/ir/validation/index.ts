@@ -1,12 +1,12 @@
 import type * as z from "zod";
 import type { Instruction } from "../effects";
-import type { Input } from "../inputs";
 import type { Actor } from "../references";
 import type { AutomaticResponse } from "../responses";
 import type { Program } from "../skills";
 import { checkCondition } from "./conditions";
+import type { SlotKind } from "./expressions";
 import { expressionChecks } from "./expressions";
-export type SlotKind = Input["kind"] | "number";
+
 export function validateProgram(
   p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
   ctx: z.RefinementCtx | ((message: string) => never),
