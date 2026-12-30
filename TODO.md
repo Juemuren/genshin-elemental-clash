@@ -29,3 +29,4 @@
 - [ ] [无障碍评估与改进](docs/proposals/无障碍评估与改进.md)
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)
+- [ ] [游戏术语表、描述注释与静态检查](docs/proposals/游戏术语表与静态检查.md)
