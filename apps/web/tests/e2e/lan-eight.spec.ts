@@ -1,10 +1,8 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
+import { test } from "./lan-setup";
 
-test.use({
-  launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] },
-});
 test("八个页面连续入房、同步选角、断线暂停和保留座次", async ({
   page: host,
   context,

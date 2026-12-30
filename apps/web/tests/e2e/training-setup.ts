@@ -23,3 +23,17 @@ export async function startTrainingFromLobby(page: Page) {
   await selectTrainingCharacters(page);
   await page.getByRole("button", { name: "开始训练" }).click();
 }
+
+export async function setSeed(page: Page, seed: number) {
+  await page.addInitScript((seed) => {
+    crypto.getRandomValues = new Proxy(crypto.getRandomValues, {
+      apply(target, receiver, [array]) {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = seed;
+          return array;
+        }
+        return Reflect.apply(target, receiver, [array]);
+      },
+    });
+  }, seed);
+}
