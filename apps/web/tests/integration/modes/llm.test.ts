@@ -197,6 +197,30 @@ test("风格中的标题、占位符和代码围栏按原文保留，外层围�
   expect(readDecision(prompt).prompt.kind).toBe("draw");
 });
 
+test("聊天风格只包含原文，发言规则随聊天开关独立生效", async () => {
+  const request = await draw();
+  const chatStyle = "简短回应，保留 {{state}} 原文";
+  for (const detail of ["minimal", "core", "focused", "full"] as const) {
+    const render = (chatStyle?: string) =>
+      renderPrompt(request, "", detail, [], chatStyle).prompt;
+    const enabled = render(chatStyle);
+    expect(enabled).toContain(
+      ["## 聊天风格", "", "```txt", chatStyle, "```"].join("\n"),
+    );
+    expect(enabled).toContain("## 输出格式\n\n### 决策操作");
+    expect(enabled).toContain("### 聊天消息");
+    expect(enabled).not.toContain("<!--");
+    const empty = render("");
+    expect(empty).not.toContain("## 聊天风格");
+    expect(empty).toContain("### 聊天消息");
+    const disabled = render();
+    expect(disabled).toContain("## 输出格式\n\n### 决策操作");
+    expect(disabled).not.toContain("## 聊天风格");
+    expect(disabled).not.toContain("### 聊天消息");
+    expect(disabled).not.toContain("<!--");
+  }
+});
+
 test("省略空风格、未命中的图鉴和当前档位不需要的规则标题", async () => {
   const request = await draw();
   request.state.player.hand = [];
@@ -234,7 +258,7 @@ test("相同模式的通用资料排在座位之前，按局面筛选的图鉴�
   const [first, second] = generate.mock.calls.map(([input]) => input);
   const prefix = first?.context?.knowledge;
   expect(prefix).toContain("## 游戏规则");
-  expect(prefix).toContain("## 回复格式");
+  expect(prefix).toContain("## 输出格式");
   expect(prefix).toContain("座位编号为：0");
   expect(prefix).not.toContain("## 游戏图鉴");
   expect(prefix?.split("## 本座位信息")[0]).toBe(
@@ -343,7 +367,7 @@ test("回退记录实际操作，关闭对局记忆仍复用固定资料，重�
     bot.applied(request, second, request.state);
     await bot(request);
     const fixed = generate.mock.calls[2]?.[0].context;
-    expect(fixed?.knowledge).toContain("## 回复格式");
+    expect(fixed?.knowledge).toContain("## 输出格式");
     expect(fixed?.history).toBe("");
     expect(generate.mock.calls[3]?.[0].context).toEqual(fixed);
     runtime.setProfile({ ...profile, memory: true });

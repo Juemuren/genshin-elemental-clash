@@ -21,17 +21,39 @@ function sections(source: string, level: number) {
 const chapters = sections(rules, 1);
 const decisionTemplate = template.trim().replaceAll("\r", "");
 const blocks = sections(decisionTemplate, 2);
-function block(title: string) {
-  const section = blocks.get(title);
+function block(title: string, source = blocks) {
+  const section = source.get(title);
   if (!section) throw new Error(`提示词缺少章节 ${title}`);
   return `${section}\n\n`;
 }
 // 先按模板分段，再填入用户风格和图鉴，避免把资料中的标题误当成模板边界。
-const rulesSection = block("游戏规则");
+const output = block("输出格式");
 const instructions = decisionTemplate.slice(
   0,
-  decisionTemplate.indexOf(rulesSection),
+  decisionTemplate.indexOf(output),
 );
+function chatBlock(source: string, title: string, level: number) {
+  const [before, startTag, content, endTag, after, extraTag] = source.split(
+    /^<!-- (if|endif):chat -->[ \t]*\n*/m,
+  );
+  if (
+    before === undefined ||
+    startTag !== "if" ||
+    !content ||
+    endTag !== "endif" ||
+    after === undefined ||
+    extraTag !== undefined
+  )
+    throw new Error(`${title}应包含一对有序的聊天条件标记`);
+  block(title, sections(content, level));
+  return { enabled: before + content + after, disabled: before + after };
+}
+const styleSection = chatBlock(instructions, "聊天风格", 2);
+const messageSection = chatBlock(output, "聊天消息", 3);
+block("决策操作", sections(messageSection.disabled, 3));
+const instructionsWithoutChat = styleSection.disabled + messageSection.disabled;
+const instructionsWithChat = styleSection.enabled + messageSection.enabled;
+const rulesSection = block("游戏规则");
 const catalogSection = block("游戏图鉴");
 const seatSection = block("本座位信息");
 // 将结束围栏留给本次推理，让下一条记录可以直接追加到浏览器会话。
@@ -130,7 +152,7 @@ const decisions = {
   draw: {
     question: "摸几张牌",
     guidance:
-      "每摸一张牌消耗 1 AP，结束阶段 AP 回复至上限。比较现有手牌能支持的行动、摸到新牌的收益和剩余 AP 的用途。每个选项的 preview 显示摸牌后的手牌数、剩余 AP、持牌上限和超限张数，尚未考虑后续出牌。",
+      "每摸一张牌消耗 1 AP，结束阶段 AP 回复至上限。结合摸牌预估比较现有手牌能支持的行动、摸到新牌的收益、剩余 AP 的用途和超限弃牌的风险。",
     rules: [],
     options: drawOptions,
   },
@@ -225,12 +247,7 @@ export function renderPrompt(
   const fields = new Map([
     ["modeName", mode],
     ["battleStyle", battleStyle],
-    [
-      "chatStyle",
-      chatStyle === undefined
-        ? ""
-        : `在所选操作对象内可附加可选的 chat 字段，内容会公开发送到对局聊天。适时说一句话（最多 300 字），无需发言时省略该字段。不要透露手牌、隐藏身份或计划。\n${chatStyle}`,
-    ],
+    ["chatStyle", chatStyle ?? ""],
     ["elements", JSON.stringify(elementCodes)],
     ["rules", common],
     ["mode", modes.get(mode) ?? ""],
@@ -248,7 +265,8 @@ export function renderPrompt(
     ["prompt", prompt],
     ["offers", offers],
   ]);
-  let fixed = instructions;
+  let fixed =
+    chatStyle === undefined ? instructionsWithoutChat : instructionsWithChat;
   let references = "";
   switch (detail) {
     case "full":
