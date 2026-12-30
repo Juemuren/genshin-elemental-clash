@@ -1,10 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 
 const replacements = new Map([["其他", "其它"]]);
-const staged = process.argv.includes("--staged");
-const fix = process.argv.includes("--fix");
-const markdown = process.argv.includes("--markdown");
+const {
+  values: { staged, fix, markdown },
+} = parseArgs({
+  options: {
+    staged: { type: "boolean" },
+    fix: { type: "boolean" },
+    markdown: { type: "boolean" },
+  },
+});
 if (staged && fix) throw new Error("暂存区仅支持检查");
 
 function git(...args: string[]) {
