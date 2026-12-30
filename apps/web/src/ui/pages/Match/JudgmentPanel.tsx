@@ -16,12 +16,10 @@ type Judgment = Extract<
 export function JudgmentPanel({
   message,
   id,
-  waiting,
   reveal,
 }: {
   message: Judgment;
   id: number;
-  waiting: boolean;
   reveal: (id: number) => void;
 }) {
   const { t } = useTranslation();
@@ -77,9 +75,6 @@ export function JudgmentPanel({
           </AnimatePresence>
         </S.DuelSlot>
       </figure>
-      {waiting && revealed && (
-        <div css={{ marginTop: 6 }}>{copy(t, "judgment.waiting")}</div>
-      )}
     </S.Duel>
   );
 }

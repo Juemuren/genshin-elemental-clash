@@ -52,7 +52,7 @@ test("判定先盖牌，翻开后再显示结果", async ({ page }) => {
   await expect(panel.getByAltText("背面朝上的牌")).toHaveCount(0);
   await expect(log).toContainText("雷霆");
   await expect(panel.locator("figure strong")).toBeVisible();
-  await expect(panel.getByText(/等待改判/)).toBeVisible();
+  await expect(page.getByText(/请用占卜替换判定牌/)).toBeVisible();
   await page.evaluate(async () => {
     const path = "/apps/web/src/application/match/store.ts";
     const { matchStore }: typeof import("../../src/application/match/store") =
@@ -85,7 +85,7 @@ test("判定先盖牌，翻开后再显示结果", async ({ page }) => {
       ],
     });
   });
-  await expect(panel.getByText(/占卜.*改判/)).toBeVisible();
+  await expect(panel.getByText(/占卜.*替换判定牌/)).toBeVisible();
   await expect(panel.getByAltText("背面朝上的牌")).toBeVisible();
   await expect(panel.locator("figure strong")).toBeVisible();
   await expect(panel).toBeHidden();

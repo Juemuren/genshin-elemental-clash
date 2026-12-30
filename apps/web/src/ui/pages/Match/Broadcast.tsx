@@ -83,14 +83,7 @@ export function Broadcast({
   const { message } = event;
 
   if (message.kind === "judged" || message.kind === "judgmentReplaced")
-    return (
-      <JudgmentPanel
-        reveal={reveal}
-        id={event.id}
-        message={message}
-        waiting={replacing}
-      />
-    );
+    return <JudgmentPanel reveal={reveal} id={event.id} message={message} />;
   const cards = event.cards ?? ("face" in message ? [message.face] : []);
   return (
     <S.Broadcast key={event.id}>
