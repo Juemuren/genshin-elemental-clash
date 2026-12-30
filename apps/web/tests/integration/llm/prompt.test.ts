@@ -14,8 +14,24 @@ test("风格中的标题、占位符和代码围栏按原文保留，外层围�
   );
   expect(context?.knowledge).toContain("```markdown\n### 卡牌的用法");
   expect(context?.knowledge).toContain("```markdown\n## 单挑模式");
-  expect(prompt).toContain("## 可见角色\n\n```markdown\n#### ");
+  expect(prompt).toContain("### 可见角色\n\n```markdown\n#### ");
   expect(readDecision(prompt).prompt.kind).toBe("draw");
+});
+
+test("只有存在行动记录时才渲染记忆章节，聊天开关互不影响", async () => {
+  const request = await draw();
+  for (const chat of [undefined, "简短回应"]) {
+    for (const history of [undefined, [], ["{}"]]) {
+      const { prompt } = renderPrompt(request, "", "minimal", history, chat);
+      expect(prompt).not.toContain("<!--");
+      expect(prompt).toContain("### 本座位信息");
+      expect(prompt.includes("### 聊天消息")).toBe(chat !== undefined);
+      expect(prompt.includes("### 本座位近期行动")).toBe(
+        Boolean(history?.length),
+      );
+      expect(prompt.includes("`delta`")).toBe(Boolean(history?.length));
+    }
+  }
 });
 
 test("聊天风格只包含原文，发言规则随聊天开关独立生效", async () => {
@@ -30,6 +46,7 @@ test("聊天风格只包含原文，发言规则随聊天开关独立生效", as
     );
     expect(enabled).toContain("## 输出格式\n\n### 决策操作");
     expect(enabled).toContain("### 聊天消息");
+    expect(enabled).toContain("只用纯文本，不要使用 Markdown 格式");
     expect(enabled).not.toContain("<!--");
     const empty = render("");
     expect(empty).not.toContain("## 聊天风格");
@@ -54,14 +71,30 @@ test("省略空风格、未命中的图鉴和当前档位不需要的规则标�
   expect(focused).not.toContain("## 对战风格");
   expect(focused).not.toContain("## 游戏图鉴");
   expect(focused).not.toContain("## 补充规则");
-  expect(focused).toContain("## 可见角色");
+  expect(focused).toContain("### 可见角色");
   const core = renderPrompt(request, "", "core", []).prompt;
   expect(core).toContain("### 通用规则");
   expect(core).not.toContain("### 模式规则");
   expect(core).not.toMatch(/^```(?:markdown|txt)\s+```$/m);
 });
 
-test("相同模式的通用资料排在座位之前，按局面筛选的图鉴排在行动记录之后", async () => {
+test("相关规则档将出牌所需的距离规则合入通用规则", async () => {
+  const request = await draw();
+  const drawPrompt = renderPrompt(request, "", "focused", []);
+  const playPrompt = renderPrompt(
+    { ...request, prompt: { kind: "play", end: { kind: "end" } } },
+    "",
+    "focused",
+    [],
+  );
+  expect(drawPrompt.prompt).not.toContain("### 距离与攻击范围");
+  expect(playPrompt.context?.knowledge).toMatch(
+    /### 通用规则[\s\S]*### 距离与攻击范围[\s\S]*### 模式规则/,
+  );
+  expect(playPrompt.prompt).not.toContain("## 补充规则");
+});
+
+test("筛选后的图鉴和当前对局信息按模板顺序排列", async () => {
   const request = await draw();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   const bot = languageBot(
@@ -81,12 +114,12 @@ test("相同模式的通用资料排在座位之前，按局面筛选的图鉴�
   expect(prefix).toContain("## 游戏规则");
   expect(prefix).toContain("## 输出格式");
   expect(prefix).toContain("座位编号为：0");
-  expect(prefix).not.toContain("## 游戏图鉴");
-  expect(prefix?.split("## 本座位信息")[0]).toBe(
-    second?.context?.knowledge.split("## 本座位信息")[0],
+  expect(prefix).toContain("## 游戏图鉴");
+  expect(prefix?.split("### 本座位信息")[0]).toBe(
+    second?.context?.knowledge.split("### 本座位信息")[0],
   );
   expect(first?.prompt).toMatch(
-    /## 本座位信息[\s\S]*## 本座位近期行动[\s\S]*## 游戏图鉴[\s\S]*## 当前决策/,
+    /## 游戏图鉴[\s\S]*## 当前对局信息\n\n### 本座位信息[\s\S]*### 本座位近期行动[\s\S]*### 可见角色[\s\S]*### 当前局面与可选操作[\s\S]*## 当前决策/,
   );
   expect(second?.prompt).toContain("座位编号为：1");
 });
@@ -217,7 +250,7 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
       .map((offer) => offer.action),
   );
   expect(prompt).toContain(request.state.player.hand[0]?.kind);
-  const intro = prompt?.split("## 可见角色")[0];
+  const intro = prompt?.split("### 可见角色")[0];
   expect(intro).toContain(String(request.state.seat));
   expect(intro).toContain(String(request.state.objective));
   expect(intro).toContain(request.state.mode);

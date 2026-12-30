@@ -20,52 +20,57 @@ function sections(source: string, level: number) {
 
 const chapters = sections(rules, 1);
 const decisionTemplate = template.trim().replaceAll("\r", "");
-const blocks = sections(decisionTemplate, 2);
-function block(title: string, source = blocks) {
-  const section = source.get(title);
-  if (!section) throw new Error(`提示词缺少章节 ${title}`);
-  return `${section}\n\n`;
+
+// 在插入用户风格与资料之前处理条件，避免将原文中的标记或标题当作模板语法。
+function prepareTemplate(chat: boolean, memory: boolean) {
+  const flags = { chat, memory };
+  let before = "";
+  let text = "";
+  let record: string | undefined;
+  let active: keyof typeof flags | undefined;
+  let offset = 0;
+  const tags = /^<!-- (if|endif):(\w+) -->[ \t]*$\n*/gm;
+  for (const tag of decisionTemplate.matchAll(tags)) {
+    const content = decisionTemplate.slice(offset, tag.index);
+    offset = tag.index + tag[0].length;
+    const feature = tag[2];
+    if (feature !== "chat" && feature !== "memory")
+      throw new Error(`未知提示词条件 ${feature}`);
+    if (tag[1] === "if") {
+      if (active) throw new Error("提示词条件标记不能嵌套");
+      text += content;
+      active = feature;
+      continue;
+    }
+    if (active !== feature) throw new Error("提示词条件标记不匹配");
+    // 以行动记录为界，分开可复用的前缀与每次推理的正文。
+    if (feature === "memory" && content.includes("{{history}}")) {
+      if (record !== undefined) throw new Error("行动记录区块重复");
+      before = text;
+      record = content;
+      text = "";
+    } else if (flags[feature]) text += content;
+    active = undefined;
+  }
+  if (active) throw new Error("提示词条件标记未闭合");
+  const after = text + decisionTemplate.slice(offset);
+  const [start, end, extra] = record?.split("{{history}}") ?? [];
+  if (!start || !end || extra !== undefined)
+    throw new Error("记忆区块应包含一个 {{history}} 占位符");
+  const output = sections(before, 2).get("输出格式");
+  if (!output) throw new Error("提示词缺少章节 输出格式");
+  if (!sections(output, 3).has("决策操作"))
+    throw new Error("提示词缺少章节 决策操作");
+  return { before, after, start, end };
 }
-// 先按模板分段，再填入用户风格和图鉴，避免把资料中的标题误当成模板边界。
-const output = block("输出格式");
-const instructions = decisionTemplate.slice(
-  0,
-  decisionTemplate.indexOf(output),
-);
-function chatBlock(source: string, title: string, level: number) {
-  const [before, startTag, content, endTag, after, extraTag] = source.split(
-    /^<!-- (if|endif):chat -->[ \t]*\n*/m,
-  );
-  if (
-    before === undefined ||
-    startTag !== "if" ||
-    !content ||
-    endTag !== "endif" ||
-    after === undefined ||
-    extraTag !== undefined
-  )
-    throw new Error(`${title}应包含一对有序的聊天条件标记`);
-  block(title, sections(content, level));
-  return { enabled: before + content + after, disabled: before + after };
+function templates(chat: boolean) {
+  return {
+    enabled: prepareTemplate(chat, true),
+    disabled: prepareTemplate(chat, false),
+  };
 }
-const styleSection = chatBlock(instructions, "聊天风格", 2);
-const messageSection = chatBlock(output, "聊天消息", 3);
-block("决策操作", sections(messageSection.disabled, 3));
-const instructionsWithoutChat = styleSection.disabled + messageSection.disabled;
-const instructionsWithChat = styleSection.enabled + messageSection.enabled;
-const rulesSection = block("游戏规则");
-const catalogSection = block("游戏图鉴");
-const seatSection = block("本座位信息");
-// 将结束围栏留给本次推理，让下一条记录可以直接追加到浏览器会话。
-const [historyStart = "", historyEnd = "", extra] =
-  block("本座位近期行动").split("{{history}}");
-if (!historyStart || !historyEnd || extra !== undefined)
-  throw new Error("行动记录应包含一个 {{history}} 占位符");
-const supplementSection = block("补充规则");
-const visibleSection = block("可见角色");
-const currentSection = (
-  block("当前决策") + block("当前局面与可选操作")
-).trimEnd();
+const withChat = templates(true);
+const withoutChat = templates(false);
 const general = chapters.get("通用规则") ?? "";
 const modes = sections(chapters.get("特殊规则") ?? "", 2);
 // 跳过卡牌模板和示意图，保留从卡牌用法开始的全部通用规则。
@@ -101,7 +106,7 @@ const basicRules = [sections(common, 5).get("手牌区"), topics.get("回合")].
   "\n\n",
 );
 
-function relevant(entries: Map<string, string>, names: Set<string>) {
+function relevant(entries: Map<string, string>, names: ReadonlySet<string>) {
   return Array.from(entries)
     .filter(([name]) => names.has(name))
     .map(([, entry]) => entry)
@@ -190,6 +195,61 @@ const decisions = {
   }
 >;
 
+type Selection = {
+  mode: DecisionRequest["state"]["mode"];
+  visible: ReadonlySet<string>;
+  names: ReadonlySet<string>;
+  rules: readonly (string | undefined)[];
+};
+
+function modeAndCharacters({ mode, visible }: Selection) {
+  return {
+    mode: modes.get(mode) ?? "",
+    characters: relevant(characters, visible),
+  };
+}
+
+const noCatalog = {
+  mode: "",
+  characters: "",
+  cards: "",
+  reactions: "",
+  statuses: "",
+  points: "",
+};
+const materials = {
+  full(input) {
+    return {
+      rules: common,
+      ...modeAndCharacters(input),
+      cards,
+      reactions,
+      statuses,
+      points,
+    };
+  },
+  focused(input) {
+    const { names, rules } = input;
+    return {
+      rules: [basicRules, ...rules].join("\n\n"),
+      ...modeAndCharacters(input),
+      cards: relevant(cardEntries, names),
+      reactions: relevant(reactionEntries, names),
+      statuses: relevant(statusEntries, names),
+      points: relevant(pointEntries, names),
+    };
+  },
+  core() {
+    return { rules: basicRules, ...noCatalog };
+  },
+  minimal() {
+    return { rules: "", ...noCatalog };
+  },
+} satisfies Record<
+  Detail,
+  (input: Selection) => typeof noCatalog & { rules: string }
+>;
+
 export function renderPrompt(
   data: PromptData,
   battleStyle: string,
@@ -244,58 +304,29 @@ export function renderPrompt(
       }
     }
   }
-  const fields = new Map([
-    ["modeName", mode],
-    ["battleStyle", battleStyle],
-    ["chatStyle", chatStyle ?? ""],
-    ["elements", JSON.stringify(elementCodes)],
-    ["rules", common],
-    ["mode", modes.get(mode) ?? ""],
-    ["cards", cards],
-    ["reactions", reactions],
-    ["statuses", statuses],
-    ["points", points],
-    ["seat", String(seat)],
-    ["objective", goal],
-    ["supplement", decision.rules.join("\n\n")],
-    ["characters", relevant(characters, visible)],
-    ["decision", decision.question],
-    ["guidance", decision.guidance],
-    ["state", state],
-    ["prompt", prompt],
-    ["offers", offers],
-  ]);
-  let fixed =
-    chatStyle === undefined ? instructionsWithoutChat : instructionsWithChat;
-  let references = "";
-  switch (detail) {
-    case "full":
-      fixed += rulesSection + catalogSection;
-      references = visibleSection;
-      break;
-    case "focused":
-      fixed += rulesSection;
-      // 此档的图鉴随手牌和候选变化，不能和完整图鉴一样预加载。
-      references = supplementSection + catalogSection + visibleSection;
-      fields.set("rules", basicRules);
-      fields.set("cards", relevant(cardEntries, names));
-      fields.set("reactions", relevant(reactionEntries, names));
-      fields.set("statuses", relevant(statusEntries, names));
-      fields.set("points", relevant(pointEntries, names));
-      break;
-    case "core":
-      fixed += rulesSection;
-      fields.set("rules", basicRules);
-      fields.set("mode", "");
-      break;
-    case "minimal":
-      break;
-    default:
-      detail satisfies never;
-  }
+  const references = materials[detail]({
+    mode,
+    visible,
+    names,
+    rules: decision.rules,
+  });
+  const fields: Readonly<Record<string, string>> = {
+    modeName: mode,
+    battleStyle,
+    chatStyle: chatStyle ?? "",
+    elements: JSON.stringify(elementCodes),
+    ...references,
+    seat: String(seat),
+    objective: goal,
+    decision: decision.question,
+    guidance: decision.guidance,
+    state,
+    prompt,
+    offers,
+  };
   function field(key: string) {
-    const value = fields.get(key);
-    if (value === undefined) throw new Error(`未知提示词占位符 ${key}`);
+    const value = fields[key];
+    if (typeof value !== "string") throw new Error(`未知提示词占位符 ${key}`);
     return value;
   }
   function fillBlock(source: string) {
@@ -319,14 +350,18 @@ export function renderPrompt(
       })
       .join("");
   }
-  const knowledge = `${fill(fixed).trimEnd()}\n\n${fill(seatSection)}`;
-  const memory = history?.length ? historyStart + history.join("\n") : "";
-  const end = memory ? historyEnd : "";
-  const body = fill(references + currentSection);
+  const variants = chatStyle === undefined ? withoutChat : withChat;
+  const { before, after, start, end } = history
+    ? variants.enabled
+    : variants.disabled;
+  const knowledge = fill(before);
+  const memory = history?.length ? fill(start) + history.join("\n") : "";
+  const historyEnd = memory ? fill(end) : "";
+  const body = fill(after);
   return {
-    prompt: knowledge + memory + end + body,
+    prompt: knowledge + memory + historyEnd + body,
     ...(history && {
-      context: { knowledge, history: memory, historyEnd: end },
+      context: { knowledge, history: memory, historyEnd },
     }),
   };
 }
