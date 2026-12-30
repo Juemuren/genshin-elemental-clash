@@ -5,6 +5,7 @@ import type { ExactProps } from "../../exactProps";
 import { jumpToWork, shortcutName } from "../../hooks/bossKey";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
+import { textField } from "../../styles/textField";
 import { spacing } from "../../styles/tokens";
 import { Button, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
@@ -120,19 +121,17 @@ export function BossKey<P>({
                 onChange={(target) => setBossKey({ target })}
               />
             </div>
-            {bossKey.target === "custom" && (
-              <label>
-                {copy(t, "boss.customUrl")}
-                <input
-                  type="url"
-                  placeholder="https://"
-                  css={{ minWidth: 0, width: "65%" }}
-                  aria-invalid={!url}
-                  value={bossKey.custom}
-                  onChange={(e) => setBossKey({ custom: e.target.value })}
-                />
-              </label>
-            )}
+            <input
+              type="url"
+              aria-label={copy(t, "boss.customUrl")}
+              placeholder="https://"
+              css={textField}
+              aria-invalid={!url}
+              value={bossKey.target === "custom" ? bossKey.custom : (url ?? "")}
+              onChange={(e) =>
+                setBossKey({ target: "custom", custom: e.target.value })
+              }
+            />
             {!url && <small role="alert">{copy(t, "boss.invalidUrl")}</small>}
             <div>
               <span

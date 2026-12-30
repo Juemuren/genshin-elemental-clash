@@ -144,7 +144,7 @@ const bossKey = z.object({
 });
 const defaultBossKey = {
   enabled: false,
-  shortcut: "Ctrl+Backquote",
+  shortcut: "F4",
   target: "microsoft",
   custom: "",
   replace: true,

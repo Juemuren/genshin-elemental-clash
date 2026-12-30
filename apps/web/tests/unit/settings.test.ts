@@ -23,7 +23,7 @@ const defaults = {
   autoSelectTarget: true,
   bossKey: {
     enabled: false,
-    shortcut: "Ctrl+Backquote",
+    shortcut: "F4",
     target: "microsoft",
     custom: "",
     replace: true,

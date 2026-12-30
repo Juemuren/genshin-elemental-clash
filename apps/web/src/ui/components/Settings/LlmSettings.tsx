@@ -10,6 +10,7 @@ import type { ExactProps } from "../../exactProps";
 import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
+import { textField } from "../../styles/textField";
 import {
   focusOutlineWidth,
   radius,
@@ -90,19 +91,7 @@ const workspace = css({
     userSelect: "text",
     lineHeight: typography.lineHeight.reading,
   },
-  "textarea,input:not([type=checkbox])": {
-    width: "100%",
-    minWidth: 0,
-    boxSizing: "border-box",
-    padding: spacing.sm,
-    background: "var(--inset)",
-    border: "1px solid var(--control-border)",
-    borderRadius: radius.md,
-    color: "var(--text)",
-    font: "inherit",
-    lineHeight: typography.lineHeight.reading,
-    userSelect: "text",
-  },
+  "textarea,input:not([type=checkbox])": textField,
   textarea: { resize: "vertical", outlineOffset: -focusOutlineWidth },
   "textarea:read-only": { color: "var(--text-muted)" },
   "form input[type=number]": { width: 96 },

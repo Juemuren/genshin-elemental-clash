@@ -16,7 +16,7 @@ test("老板键独立录制、持久化并替换当前历史记录", async ({ pa
   await toggle.check();
   await configure.click();
   const dialog = page.getByRole("dialog", { name: "老板键配置" });
-  const shortcut = dialog.getByRole("button", { name: /Ctrl/ });
+  const shortcut = dialog.getByRole("button", { name: "F4", exact: true });
   await page.keyboard.press("Tab");
   await expect(shortcut).toBeFocused();
   const outline = await shortcut.evaluate((el) => {
@@ -35,10 +35,11 @@ test("老板键独立录制、持久化并替换当前历史记录", async ({ pa
   await expect(dialog.getByRole("alert")).toBeVisible();
   await page.keyboard.press("F8");
   await expect(dialog.getByRole("button", { name: "F8" })).toBeVisible();
-  await dialog.getByRole("combobox", { name: "跳转目标" }).click();
-  await page.getByText("自定义网址", { exact: true }).click();
-  const field = dialog.getByRole("textbox");
+  const target = dialog.getByRole("combobox", { name: "跳转目标" });
+  const field = dialog.getByRole("textbox", { name: "自定义网址" });
+  await expect(field).toHaveValue("https://www.microsoft365.com/");
   await field.fill("javascript:alert(1)");
+  await expect(target).toContainText("自定义网址");
   const jump = dialog.getByRole("button", { name: "测试跳转" });
   await expect(jump).toBeDisabled();
   await field.fill(url);
