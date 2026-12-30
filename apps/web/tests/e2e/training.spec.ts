@@ -771,7 +771,10 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
         );
       expect(index).toBeGreaterThanOrEqual(0);
       for (let i = 0; i < index; i++) await key("ArrowRight", 15);
+      const reading = page.locator("[data-cursor-reading]");
+      await expect(reading).toContainText("莫娜", { timeout: 2000 });
       await pick();
+      await expect(reading).toContainText("已选中");
       const confirmKey = device === "keyboard" ? "Enter" : "Y";
       await expect(
         grid.locator("..").locator("[data-directions='left right up down']"),
@@ -801,12 +804,14 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await accept();
       const distribution = page.getByRole("region", { name: "展示牌" });
       await expect(distribution).toBeVisible();
+      await expect(reading).toContainText(/待分配.*第 1 张.*甜甜花酿鸡.*拿起/);
       await expect(
         page
           .locator("[data-region=distribution] [data-command-hints]")
           .filter({ hasText: "拿起" }),
       ).toBeVisible();
       await pick();
+      await expect(reading).toContainText("放下");
       await down();
       await pick();
       await key("ArrowUp", 12);
@@ -825,6 +830,7 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
           nodes.map((node) => node.getAttribute("data-nav-id")),
         );
       const original = await order();
+      await expect(reading).toContainText(/第 1 张.*攻击/);
       await expect(
         page.locator(
           "main > header [data-command-hints], [data-guide=hand] [data-command-hints], [data-guide=log] [data-command-hints]",
@@ -866,6 +872,7 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
         page.getByRole("button", { name: "选择木桩为目标" }),
       ).toBeVisible();
       await expect(hints.filter({ hasText: "确认目标" })).toBeVisible();
+      await expect(reading).toContainText(/木桩.*HP.*确认目标/);
       await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
       await tab();
       await expect(hints.filter({ hasText: "详情" })).toBeVisible();

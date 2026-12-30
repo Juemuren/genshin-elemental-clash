@@ -1,5 +1,60 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { openApp } from "./app";
+
+test("从默认设置开启键盘控制，按光标播报完成首关", async ({ page }) => {
+  await openApp(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const press = (key: string) => page.keyboard.press(key);
+  async function navigate(target: Locator, key = "Tab") {
+    await expect(target).toBeVisible();
+    for (
+      let i = 0;
+      i < 20 && !(await target.evaluate((el) => el === document.activeElement));
+      i++
+    )
+      await press(key);
+    await expect(target).toBeFocused();
+  }
+  await navigate(button("设置"));
+  await press("Enter");
+  await navigate(page.getByRole("tab", { name: "界面" }));
+  await press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "操作" })).toBeFocused();
+  const keyboard = page.getByRole("checkbox", { name: "键盘控制" });
+  await expect(keyboard).not.toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "手柄控制" }),
+  ).not.toBeChecked();
+  await navigate(keyboard);
+  await press("Space");
+  await expect(keyboard).toBeChecked();
+  await press("Escape");
+  for (const [name, key] of [
+    ["新建对局", "Tab"],
+    ["故事模式", "ArrowRight"],
+    ["挑战", "Tab"],
+  ] as const) {
+    await navigate(button(name), key);
+    await press("Space");
+  }
+  const reading = page.locator("[data-cursor-reading]");
+  await expect(reading).toHaveRole("status");
+  await expect(reading).toHaveAttribute("aria-live", "polite");
+  const announcement = () => reading.ariaSnapshot();
+  await expect.poll(announcement).toContain("摸");
+  await press("Space");
+  await expect.poll(announcement).toContain("第 1 张");
+  for (let i = 0; i < 8 && !(await announcement()).includes("元素攻击"); i++) {
+    await press("ArrowRight");
+    await expect.poll(announcement).toContain(`第 ${i + 2} 张`);
+  }
+  await expect.poll(announcement).toContain("元素攻击");
+  await press("Space");
+  await expect.poll(announcement).toContain("木桩");
+  await press("Space");
+  await expect(page.getByRole("heading", { name: "胜利" })).toBeVisible();
+});
 
 test("完成首关后刷新大厅仍可挑战下一关", async ({ page }) => {
   const button = (name: string) =>

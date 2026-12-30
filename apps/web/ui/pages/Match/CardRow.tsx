@@ -233,6 +233,7 @@ export function CardRow({
           <S.CardSlot
             data-moving={moving !== undefined && moving === id}
             data-cursor={cursor === id}
+            data-card-position={index + 1}
             data-browsing={
               browsing === id || (navigating && cursor === id) || undefined
             }

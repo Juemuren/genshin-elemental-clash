@@ -196,6 +196,9 @@ export function FighterPanel({
     <S.FighterPosition data-focused={focused}>
       <S.Fighter
         data-cursor={cursor}
+        data-cursor-label={
+          cursor ? [seatName, name, statusText].join("，") : undefined
+        }
         data-fighter={seat}
         {...(focused && !pair && character
           ? inspect(characterDetails(t, character))
@@ -280,6 +283,7 @@ export function FighterPanel({
         </S.PointRows>
         {target && (
           <S.Target
+            data-target-button=""
             type="button"
             aria-pressed={target.selected}
             aria-label={copy(t, "action.selectCardTarget", {

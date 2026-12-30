@@ -45,6 +45,10 @@
     "needCards": "请选 {{counts}} 张牌",
     "unavailable": "当前步骤无法使用此项",
     "placeFirst": "请先放下手中的牌",
+    "selected": "已选中",
+    "unselected": "未选中",
+    "disabled": "不可用",
+    "cardPosition": "第 {{position}} 张",
     "finishDistribution": "请按各区要求分配所有卡牌",
     "take": "拿起",
     "drop": "放下"

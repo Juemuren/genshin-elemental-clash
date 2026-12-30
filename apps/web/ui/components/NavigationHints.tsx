@@ -200,6 +200,62 @@ function localHints(
   });
 }
 
+function cursorReading(t: TFunction, { node, hints }: Context) {
+  if (!node || !hints) return "";
+  const item =
+    node.querySelector("[data-target-button], button[data-nav-id]") ?? node;
+  const pressed = item.getAttribute("aria-pressed");
+  const position = node
+    .closest("[data-card-position]")
+    ?.getAttribute("data-card-position");
+  const action = hints.find(
+    (hint) => Array.isArray(hint) && hint[0].includes("pick"),
+  );
+  const label =
+    node.getAttribute("data-cursor-label") ??
+    item.getAttribute("aria-label") ??
+    (item.textContent?.trim() || item.querySelector("img")?.alt);
+  return [
+    node.closest("[data-lane]")?.getAttribute("aria-label"),
+    position && copy(t, "control.cardPosition", { position }),
+    node.matches("[data-guide=log]") ? copy(t, "info.log") : label,
+    node.querySelector("[data-point=HP]")?.getAttribute("aria-label"),
+    pressed !== null &&
+      copy(t, pressed === "true" ? "control.selected" : "control.unselected"),
+    item.matches(":disabled,[aria-disabled=true]") &&
+      copy(t, "control.disabled"),
+    Array.isArray(action) && action[1],
+  ]
+    .filter(Boolean)
+    .join("，");
+}
+
+function CursorReading({ text }: { text: string }) {
+  // 新弹窗内先挂载空的播报区，等浏览器建立无障碍节点后再写入首项。
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <div
+      data-cursor-reading=""
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      css={{
+        position: "absolute",
+        width: 1,
+        height: 1,
+        overflow: "hidden",
+        clipPath: "inset(50%)",
+      }}
+    >
+      {ready && text}
+    </div>
+  );
+}
+
 export function NavigationHints<P>({
   router,
   inlineOnly,
@@ -210,7 +266,7 @@ export function NavigationHints<P>({
   },
   P
 >) {
-  const { hints } = useControls();
+  const { hints, navigating } = useControls();
   const { t } = useTranslation();
   const [view, setView] = useState<{
     state: Context;
@@ -238,6 +294,11 @@ export function NavigationHints<P>({
   }, [router]);
   if (!view) return null;
   const { state } = view;
+  const reading = createPortal(
+    <CursorReading text={navigating ? cursorReading(t, state) : ""} />,
+    state.root,
+  );
+  if (hints === "none") return reading;
   if (state.menu) return <MenuHints state={state} menu={state.menu} />;
   const button =
     !state.editing && !state.inspecting && (state.pickerConfirm || state.start);
@@ -276,6 +337,7 @@ export function NavigationHints<P>({
   return (
     <>
       {view.layout ? localHints(view.layout, items, inlineOnly) : bar}
+      {reading}
       {confirm &&
         createPortal(
           <span inert css={{ marginLeft: 8, letterSpacing: 0 }}>

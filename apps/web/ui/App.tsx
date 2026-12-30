@@ -297,7 +297,7 @@ export function App() {
               css={stage}
               {...viewportProps}
             >
-              {input.navigation && hints !== "none" && (
+              {input.navigation && (hints !== "none" || input.navigating) && (
                 <NavigationHints
                   router={input.navigation}
                   inlineOnly={settings.hints === "auto" && input.mouse}
