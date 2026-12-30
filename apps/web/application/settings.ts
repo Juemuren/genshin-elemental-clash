@@ -8,7 +8,7 @@ export const workbenchChoices = {
   },
   servicePreset: { values: ["deepseek", "openai", "ollama", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
-  style: { values: ["sport", "business", "defensive", "custom"] },
+  style: { values: ["sport", "business", "offensive", "defensive", "custom"] },
   example: {
     values: ["draw", "discard", "play", "answer", "sample", "custom"],
   },

@@ -175,6 +175,7 @@
     "personality": "风格预设",
     "business": "商务型",
     "sport": "运动型",
+    "offensive": "进攻型",
     "defensive": "防守型",
     "custom": "自定义",
     "personaPrompt": "对局提示词",
