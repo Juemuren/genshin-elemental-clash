@@ -20,7 +20,13 @@ import { CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { BotSetting } from "./BotSetting";
-import { PlayStyle, Probe, SamplingEditor, ServiceEditor } from "./ModelTools";
+import {
+  ChatStyle,
+  PlayStyle,
+  Probe,
+  SamplingEditor,
+  ServiceEditor,
+} from "./ModelTools";
 import { SettingChoice } from "./SettingChoice";
 
 const workspace = css({
@@ -57,7 +63,8 @@ const workspace = css({
   ...choiceField({ width: "100%" }),
   nav: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridAutoFlow: "column",
+    gridAutoColumns: "1fr",
     gap: spacing.xs,
     padding: spacing.xs,
     background: "var(--inset)",
@@ -152,7 +159,9 @@ export function LlmSettings<P>({
   const workbench = useRef<HTMLDialogElement>(null);
   const memoryId = useId();
   const status = useStore(llmRuntime.state);
-  const [testing, setTesting] = useState(false);
+  const chatId = useId();
+  const [tab, setTab] = useState<"style" | "chatStyle" | "probe">("style");
+  const Editor = tab === "chatStyle" && llmProfile.chat ? ChatStyle : PlayStyle;
   const service = llmProvider === "remote" || llmProvider === "local";
   const provider = copy(t, "llm.provider");
   function action() {
@@ -216,7 +225,7 @@ export function LlmSettings<P>({
           ref={workbench}
           container="workbench"
           layout={{ width: 1240, height: 850, scroll: "body" }}
-          onClose={() => setTesting(false)}
+          onClose={() => setTab("style")}
           aria-label={copy(t, "llm.title")}
         >
           <PanelHeader>
@@ -282,6 +291,23 @@ export function LlmSettings<P>({
                       onChange={(event) =>
                         setLlmProfile({ memory: event.target.checked })
                       }
+                    />
+                    <label css={{ marginLeft: spacing.md }} htmlFor={chatId}>
+                      {copy(t, "llm.chatEnabled")}
+                    </label>
+                    <HelpTip
+                      label={copy(t, "llm.chatHelp")}
+                      text={copy(t, "llm.chatHint")}
+                    />
+                    <input
+                      id={chatId}
+                      type="checkbox"
+                      checked={llmProfile.chat}
+                      onChange={(event) => {
+                        const chat = event.target.checked;
+                        if (!chat && tab === "chatStyle") setTab("style");
+                        setLlmProfile({ chat });
+                      }}
                     />
                   </span>
                 </div>
@@ -352,20 +378,29 @@ export function LlmSettings<P>({
                 <nav>
                   <button
                     type="button"
-                    aria-pressed={!testing}
-                    onClick={() => setTesting(false)}
+                    aria-pressed={tab === "style"}
+                    onClick={() => setTab("style")}
                   >
                     {copy(t, "llm.style")}
                   </button>
+                  {llmProfile.chat && (
+                    <button
+                      type="button"
+                      aria-pressed={tab === "chatStyle"}
+                      onClick={() => setTab("chatStyle")}
+                    >
+                      {copy(t, "llm.chatStyle")}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    aria-pressed={testing}
-                    onClick={() => setTesting(true)}
+                    aria-pressed={tab === "probe"}
+                    onClick={() => setTab("probe")}
                   >
                     {copy(t, "llm.probe")}
                   </button>
                 </nav>
-                {testing ? (
+                {tab === "probe" ? (
                   <Probe
                     key={llmProvider}
                     service={service}
@@ -375,7 +410,7 @@ export function LlmSettings<P>({
                     ready={status.kind === "ready"}
                   />
                 ) : (
-                  <PlayStyle
+                  <Editor
                     llmProfile={llmProfile}
                     setLlmProfile={setLlmProfile}
                   />

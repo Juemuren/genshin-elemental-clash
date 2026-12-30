@@ -17,7 +17,7 @@ import type {
   SamplingCapabilities,
   TextModel,
 } from "./model";
-import { styles } from "./presets";
+import { chatPrompt, styles } from "./presets";
 import {
   availablePresets,
   defaultLocalPreset,
@@ -123,9 +123,11 @@ export function createLlmRuntime() {
   let style: string = styles.sport;
   let context: Settings["llmProfile"]["context"] = "auto";
   let memory = true;
+  let chat: string | undefined;
   function setProfile(profile: Settings["llmProfile"]) {
     context = profile.context;
     memory = profile.memory;
+    chat = chatPrompt(profile);
     style =
       profile.style === "custom"
         ? profile.custom.trim()
@@ -201,7 +203,10 @@ export function createLlmRuntime() {
     stop();
     state.setState({ kind: "cancelled" }, true);
   }
-  function createController(match?: { rows: DecisionStat[] }) {
+  function createController(match?: {
+    rows: DecisionStat[];
+    sendChat?: (seat: number, text: string) => void;
+  }) {
     const rows = match?.rows;
     let session:
       | {
@@ -212,7 +217,11 @@ export function createLlmRuntime() {
         }
       | undefined;
     let pending:
-      | { request: Parameters<BotController>[0]; outcome: Outcome }
+      | {
+          request: Parameters<BotController>[0];
+          outcome: Outcome;
+          message?: string;
+        }
       | undefined;
     function close() {
       if (!session) return;
@@ -226,9 +235,12 @@ export function createLlmRuntime() {
       action,
       after,
     ) => {
-      if (pending?.request !== request || !session?.history) return;
-      session.history.record(request, action, after, pending.outcome);
+      if (pending?.request !== request) return;
+      const { message, outcome } = pending;
       pending = undefined;
+      session?.history?.record(request, action, after, outcome);
+      if (message && chat !== undefined)
+        match?.sendChat?.(request.state.seat, message);
     };
     const decide: BotController = async (request, signal) => {
       signal?.throwIfAborted();
@@ -292,6 +304,7 @@ export function createLlmRuntime() {
         : current.signal;
       try {
         let source = "LLM";
+        let message: string | undefined;
         const controller = languageBot(
           session?.model ?? current.model,
           (fallback) => {
@@ -313,10 +326,18 @@ export function createLlmRuntime() {
           context,
           rows ? row.attempts : undefined,
           session ? (session.history?.read(request.state) ?? []) : undefined,
+          chat === undefined
+            ? undefined
+            : {
+                style: chat,
+                receive(text) {
+                  message = text;
+                },
+              },
         );
         const action = await controller(request, combined);
         combined.throwIfAborted();
-        if (session?.history) pending = { request, outcome: row.outcome };
+        if (session) pending = { request, outcome: row.outcome, message };
         finish(row.outcome);
         return report(action, source);
       } catch (error) {
@@ -339,7 +360,10 @@ export function createLlmRuntime() {
     cancel,
     prepare,
     decide: createController(),
-    controllerFor: (rows: DecisionStat[]) => createController({ rows }),
+    controllerFor: (
+      rows: DecisionStat[],
+      sendChat?: (seat: number, text: string) => void,
+    ) => createController({ rows, sendChat }),
     setTimeoutSeconds,
     test,
     setProfile,

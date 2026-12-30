@@ -173,6 +173,7 @@ export function renderPrompt(
   style: string,
   detail: Detail,
   history?: readonly string[],
+  chat?: string,
 ) {
   const names = new Set<string>();
   function serialize(input: unknown) {
@@ -224,6 +225,12 @@ export function renderPrompt(
   const fields = new Map([
     ["modeName", mode],
     ["style", style],
+    [
+      "chat",
+      chat === undefined
+        ? ""
+        : `在所选操作对象内可附加可选的 chat 字段，内容会公开发送到对局聊天。适时说一句话（最多 300 字），无需发言时省略该字段。不要透露手牌、隐藏身份或计划。\n${chat}`,
+    ],
     ["elements", JSON.stringify(elementCodes)],
     ["rules", common],
     ["mode", modes.get(mode) ?? ""],

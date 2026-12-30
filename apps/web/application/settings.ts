@@ -8,6 +8,7 @@ export const workbenchChoices = {
   },
   servicePreset: { values: ["deepseek", "openai", "ollama", "customApi"] },
   context: { values: ["auto", ...contextLevels] },
+  chatStyle: { values: ["friendly", "witty", "calm", "custom"] },
   style: { values: ["sport", "business", "offensive", "defensive", "custom"] },
   example: {
     values: ["draw", "discard", "play", "answer", "sample", "custom"],
@@ -23,6 +24,9 @@ const profile = z.object({
     z.boolean().catch(true),
   ),
   style: z.enum(workbenchChoices.style.values).default("sport"),
+  chat: z.boolean().catch(false),
+  chatStyle: z.enum(workbenchChoices.chatStyle.values).catch("friendly"),
+  customChat: z.string().catch(""),
   custom: z.string().default(""),
   sampling: samplingSchema.optional(),
   testPrompt: z.string().default(""),

@@ -14,7 +14,7 @@ import type {
   Sampling,
   SamplingCapabilities,
 } from "../../../application/ai/model";
-import { examples, styles } from "../../../application/ai/presets";
+import { chatStyles, examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
 import { decisionSample } from "../../../application/ai/sample";
 import { availablePresets } from "../../../application/ai/service-presets";
@@ -41,6 +41,7 @@ export function PlayStyle<P>({
 }: ExactProps<ProfileProps, P>) {
   const { t } = useTranslation();
   const { style, custom } = llmProfile;
+
   const text = style === "custom" ? custom : styles[style];
   return (
     <>
@@ -67,6 +68,48 @@ export function PlayStyle<P>({
         <button
           type="button"
           onClick={() => setLlmProfile({ style: "custom", custom: text })}
+        >
+          {copy(t, "llm.editCopy")}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function ChatStyle<P>({
+  llmProfile,
+  setLlmProfile,
+}: ExactProps<ProfileProps, P>) {
+  const { t } = useTranslation();
+  const { chatStyle, customChat } = llmProfile;
+  const chatText = chatStyle === "custom" ? customChat : chatStyles[chatStyle];
+  return (
+    <>
+      {" "}
+      <div data-fields="">
+        <span>{copy(t, "llm.personality")}</span>
+        <SettingChoice
+          name="chatStyle"
+          label={copy(t, "llm.personality")}
+          value={chatStyle}
+          format={(key) => copy(t, `llm.${key}`)}
+          onChange={(chatStyle) => setLlmProfile({ chatStyle })}
+        />
+      </div>
+      <strong data-caption="">{copy(t, "llm.chatPrompt")}</strong>
+      <textarea
+        rows={8}
+        aria-label={copy(t, "llm.chatPrompt")}
+        readOnly={chatStyle !== "custom"}
+        value={chatText}
+        onChange={(event) => setLlmProfile({ customChat: event.target.value })}
+      />
+      {chatStyle !== "custom" && (
+        <button
+          type="button"
+          onClick={() =>
+            setLlmProfile({ chatStyle: "custom", customChat: chatText })
+          }
         >
           {copy(t, "llm.editCopy")}
         </button>

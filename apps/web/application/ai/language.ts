@@ -39,6 +39,7 @@ export function languageBot(
   context: Settings["llmProfile"]["context"] = "auto",
   attempts?: Attempt[],
   history?: readonly string[],
+  chat?: { style: string; receive: (text: string) => void },
 ): BotController {
   return async (request, signal) => {
     signal?.throwIfAborted();
@@ -48,7 +49,7 @@ export function languageBot(
       const [first, ...rest] = runSync(Random.shuffle(request.offers));
       if (first) input = { ...request, offers: [first, ...rest] };
     }
-    const turn = languageDecision(input);
+    const turn = languageDecision(input, !!chat);
     if (turn.kind === "forced") {
       onForced?.();
       return turn.action;
@@ -67,7 +68,7 @@ export function languageBot(
             for (const records of historyVariants(history)) {
               const historyCount = records?.length;
               const generation = {
-                ...renderPrompt(turn.data, style, detail, records),
+                ...renderPrompt(turn.data, style, detail, records, chat?.style),
                 schema: turn.schema,
               };
               const { prompt } = generation;
@@ -151,7 +152,7 @@ export function languageBot(
     );
     signal?.throwIfAborted();
     if ("text" in result) {
-      const action = turn.resolve(result.text);
+      const action = turn.resolve(result.text, chat?.receive);
       if (action) return action;
       if (import.meta.env.DEV) {
         const debug = attempts?.at(-1)?.debug;

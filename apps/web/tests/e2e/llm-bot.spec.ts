@@ -379,8 +379,14 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     await help.click();
     await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
     await help.click();
+    const chat = page.getByRole("checkbox", { name: "对局聊天" });
     expectWithin(
-      (await screenBox(memory)).right,
+      screenPoint(await screenBox(chat)).y,
+      screenPoint(await screenBox(memory)).y,
+      tolerance.contract,
+    );
+    expectWithin(
+      (await screenBox(chat)).right,
       (await screenBox(context)).right,
       tolerance.contract,
     );
@@ -457,6 +463,28 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     await expect(picker).toHaveCount(0);
     await expect(model).toHaveValue(selected);
   }
+});
+
+test("对局聊天开关控制聊天风格页签，关闭时返回对战风格", async ({ page }) => {
+  await openApp(page);
+  await chooseProvider(page);
+  const chat = page.getByRole("checkbox", { name: "对局聊天", exact: true });
+  const tab = page.getByRole("button", { name: "聊天风格" });
+  await expect(chat).not.toBeChecked();
+  await expect(tab).toHaveCount(0);
+  await chat.check();
+  await tab.click();
+  await page.getByRole("button", { name: "复制到自定义" }).click();
+  await page.getByLabel("聊天提示词").fill("用诗句交流");
+  await chat.uncheck();
+  await expect(tab).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "对战风格" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await chat.check();
+  await tab.click();
+  await expect(page.getByLabel("聊天提示词")).toHaveValue("用诗句交流");
 });
 
 test("风格预设和测试用例菜单在视口居中", async ({ page }) => {
@@ -619,7 +647,7 @@ test("准备模型后可选择 LLM 人机，刷新后模型不可用可改用基
   await expect(
     page.getByText('{"kind":"draw","count":0}', { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "对手风格" }).click();
+  await page.getByRole("button", { name: "对战风格" }).click();
   await page.getByRole("combobox", { name: "风格预设" }).click();
   await page.getByRole("option", { name: "商务型" }).click();
   const timeout = page.getByRole("combobox", { name: "决策超时" });

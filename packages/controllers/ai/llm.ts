@@ -91,7 +91,7 @@ function branches(group: Candidate[]) {
   return [branch(first, { key, values: [...values.values()] })];
 }
 
-function candidateSchema(offers: readonly Candidate[]) {
+function candidateSchema(offers: readonly Candidate[], chat = false) {
   const groups = new Map<string, Candidate[]>();
   for (const offer of offers) {
     const keys = fields(offer.action)
@@ -106,7 +106,12 @@ function candidateSchema(offers: readonly Candidate[]) {
     if (group) group.push(offer);
     else groups.set(signature, [offer]);
   }
-  const alternatives = Array.from(groups.values()).flatMap(branches);
+  const actions = Array.from(groups.values()).flatMap(branches);
+  const alternatives = chat
+    ? actions.map((action) =>
+        action.extend({ chat: z.string().max(300).optional() }),
+      )
+    : actions;
   const [first] = alternatives;
   if (!first) throw new Error("缺少候选操作");
   return alternatives.length === 1 ? first : z.union(alternatives);
@@ -152,7 +157,7 @@ export function parseModelAction(text: string) {
   return read(text, modelAction);
 }
 
-export function languageDecision(input: DecisionRequest) {
+export function languageDecision(input: DecisionRequest, chat = false) {
   const {
     request: { state, prompt },
     candidates,
@@ -161,7 +166,7 @@ export function languageDecision(input: DecisionRequest) {
   if (!first) throw new Error("缺少可执行的候选操作");
   if (candidates.length === 1 && !first.selection)
     return { kind: "forced" as const, action: first.action };
-  const schema = candidateSchema(candidates);
+  const schema = candidateSchema(candidates, chat);
   const reply = modelAction
     .refine((action) => schema.safeParse(action).success)
     // 牌不可重复、分组不可跨栏等关联约束仍以引擎为准。
@@ -171,8 +176,20 @@ export function languageDecision(input: DecisionRequest) {
     kind: "choice" as const,
     data: { state, prompt, offers: candidates },
     schema: constraint(schema),
-    resolve(text: string): (Action & z.$brand<"LegalModelAction">) | undefined {
-      return read(text, reply);
+    resolve(
+      text: string,
+      onChat?: (text: string) => void,
+    ): (Action & z.$brand<"LegalModelAction">) | undefined {
+      if (!chat) return read(text, reply);
+      const parsed = read(
+        text,
+        z.looseObject({ chat: z.string().max(300).optional() }),
+      );
+      if (!parsed) return undefined;
+      const { chat: message, ...fields } = parsed;
+      const action = reply.safeParse(fields).data;
+      if (action && message?.trim()) onChat?.(message.trim());
+      return action;
     },
   };
 }

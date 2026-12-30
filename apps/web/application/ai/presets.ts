@@ -1,6 +1,20 @@
 import { actionConstraint, type DecisionRequest } from "@gec/controllers";
 import type { Offer } from "@gec/engine/types";
+import type { Settings } from "../settings";
 import type { Generation } from "./model";
+
+export const chatStyles = {
+  friendly: "友善地与对手交流，遇到精彩操作时真诚称赞。",
+  witty: "用轻松的玩笑回应局势变化，可以自嘲，避免嘲讽对手。",
+  calm: "语气沉着克制，只在关键转折时简短点评公开局势。",
+};
+
+export function chatPrompt(profile: Settings["llmProfile"]) {
+  if (!profile.chat) return undefined;
+  return profile.chatStyle === "custom"
+    ? profile.customChat.trim()
+    : chatStyles[profile.chatStyle];
+}
 
 export const styles = {
   sport:

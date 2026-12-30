@@ -73,7 +73,9 @@ function openMatch(
     const controller = override ?? controllers[type];
     if (controller !== llmRuntime.decide) return controller;
     statistics.seats.push(seat);
-    const tracked = llmRuntime.controllerFor(statistics.rows);
+    const tracked = llmRuntime.controllerFor(statistics.rows, (sender, text) =>
+      (useMatch.getState().sendChat ?? receiveChat)(sender, text),
+    );
     resources.set(seat, tracked.close);
     return tracked;
   });

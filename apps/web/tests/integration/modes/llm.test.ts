@@ -41,6 +41,56 @@ function model(generate: TextModel["generate"]) {
 }
 const valid = '{"kind":"draw","count":1}';
 
+test("聊天只随已执行的合法决策发送一次，且独立于对局记忆", async () => {
+  const request = await draw();
+  const runtime = createLlmRuntime();
+  const send = vi.fn();
+  const reply = { kind: "draw", count: 1, chat: " 好牌！ " };
+  const generate = vi
+    .fn<TextModel["generate"]>()
+    .mockResolvedValueOnce(JSON.stringify(reply))
+    .mockResolvedValueOnce(JSON.stringify({ ...reply, count: 99 }))
+    .mockResolvedValue(valid);
+  await runtime.prepare({
+    availability: async () => "available",
+    open: async () => model(generate),
+  });
+  const bot = runtime.controllerFor([], send);
+  try {
+    const plain = languageDecision(request);
+    if (plain.kind === "forced") throw new Error("缺少选项");
+    expect(plain.resolve(JSON.stringify(reply))).toBeUndefined();
+    expect(validator.validate(plain.schema, reply)).toBe(false);
+    runtime.setProfile({
+      memory: false,
+      context: "minimal",
+      style: "sport",
+      custom: "",
+      chat: true,
+      chatStyle: "custom",
+      customChat: "用七言诗交流",
+      testPrompt: "",
+      testSchema: "",
+    });
+    const action = await bot(request);
+    const generation = generate.mock.calls[0]?.[0];
+    expect(generation?.prompt).toContain("用七言诗交流");
+    if (!generation?.schema) throw new Error("缺少约束");
+    expect(validator.validate(generation.schema, reply)).toBe(true);
+    expect(validator.validate(generation.schema, JSON.parse(valid))).toBe(true);
+    expect(action).toEqual(JSON.parse(valid));
+    expect(send).not.toHaveBeenCalled();
+    bot.applied(request, action, request.state);
+    bot.applied(request, action, request.state);
+    expect(send).toHaveBeenCalledWith(request.state.seat, "好牌！");
+    for (let i = 0; i < 2; i++)
+      bot.applied(request, await bot(request), request.state);
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally {
+    runtime.stop();
+  }
+});
+
 test("浏览器只追加已提交的可见得失，静态资料按座位复用，临时推理不会污染会话", async () => {
   const request = await draw();
   const added: string[] = [];
@@ -273,6 +323,9 @@ test("回退记录实际操作，关闭对局记忆仍复用固定资料，重�
     style: "sport",
     custom: "",
     testPrompt: "",
+    chat: false,
+    chatStyle: "friendly",
+    customChat: "",
     testSchema: "",
   } as const;
   try {
@@ -724,6 +777,9 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
     style: "business",
     custom: "",
     testPrompt: "",
+    chat: false,
+    chatStyle: "friendly",
+    customChat: "",
     testSchema: "",
   });
   await runtime.test({ prompt: "测试" }, new AbortController().signal);
