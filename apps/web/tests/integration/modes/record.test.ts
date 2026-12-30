@@ -12,6 +12,7 @@ import { useMatch } from "../../../application/match";
 import { replay, type Snapshot } from "../../../application/record";
 import { decodeSave } from "../../../application/saves";
 import { queueFrames } from "../../fixtures/frames";
+import { captureLlmInfo } from "../llm/fixtures";
 
 const store = useMatch.getState;
 const player = { character: "迪卢克", local: true };
@@ -42,6 +43,7 @@ async function checkReplay(snapshot: Snapshot) {
   expect(frames.flatMap((frame) => frame.events)).toEqual(snapshot.events);
 }
 test("LLM 人机统计只在本局有效，读档重新统计，回放和普通对局不创建统计", async () => {
+  captureLlmInfo();
   await store().start({ ...config, bots: { 1: "llmBot" } });
   await store().submit({ kind: "draw", count: 0 });
   await store().submit({ kind: "end" });
@@ -70,6 +72,7 @@ test("LLM 人机统计只在本局有效，读档重新统计，回放和普通�
 });
 
 test("暂停取消远程请求，恢复后授权失败只回退本次，回放不再请求模型", async () => {
+  captureLlmInfo();
   const original = serviceSettings.getState();
   const started = Promise.withResolvers<AbortSignal>();
   const late = Promise.withResolvers<Response>();
@@ -91,6 +94,7 @@ test("暂停取消远程请求，恢复后授权失败只回退本次，回放�
     })
     .mockResolvedValueOnce(new Response(null, { status: 401 }));
   vi.stubGlobal("fetch", send);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
     updateService({ base: "https://model.invalid/v1", model: "example" });
     updateService({ key: "test-secret" });
@@ -131,7 +135,13 @@ test("暂停取消远程请求，恢复后授权失败只回退本次，回放�
     await store().seek(snapshot.record.commands.length);
     expect(store().events).toEqual(snapshot.events);
     expect(send).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "[LLM] 模型调用失败",
+      expect.objectContaining({ phase: "draw" }),
+      expect.objectContaining({ kind: "authError" }),
+    );
   } finally {
+    warn.mockRestore();
     llmRuntime.stop();
     serviceSettings.setState(original, true);
     vi.unstubAllGlobals();

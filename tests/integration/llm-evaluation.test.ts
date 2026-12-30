@@ -176,11 +176,12 @@ test("无效的生成参数和开关在开局前报错", () => {
 });
 
 test("模拟模型换座后分开统计有效决策、唯一操作和全程回退", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const sizes: number[] = [];
   const histories: string[][] = [];
   const headers: string[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const { messages } = JSON.parse(String(init.body));
+    const { messages, response_format } = JSON.parse(String(init.body));
     sizes.push(messages.length);
     const prompt: string = messages[0].content;
     const history = prompt.match(/^```jsonl\n([\s\S]*?)\n```$/m)?.[1];
@@ -188,7 +189,12 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
       history ? history.split("\n").map((line) => JSON.parse(line).source) : [],
     );
     headers.push(new Headers(init.headers).get("Authorization") ?? "");
-    const content = sizes.length === 1 ? '{"kind":"draw","count":1}' : "{}";
+    const action = sizes.length === 1 ? { kind: "draw", count: 1 } : {};
+    const content = JSON.stringify(
+      response_format.json_schema.schema.properties?.action
+        ? { action }
+        : action,
+    );
     return Response.json({
       choices: [{ message: { content } }],
       usage: {
@@ -212,6 +218,7 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
     "secret",
   );
   expect(new Set(sizes)).toEqual(new Set([1]));
+  expect(warn).not.toHaveBeenCalled();
   expect(histories[0]).toEqual([]);
   expect(histories[1]).toContain("success");
   expect(Math.max(...histories.map((history) => history.length))).toBe(8);

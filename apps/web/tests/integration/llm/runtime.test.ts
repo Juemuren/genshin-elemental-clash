@@ -1,6 +1,6 @@
 import { decideBasic, languageDecision } from "@gec/controllers";
 import Ajv from "ajv";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { createLlmRuntime } from "../../../application/ai/llm-runtime";
 import {
   type DecisionStat,
@@ -8,7 +8,11 @@ import {
 } from "../../../application/ai/llm-statistics";
 import type { TextModel } from "../../../application/ai/model";
 import { battleStyles } from "../../../application/ai/presets";
-import { draw, model, valid } from "./fixtures";
+import { captureLlmInfo, draw, model, valid } from "./fixtures";
+
+beforeEach(() => {
+  captureLlmInfo();
+});
 
 const validator = new Ajv();
 
@@ -263,7 +267,7 @@ test("开发日志区分唯一操作、模型决策与无效操作回退", async
     .fn<TextModel["generate"]>()
     .mockResolvedValueOnce(valid)
     .mockResolvedValue("invalid");
-  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  const log = vi.mocked(console.info);
   try {
     await runtime.prepare({
       availability: async () => "available",
@@ -278,7 +282,6 @@ test("开发日志区分唯一操作、模型决策与无效操作回退", async
       expect.stringContaining("基础人机回退（无效操作）"),
     );
   } finally {
-    log.mockRestore();
     runtime.stop();
   }
 });

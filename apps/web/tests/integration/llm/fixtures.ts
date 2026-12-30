@@ -1,6 +1,15 @@
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import type { TextModel } from "../../../application/ai/model";
 import { createExecution } from "../../../application/execution";
+
+export function captureLlmInfo() {
+  const info = console.info;
+  const log = vi.spyOn(console, "info").mockImplementation((...args) => {
+    if (!String(args[0]).startsWith("[LLM] ")) info(...args);
+  });
+  onTestFinished(() => log.mockRestore());
+  return log;
+}
 
 export const setup = {
   座位: [
