@@ -5,6 +5,9 @@ import type { directCommand } from "../program/interpreter";
 import type { Resolution } from "../resolution/core";
 import type { Seat } from "../types";
 import { fighterAt } from "../types";
+import { drawCards } from "./cards";
+import { heal, restoreAP } from "./resources";
+import { applyStatus, clearStatus } from "./status";
 import { seatOf } from "./zones";
 
 type Change = Exclude<
@@ -19,11 +22,11 @@ export function applyAttribute(
   const fighter = fighterAt(game.state.fighters, target);
   switch (command.kind) {
     case "status":
-      game.status(target, command.status);
+      applyStatus(game, target, command.status);
       break;
     case "clearStatuses":
       for (const status of [...fighter.statuses])
-        game.clearStatus(target, status);
+        clearStatus(game, target, status);
       break;
     case "clearAura":
       delete fighter.aura;
@@ -45,13 +48,13 @@ export function applyAttribute(
       fighter.sp = Math.min(8, fighter.sp + command.count);
       break;
     case "heal":
-      game.heal(target, command.count);
+      heal(game, target, command.count);
       break;
     case "restoreAP":
-      if (command.count) game.restoreAP(target, command.count);
+      if (command.count) restoreAP(game, target, command.count);
       break;
     case "draw":
-      game.draw(target, command.count);
+      drawCards(game, target, command.count);
       break;
     default:
       command satisfies never;

@@ -3,6 +3,8 @@ import type { GameQuery, Resolution } from "../resolution/core";
 import { type GeneralPair, isLocked, requireSkillRule } from "../rules/rules";
 import type { Offer, Seat, State } from "../types";
 import { fighterAt, requireAt } from "../types";
+import { drawCards } from "./cards";
+import { changePoints } from "./resources";
 import { outcome } from "./teams";
 
 function reveal(game: Resolution, seat: number, mask: number) {
@@ -29,13 +31,13 @@ function reveal(game: Resolution, seat: number, mask: number) {
   const before = skills(previouslyShown);
   for (const skill of skills(generals.shown)) {
     const point = requireSkillRule(game.rules, skill).pointCost;
-    if (point && !before.has(skill)) game.changePoints(seat, point, 1);
+    if (point && !before.has(skill)) changePoints(game, seat, point, 1);
   }
   if (generals.shown === 3)
     for (const [name, count] of Object.entries(pair.bonus))
-      game.changePoints(seat, name, count);
+      changePoints(game, seat, name, count);
   if (wasHidden && game.state.revealedSeats?.length === 1)
-    game.draw(seat, game.rules.mode.team?.play?.首次亮将摸牌 ?? 0);
+    drawCards(game, seat, game.rules.mode.team?.play?.首次亮将摸牌 ?? 0);
   if (wasHidden && !game.state.result) {
     const result = outcome(game);
     if (result)

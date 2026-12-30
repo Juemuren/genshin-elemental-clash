@@ -14,7 +14,7 @@
 
 从 `@gec/engine` 导入 [`createEngine`](src/index.ts) 创建引擎。引擎的 `start` 和 `dispatch` 都返回 Promise。开局和每次提交都要等待结算完成后再读取结果，依赖上一状态的指令按序执行。分派结果以 `ok` 区分成功和非法操作。合法操作、费用和视图查询保持同步。
 
-引擎校验通过后克隆输入状态，在本步的 [Resolution](src/resolution/core.ts) 中修改副本并收集事件。应用层负责发布结果和调度下一位控制器。训练模式的同步移牌接口仅接受牌堆管理指令。
+引擎校验通过后克隆输入状态，在本步的 [Resolution](src/resolution/core.ts) 中修改副本并收集事件。[距离与范围](src/query/range.ts) 只读取查询视图。[牌区](src/state/cards.ts)、[资源](src/state/resources.ts) 和 [状态](src/state/status.ts) 变更按规则追加事件与触发器。[伤害和判定](src/resolution/hits.ts) 先入栈，等待响应时由结算上下文统一保存外层帧。应用层负责发布结果和调度下一位控制器。训练模式的同步移牌接口仅接受牌堆管理指令。
 
 解释器接收开局或已校验的提交指令。给定相同规则、种子、状态和输入，结果与有序事件应一致。规则解释和帧推进在单步内同步完成。只有停在回合提示、等待决定或终局时才能构造 `SettledState`。普通回合提示和终局都要求空栈，终局不能再携带决策。
 

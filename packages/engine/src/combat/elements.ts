@@ -1,7 +1,12 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import { reactionAt } from "@gec/dsl/language/elements";
+import { seatDistance } from "../query/range";
 import type { Resolution } from "../resolution/core";
+import { queueDamage } from "../resolution/hits";
 import type { StatusRule } from "../rules/rules";
+import { discardCards, discardEquipment } from "../state/cards";
+import { changePoints } from "../state/resources";
+import { applyStatus, clearStatus } from "../state/status";
 import type { Hit, Seat } from "../types";
 import { fighterAt } from "../types";
 
@@ -29,18 +34,18 @@ export function statusDamage(
     effect.点数 === "同状态角色数"
       ? game.state.fighters.filter((f) => f.statuses.includes(status)).length
       : effect.点数;
-  if (clear) game.clearStatus(seat, status);
+  if (clear) clearStatus(game, seat, status);
   elementalDamage(game, seat, amount, elementCodes[effect.元素]);
 }
 
 export function transferDamage(game: Resolution, status: string, hit: Hit) {
-  if (!game.clearStatus(hit.target, status)) return;
+  if (!clearStatus(game, hit.target, status)) return;
   const next = game.seatsFrom(hit.target).find((position) => {
     const fighter = fighterAt(game.state.fighters, position);
     return !fighter.dead && fighter.statuses.includes(status);
   });
   if (next !== undefined)
-    game.damage({ ...hit, receipt: undefined, target: next });
+    queueDamage(game, { ...hit, receipt: undefined, target: next });
 }
 
 export function resolveReaction(
@@ -64,7 +69,7 @@ export function resolveReaction(
                 .filter(
                   (t) =>
                     !fighterAt(game.state.fighters, t).dead &&
-                    game.distance(target, t) === 1,
+                    seatDistance(game, target, t) === 1,
                 )
                 .reverse();
         for (const seat of seats) {
@@ -83,10 +88,10 @@ export function resolveReaction(
         fighter.aura = op.element;
         break;
       case "status":
-        game.status(target, op.name);
+        applyStatus(game, target, op.name);
         break;
       case "gainPoints":
-        game.changePoints(target, op.point, op.count);
+        changePoints(game, target, op.point, op.count);
         break;
       case "loseAll":
         switch (op.resource) {
@@ -97,10 +102,10 @@ export function resolveReaction(
             fighter.sp = 0;
             break;
           case "装备":
-            game.discardEquipment(target);
+            discardEquipment(game, target);
             break;
           case "手牌":
-            game.discardCards(target, fighter.hand.splice(0));
+            discardCards(game, target, fighter.hand.splice(0));
             break;
           default:
             op.resource satisfies never;

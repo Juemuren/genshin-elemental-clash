@@ -4,7 +4,10 @@ import * as lang from "@gec/dsl/language";
 import {
   characterId,
   convertedCard,
+  placeInPile,
+  queueDamage,
   queueSkillTriggers,
+  takeCards,
 } from "@gec/engine/testing";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
@@ -48,8 +51,9 @@ test("樱佑分支从同一快照独立恢复，移牌触发嵌套询问后继�
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          for (const card of game.take(2)) game.placeInPile(0, "樱", card);
-          game.damage({ source: 0, target: 1, amount: 3 });
+          for (const card of takeCards(game, 2))
+            placeInPile(game, 0, "樱", card);
+          queueDamage(game, { source: 0, target: 1, amount: 3 });
         },
       },
     },
@@ -95,7 +99,7 @@ test("风花忽略首张牌，根据已经离开原区域的上一张牌面触�
         initialHand: [0, 0],
         initialize(game) {
           game.state.phase = "play";
-          const [first, second] = twoCards(game.take(2));
+          const [first, second] = twoCards(takeCards(game, 2));
           const virtual = convertedCard(game, [second], delayed.名称);
           game.state.previous = virtual;
           game.state.penultimate = first;
@@ -143,8 +147,8 @@ test("退还的牌能在原伤害造成濒死后用于救援，读档不重复�
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          game.placeInPile(0, "樱", takeCard(game));
-          game.damage({ source: 0, target: 1, amount: 5 });
+          placeInPile(game, 0, "樱", takeCard(game));
+          queueDamage(game, { source: 0, target: 1, amount: 5 });
         },
       },
     },

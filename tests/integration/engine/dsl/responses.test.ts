@@ -1,5 +1,12 @@
 import * as lang from "@gec/dsl/language";
-import { attack, characterId, queueSkillTriggers } from "@gec/engine/testing";
+import {
+  attack,
+  characterId,
+  placeInPile,
+  queueDamage,
+  queueSkillTriggers,
+  takeCards,
+} from "@gec/engine/testing";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import {
@@ -38,7 +45,7 @@ test.each([mirror, gift])("伤害响应 $名称", async (skill) => {
         ...rules.mode,
         initialHand: [2, 3],
         initialize(game) {
-          game.damage({
+          queueDamage(game, {
             source: skill === gift ? 0 : undefined,
             target: 1,
             amount: 2,
@@ -96,7 +103,7 @@ test("攻击牌伤害来源按回合计次", async () => {
         initialize(game) {
           fighterAt(game.state.fighters, 0).hp = 2;
           for (let i = 0; i < 2; i++)
-            game.damage({
+            queueDamage(game, {
               source: 0,
               target: 1,
               amount: 1,
@@ -187,10 +194,10 @@ test.each([true, false])("仅绑定响应者放置的牌，空集不发动 %s", 
         ...rules.mode,
         initialHand: [0, 0],
         initialize(game) {
-          const [first, second] = twoCards(game.take(2));
-          game.placeInPile(1, "鸟", { ...first, placedBy: own ? 0 : 1 });
-          game.placeInPile(1, "鸟", { ...second, placedBy: 1 });
-          game.damage({ source: 1, target: 0, amount: 1 });
+          const [first, second] = twoCards(takeCards(game, 2));
+          placeInPile(game, 1, "鸟", { ...first, placedBy: own ? 0 : 1 });
+          placeInPile(game, 1, "鸟", { ...second, placedBy: 1 });
+          queueDamage(game, { source: 1, target: 0, amount: 1 });
         },
       },
     },
@@ -218,8 +225,8 @@ test.each([true, false])(
           ...rules.mode,
           initialHand: [0, 0],
           initialize(game) {
-            game.placeInPile(0, "华", takeCard(game));
-            game.damage({
+            placeInPile(game, 0, "华", takeCard(game));
+            queueDamage(game, {
               source: hasSource ? 0 : undefined,
               target: 1,
               amount: 2,

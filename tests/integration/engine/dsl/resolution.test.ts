@@ -3,7 +3,13 @@ import * as lang from "@gec/dsl/language";
 import { 从其他角色, 增加, 计算 } from "@gec/dsl/language/query";
 import { prepareGame } from "@gec/engine";
 import { Resolution } from "@gec/engine/core";
-import { characterId, pay, queueSkillTriggers } from "@gec/engine/testing";
+import {
+  characterId,
+  pay,
+  queueSkillTriggers,
+  seatDistance,
+  takeCards,
+} from "@gec/engine/testing";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import {
@@ -51,7 +57,7 @@ test("区域选牌隐藏他人手牌，拒绝越界回答且能从快照继续�
     mode: {
       ...rules.mode,
       initialize(game) {
-        fighterAt(game.state.fighters, 1).hand.push(...game.take(2));
+        fighterAt(game.state.fighters, 1).hand.push(...takeCards(game, 2));
       },
     },
   });
@@ -239,11 +245,11 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", async () =>
       [skill.名称]: { template: skill },
     },
   });
-  expect(game.distance(0, 1)).toBe(2);
-  expect(game.distance(0, 2)).toBe(3);
-  expect(game.distance(0, 3)).toBe(2);
+  expect(seatDistance(game, 0, 1)).toBe(2);
+  expect(seatDistance(game, 0, 2)).toBe(3);
+  expect(seatDistance(game, 0, 3)).toBe(2);
   fighterAt(state.fighters, 1).dead = true;
-  expect(game.distance(0, 2)).toBe(2);
+  expect(seatDistance(game, 0, 2)).toBe(2);
 });
 
 test("延时锦囊经 JSON 恢复后在目标的判定阶段按最终牌面结算", async () => {

@@ -4,7 +4,10 @@ import { excessHand } from "../resolution/control";
 import type { Resolution } from "../resolution/core";
 import { queueSkillTriggers } from "../resolution/triggers";
 import { nextTurn } from "../rules/mode";
+import { drawCards, removeFromHand } from "../state/cards";
 import { prepareGenerals } from "../state/generals";
+import { heal, spendPoints } from "../state/resources";
+import { clearStatus } from "../state/status";
 import { characterId as instanceId, seatOf } from "../state/zones";
 import { fighterAt, type Seat } from "../types";
 
@@ -60,7 +63,7 @@ export function advance(game: Resolution) {
           statusDamage(game, seat, id, effect, true);
           return;
         }
-        game.clearStatus(seat, id);
+        clearStatus(game, seat, id);
         game.log({ kind: "skippedTurn", character: game.characterRef(seat) }, [
           seat,
         ]);
@@ -117,8 +120,8 @@ export function advance(game: Resolution) {
           const target = seatOf(game, effect.角色);
           const fighter = fighterAt(state.fighters, target);
           if (fighter.dead) continue;
-          if ("摸取牌" in effect) game.draw(target, effect.摸取牌);
-          if ("增加生命点数" in effect) game.heal(target, effect.增加生命点数);
+          if ("摸取牌" in effect) drawCards(game, target, effect.摸取牌);
+          if ("增加生命点数" in effect) heal(game, target, effect.增加生命点数);
           if ("增加护盾点数" in effect)
             fighter.sp = Math.min(8, fighter.sp + effect.增加护盾点数);
         }
@@ -126,7 +129,7 @@ export function advance(game: Resolution) {
         for (const [point, { 结束阶段: endPhase }] of Object.entries(
           rules.points,
         )) {
-          if (!endPhase || !game.spendPoints(seat, point, endPhase.消耗))
+          if (!endPhase || !spendPoints(game, seat, point, endPhase.消耗))
             continue;
           const amount = endPhase.流失生命点数;
           fighterAt(game.state.fighters, seat).hp -= amount;
@@ -193,7 +196,7 @@ export function finishPlay(game: Resolution) {
 
 export function drawForTurn(game: Resolution, seat: Seat, count: number) {
   fighterAt(game.state.fighters, seat).ap -= count;
-  game.draw(seat, count);
+  drawCards(game, seat, count);
   if (!game.state.result) beginPlay(game, seat);
 }
 
@@ -205,7 +208,7 @@ export function discardForTurn(game: Resolution, seat: Seat, cards: number[]) {
       count: cards.length,
     },
     [seat],
-    game.remove(seat, cards),
+    removeFromHand(game, seat, cards),
   );
   game.push({ kind: "advance" });
 }

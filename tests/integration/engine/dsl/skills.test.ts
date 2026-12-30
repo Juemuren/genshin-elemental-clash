@@ -2,7 +2,9 @@ import {
   attack,
   characterId,
   duelFighters,
+  placeInPile,
   queueSkillTriggers,
+  takeCards,
 } from "@gec/engine/testing";
 import { fighterAt, type GameEvent, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
@@ -54,8 +56,8 @@ test.each([plum, detonate, maple, counter])(
                   pile = "枫";
                   break;
               }
-              for (const card of game.take(2))
-                game.placeInPile(1, pile, { ...card, placedBy: 0 });
+              for (const card of takeCards(game, 2))
+                placeInPile(game, 1, pile, { ...card, placedBy: 0 });
               if (n === "血梅" || (n === "引爆" && ok))
                 queueSkillTriggers(
                   game,
@@ -163,7 +165,7 @@ test.each([stargaze, strategy, undead])(
               if (branch === "给两张") fighterAt(game.state.fighters, 0).hp--;
               if (n === "僵尸") {
                 fighterAt(game.state.fighters, 0).hp = 0;
-                if (!ok) game.placeInPile(0, "尸", takeCard(game));
+                if (!ok) placeInPile(game, 0, "尸", takeCard(game));
                 queueSkillTriggers(
                   game,
                   {
@@ -281,7 +283,8 @@ test.each([whale, vortex, dice])(
             initialHand: [4, 5, 5],
             initialize(game) {
               if (n === "络命") {
-                for (const c of game.take(2)) game.placeInPile(0, "骰", c);
+                for (const c of takeCards(game, 2))
+                  placeInPile(game, 0, "骰", c);
                 if (ok) fighterAt(game.state.fighters, 1).aura = "hydro";
               }
             },

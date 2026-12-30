@@ -3,12 +3,15 @@ import type { Execution } from "@gec/dsl/runtime/program";
 import { discardInstances, moveCards } from "../actions/payments";
 import { visionElement } from "../query/modifiers";
 import type { Resolution } from "../resolution/core";
+import { queueAttack, queueDamage } from "../resolution/hits";
 import { isAttack, requireCardRule } from "../rules/rules";
 import {
   applyAttribute,
   setTurnDistance,
   skipPhases,
 } from "../state/attributes";
+import { drawCards, removeForUse, takeCards } from "../state/cards";
+import { changePoints, heal } from "../state/resources";
 import { cardId, instanceFace, seatOf } from "../state/zones";
 import { fighterAt, type Seat } from "../types";
 import { readContext } from "./dsl";
@@ -132,7 +135,8 @@ export function applyEffect(
       break;
     }
     case "healTo":
-      game.heal(
+      heal(
+        game,
         seat,
         Math.max(0, command.value - fighterAt(game.state.fighters, seat).hp),
       );
@@ -206,8 +210,8 @@ export function applyEffect(
           state.card &&
           isAttack(requireCardRule(game.rules, state.card.kind))
         )
-          game.attack(hit);
-        else game.damage(hit);
+          queueAttack(game, hit);
+        else queueDamage(game, hit);
       }
       break;
     }
@@ -228,7 +232,12 @@ export function applyEffect(
       break;
     case "draw": {
       const target = seatOf(game, command.target);
-      game.draw(target, command.count, skill ? { skill, seat } : undefined);
+      drawCards(
+        game,
+        target,
+        command.count,
+        skill ? { skill, seat } : undefined,
+      );
       enqueue(game, next);
       break;
     }
@@ -264,13 +273,13 @@ export function applyEffect(
         throw new Error("缺少待替换的判定牌");
       const replacement =
         command.card === undefined
-          ? game.take(1)[0]
+          ? takeCards(game, 1)[0]
           : fighterAt(game.state.fighters, seat).hand.find(
               (card) => cardId(card) === command.card,
             );
       if (!replacement) break;
       if (command.card !== undefined) {
-        game.removeForUse(seat, replacement.id);
+        removeForUse(game, seat, replacement.id);
         game.state.discard.pop();
       }
       game.state.discard.push(judgment.card);
@@ -331,7 +340,8 @@ export function applyEffect(
       );
       break;
     case "gainPoints":
-      game.changePoints(
+      changePoints(
+        game,
         seatOf(game, command.target),
         command.point,
         command.count,

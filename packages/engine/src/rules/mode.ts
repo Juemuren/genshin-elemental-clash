@@ -1,5 +1,6 @@
 import { pass } from "../actions/options";
 import type { GameQuery, Resolution } from "../resolution/core";
+import { discardHandAndEquipment, drawCards } from "../state/cards";
 import { chooseGeneral, generalOffers } from "../state/generals";
 import { living, teamsFor } from "../state/teams";
 import type { Offer, Seat } from "../types";
@@ -44,7 +45,7 @@ export function onDeath(game: Resolution, seat: Seat, source?: Seat) {
     const dead =
       teams.filter((team) => team === draw.阵营).length - allies.length;
     const count = draw.按阵亡次序[dead - 1];
-    if (count) for (const ally of allies) game.draw(ally, count);
+    if (count) for (const ally of allies) drawCards(game, ally, count);
   }
   if (
     source === undefined ||
@@ -63,9 +64,10 @@ export function onDeath(game: Resolution, seat: Seat, source?: Seat) {
       (rule.阵亡者 === undefined || rule.阵亡者 === roles[seat]) &&
       (rule.阵营关系 === undefined || rule.阵营关系 === relation),
   )?.结果;
-  if (effect === "弃置手牌和装备") game.discardHandAndEquipment(source);
+  if (effect === "弃置手牌和装备") discardHandAndEquipment(game, source);
   else if (effect)
-    game.draw(
+    drawCards(
+      game,
       source,
       effect.摸牌 === "阵亡前的阵营人数" ? allies.length + 1 : effect.摸牌,
     );

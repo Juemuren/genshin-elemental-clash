@@ -32,6 +32,7 @@ import {
   transitionFor,
 } from "./resolution/control";
 import { isLegal, Resolution } from "./resolution/core";
+import { queueJudgment } from "./resolution/hits";
 import { queueSkillTriggers } from "./resolution/triggers";
 import {
   activateSkill,
@@ -43,6 +44,8 @@ import { chooseMode, outcome } from "./rules/mode";
 import type { Rulebook } from "./rules/rules";
 import { requireCardRule } from "./rules/rules";
 import { registerSkills } from "./rules/skills";
+import { takeCards } from "./state/cards";
+import { heal, spendPoints } from "./state/resources";
 import { cardId, characterId as instanceId } from "./state/zones";
 import { dealOpening, prepareGame } from "./turn/opening";
 import {
@@ -65,7 +68,7 @@ export { dealOpening, prepareGame } from "./turn/opening";
 export type { Action, Offer, State } from "./types";
 
 function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
-  const [card] = game.take(1);
+  const [card] = takeCards(game, 1);
   if (!card) return;
   const { judgment, remaining } = frame;
   game.log(
@@ -187,7 +190,7 @@ function resolveFrame(game: Resolution, frame: Frame) {
       const cards = fighterAt(state.fighters, frame.seat).piles.判定区;
       const index = cards?.findIndex((card) => card.id === frame.card.id) ?? -1;
       if (index >= 0)
-        game.judge(1, {
+        queueJudgment(game, 1, {
           seat: frame.seat,
           kind: "delayed",
           skill: frame.card.kind,
@@ -325,10 +328,10 @@ export function createEngine(
         const point = rules.points[action.point];
         if (!point) throw new Error(`积分未注册：${action.point}`);
         const use = point.出牌阶段;
-        if (use && game.spendPoints(seat, action.point, use.消耗)) {
+        if (use && spendPoints(game, seat, action.point, use.消耗)) {
           switch (use.增加) {
             case "HP":
-              game.heal(seat, use.点数);
+              heal(game, seat, use.点数);
               break;
             case "AP":
               fighterAt(game.state.fighters, seat).ap += use.点数;

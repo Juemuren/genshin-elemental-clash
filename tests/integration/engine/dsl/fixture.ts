@@ -9,7 +9,7 @@ import {
 } from "@gec/engine";
 import type { Resolution } from "@gec/engine/core";
 import type { Rulebook } from "@gec/engine/rules";
-import { registerSkills } from "@gec/engine/testing";
+import { registerSkills, takeCards } from "@gec/engine/testing";
 import { type Card, requireAt } from "@gec/engine/types";
 import { card, program, skill } from "../../../fixtures/templates";
 export const rescueCard = card("甜甜花酿鸡");
@@ -113,7 +113,7 @@ export const rules = {
 
 export const sampleCard = requireAt(rules.deck, 0, "测试牌堆");
 export function takeCard(game: Resolution) {
-  return requireAt(game.take(1), 0, "测试摸牌");
+  return requireAt(takeCards(game, 1), 0, "测试摸牌");
 }
 export function twoCards(cards: readonly Card[]) {
   return [

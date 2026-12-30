@@ -8,6 +8,7 @@ import {
   requireCharacterRule,
   requireSkillRule,
 } from "../rules/rules";
+import { drawCards } from "../state/cards";
 import { initializeGenerals } from "../state/generals";
 import type { Fighter, State } from "../types";
 import { fighterAt, requireAt } from "../types";
@@ -170,7 +171,11 @@ export function dealOpening(game: Resolution) {
   game.log({ kind: "started" }, game.seatsFrom());
   for (const seat of game.seatsFrom()) {
     if (!state.result)
-      game.draw(seat, requireAt(rules.mode.initialHand, seat, "起手牌数"));
+      drawCards(
+        game,
+        seat,
+        requireAt(rules.mode.initialHand, seat, "起手牌数"),
+      );
   }
   return game;
 }

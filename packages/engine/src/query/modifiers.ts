@@ -6,6 +6,7 @@ import { characterId, scoped, seatOf } from "../state/zones";
 import type { Hit } from "../types";
 import { fighterAt, type Seat } from "../types";
 import { query } from "./query";
+import { seatDistance } from "./range";
 
 export function ruleEffect(
   game: GameQuery,
@@ -52,7 +53,7 @@ export function ruleEffect(
       source === undefined
         ? undefined
         : {
-            distance: game.distance(source, seat),
+            distance: seatDistance(game, source, seat),
             piles: fighterAt(game.state.fighters, source).piles,
           },
     self: characterId(game, seat),

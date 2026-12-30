@@ -31,6 +31,9 @@ import { queueSkillTriggers } from "../resolution/triggers";
 import { activateSkill, runCardEffect } from "../rules/dsl-skills";
 import { chooseMode, recordReaction } from "../rules/mode";
 import { isAttack, requireCardRule } from "../rules/rules";
+import { equipCard, removeForUse } from "../state/cards";
+import { payForCard } from "../state/resources";
+import { clearStatus } from "../state/status";
 import { cardId, characterId, locations } from "../state/zones";
 import type {
   Answer,
@@ -42,6 +45,7 @@ import type {
   Seat,
 } from "../types";
 import { fighterAt } from "../types";
+import { resolveDeath } from "./death";
 import { statusDamage, transferDamage } from "./elements";
 
 type ResponseCard = { card: Card; material?: number; skill?: string };
@@ -189,7 +193,7 @@ export function applyAttachment(
   for (const { id, rule } of game.statuses(seat)) {
     const clear = rule?.clearOnElement;
     if (clear === "any" || clear?.includes(incoming))
-      game.clearStatus(seat, id);
+      clearStatus(game, seat, id);
   }
   const previous = fighter.aura;
   if (previous === incoming) return;
@@ -393,7 +397,7 @@ export function applyHit(game: Resolution, hit: Hit) {
   const seat = hit.target;
   for (const { id, rule } of game.statuses(seat)) {
     if (rule?.clearOnDamage !== undefined && hit.amount >= rule.clearOnDamage)
-      game.clearStatus(seat, id);
+      clearStatus(game, seat, id);
   }
   const fighter = fighterAt(game.state.fighters, seat);
   const shieldCost =
@@ -454,7 +458,7 @@ export function applyHit(game: Resolution, hit: Hit) {
 export function dying(game: Resolution, seat: Seat, source?: Seat) {
   if (fighterAt(game.state.fighters, seat).hp > 0) return;
   for (const { id, rule } of game.statuses(seat)) {
-    if (rule?.clearOnDying) game.clearStatus(seat, id);
+    if (rule?.clearOnDying) clearStatus(game, seat, id);
   }
   game.log(
     {
@@ -482,7 +486,7 @@ function nextRescuer(
 ) {
   const order = game.seatsFrom(target);
   const next = order[order.indexOf(responder) + 1];
-  if (next === undefined) game.die(target, source);
+  if (next === undefined) resolveDeath(game, target, source);
   else
     game.push({
       kind: "rescue",
@@ -554,7 +558,7 @@ export function reply(
       return { card: face, conversion };
     }
     return {
-      card: game.removeForUse(seat, Number(action.option)),
+      card: removeForUse(game, seat, Number(action.option)),
       conversion: undefined,
     };
   }
@@ -574,7 +578,7 @@ export function reply(
   }
   switch (handler.kind) {
     case "replaceEquipment":
-      game.equip(seat, handler.card, action.cards[0]);
+      equipCard(game, seat, handler.card, action.cards[0]);
       break;
     case "modeChoice":
       chooseMode(game, seat, action.option);
@@ -669,9 +673,9 @@ export function reply(
       if (skipped) break;
       const option = handler.options.find(({ id }) => id === action.option);
       if (!option) break;
-      const card = game.removeForUse(seat, option.card);
+      const card = removeForUse(game, seat, option.card);
       if (!card) break;
-      game.payForCard(seat, card);
+      payForCard(game, seat, card);
       game.logUse(seat, [option.target], card);
       game.push({
         kind: "trickTargets",
@@ -710,7 +714,7 @@ export function reply(
         if (!event) throw new Error("防御响应缺少伤害来源");
         const { card, conversion } = takeResponseCard();
         const response = cardAction(game, seat, card, "使用", event);
-        game.payForCard(seat, card);
+        payForCard(game, seat, card);
         if (response)
           applyCard(game, seat, response.效果, {
             event,

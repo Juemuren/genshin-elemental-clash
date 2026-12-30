@@ -10,6 +10,8 @@ import { type Resolution, wingSlotCards } from "../resolution/core";
 import { queueSkillTriggers } from "../resolution/triggers";
 import { runCardEffect } from "../rules/dsl-skills";
 import { requireCardRule } from "../rules/rules";
+import { equipCard, placeInPile, removeForUse } from "../state/cards";
+import { payForCard } from "../state/resources";
 import { cardId, characterId as instanceId, locations } from "../state/zones";
 import {
   type Action,
@@ -39,9 +41,9 @@ export function play(
   if (!card) return;
   const use = cardAction(game, seat, card, "使用");
   if (conversion) payMaterials(game, seat, conversion.materials);
-  else game.removeForUse(seat, action.card);
+  else removeForUse(game, seat, action.card);
   const template = requireCardRule(game.rules, card.kind).template;
-  if (template?.类型 !== "装备牌") game.payForCard(seat, card, cost);
+  if (template?.类型 !== "装备牌") payForCard(game, seat, card, cost);
   game.logUse(seat, targets, card, conversion);
   if (template?.类型 === "装备牌") {
     game.state.discard.pop();
@@ -76,7 +78,7 @@ export function play(
       });
       return;
     }
-    game.equip(seat, card);
+    equipCard(game, seat, card);
   } else if (template?.类型 === "锦囊牌" && use) {
     game.push({
       kind: "trickTargets",
@@ -171,7 +173,7 @@ export function resolveTrickTargets(
   ) {
     const index = state.discard.findIndex((face) => face.id === card.id);
     if (index >= 0) state.discard.splice(index, 1);
-    game.placeInPile(remaining[0], "判定区", { ...card, placedBy: seat });
+    placeInPile(game, remaining[0], "判定区", { ...card, placedBy: seat });
   } else runCardEffect(game, seat, card, remaining, frame.event);
 }
 

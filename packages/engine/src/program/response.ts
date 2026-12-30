@@ -8,6 +8,7 @@ import { payMaterials } from "../actions/payments";
 import { cardConversions, convertedCard } from "../actions/skill-offers";
 import type { Resolution } from "../resolution/core";
 import { requireCardRule } from "../rules/rules";
+import { removeForUse, removeFromHand } from "../state/cards";
 import { cardId, seatOf } from "../state/zones";
 import {
   type Card,
@@ -159,7 +160,7 @@ export function resumeResponse(
   } else {
     face = candidates.find((c) => cardId(c) === option);
     if (!face || ids.length) throw new Error("打出的牌已离开手牌");
-    game.removeForUse(seat, face.id);
+    removeForUse(game, seat, face.id);
     game.log(
       { kind: "playedResponse", character: game.characterRef(seat), face },
       [seat, seatOf(game, next.self)],
@@ -234,8 +235,8 @@ export function resumeDuel(
     },
     [a, b],
   );
-  game.remove(a, [from.id]);
-  game.remove(b, [to.id]);
+  removeFromHand(game, a, [from.id]);
+  removeFromHand(game, b, [to.id]);
   let branch = branches.平;
   if (from.rank > to.rank) branch = branches.赢;
   if (from.rank < to.rank) branch = branches.输;

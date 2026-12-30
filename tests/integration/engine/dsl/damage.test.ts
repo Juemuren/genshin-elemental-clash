@@ -1,9 +1,12 @@
 import { Resolution } from "@gec/engine/core";
 import {
+  attackRange,
   characterId,
   modifiedDamageElement,
+  placeInPile,
   queueSkillTriggers,
   registerSkills,
+  takeCards,
 } from "@gec/engine/testing";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
@@ -92,7 +95,7 @@ test.each([boom, bull, firework])(
                   { skill: "鬼王", seat: 0, turn: 1, phase: "play", round: 1 },
                 ];
               const pile = n === "轰轰" ? "蹦" : "牛";
-              const 牌 = game.take(3).map((card, i) => {
+              const 牌 = takeCards(game, 3).map((card, i) => {
                 const suit = (
                   ["diamond", "heart", ok ? "heart" : "club"] as const
                 )[i];
@@ -106,9 +109,9 @@ test.each([boom, bull, firework])(
               if (n === "烟花")
                 fighterAt(game.state.fighters, 0).hand.push(
                   ...牌,
-                  ...game.take(1),
+                  ...takeCards(game, 1),
                 );
-              else for (const c of 牌) game.placeInPile(seat, pile, c);
+              else for (const c of 牌) placeInPile(game, seat, pile, c);
               queueSkillTriggers(
                 game,
                 {
@@ -212,9 +215,9 @@ test.each([oni, grudge, bomb])(
                 [0],
               );
             if (n === "鬼王" && ok)
-              for (const c of game.take(2)) game.placeInPile(0, "牛", c);
+              for (const c of takeCards(game, 2)) placeInPile(game, 0, "牛", c);
             if (n === "蹦蹦")
-              game.placeInPile(1, "蹦", {
+              placeInPile(game, 1, "蹦", {
                 ...takeCard(game),
                 placedBy: ok ? 0 : 1,
               });
@@ -270,7 +273,7 @@ test.each([oni, grudge, bomb])(
         expect(state.freeCards?.[0]).toBe(ok ? 2 : 0);
         expect(state.extraRanges?.[0]).toBe(ok ? 2 : 0);
         expect(modifiedDamageElement(game, 0, 1)).toBe("geo");
-      } else if (n === "蹦蹦") expect(game.range(1)).toBe(ok ? 3 : 2);
+      } else if (n === "蹦蹦") expect(attackRange(game, 1)).toBe(ok ? 3 : 2);
       else
         expect(fighterAt(state.fighters, 0).piles.仇).toHaveLength(ok ? 2 : 1);
     }

@@ -3,6 +3,7 @@ import { elementCodes } from "@gec/dsl/encoding";
 import type { CardStep } from "@gec/dsl/language/card-effects";
 import { visionElement } from "../query/modifiers";
 import type { Resolution } from "../resolution/core";
+import { queueAttack, queueDamage } from "../resolution/hits";
 import { isAttack, requireCardRule } from "../rules/rules";
 import { applyAttribute } from "../state/attributes";
 import { cardId, characterId, seatOf } from "../state/zones";
@@ -123,8 +124,8 @@ export function applyCard(
                   : command.element && elementCodes[command.element],
             };
             if (isAttack(requireCardRule(game.rules, card.kind)))
-              game.attack(hit);
-            else game.damage(hit);
+              queueAttack(game, hit);
+            else queueDamage(game, hit);
             break;
           }
           case "reduceDamage":

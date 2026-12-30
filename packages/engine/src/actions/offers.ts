@@ -7,6 +7,11 @@ import {
   targetsFor,
 } from "../program/dsl";
 import { adjustedDamage } from "../query/modifiers";
+import {
+  extraTargetCount,
+  extraTargetDistance,
+  seatDistance,
+} from "../query/range";
 import { controlOf } from "../resolution/control";
 import type { GameQuery } from "../resolution/core";
 import { canSurrender, modeOffers } from "../rules/mode";
@@ -60,12 +65,12 @@ function playOffers(game: GameQuery, seat: Seat): Offer[] {
     const bounds = condition ? targetBounds(condition) : { 最少: 1, 最多: 1 };
     const extraDistance =
       template && bounds.最少 === 1 && bounds.最多 === 1
-        ? game.extraTargetDistance(seat, card)
+        ? extraTargetDistance(game, seat, card)
         : -1;
     const min = bounds.最少;
     const max = delayed
       ? Math.min(bounds.最多, 1)
-      : bounds.最多 + (template ? game.extraTargetCount(seat, card) : 0);
+      : bounds.最多 + (template ? extraTargetCount(game, seat, card) : 0);
     const sets = targetSets(candidates, max + 1)
       .filter(hasTargets)
       .filter(
@@ -75,7 +80,7 @@ function playOffers(game: GameQuery, seat: Seat): Offer[] {
             (targets.length === max + 1 &&
               extraDistance >= 0 &&
               targets.some(
-                (target) => game.distance(seat, target) === extraDistance,
+                (target) => seatDistance(game, seat, target) === extraDistance,
               ))),
       );
     return sets.flatMap((targets) => {

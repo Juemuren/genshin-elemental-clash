@@ -1,4 +1,10 @@
-import { characterId, queueSkillTriggers } from "@gec/engine/testing";
+import {
+  characterId,
+  placeInPile,
+  queueDamage,
+  queueSkillTriggers,
+  takeCards,
+} from "@gec/engine/testing";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
 import { card, equipment, skill } from "../../../fixtures/templates";
@@ -114,15 +120,15 @@ test.each([hunting, whip, thunderbird])(
               fighterAt(game.state.fighters, 0).hp = 2;
               const self = characterId(game, 0),
                 other = characterId(game, 1);
-              game.placeInPile(1, "装备区", {
+              placeInPile(game, 1, "装备区", {
                 ...takeCard(game),
                 kind: wing.名称,
               });
-              game.placeInPile(1, "装备区", {
+              placeInPile(game, 1, "装备区", {
                 ...takeCard(game),
                 kind: sword.名称,
               });
-              game.placeInPile(1, "鸟", {
+              placeInPile(game, 1, "鸟", {
                 ...takeCard(game),
                 placedBy: ok ? 0 : 1,
               });
@@ -207,7 +213,8 @@ test.each([jadeCost, jadeGuard])(
             initialize(game) {
               const source = ok ? 2 : 1;
               fighterAt(game.state.fighters, source).ap = ok ? 1 : 2;
-              for (const c of game.take(2)) game.placeInPile(source, "玉", c);
+              for (const c of takeCards(game, 2))
+                placeInPile(game, source, "玉", c);
               if (n === "天权")
                 queueSkillTriggers(
                   game,
@@ -218,7 +225,7 @@ test.each([jadeCost, jadeGuard])(
                   },
                   [0],
                 );
-              else game.damage({ source, target: 0, amount: 2 });
+              else queueDamage(game, { source, target: 0, amount: 2 });
             },
           },
         },

@@ -2,6 +2,12 @@ import type { Payment, Zone } from "@gec/dsl";
 import type { Resolution } from "../resolution/core";
 import { queueSkillTriggers } from "../resolution/triggers";
 import { requireCardRule } from "../rules/rules";
+import {
+  discardCards,
+  equipCard,
+  equipmentChanged,
+  moveToDiscard,
+} from "../state/cards";
 import { cardId, characterId, locate, scoped, seatOf } from "../state/zones";
 import type { Card, Seat } from "../types";
 import { fighterAt } from "../types";
@@ -83,10 +89,10 @@ function applyPayments(
     const entry = locationsByCard[index];
     if (!entry) throw new Error(`找不到支付牌：${id}`);
     const face = removeInstance(entry.cards, id);
-    if (mode === "conversion") game.moveToDiscard([face]);
-    else game.discardCards(seat, [face]);
+    if (mode === "conversion") moveToDiscard(game, [face]);
+    else discardCards(game, seat, [face]);
     if ("seat" in entry && entry.name === "装备区")
-      game.equipmentChanged(entry.seat, face, "失去装备");
+      equipmentChanged(game, entry.seat, face, "失去装备");
   }
   for (const [payer, amount] of ap)
     fighterAt(game.state.fighters, payer).ap -= amount;
@@ -105,16 +111,16 @@ export function discardInstances(
     if (!location || !("seat" in location)) continue;
     const card = removeInstance(location.cards, id);
     if (owner !== location.seat) {
-      game.discardCards(owner, discarded, seat);
+      discardCards(game, owner, discarded, seat);
       discarded.length = 0;
       owner = location.seat;
     }
     discarded.push(card);
     if (location.name === "装备区")
-      game.equipmentChanged(location.seat, card, "失去装备");
+      equipmentChanged(game, location.seat, card, "失去装备");
     count++;
   }
-  game.discardCards(owner, discarded, seat);
+  discardCards(game, owner, discarded, seat);
   return count;
 }
 export function moveCards(
@@ -151,7 +157,7 @@ export function moveCards(
     for (const { source, entry, face } of cards) {
       source.splice(source.indexOf(face), 1);
       if ("seat" in entry && entry.name === "装备区")
-        game.equipmentChanged(entry.seat, face, "失去装备");
+        equipmentChanged(game, entry.seat, face, "失去装备");
     }
   }
   const actor = seat;
@@ -168,10 +174,10 @@ export function moveCards(
     });
     if (去向.区域 === "装备区" && seat !== undefined) {
       for (const face of faces) {
-        if (game.canEquip(seat, face)) game.equip(seat, face);
-        else game.discardCards(actor, [face]);
+        if (game.canEquip(seat, face)) equipCard(game, seat, face);
+        else discardCards(game, actor, [face]);
       }
-    } else if (去向.区域 === "弃牌堆") game.discardCards(actor, faces);
+    } else if (去向.区域 === "弃牌堆") discardCards(game, actor, faces);
     else if (去向.位置 === "顶") target.unshift(...faces);
     else target.push(...faces);
     if (去向.区域 === "手牌区" && seat !== undefined) {

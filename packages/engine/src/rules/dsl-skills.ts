@@ -12,6 +12,7 @@ import { advanceProgram, launch } from "../program/program";
 import type { Resolution } from "../resolution/core";
 import { responseAt } from "../resolution/triggers";
 import { mandatorySkill, revealSkill } from "../state/generals";
+import { spendPoints } from "../state/resources";
 import { cardId, characterId, scoped } from "../state/zones";
 import {
   type Card,
@@ -237,7 +238,7 @@ export function activateSkill(
   if (!matching || new Set(selected).size !== selected.length) return;
   const amount = matching.ap;
   if (!prepareSkill(game, seat, id)) return;
-  if (pointCost && !game.spendPoints(seat, pointCost, 1)) return;
+  if (pointCost && !spendPoints(game, seat, pointCost, 1)) return;
   const cards = selected.flatMap((id) =>
     matching.cards.filter((card) => card.id === id).map(cardId),
   );

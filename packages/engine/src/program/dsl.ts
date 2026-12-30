@@ -11,6 +11,7 @@ import {
 import { elementName, suitCodes } from "@gec/dsl/encoding";
 import { canAct } from "../actions/targets";
 import { visionElement } from "../query/modifiers";
+import { attackRange, seatDistance } from "../query/range";
 import type { GameQuery } from "../resolution/core";
 import { requireCardRule } from "../rules/rules";
 import {
@@ -107,17 +108,20 @@ export function readContext(
       .filter((target) => !fighterAt(state.fighters, target).dead)
       .map((target) => characterId(game, target)),
     查询距离: (from, to) =>
-      game.distance(
+      seatDistance(
+        game,
         seatOf(game, from),
         seatOf(game, to),
         from === self ? card : undefined,
       ),
     检查攻击范围: (from, to) =>
-      game.distance(
+      seatDistance(
+        game,
         seatOf(game, from),
         seatOf(game, to),
         from === self ? card : undefined,
-      ) <= game.range(seatOf(game, from), from === self ? card : undefined),
+      ) <=
+      attackRange(game, seatOf(game, from), from === self ? card : undefined),
     查询技能发动次数: (who, skill, period) =>
       (state.activations ?? []).filter((entry) => {
         if (entry.seat !== seatOf(game, who) || entry.skill !== skill)
