@@ -200,7 +200,7 @@ function checkRuntime(root: string) {
 }
 for (const root of [
   "packages/engine/src/index.ts",
-  "packages/engine/src/interpreter.ts",
+  "packages/engine/src/program/interpreter.ts",
   "packages/dsl/src/runtime/program.ts",
   "packages/dsl/src/ir/index.ts",
 ])

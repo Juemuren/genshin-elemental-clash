@@ -1,11 +1,11 @@
 import type { Allocation, SplitWait } from "@gec/dsl/runtime/program";
-import type { Resolution } from "../core";
-import { cardGroups, readContext } from "../dsl";
-import { answer, waitForOrder } from "../interpreter";
-import { withPass } from "../options";
-import { moveCards } from "../payments";
+import { withPass } from "../actions/options";
+import { moveCards } from "../actions/payments";
+import type { Resolution } from "../resolution/core";
+import { cardId, seatOf } from "../state/zones";
 import { type Distribution, requireAt } from "../types";
-import { cardId, seatOf } from "../zones";
+import { cardGroups, readContext } from "./dsl";
+import { answer, waitForOrder } from "./interpreter";
 
 import { enqueue } from "./queue";
 export function resumeAllocation(

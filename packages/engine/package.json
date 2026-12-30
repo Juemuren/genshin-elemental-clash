@@ -4,10 +4,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./control": "./src/control.ts",
-    "./core": "./src/core.ts",
-    "./mode": "./src/mode.ts",
-    "./rules": "./src/rules.ts",
+    "./control": "./src/resolution/control.ts",
+    "./core": "./src/resolution/core.ts",
+    "./mode": "./src/rules/mode.ts",
+    "./rules": "./src/rules/rules.ts",
     "./types": "./src/types/index.ts",
     "./testing": "./tests/testing.ts"
   },

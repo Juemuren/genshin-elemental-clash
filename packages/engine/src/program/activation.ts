@@ -6,8 +6,8 @@ import {
   本阶段发动次数,
 } from "@gec/dsl";
 import type { Numeric, Predicate, Program } from "@gec/dsl/ir";
-import { evaluate } from "../interpreter";
-import { selectTargets } from "../targets";
+import { selectTargets } from "../actions/targets";
+import { evaluate } from "./interpreter";
 export function listens(timing: Program["时机"], event: Event) {
   switch (timing) {
     case "获得手牌后":

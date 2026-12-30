@@ -26,7 +26,12 @@ import {
   顺序,
 } from "@gec/dsl/language";
 import { expect, test } from "vitest";
-import { answer, begin, step, waitForOrder } from "../../src/interpreter";
+import {
+  answer,
+  begin,
+  step,
+  waitForOrder,
+} from "../../src/program/interpreter";
 
 const play = {
   名称: "雷樱",

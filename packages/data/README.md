@@ -8,7 +8,7 @@
 - [状态](src/templates/statuses.ts)、[积分](src/templates/points.ts) 和 [元素反应](src/templates/reactions.ts) 使用具名模板。反应模板将状态和积分索引传给 [DSL 校验工厂](../dsl/src/schemas/reactions.ts)。定义时检查名称是否存在，[反应编译](../content/src/elements.ts) 再检查能否直接施加该状态等语义限制。
 - [`@gec/data/modes`](src/modes.ts) 加载 [模式](src/modes/)，按 [大厅顺序](../../docs/DSL/模式.md#大厅顺序) 排列。[`@gec/data/stories`](src/stories.ts) 按编号排列 [关卡](src/stories/)，同时检查重复编号和通关条件引用的元素反应。
 
-[规则注册](../engine/src/skills.ts) 会检查条件、响应和各分支引用的技能、手牌、状态与积分。单独测试模板时，规则表也要包含它引用的条目。例如，「斗岳」需要查询「鬼王」的发动记录，测试时应注册两个技能，角色只需持有待测技能。
+[规则注册](../engine/src/rules/skills.ts) 会检查条件、响应和各分支引用的技能、手牌、状态与积分。单独测试模板时，规则表也要包含它引用的条目。例如，「斗岳」需要查询「鬼王」的发动记录，测试时应注册两个技能，角色只需持有待测技能。
 
 ## 更新图鉴
 

@@ -21,7 +21,7 @@
 ## 条件分支
 
 - 简单二选一可以使用三元表达式。禁止嵌套三元表达式，包括 JSX 和测试代码，由 Biome 的 `noNestedTernary` 检查。
-- 对项目定义的联合类型，负责为每个成员决定行为的代码必须穷尽分派。判断时考虑新增成员是否需要在这里决定行为。例如，[默认模拟策略](../../packages/engine/src/simulation.ts) 需要为每种询问选择操作，[消息特效](../../apps/web/src/ui/pages/Match/Effects.tsx) 只监听需要播放特效的消息。
+- 对项目定义的联合类型，负责为每个成员决定行为的代码必须穷尽分派。判断时考虑新增成员是否需要在这里决定行为。例如，[默认模拟策略](../../packages/engine/src/simulation/simulation.ts) 需要为每种询问选择操作，[消息特效](../../apps/web/src/ui/pages/Match/Effects.tsx) 只监听需要播放特效的消息。
 - 完整分派按 [声明式配置](#声明式配置) 使用独立键集约束映射，或用 `switch` 逐一列出成员。相同行为可共享一组 `case`。即使只有两个成员，也不要用连续的提前返回、成员列表、`default` 或不完整映射的兜底值代替完整分派。参见 [上下文档位预检](../../apps/web/src/application/ai/language.ts) 和 [提示词生成](../../apps/web/src/application/ai/prompt.ts)。
 - 完整分派的 `switch` 在 `default` 中用 `satisfies never` 检查剩余类型。按判别字段分派时检查整个对象，例如 `command satisfies never`。按独立字面量值分派时检查该值，例如 `detail satisfies never`。如果所有分支都返回结果，使用 `return detail satisfies never` 保持返回类型。可选输入显式处理空值。
 - 允许用 `if` 提前排除不适用的输入，也允许直接识别、筛选成员。例如，[基础人机](../../packages/ai/src/basic.ts) 先过滤无关操作，再分别为出牌和技能评分。浏览器、第三方库的类型及临时表达式推断出的联合不要求穷尽。只匹配部分成员时，按 [静态检查和格式化](quality.md#静态检查和格式化) 处理 Biome 提示。
@@ -52,7 +52,7 @@
 - **允许缺项**。动态列表按稳定标识保留选择。选中项消失时清除失效选择，允许移动焦点和返回，避免确认操作落到替代项上。
 - **集合必须非空**。在构造处校验首项，返回非空元组，例如 [决策选项](../../packages/dsl/src/runtime/game.ts)。从快照恢复时也要校验。测试依赖固定座位数时由夹具验证，可变人数场景按实际座位查询。
 - **键集合固定且完整**。用有限键联合约束 `Record`，在定义处检查覆盖范围，例如 [实体卡的元素和花色](../../apps/publication/src/card/templates.ts)。
-- **内部引用必须有效**。在查询边界检查，错误中保留查询上下文和缺失的名称或编号。例如 [卡牌规则查询](../../packages/engine/src/rules.ts) 必须在免除费用前完成。
+- **内部引用必须有效**。在查询边界检查，错误中保留查询上下文和缺失的名称或编号。例如 [卡牌规则查询](../../packages/engine/src/rules/rules.ts) 必须在免除费用前完成。
 
 ## 结构化消息
 

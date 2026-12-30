@@ -6,14 +6,20 @@ import type {
   SelectionWait,
   TargetWait,
 } from "@gec/dsl/runtime/program";
-import type { Resolution } from "../core";
-import { readContext, targetsFor } from "../dsl";
-import { acceptCost, chooseBranch } from "../interpreter";
-import { selectCards, withPass } from "../options";
-import { pay } from "../payments";
-import { selectTargets } from "../targets";
+import { selectCards, withPass } from "../actions/options";
+import { pay } from "../actions/payments";
+import { selectTargets } from "../actions/targets";
+import type { Resolution } from "../resolution/core";
+import {
+  cardId,
+  characterId,
+  instanceFace,
+  scoped,
+  seatOf,
+} from "../state/zones";
 import { fighterAt, hiddenCard, type Seat } from "../types";
-import { cardId, characterId, instanceFace, scoped, seatOf } from "../zones";
+import { readContext, targetsFor } from "./dsl";
+import { acceptCost, chooseBranch } from "./interpreter";
 
 import { enqueue } from "./queue";
 export function resumeChoice(

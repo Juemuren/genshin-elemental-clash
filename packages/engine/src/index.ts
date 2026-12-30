@@ -1,4 +1,12 @@
 import type { SkillTemplate } from "@gec/dsl";
+import { advanceRelay } from "./actions/discard-relay";
+import { offersFor } from "./actions/offers";
+import {
+  afterPlay,
+  play,
+  playConverted,
+  resolveTrickTargets,
+} from "./actions/play";
 import {
   afterAttachment,
   applyAttachment,
@@ -12,40 +20,38 @@ import {
   dying,
   reply,
   rescue,
-} from "./combat";
+} from "./combat/combat";
+import { resolveReaction, statusDamage } from "./combat/elements";
+import { advanceProgram, resumeJudgment } from "./program/program";
+import { promptResponse } from "./program/response";
+import { visionElement } from "./query/modifiers";
 import {
   controlOf,
   snapshotOf,
   type Transition,
   transitionFor,
-} from "./control";
-import { isLegal, Resolution } from "./core";
-import { advanceRelay } from "./discard-relay";
+} from "./resolution/control";
+import { isLegal, Resolution } from "./resolution/core";
+import { queueSkillTriggers } from "./resolution/triggers";
 import {
   activateSkill,
   collectSkillChoices,
   runCardEffect,
   triggerSkill,
-} from "./dsl-skills";
-import { resolveReaction, statusDamage } from "./elements";
-import { chooseMode, outcome } from "./mode";
-import { visionElement } from "./modifiers";
-import { offersFor } from "./offers";
-import { dealOpening, prepareGame } from "./opening";
-import { afterPlay, play, playConverted, resolveTrickTargets } from "./play";
-import { advanceProgram, resumeJudgment } from "./program";
-import { promptResponse } from "./program/response";
-import type { Rulebook } from "./rules";
-import { requireCardRule } from "./rules";
-import { registerSkills } from "./skills";
-import { queueSkillTriggers } from "./triggers";
+} from "./rules/dsl-skills";
+import { chooseMode, outcome } from "./rules/mode";
+import type { Rulebook } from "./rules/rules";
+import { requireCardRule } from "./rules/rules";
+import { registerSkills } from "./rules/skills";
+import { cardId, characterId as instanceId } from "./state/zones";
+import { dealOpening, prepareGame } from "./turn/opening";
 import {
   advance,
   changeTurn,
   discardForTurn,
   drawForTurn,
   finishPlay,
-} from "./turn";
+} from "./turn/turn";
 import {
   actionSchema,
   type Card,
@@ -54,9 +60,8 @@ import {
   type Seat,
   type State,
 } from "./types";
-import { cardId, characterId as instanceId } from "./zones";
 
-export { dealOpening, prepareGame } from "./opening";
+export { dealOpening, prepareGame } from "./turn/opening";
 export type { Action, Offer, State } from "./types";
 
 function reveal(game: Resolution, frame: Extract<Frame, { kind: "judge" }>) {
@@ -253,12 +258,12 @@ export function settle(game: Resolution) {
 export function createEngine(
   rulebook: Rulebook,
   templates: Iterable<SkillTemplate> = [],
-  options: { trace?: import("./trace").TraceSink } = {},
+  options: { trace?: import("./resolution/trace").TraceSink } = {},
 ) {
   const rules = registerSkills(rulebook, templates);
   let traceSeq = 0;
   const trace = options.trace
-    ? (entry: import("./trace").TraceEntry) =>
+    ? (entry: import("./resolution/trace").TraceEntry) =>
         options.trace?.({ ...entry, seq: ++traceSeq })
     : undefined;
   type Command =

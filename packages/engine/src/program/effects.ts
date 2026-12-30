@@ -1,14 +1,18 @@
 import { elementCodes } from "@gec/dsl/encoding";
 import type { Execution } from "@gec/dsl/runtime/program";
-import { applyAttribute, setTurnDistance, skipPhases } from "../attributes";
-import type { Resolution } from "../core";
-import { readContext } from "../dsl";
-import type { Command } from "../interpreter";
-import { visionElement } from "../modifiers";
-import { discardInstances, moveCards } from "../payments";
-import { isAttack, requireCardRule } from "../rules";
+import { discardInstances, moveCards } from "../actions/payments";
+import { visionElement } from "../query/modifiers";
+import type { Resolution } from "../resolution/core";
+import { isAttack, requireCardRule } from "../rules/rules";
+import {
+  applyAttribute,
+  setTurnDistance,
+  skipPhases,
+} from "../state/attributes";
+import { cardId, instanceFace, seatOf } from "../state/zones";
 import { fighterAt, type Seat } from "../types";
-import { cardId, instanceFace, seatOf } from "../zones";
+import { readContext } from "./dsl";
+import type { Command } from "./interpreter";
 import { enqueue } from "./queue";
 
 type EffectCommand = Extract<

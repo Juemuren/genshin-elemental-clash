@@ -3,12 +3,12 @@ import {
   localSchema,
   type ResponseWait,
 } from "@gec/dsl/runtime/program";
-import type { Resolution } from "../core";
-import { accepts, cardRestricted, readContext } from "../dsl";
-import { selectCards, withPass } from "../options";
-import { payMaterials } from "../payments";
-import { requireCardRule } from "../rules";
-import { cardConversions, convertedCard } from "../skill-offers";
+import { selectCards, withPass } from "../actions/options";
+import { payMaterials } from "../actions/payments";
+import { cardConversions, convertedCard } from "../actions/skill-offers";
+import type { Resolution } from "../resolution/core";
+import { requireCardRule } from "../rules/rules";
+import { cardId, seatOf } from "../state/zones";
 import {
   type Card,
   type DuelWait,
@@ -16,7 +16,7 @@ import {
   fighterAt,
   requireAt,
 } from "../types";
-import { cardId, seatOf } from "../zones";
+import { accepts, cardRestricted, readContext } from "./dsl";
 
 import { enqueue } from "./queue";
 
