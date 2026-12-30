@@ -20,6 +20,10 @@
 - [ ] 对战风格里加一个进攻型，不遗余力地进攻，尽快打败对手，不需要给自己留下后路
 - [ ] 允许房间内所有座位都由人机控制，方便玩家观战、比较不同人机的表现。考虑观战视角、播放速度、暂停和接管座位的交互。
 
+### 脚本
+
+- [ ] 改进 scripts\evaluation-options.ts 相关的参数解析和参数帮助信息，可以考虑是否引入 [Commander.js](https://github.com/tj/commander.js) 或者 [Citty](https://github.com/unjs/citty)
+
 ## 提案
 
 ### 玩法与内容
