@@ -2,9 +2,16 @@ import { decideIdle } from "@gec/controllers";
 import type { Answer } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
+import {
+  applyServiceConfig,
+  llmRuntime,
+  serviceSettings,
+  updateService,
+} from "../../../application/ai/llm-runtime";
 import { useMatch } from "../../../application/match";
 import { replay, type Snapshot } from "../../../application/record";
 import { decodeSave } from "../../../application/saves";
+import { queueFrames } from "../../fixtures/frames";
 
 const store = useMatch.getState;
 const player = { character: "迪卢克", local: true };
@@ -60,6 +67,123 @@ test("LLM 人机统计只在本局有效，读档重新统计，回放和普通�
   store().leave();
   await store().start(config);
   expect(store().statistics).toBeUndefined();
+});
+
+test("暂停取消远程请求，恢复后授权失败只回退本次，回放不再请求模型", async () => {
+  const original = serviceSettings.getState();
+  const started = Promise.withResolvers<AbortSignal>();
+  const late = Promise.withResolvers<Response>();
+  const send = vi
+    .fn(async (_url: URL, init: RequestInit) => {
+      const { response_format } = JSON.parse(String(init.body));
+      const end = { kind: "end" };
+      const content = JSON.stringify(
+        response_format.json_schema.schema.properties?.action
+          ? { action: end }
+          : end,
+      );
+      return Response.json({ choices: [{ message: { content } }] });
+    })
+    .mockImplementationOnce(async (_, init) => {
+      if (!init.signal) throw new Error("远程请求缺少取消信号");
+      started.resolve(init.signal);
+      return late.promise;
+    })
+    .mockResolvedValueOnce(new Response(null, { status: 401 }));
+  vi.stubGlobal("fetch", send);
+  try {
+    updateService({ base: "https://model.invalid/v1", model: "example" });
+    updateService({ key: "test-secret" });
+    await applyServiceConfig();
+    await store().start({
+      ...config,
+      setup: {
+        ...config.setup,
+        初始局面: { 座位: [{ 手牌: [] }, { 手牌: ["普通攻击"] }] },
+      },
+      bots: { 1: "llmBot" },
+    });
+    await store().submit({ kind: "draw", count: 0 });
+    const turn = store().submit({ kind: "end" });
+    const signal = await started.promise;
+    store().pause(true);
+    expect(signal.aborted).toBe(true);
+    late.resolve(
+      Response.json({
+        choices: [{ message: { content: '{"kind":"draw","count":1}' } }],
+      }),
+    );
+    store().pause(false);
+    await turn;
+    const rows = store().statistics?.rows;
+    expect(rows?.map((r) => r.outcome)).toEqual([
+      "cancelled",
+      "failed",
+      "success",
+    ]);
+    const { messages } = JSON.parse(String(send.mock.calls[2]?.[1].body));
+    expect(messages[0].content).toContain('"source":"failed"');
+    expect(messages[0].content).not.toContain('"source":"cancelled"');
+    const snapshot = saved();
+    expect(JSON.stringify(snapshot)).not.toContain("test-secret");
+    store().leave();
+    await store().watch(snapshot);
+    await store().seek(snapshot.record.commands.length);
+    expect(store().events).toEqual(snapshot.events);
+    expect(send).toHaveBeenCalledTimes(3);
+  } finally {
+    llmRuntime.stop();
+    serviceSettings.setState(original, true);
+    vi.unstubAllGlobals();
+  }
+});
+
+test("前锋阵亡后只释放玩家接管的大将会话，另一座位保留到退出", async () => {
+  await store().start(
+    {
+      mode: "弑神模式",
+      seed: 42,
+      setup: {
+        座位: [
+          { character: "公子", local: false },
+          player,
+          { character: "刻晴", local: false },
+          bot,
+        ],
+      },
+      bots: { 2: "llmBot", 3: "llmBot" },
+    },
+    { 0: decideIdle },
+  );
+  const snapshot = saved();
+  store().leave();
+  const front = fighterAt(snapshot.state.fighters, 1);
+  front.hp = 1;
+  front.hand = [];
+  queueFrames(snapshot.state, { kind: "hit", hit: { target: 1, amount: 1 } });
+  const general = vi.fn();
+  const teammate = vi.fn();
+  const controller = (close: () => void) =>
+    Object.assign(
+      async (request: Parameters<typeof decideIdle>[0]) => decideIdle(request),
+      { close, applied: vi.fn() },
+    );
+  const controllers = vi
+    .spyOn(llmRuntime, "controllerFor")
+    .mockReturnValueOnce(controller(general))
+    .mockReturnValueOnce(controller(teammate));
+  try {
+    store().restore(snapshot);
+    await store().submit({ kind: "draw", count: 0 });
+    await store().submit({ kind: "answer", option: "pass", cards: [] });
+    expect(store().game?.seat).toBe(2);
+    expect(general).toHaveBeenCalledOnce();
+    expect(teammate).not.toHaveBeenCalled();
+    store().leave();
+    expect(teammate).toHaveBeenCalledOnce();
+  } finally {
+    controllers.mockRestore();
+  }
 });
 
 test("智谋等待分牌时可读入缺少归属的旧快照，拒绝错误引用", async () => {

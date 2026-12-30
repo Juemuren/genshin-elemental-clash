@@ -44,7 +44,7 @@ function openMatch(
   )
     throw new Error("随机种子无效");
   const statistics: LlmStatistics = { seats: [], rows: [] };
-  const sessions: (() => void)[] = [];
+  const resources = new Map<number, () => void>();
   const disposers: (() => void)[] = [];
   const bots = config.setup.座位.map((_, seat) => {
     const type = config.bots?.[seat] ?? "idleBot";
@@ -57,7 +57,7 @@ function openMatch(
         type === "mctsBot" && settings.enabled && supportsSearch(config.mode)
           ? searchController(settings.profile, stats?.observe)
           : undefined;
-      if (search) disposers.push(search.close);
+      if (search) resources.set(seat, search.close);
       const bot = search?.decide ?? createBasicBot(sampleMatch, stats?.observe);
       if (stats)
         disposers.push(() =>
@@ -74,17 +74,22 @@ function openMatch(
     if (controller !== llmRuntime.decide) return controller;
     statistics.seats.push(seat);
     const tracked = llmRuntime.controllerFor(statistics.rows);
-    sessions.push(tracked.close);
+    resources.set(seat, tracked.close);
     return tracked;
   });
-  function clearModelSessions() {
-    for (const close of sessions) close();
+  function releaseBots() {
+    for (const close of resources.values()) close();
   }
   return {
-    clearModelSessions,
+    releaseBots,
+    releaseSeat(seat: number) {
+      resources.get(seat)?.();
+    },
     closeBots() {
-      clearModelSessions();
+      releaseBots();
+      resources.clear();
       for (const close of disposers) close();
+      disposers.length = 0;
     },
     ...createMatch(config.mode, config.setup, bots),
     statistics: statistics.seats.length ? statistics : undefined,
@@ -211,6 +216,8 @@ export const useMatch = create<Match>((set, get) => {
     session = task;
     const prior = input.kind === "start" ? [] : events;
     const isActive = () => session === task;
+    let localSeats =
+      input.kind === "start" ? [] : controlledSeats(match, input.local.state);
     function snapshot(step: Step): Snapshot {
       return {
         version: snapshotVersion,
@@ -229,8 +236,13 @@ export const useMatch = create<Match>((set, get) => {
         wait?.kind === "duel" && !wait.chosen
           ? wait.seats.find((i) => match.isLocal(state, i))
           : undefined;
+      // 接管时释放原座位的模型会话或搜索线程，其他座位继续使用各自的资源。
+      const controlled = controlledSeats(match, state);
+      for (const seat of controlled)
+        if (!localSeats.includes(seat)) match.releaseSeat(seat);
+      localSeats = controlled;
       const perspective = selectPerspective(
-        controlledSeats(match, state),
+        controlled,
         state.result
           ? undefined
           : (localDuel ?? state.decision?.seat ?? state.turn),
@@ -322,7 +334,7 @@ export const useMatch = create<Match>((set, get) => {
     } catch (cause) {
       if (!isActive()) return;
       // 整段推进回滚，不能让其中成功的单步操作进入恢复后的会话。
-      match.clearModelSessions();
+      match.releaseBots();
       session = previous;
       set({
         statistics,
