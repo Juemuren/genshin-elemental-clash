@@ -12,7 +12,7 @@
 ## 目录结构
 
 ```txt
-ui/
+src/ui/
 ├── components/       # 通用组件
 ├── hooks/            # 公共交互逻辑
 ├── styles/           # 公共样式

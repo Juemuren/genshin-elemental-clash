@@ -10,6 +10,12 @@
 - [存储](docs/store.md) 说明快照、回放和导入校验。读档后出现差异时，按 [验证存档与回放](docs/store.md#验证存档与回放) 复现。
 - [多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。新增对局记录或操作提示时，按 [新增消息](../../packages/engine/docs/message.md#新增消息) 核对文案和可见范围。
 
+## 分层与依赖
+
+`src/` 内按技术分层，每层内按功能组织。[对局状态](src/application/match/store.ts) 通过 Zustand 的独立存储管理，应用逻辑和测试直接读取状态。[React 订阅](src/ui/hooks/useMatch.ts) 放在界面层。[座位视角](src/application/match/perspective.ts) 由单机与联机共用，[聊天记录](src/application/match/chat.ts) 只保存最近的消息。浏览器服务和 Worker 放在 `infrastructure/`。
+
+当同一功能经常需要跨层同步改动，且对局、联机和回放之间已有清晰接口时，可复评按功能组织目录。用退出后忽略晚到结果和回放复用对局界面这两个场景，比较涉及的目录、公共接口、循环依赖风险和脱离 React 验证会话的难度。
+
 ## 会话与任务
 
 [决策服务](src/application/thinking-time.ts) 并行执行策略和最短等待计时。测试可通过 [createMatch](src/application/match/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。

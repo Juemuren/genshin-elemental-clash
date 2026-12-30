@@ -115,5 +115,7 @@ pnpm test:e2e
 
 - [主菜单](../../apps/web/tests/e2e/main-menu.spec.ts) 检查返回大厅后是否保留所选模式。
 - [训练对局](../../apps/web/tests/e2e/training.spec.ts) 覆盖选角、出牌和结算。界面交互还需验证技能使用和结算后返回。
+- [分牌交互](../../apps/web/tests/e2e/training-distribution.spec.ts) 检查不同输入方式能否继续同一份草稿。[对局布局](../../apps/web/tests/e2e/match-layout.spec.ts) 和 [触屏操作](../../apps/web/tests/e2e/match-touch.spec.ts) 分别检查排版和触摸操作。
+- [模型服务](../../apps/web/tests/e2e/llm-services.spec.ts)、[浏览器模型](../../apps/web/tests/e2e/llm-bot.spec.ts) 和 [模型工作台](../../apps/web/tests/e2e/llm-workbench.spec.ts) 共用 [模型准备步骤](../../apps/web/tests/e2e/llm-setup.ts)。
 - [存档与回放](../../apps/web/tests/e2e/records.spec.ts) 覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
 - [联机单挑](../../apps/web/tests/e2e/lan.spec.ts) 通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按 [联机验证](../../apps/web/docs/multiplayer.md#验证) 实测。

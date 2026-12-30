@@ -10,3 +10,7 @@
 - [人机策略](../ai/docs/ai.md) 根据 [决策请求](src/types.ts) 返回操作。实现示例和房间注册步骤见 [添加人机](../../docs/guides/add-bot.md)。
 - [LLM 人机](../ai/src/llm.ts) 根据候选生成输出约束并校验模型回复。见 [调整决策模板](../ai/docs/ai.md#调整决策模板) 和 [排查降档与回退](../ai/docs/ai.md#排查降档与回退)。
 - [远程玩家](../../apps/web/docs/multiplayer.md#决策与可见信息) 接收房主投影的局面，提交的操作由房主校验。
+
+## 验证
+
+运行 `pnpm typecheck` 检查契约和调用方，运行 `pnpm exec vitest run apps/web/tests/integration/modes/controllers.test.ts apps/web/tests/integration/modes/responses.test.ts` 验证对局接入、失败恢复和取消。

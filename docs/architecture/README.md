@@ -4,7 +4,7 @@
 
 ## 工作区边界
 
-在仓库根目录运行 pnpm 命令。两个应用和六个内部包直接使用 TypeScript 源码，跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
+在仓库根目录运行 pnpm 命令。两个应用和六个内部包的生产源码放在各自的 `src/` 下，测试、文档和配置与 `src/` 同级。跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
 
 `pnpm check` 检查 [依赖方向和导入路径](../../scripts/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查 [测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
 
@@ -20,6 +20,8 @@
 | [`@gec/content`](../../packages/content/README.md)         | 将数据包中的模板和模式定义转换为引擎规则。                           |
 | [`@gec/ai`](../../packages/ai/README.md)                   | 基础策略、搜索、规划与模型决策校验。                                 |
 | [`@gec/controllers`](../../packages/controllers/README.md) | 定义控制器契约，校验本地操作。                                       |
+
+[控制器](../../packages/controllers/README.md) 定义决策契约。[策略包](../../packages/ai/README.md) 依赖该契约，控制器不导入策略包。由 [Web 组装策略](../../apps/web/src/application/match/bots.ts)，调度 [搜索线程](../../apps/web/src/infrastructure/workers/search-worker.ts) 并释放对局资源。
 
 ## 从模板到对局
 
