@@ -13,9 +13,9 @@ import { LlmSettings } from "../../src/ui/components/Settings/LlmSettings";
 import {
   BattleStyle,
   ChatStyle,
-  Probe,
-  SamplingEditor,
-} from "../../src/ui/components/Settings/ModelTools";
+} from "../../src/ui/components/Settings/ModelStyle";
+import { Probe } from "../../src/ui/components/Settings/Probe";
+import { SamplingEditor } from "../../src/ui/components/Settings/SamplingEditor";
 
 const override = { className: "override" };
 const close = () => {};
