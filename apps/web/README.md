@@ -16,6 +16,10 @@
 
 [单机与回放](application/match.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停时取消正在等待的人机决策，恢复时按当前局面重新请求。即使旧控制器忽略取消信号，它的结果也不能提交。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
 
+LLM 会话和 MCTS 搜索线程按局、按座位隔离。玩家接管队友时释放该座位的资源，其他座位继续使用原有会话或线程。整段推进回滚时释放本局的人机资源，后续决策从恢复的局面重新开始。结算和退出时释放全部资源。
+
+续局时按当前设备的配置 [检查人机是否可用](application/room.ts)。缺少模型配置、禁用策略或浏览器不支持搜索时，可以取消续局并重新配置，也可以确认将不可用的座位改为基础人机。远程密钥不随存档迁移，已应用的密钥若被服务拒绝，本次决策回退，下一次仍尝试调用模型。[回放](application/record.ts) 只执行已记录的指令，不请求模型或启动搜索。相关验证见 [存档与回放测试](tests/integration/modes/record.test.ts)、[LLM 续局测试](tests/e2e/llm-bot.spec.ts) 和 [MCTS 续局测试](tests/e2e/mcts-bot.spec.ts)。
+
 [任务边界](infrastructure/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](infrastructure/services.ts) 的 Layer 提供。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
 
 异步服务在 `runTask` 前注入，同步存储通过 `runSync` 使用同组服务，测试可以替换为内存或故障实现。联机协商失败由 `SignalFailure` 表示，关闭房间时需中断等待并关闭底层连接。中断沿用 `AbortSignal` 的原因，程序缺陷不走预期服务错误的恢复分支。
@@ -74,7 +78,7 @@ pnpm evaluate:llm --help
 - **对局**。两种评测共用对手选项。`--opponent basic` 使用房间里的基础人机，`--opponent light` 使用不进行推演的启发式策略。每局使用独立的 [整局会话](../../packages/controllers/docs/ai.md#会话方式)，交换先后手时清空记录，可调整 [上下文档位](../../packages/controllers/docs/ai.md#上下文管理)。终端仅统计至少采用一次模型操作的对局胜率。服务报告缓存命中量时，终端单独列出输入中命中的 Token 数。
 - **时限**。`--decision-seconds` 默认 30 秒，超时只回退当前决策。`--timeout-seconds` 默认 3600 秒，`--max-decisions` 默认每局全桌 20000 次。整轮超时或单局决策超限会中止评测，保留已完成对局，不将未完成对局算作平局。
 
-每次运行在 `test-results/llm/run-*` 下写入 `config.json` 和逐局的 `games.jsonl`。用 `--output` 更换根目录。`--details` 另写 `decisions.jsonl`，只记录参测座位的决策阶段、耗时、结果、档位和用量，不记录密钥、提示词或回复正文。
+每次运行在 `test-results/llm/run-*` 下写入 `config.json` 和逐局的 `games.jsonl`。用 `--output` 更换根目录。`--details` 另写 `decisions.jsonl`，记录参测座位的决策阶段、耗时、结果、档位、历史条数和用量，不记录密钥、提示词或回复正文。
 
 整轮完成后查看 `report.json` 的 `total`、`byCharacter` 和 `bySeat`。座位 0 先手，1 后手。总胜率按全部对局计算，`withModel` 只统计至少采用一次模型操作的对局，`fallbackOnly` 记录全部非唯一决策都由基础人机接手的局数。
 
@@ -84,7 +88,7 @@ pnpm evaluate:llm --help
 | `model.legalRate`                                 | 采用的回复数除以收到的文本回复数，含非法回复，不含超时和未收到文本的请求。没有回复时为 `null` |
 | `model.fallbacks`                                 | 回退总次数，按超时、非法回复、调用失败和不可用拆分                                            |
 | `model.latency`                                   | 实际调用模型的决策耗时，含回退，`medianMs` 和 `p95Ms` 分别为中位数和 P95                      |
-| `model.usage`                                     | 服务上报的输入和输出用量，某项有缺失时省略该项总量                                            |
+| `model.usage`                                     | 服务上报的用量，`cachedInput` 是输入中命中缓存的部分。某项有缺失时省略该项总量                |
 
 #### 单挑 MCTS 对战
 

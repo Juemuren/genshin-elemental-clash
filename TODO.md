@@ -29,7 +29,6 @@
 - [ ] [完善故事模式](docs/proposals/完善故事模式.md)
 - [ ] [完善角色与手牌](docs/proposals/完善角色与手牌.md)
 - [ ] [目标与伤害的结算顺序](docs/proposals/目标与伤害的结算顺序.md)
-- [ ] [高级人工智能](docs/proposals/高级人工智能.md)
 
 ### 工程与维护
 
