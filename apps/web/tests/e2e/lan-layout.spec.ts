@@ -48,7 +48,7 @@ test("小屏联机选角可阅读技能并保持触控尺寸", async ({ browser 
   await button(host, "粘贴回信码").tap();
   await button(host, "开始游戏").tap();
   const heading = (page: Page) =>
-    page.getByRole("heading", { name: /选择角色|等待其他玩家选角/ });
+    page.getByRole("heading", { name: /选择角色|等待其它玩家选角/ });
   await expect(heading(host)).toBeVisible();
   await expect(heading(guest)).toBeVisible();
   const picking = async () => {

@@ -33,20 +33,20 @@ export function validateProgram(
   )
     fail("锁定技须由事件触发且不能要求玩家支付或选取目标");
   let hasSource =
-    p.时机 === "受到有来源伤害前" || p.时机 === "受到其他角色伤害前";
+    p.时机 === "受到有来源伤害前" || p.时机 === "受到其它角色伤害前";
   const beforeDamage = hasSource || p.时机 === "受到伤害前";
   const otherPhase =
-    p.时机 === "其他角色进入开始阶段" ||
-    p.时机 === "其他角色进入出牌阶段" ||
-    p.时机 === "其他角色结束出牌阶段" ||
-    p.时机 === "其他角色进入结束阶段";
+    p.时机 === "其它角色进入开始阶段" ||
+    p.时机 === "其它角色进入出牌阶段" ||
+    p.时机 === "其它角色结束出牌阶段" ||
+    p.时机 === "其它角色进入结束阶段";
   const symbols = new Map<string, SlotKind>();
   if (typeof p.时机 === "object" && p.时机.事件 === "失去积分")
     symbols.set("失去数量", "number");
   if ("有牌" in p && p.有牌) {
     symbols.set("区域牌", "cards");
     if (p.有牌.持有者 === "事件角色") symbols.set("持有者", "character");
-    if (p.有牌.距离一的其他角色) symbols.set("邻近角色", "characters");
+    if (p.有牌.距离一的其它角色) symbols.set("邻近角色", "characters");
   }
   if (typeof p.时机 === "object" && p.时机.事件 === "牌移动后") {
     symbols.set("区域牌", "cards");
@@ -62,10 +62,10 @@ export function validateProgram(
     fail,
   );
   const damaged =
-    p.时机 === "对其他角色造成伤害后" ||
+    p.时机 === "对其它角色造成伤害后" ||
     p.时机 === "存活角色受到伤害后" ||
     p.时机 === "攻击牌造成伤害后" ||
-    p.时机 === "对其他存活角色造成伤害后";
+    p.时机 === "对其它存活角色造成伤害后";
   if (p.时机 === "用牌") symbols.set("首名目标", "character");
   else if ("发动" in p) {
     if (p.条件) {
@@ -396,7 +396,7 @@ export function validateProgram(
         )
           fail("角色牌上方须指定唯一牌堆");
         if (step.rankOf && (step.gained || step.subtype))
-          fail("点数筛选与其他筛选冲突");
+          fail("点数筛选与其它筛选冲突");
         if (step.rankOf) requireSymbol(step.rankOf.name, "cards");
         if (
           step.pile &&

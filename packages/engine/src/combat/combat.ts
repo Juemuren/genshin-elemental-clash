@@ -88,7 +88,7 @@ function respond(
   function responseId({ card, material, skill }: ResponseCard) {
     if (material === undefined) return String(card.id);
     const id = `当作:${material}:${card.kind}`;
-    // 首个选项沿用旧回放的编号，其他技能转换同一张牌时再区分来源。
+    // 首个选项沿用旧回放的编号，其它技能转换同一张牌时再区分来源。
     if (seen.has(id)) return `${id}:${skill}`;
     seen.add(id);
     return id;

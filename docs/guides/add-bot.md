@@ -48,7 +48,7 @@ function select({ cards, count }: Selection) {
 
 - **回合外响应**。二号位在一号位的回合响应时，`state.seat` 是 1，`state.turn` 是 0。自己的手牌从 `state.player.hand` 读取，手牌区数量用 `handCount`，两者可能不同。`fighters` 按座位排列，不含手牌。
 - **评估角色**。当前生命和行动点数读 `player.fighter.hp` 和 `player.fighter.ap`，上限读 `player.hp` 和 `player.ap`。隐藏牌的空牌名和零点数不能用作真实牌面。
-- **强制选择**。保留 [操作模板](../../packages/dsl/src/runtime/game.ts) 中的其他字段，只向 `cards` 填入恰好 `count` 个互不重复的候选牌编号。没有 `pass` 时必须选一个现有选项。
+- **强制选择**。保留 [操作模板](../../packages/dsl/src/runtime/game.ts) 中的其它字段，只向 `cards` 填入恰好 `count` 个互不重复的候选牌编号。没有 `pass` 时必须选一个现有选项。
 - **分配顺序**。`distribution.lanes` 依次接收指定张数。例如两个去向分别接收两张和一张时，`[7, 3, 9]` 把 7、3 交给第一个去向，9 交给第二个。有 `groupBy` 时只能在各组内排序。示例保留候选顺序。
 
 ## 接入房间

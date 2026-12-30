@@ -85,7 +85,7 @@ function draft(mode: Mode, players: number[], seed: number, seating: Seating) {
     return mode !== "身份模式" || (phase === 0 ? seat === 0 : seat > 0);
   }
   function choices(seat: number) {
-    // 同时选角时，其他玩家的确认不能改变本人的候选。
+    // 同时选角时，其它玩家的确认不能改变本人的候选。
     const used = new Set(mode === "弑神模式" ? picks.values() : []);
     const lord = picks.get(0);
     if (mode === "身份模式" && lord) used.add(lord);

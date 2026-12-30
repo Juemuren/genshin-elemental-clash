@@ -9,7 +9,7 @@ flowchart TD
     mcts[MCTS 人机] --> context[统一人机决策接口]
     basic[基础人机] --> context
     llm[LLM 人机] --> context
-    other[其他算法] --> context
+    other[其它算法] --> context
     context --> view[决策视图]
     context --> simulation[模拟能力]
     context --> goals[阵营与目标]
@@ -38,4 +38,4 @@ flowchart TD
 
 `iterations` 限制迭代次数。调用方可用 `expired` 检查时间预算，用 `yieldControl` 在迭代间让出执行权。超时只保留完整迭代，无完整迭代时操作为空。主动取消通过 `signal` 抛出，耗时的异步操作需自行响应信号。
 
-[对局适配器](src/search-match.ts) 的 `searchMatch` 接收当前请求、模式提供的模拟接口与预算。默认保留基础人机操作，并为每个候选尝试一种选牌。需要搜索其他组合时提供 `candidates`。默认模拟使用基础人机，超时未得到操作时也调用基础人机。接入示例与可选基准见 [单挑模拟测试](../../apps/web/tests/integration/modes/duel-simulation.test.ts)，设置环境变量 `DUEL_BENCH=1` 后在根目录运行 `pnpm exec vitest run duel-simulation --silent=false`。
+[对局适配器](src/search-match.ts) 的 `searchMatch` 接收当前请求、模式提供的模拟接口与预算。默认保留基础人机操作，并为每个候选尝试一种选牌。需要搜索其它组合时提供 `candidates`。默认模拟使用基础人机，超时未得到操作时也调用基础人机。接入示例与可选基准见 [单挑模拟测试](../../apps/web/tests/integration/modes/duel-simulation.test.ts)，设置环境变量 `DUEL_BENCH=1` 后在根目录运行 `pnpm exec vitest run duel-simulation --silent=false`。

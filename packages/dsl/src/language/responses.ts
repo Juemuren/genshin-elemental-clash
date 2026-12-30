@@ -17,7 +17,7 @@ export function 当有牌<T extends 响应时机>(
   有牌: 牌区条件 & {
     持有者:
       | "自己"
-      | (T extends "其他角色进入结束阶段"
+      | (T extends "其它角色进入结束阶段"
           ? "阶段角色"
           : T extends "受到有来源伤害前"
             ? "伤害来源"
@@ -102,7 +102,7 @@ export function 失去积分后(
 export const 减少生命上限 =
   (count: Amount): Step =>
   (s) => ({ kind: "reduceHPLimit", count: numberOf(count, s) });
-export const 本回合禁止其他角色 =
+export const 本回合禁止其它角色 =
   (operations: ("使用手牌" | "打出手牌")[], ...cards: string[]): Step =>
   () => ({ kind: "restrictOthers", operations, cards });
 export const 抵消本次伤害 = (count: Amount) => 立即执行(抵消伤害(count));

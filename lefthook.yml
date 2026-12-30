@@ -1,7 +1,9 @@
 pre-commit:
   jobs:
+    - name: terminology
+      run: node scripts/terminology.ts --staged
     - name: biome
       run: pnpm exec biome check --staged --no-errors-on-unmatched
     - name: markdown
       glob: "*.md"
-      run: pnpm check:markdown
+      run: pnpm check:markdown:syntax

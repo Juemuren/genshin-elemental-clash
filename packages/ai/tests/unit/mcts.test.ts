@@ -141,7 +141,7 @@ test("三方连续决策时，每个座位都会探索分支并优先选择自�
   }
 });
 
-test("领先阵营在小预算下仍会探索其他候选", async () => {
+test("领先阵营在小预算下仍会探索其它候选", async () => {
   const result = await searchMcts<string, string>(
     {
       sample: () => "",

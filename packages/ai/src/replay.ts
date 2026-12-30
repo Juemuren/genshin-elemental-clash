@@ -111,7 +111,7 @@ async function follow(
       return JSON.stringify(current) === expected
         ? { ...rules, state }
         : undefined;
-    // 不能猜测其他座位在真实对局中做了什么选择。
+    // 不能猜测其它座位在真实对局中做了什么选择。
     const answer = forcedAnswer(current);
     if (!answer) {
       metrics.replay = "ambiguous";

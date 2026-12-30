@@ -1,6 +1,6 @@
 import { 定义手牌, 定义技能 } from "@gec/dsl";
 import * as lang from "@gec/dsl/language";
-import { 从其他角色, 增加, 计算 } from "@gec/dsl/language/query";
+import { 从其它角色, 增加, 计算 } from "@gec/dsl/language/query";
 import { prepareGame } from "@gec/engine";
 import { Resolution } from "@gec/engine/core";
 import {
@@ -224,7 +224,7 @@ test("环形距离跳过阵亡角色，全场技能只修正一次", async () =>
     名称: "测试距离",
     类型: "锁定技",
     描述: "其它角色与其目标的距离加 1",
-    修正: [计算("距离", 增加(1), 从其他角色)],
+    修正: [计算("距离", 增加(1), 从其它角色)],
   });
   const book = {
     ...rules,

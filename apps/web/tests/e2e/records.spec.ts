@@ -109,7 +109,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await page.setViewportSize({ width: 568, height: 320 });
   const summary = button("继续对局").locator("small span");
   await summary.evaluate((el) => {
-    el.textContent = "国战模式 · 第 123456 轮 · 等待其他玩家响应";
+    el.textContent = "国战模式 · 第 123456 轮 · 等待其它玩家响应";
   });
   await expectInVisibleArea(button("继续对局"), "存档摘要");
   await expectInVisibleArea(button("对局记录"), "有自动存档时的末项");

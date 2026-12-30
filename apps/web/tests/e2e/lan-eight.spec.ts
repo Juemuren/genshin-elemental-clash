@@ -76,7 +76,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await Promise.all(
     pages.map((p) =>
       expect(
-        p.getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
+        p.getByRole("heading", { name: /选择角色|等待其它玩家选角/ }),
       ).toBeVisible(),
     ),
   );
@@ -133,7 +133,7 @@ test("八个页面连续入房、同步选角、断线暂停和保留座次", as
   await host.getByRole("option", { name: "7" }).click();
   await button(host, "开始游戏").click();
   await expect(
-    player(1).getByRole("heading", { name: /选择角色|等待其他玩家选角/ }),
+    player(1).getByRole("heading", { name: /选择角色|等待其它玩家选角/ }),
   ).toBeVisible();
   await player(6).close();
   await expect(host.getByRole("heading", { name: /6 \/ 7/ })).toBeVisible({

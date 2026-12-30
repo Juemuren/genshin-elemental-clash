@@ -135,7 +135,7 @@ export const matchStore = createStore<Match>((set, get) => {
         wait?.kind === "duel" && !wait.chosen
           ? wait.seats.find((i) => match.isLocal(state, i))
           : undefined;
-      // 接管时释放原座位的模型会话或搜索线程，其他座位继续使用各自的资源。
+      // 接管时释放原座位的模型会话或搜索线程，其它座位继续使用各自的资源。
       const controlled = controlledSeats(match, state);
       for (const seat of controlled)
         if (!localSeats.includes(seat)) match.releaseSeat(seat);

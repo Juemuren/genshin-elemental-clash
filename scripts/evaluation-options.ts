@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-// 依赖预设或其他参数的默认值在解析关联选项后再应用。
+// 依赖预设或其它参数的默认值在解析关联选项后再应用。
 type DefaultValue =
   | string
   | boolean

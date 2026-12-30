@@ -22,14 +22,14 @@ export function listens(timing: Program["时机"], event: Event) {
     case "造成或受到伤害后":
       return event.种类 === "伤害结算后";
     case "进入出牌阶段":
-    case "其他角色进入出牌阶段":
+    case "其它角色进入出牌阶段":
       return event.种类 === "进入阶段" && event.阶段 === "出牌阶段";
-    case "其他角色进入开始阶段":
+    case "其它角色进入开始阶段":
     case "进入开始阶段":
       return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
-    case "其他角色结束出牌阶段":
+    case "其它角色结束出牌阶段":
       return event.种类 === "结束阶段" && event.阶段 === "出牌阶段";
-    case "其他角色进入结束阶段":
+    case "其它角色进入结束阶段":
     case "进入结束阶段":
       return event.种类 === "进入阶段" && event.阶段 === "结束阶段";
     case "攻击牌指定目标后":
@@ -45,16 +45,16 @@ export function listens(timing: Program["时机"], event: Event) {
       return event.种类 === "使用手牌后";
     case "判定结果生效前":
       return event.种类 === timing;
-    case "对其他角色造成伤害后":
+    case "对其它角色造成伤害后":
     case "存活角色受到伤害后":
-    case "对其他存活角色造成伤害后":
+    case "对其它存活角色造成伤害后":
       return event.种类 === "伤害结算后";
     case "攻击牌造成伤害后":
     case "受到攻击牌伤害后":
       return event.种类 === "伤害结算后" && event.是攻击牌;
     case "任意角色受到伤害前":
     case "受到伤害前":
-    case "受到其他角色伤害前":
+    case "受到其它角色伤害前":
     case "受到有来源伤害前":
       return event.种类 === "伤害结算前";
     default:
@@ -147,10 +147,10 @@ export function activationFor(
     case "结束阶段":
     case "进入阶段": {
       const other =
-        program.时机 === "其他角色结束出牌阶段" ||
-        program.时机 === "其他角色进入开始阶段" ||
-        program.时机 === "其他角色进入出牌阶段" ||
-        program.时机 === "其他角色进入结束阶段";
+        program.时机 === "其它角色结束出牌阶段" ||
+        program.时机 === "其它角色进入开始阶段" ||
+        program.时机 === "其它角色进入出牌阶段" ||
+        program.时机 === "其它角色进入结束阶段";
       if (other === (event.角色 === c.自己)) return;
       break;
     }
@@ -211,11 +211,11 @@ export function activationFor(
         if (!c.获取角色信息(event.角色).存活) return;
         break;
       }
-      if (program.时机 === "对其他角色造成伤害后") {
+      if (program.时机 === "对其它角色造成伤害后") {
         if (event.来源 !== c.自己 || event.角色 === c.自己) return;
         break;
       }
-      if (program.时机 === "对其他存活角色造成伤害后") {
+      if (program.时机 === "对其它存活角色造成伤害后") {
         if (
           event.来源 !== c.自己 ||
           event.角色 === c.自己 ||
@@ -234,7 +234,7 @@ export function activationFor(
       if (program.时机 === "任意角色受到伤害前") break;
       if (event.角色 !== c.自己) return;
       if (program.时机 !== "受到伤害前" && !event.来源) return;
-      if (program.时机 === "受到其他角色伤害前" && event.来源 === c.自己)
+      if (program.时机 === "受到其它角色伤害前" && event.来源 === c.自己)
         return;
       break;
     default:

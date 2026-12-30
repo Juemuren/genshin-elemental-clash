@@ -142,7 +142,7 @@ test("按颜色整组分配后可重新分配并选择目标", async ({ page }) 
   await expect(log).toContainText("发动【智谋】亮出【");
   await expect(log).not.toContainText("获得");
   const own = panel.getByRole("region", { name: "收入手牌" });
-  const other = panel.getByRole("region", { name: /交给其他角色/ });
+  const other = panel.getByRole("region", { name: /交给其它角色/ });
   const red = await cards.filter({ hasText: /♥|♦/ }).count();
   expect(red).toBeGreaterThan(0);
   expect(red).toBeLessThan(total);

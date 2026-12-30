@@ -11,6 +11,6 @@ export type {
 export type Controller<T> = (request: DecisionRequest) => T;
 export type BotController = {
   (request: DecisionRequest, signal?: AbortSignal): Action | Promise<Action>;
-  /** 仅在引擎接受操作后通知该座位，结算可能还在等待其他角色响应。 */
+  /** 仅在引擎接受操作后通知该座位，结算可能还在等待其它角色响应。 */
   applied?(request: DecisionRequest, action: Action, after: PlayerState): void;
 };

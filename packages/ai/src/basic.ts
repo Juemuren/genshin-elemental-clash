@@ -173,7 +173,7 @@ function response(context: DecisionContext, option: AnswerOption) {
   const effects = cardEffects(
     "face" in option.label ? option.label.face.kind : "",
   );
-  // 只为影响人机响应评分的提示加权，其他提示不加分。
+  // 只为影响人机响应评分的提示加权，其它提示不加分。
   switch (title.kind) {
     case "selectCards":
       return giftReduction(prompt) * damageValue;

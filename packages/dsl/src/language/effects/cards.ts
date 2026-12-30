@@ -169,7 +169,7 @@ export function 可追加弃牌(执行: (数量: 数值) => Step): Step {
     };
   };
 }
-export function 其他角色轮流弃牌(
+export function 其它角色轮流弃牌(
   初始: Amount,
   递增: number,
   未弃置: (人: 角色) => Step,

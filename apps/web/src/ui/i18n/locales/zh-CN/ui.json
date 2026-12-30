@@ -402,7 +402,7 @@
     "returnToLobby": "返回房间大厅",
     "start": "开始游戏",
     "swap": "申请换座",
-    "waitingSelection": "等待其他玩家选角",
+    "waitingSelection": "等待其它玩家选角",
     "waitingStart": "等待房主开始游戏"
   },
   "lanExchange": {
@@ -598,7 +598,7 @@
     "group": "按{{property}}分组，每个槽位最多一组。",
     "hand": "收入手牌",
     "help": "将牌移入目标槽位，或移回待分配区。可直接拖动，也可先点击槽位再点击牌。",
-    "other": "交给其他角色",
+    "other": "交给其它角色",
     "range": "可分配 {{min}} 至 {{max}} 张",
     "recipient": "分配给指定角色。",
     "reset": "重新分配",

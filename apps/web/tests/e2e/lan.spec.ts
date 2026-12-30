@@ -104,7 +104,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   ).toHaveText("Enter");
   await host.keyboard.press("Enter");
   await expect(
-    host.getByRole("heading", { name: "等待其他玩家选角" }),
+    host.getByRole("heading", { name: "等待其它玩家选角" }),
   ).toBeVisible();
   await host.keyboard.press("Escape");
   const warning = "退出将取消本局，房主退出还会解散房间。确定退出？";
@@ -114,7 +114,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await expect(host.getByRole("dialog")).toContainText(warning);
   await host.getByRole("dialog").getByRole("button", { name: /取消/ }).click();
   await expect(
-    host.getByRole("heading", { name: "等待其他玩家选角" }),
+    host.getByRole("heading", { name: "等待其它玩家选角" }),
   ).toBeVisible();
   await guest.getByRole("button", { name: /琴/ }).click();
   await guestKey("Enter", 3);

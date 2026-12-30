@@ -6,7 +6,7 @@ import { type Amount, numberOf } from "../expressions";
 import { 自己, 角色 } from "../references";
 
 export const 阵亡: Step = () => ({ kind: "defeat" });
-export function 对距离一的其他角色(中心: 角色, 执行: (人: 角色) => Step): Step {
+export function 对距离一的其它角色(中心: 角色, 执行: (人: 角色) => Step): Step {
   const key = Symbol(),
     body = 执行(new 角色((s) => reference(key, s)));
   return (s) => {

@@ -61,7 +61,7 @@ test("单挑按决策座位校验，过期操作不改变局面", async () => {
   expect(frame(1).game.result).toBe("draw");
 });
 
-test("联机费用只覆盖自己的手牌，预览其他明牌时允许缺项", async () => {
+test("联机费用只覆盖自己的手牌，预览其它明牌时允许缺项", async () => {
   const { frame } = await duel("迪卢克", "琴", 42);
   const own = frame(0);
   const [hand] = own.game.player.hand;

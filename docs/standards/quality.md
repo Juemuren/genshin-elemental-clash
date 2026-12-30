@@ -7,7 +7,7 @@
 - 需要真实模板且跨越多个包的引擎场景放在 [根目录集成测试](../../tests/integration/)，通过 [模板查询](../../tests/fixtures/templates.ts) 按名称取牌和技能。仅供测试的引擎和内容接口通过 `@gec/engine/testing` 和 `@gec/content/testing` 导出，生产代码禁止使用。
 - 根目录的 `tests/unit/` 验证仓库工具。`pnpm typecheck` 分开检查各包生产代码，再统一检查测试、编译期契约和配置。
 
-在仓库根目录运行 `pnpm --filter @gec/engine test` 可单独运行引擎包的 Vitest 测试。替换包名即可检查其他工作区。修改引擎后还应运行 `pnpm test:integration`，覆盖根目录和 Web 应用中的对局场景。
+在仓库根目录运行 `pnpm --filter @gec/engine test` 可单独运行引擎包的 Vitest 测试。替换包名即可检查其它工作区。修改引擎后还应运行 `pnpm test:integration`，覆盖根目录和 Web 应用中的对局场景。
 
 ## 测试原则
 
@@ -52,6 +52,8 @@ pnpm check  # 检查规则、格式、工作区边界、界面文案引用和联
 pnpm lint   # 仅检查规则
 pnpm format # 写入格式化结果
 ```
+
+代码和文档统一使用「其它」。运行 `pnpm check:terminology` 检查用词，运行 `pnpm format:terminology` 修复工作区文件。[用词脚本](../../scripts/terminology.ts) 跳过自身。提交时只检查暂存版本，修复后需重新暂存相应改动。
 
 检查 [完整分派](coding.md#条件分支) 时同时运行 `pnpm typecheck` 和 `pnpm check`。TypeScript 验证 `satisfies never` 和 `Record` 映射。Biome 的 `useExhaustiveSwitchCases` 开启了 `requireExplicitCase`，即使有 `default` 也会检查缺失的 `case`。Biome 可能无法推断跨包类型，审阅时仍要确认完整分派有穷尽断言、映射键集独立于待检查的表。
 

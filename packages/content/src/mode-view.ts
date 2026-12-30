@@ -203,7 +203,7 @@ export function visibleRelation(view: PlayerState, seat: number) {
   return division satisfies never;
 }
 
-// 只能依据公开身份和本人目标推断关键角色落败的影响，不能检查其他存活者的暗身份。
+// 只能依据公开身份和本人目标推断关键角色落败的影响，不能检查其它存活者的暗身份。
 export function targetGoal(view: PlayerState, seat: number) {
   const relation = visibleRelation(view, seat);
   const mode = modeTemplates.get(view.mode);

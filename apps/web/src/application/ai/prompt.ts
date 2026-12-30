@@ -171,7 +171,7 @@ const decisions = {
   discard: {
     question: "弃置哪些牌",
     guidance:
-      "比较保留不同手牌组合的价值。考虑其他玩家行动时可能需要的响应牌，以及下回合能用上的牌和技能。",
+      "比较保留不同手牌组合的价值。考虑其它玩家行动时可能需要的响应牌，以及下回合能用上的牌和技能。",
     rules: [],
     options: originalOptions,
   },

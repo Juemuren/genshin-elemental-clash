@@ -22,7 +22,7 @@ test("引擎等待非本地座位操作，应用层才推进无为人机", async
   expect((await match.start(42)).state.turn).toBe(1);
 });
 
-test("按座位注入异步人机，决策快照隔离其他手牌和引擎状态", async () => {
+test("按座位注入异步人机，决策快照隔离其它手牌和引擎状态", async () => {
   const phases: string[] = [];
   const match = createMatch("单挑模式", setup, {
     0: async (request) => {
@@ -62,7 +62,7 @@ test("按座位注入异步人机，决策快照隔离其他手牌和引擎状�
   ).toBe(true);
 });
 
-test("国战人机收到亮将询问，看不到其他座位的暗将", async () => {
+test("国战人机收到亮将询问，看不到其它座位的暗将", async () => {
   let asked = false;
   const match = createMatch(
     "国战模式",

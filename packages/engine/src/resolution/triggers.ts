@@ -28,7 +28,7 @@ export function responseAt(
       return event.种类 === "指定攻击牌目标后";
     if (时机 === "任意角色进入开始阶段")
       return event.种类 === "进入阶段" && event.阶段 === "开始阶段";
-    if (时机 === "其他角色使用手牌后")
+    if (时机 === "其它角色使用手牌后")
       return event.种类 === "使用手牌后" && event.角色 !== self;
     if (时机 === "攻击牌指定目标后")
       return event.种类 === "指定攻击牌目标后" && event.来源 === self;
@@ -49,7 +49,7 @@ export function responseAt(
         readContext(game, seat, event).获取卡牌信息(event.卡牌).子类型 ===
           "攻击牌"
       );
-    if (时机 === "其他角色进入结束阶段")
+    if (时机 === "其它角色进入结束阶段")
       return (
         event.种类 === "进入阶段" &&
         event.阶段 === "结束阶段" &&

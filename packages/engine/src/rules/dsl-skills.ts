@@ -104,7 +104,7 @@ function automaticResponse(
     }
     if (持有者 === "事件角色")
       locals.push({ kind: "character", name: "持有者", value: owner });
-    if (rule.有牌.距离一的其他角色) {
+    if (rule.有牌.距离一的其它角色) {
       const ctx = readContext(game, seat, event);
       locals.push({
         kind: "characters",
