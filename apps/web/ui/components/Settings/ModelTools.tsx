@@ -33,8 +33,9 @@ import type { SettingsState } from "../../hooks/useSettings";
 import { copy } from "../../i18n";
 import { choiceField } from "../../styles/choiceField";
 import { spacing } from "../../styles/tokens";
-import { IconButton } from "../Button";
+import { Button, CloseButton, IconButton } from "../Button";
 import { HelpTip } from "../HelpTip";
+import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { ModelChoice, SettingChoice } from "./SettingChoice";
 
 type ProfileProps = Pick<SettingsState, "llmProfile" | "setLlmProfile">;
@@ -483,6 +484,58 @@ export function ServiceEditor() {
     </aside>
   );
 }
+function ProbeCaption<P>({
+  label,
+  value,
+  source,
+}: ExactProps<{ label: string; value: string; source?: string }, P>) {
+  const { t } = useTranslation();
+  const preview = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <div
+        data-caption=""
+        css={{
+          display: "flex",
+          alignItems: "center",
+          gap: spacing.sm,
+          flexWrap: "wrap",
+        }}
+      >
+        <strong>{label}</strong>
+        {source && <small css={{ color: "var(--text-muted)" }}>{source}</small>}
+        <div css={{ marginLeft: "auto" }}>
+          <Button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${copy(t, "llm.expand")} ${label}`}
+            disabled={!value.trim()}
+            onClick={() => preview.current?.showModal()}
+          >
+            {copy(t, "llm.expand")}
+          </Button>
+        </div>
+      </div>
+      <Panel
+        ref={preview}
+        onClose={(event) => event.stopPropagation()}
+        layout={{ width: 960, height: 760, scroll: "body" }}
+        aria-label={label}
+      >
+        <PanelHeader>
+          <strong>{label}</strong>
+          <CloseButton
+            label={copy(t, "common.close")}
+            onClick={() => preview.current?.close()}
+          />
+        </PanelHeader>
+        <PanelScrollBody>
+          <p>{value}</p>
+        </PanelScrollBody>
+      </Panel>
+    </>
+  );
+}
 type ProbeResult = (
   | Awaited<ReturnType<typeof runProbe>>
   | { kind: "probeFailed"; detail: string }
@@ -510,6 +563,9 @@ export function Probe<P>({
   const pending = useRef<AbortController | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const isSample = selected === "sample";
+  const presetSource = isSample
+    ? copy(t, "llm.battleSample")
+    : copy(t, "llm.simulated");
   const presets = { ...examples, sample, custom: undefined };
   const preset = presets[selected];
   const prompt = preset?.prompt ?? (isSample ? "" : llmProfile.testPrompt);
@@ -630,7 +686,11 @@ export function Probe<P>({
           }}
         />
       </div>
-      <strong data-caption="">{copy(t, "llm.prompt")}</strong>
+      <ProbeCaption
+        label={copy(t, "llm.prompt")}
+        value={prompt}
+        source={selected === "custom" ? copy(t, "llm.custom") : presetSource}
+      />
       <textarea
         aria-label={copy(t, "llm.prompt")}
         rows={6}
@@ -641,7 +701,7 @@ export function Probe<P>({
           setLlmProfile({ testPrompt: e.target.value });
         }}
       />
-      <strong data-caption="">{copy(t, "llm.constraint")}</strong>
+      <ProbeCaption label={copy(t, "llm.constraint")} value={schema} />
       <textarea
         aria-label={copy(t, "llm.constraint")}
         rows={7}

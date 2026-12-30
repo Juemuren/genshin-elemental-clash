@@ -153,6 +153,18 @@ test("本地服务测试和对局共用模型，改端口后重新确认", async
   }
   await page.getByRole("combobox", { name: "测试用例" }).click();
   await page.getByRole("option", { name: "实战样本" }).click();
+  for (const label of ["Prompt", "JSON Schema"]) {
+    await page.getByRole("button", { name: `放大查看 ${label}` }).click();
+    const preview = page.getByRole("dialog", { name: label, exact: true });
+    const content = await preview.locator("p").textContent();
+    expect(content?.trim()).toBeTruthy();
+    await preview.getByRole("button", { name: "关闭" }).click();
+    expect(
+      await page
+        .getByRole("textbox", { name: label, exact: true })
+        .inputValue(),
+    ).toBe(content);
+  }
   await page.route(
     "http://127.0.0.1:11434/v1/chat/completions",
     async (route) => {
@@ -846,6 +858,10 @@ test("工作台保存对战风格和采样参数，支持自定义测试、取�
   await run.click();
   await expect(page.getByText(/已收到回复/)).toBeVisible();
   await schema.fill("{");
+  await page.getByRole("button", { name: "放大查看 JSON Schema" }).click();
+  const enlarged = page.getByRole("dialog", { name: "JSON Schema" });
+  await expect(enlarged.locator("p")).toHaveText("{");
+  await enlarged.getByRole("button", { name: "关闭" }).click();
   await run.click();
   await expect(page.getByText("Schema 无效")).toBeVisible();
   const spec =
