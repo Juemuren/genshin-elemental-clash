@@ -9,13 +9,13 @@ import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { radius, spacing, typography } from "../../styles/tokens";
 import { ButtonIcon, CloseButton } from "../Button";
-import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
 import { BossKey } from "./BossKey";
 import { useFullscreen } from "./hooks";
 import { LlmSettings } from "./LlmSettings";
 import { MctsSettings } from "./MctsSettings";
 import { SettingChoice } from "./SettingChoice";
+import { SettingToggle } from "./SettingToggle";
 
 const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
 
@@ -174,8 +174,6 @@ export function Settings<P>({
   const id = useId();
   const [active, setActive] =
     useState<(typeof tabs)[number]>("interfaceSettings");
-  const targetId = useId();
-  const hintId = useId();
   const title = copy(t, "menu.settings");
   return (
     <>
@@ -287,24 +285,11 @@ export function Settings<P>({
             aria-labelledby={`${id}-controlSettings`}
             hidden={active !== "controlSettings"}
           >
-            <div>
-              <label htmlFor={targetId}>
-                {copy(t, "settings.autoSelectTarget")}
-              </label>
-              <HelpTip
-                id={hintId}
-                label={copy(t, "settings.autoSelectTargetHelp")}
-                text={copy(t, "settings.autoSelectTargetHint")}
-              />
-              <input
-                id={targetId}
-                style={{ marginInlineStart: "auto" }}
-                aria-describedby={hintId}
-                type="checkbox"
-                checked={autoSelectTarget}
-                onChange={(event) => setAutoSelectTarget(event.target.checked)}
-              />
-            </div>
+            <SettingToggle
+              setting="autoSelectTarget"
+              enabled={autoSelectTarget}
+              onChange={setAutoSelectTarget}
+            />
             {(["keyboard", "gamepad"] as const).map((device) => (
               <label key={device}>
                 {copy(

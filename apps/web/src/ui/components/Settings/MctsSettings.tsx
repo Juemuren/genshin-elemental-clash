@@ -9,8 +9,8 @@ import { spacing } from "../../styles/tokens";
 import { Button, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { ConfigurableSetting } from "./ConfigurableSetting";
 import { SettingChoice } from "./SettingChoice";
+import { SettingToggle } from "./SettingToggle";
 
 type Props = Pick<
   SettingsState,
@@ -34,7 +34,7 @@ export function MctsSettings<P>({
   const title = copy(t, "mcts.title");
   return (
     <>
-      <ConfigurableSetting
+      <SettingToggle
         setting="mcts"
         enabled={mctsBot}
         onChange={setMctsBot}

@@ -20,12 +20,12 @@ import {
 import { CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { ConfigurableSetting } from "./ConfigurableSetting";
 import { BattleStyle, ChatStyle } from "./ModelStyle";
 import { Probe } from "./Probe";
 import { SamplingEditor } from "./SamplingEditor";
 import { ServiceEditor } from "./ServiceEditor";
 import { SettingChoice } from "./SettingChoice";
+import { SettingToggle } from "./SettingToggle";
 
 const workspace = css({
   display: "grid",
@@ -203,7 +203,7 @@ export function LlmSettings<P>({
   }
   return (
     <>
-      <ConfigurableSetting
+      <SettingToggle
         setting="llm"
         enabled={llmBot}
         onChange={setLlmBot}

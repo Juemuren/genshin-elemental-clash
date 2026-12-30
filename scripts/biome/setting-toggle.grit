@@ -1,0 +1,5 @@
+JsPropertyObjectMember(name=$selector, value=$styles) where {
+  $selector <: r"(?is).*\[\s*type\s*=\s*[^a-z]*checkbox\b.*",
+  $styles <: r"(?s).*\bmargin\w*\s*:\s*[^,}]*\bauto\b.*",
+  register_diagnostic(span=$selector, message="请在父容器中排列开关与相邻控件，避免用复选框选择器统一分配剩余空间。", severity="error")
+}

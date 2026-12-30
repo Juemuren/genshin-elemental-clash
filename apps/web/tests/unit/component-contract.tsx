@@ -17,6 +17,8 @@ import {
 import { Probe } from "../../src/ui/components/Settings/Probe";
 import { SamplingEditor } from "../../src/ui/components/Settings/SamplingEditor";
 
+import { SettingToggle } from "../../src/ui/components/Settings/SettingToggle";
+
 const override = { className: "override" };
 const close = () => {};
 // @ts-expect-error 懒加载入口同样拒绝样式透传。
@@ -48,6 +50,14 @@ declare const settings: ComponentProps<typeof Settings>;
 <Settings {...settings} />;
 // @ts-expect-error 拒绝额外的外部样式。
 <Settings {...settings} {...override} />;
+const toggle = { enabled: true, onChange: close };
+<SettingToggle {...toggle} setting="autoSelectTarget" />;
+// @ts-expect-error 自动选择目标没有配置入口。
+<SettingToggle {...toggle} setting="autoSelectTarget" configure={close} />;
+// @ts-expect-error 可配置的开关必须提供配置操作。
+<SettingToggle {...toggle} setting="boss" />;
+// @ts-expect-error 不能通过展开属性改写开关行的布局。
+<SettingToggle {...toggle} setting="llm" configure={close} {...override} />;
 declare const llmSettings: ComponentProps<typeof LlmSettings>;
 <LlmSettings {...llmSettings} />;
 // @ts-expect-error 拒绝额外的外部样式。

@@ -10,8 +10,8 @@ import { spacing } from "../../styles/tokens";
 import { Button, CloseButton } from "../Button";
 import { HelpTip } from "../HelpTip";
 import { Panel, PanelHeader, PanelScrollBody } from "../Panel";
-import { ConfigurableSetting } from "./ConfigurableSetting";
 import { SettingChoice } from "./SettingChoice";
+import { SettingToggle } from "./SettingToggle";
 
 export function BossKey<P>({
   bossKey,
@@ -53,7 +53,7 @@ export function BossKey<P>({
   const url = bossUrl(bossKey);
   return (
     <>
-      <ConfigurableSetting
+      <SettingToggle
         setting="boss"
         enabled={bossKey.enabled}
         onChange={(enabled) => setBossKey({ enabled })}

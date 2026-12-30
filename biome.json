@@ -28,6 +28,10 @@
       "plugins": ["./scripts/biome/message-branches.grit"]
     },
     {
+      "includes": ["apps/web/src/ui/components/Settings/**"],
+      "plugins": ["./scripts/biome/setting-toggle.grit"]
+    },
+    {
       "includes": [
         "apps/web/src/ui/components/Settings/**",
         "!apps/web/src/ui/components/Settings/SettingChoice.tsx"
