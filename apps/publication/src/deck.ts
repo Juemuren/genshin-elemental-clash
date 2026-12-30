@@ -179,11 +179,16 @@ export function examples() {
 }
 
 // 只替换指定标题下紧邻的图片段落，保留手写正文。
+// 链接以 docs/user/rules.md 所在目录为基准，阅读版也用它匹配内嵌插图。
+export function exampleLink(path: string) {
+  return `../../assets/cards/examples/${path}.svg`;
+}
+
 export function rulesWithImages(source: string, files: Map<string, Example>) {
   const sections = new Map<string, string[]>();
   for (const [path, { title, name }] of files) {
     const lines = sections.get(title) ?? [];
-    lines.push(`![${name}](../../assets/cards/examples/${path}.svg)`);
+    lines.push(`![${name}](${exampleLink(path)})`);
     sections.set(title, lines);
   }
   let result = source;

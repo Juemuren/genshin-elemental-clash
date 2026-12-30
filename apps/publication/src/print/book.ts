@@ -1,7 +1,7 @@
 import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
 import { version } from "../../../../package.json";
-import type { Card, Example } from "../deck";
+import { type Card, type Example, exampleLink } from "../deck";
 import coverTemplate from "./book-cover.html?raw";
 
 function illustration(svg: string) {
@@ -73,7 +73,6 @@ export function rulesBook(source: string, files: Map<string, Example>) {
   // 独立印刷的规则保留图鉴条目名称，去掉指向 Markdown 文件的链接。
   const printable = source.replace(/\[([^\]]+)\]\(archives\.md#[^)]+\)/g, "$1");
   const images = new Map<string, string>();
-  for (const [path, { svg }] of files)
-    images.set(`../../../assets/cards/examples/${path}.svg`, svg);
+  for (const [path, { svg }] of files) images.set(exampleLink(path), svg);
   return book("游戏规则", printable, undefined, images);
 }
