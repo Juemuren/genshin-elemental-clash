@@ -1,5 +1,5 @@
-import { fighterAt } from "@gec/engine/types";
-import { useMemo } from "react";
+import { fighterAt, type GameEvent } from "@gec/engine/types";
+import { useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useMatch } from "../../hooks/useMatch";
 import { copy, entity, formatMessage } from "../../i18n";
@@ -27,11 +27,38 @@ export function MatchScreen(props: MatchProps) {
   const { game } = props;
   const { t } = useTranslation();
   const events = useMatch((state) => state.events);
+  const [revealed, reveal] = useState(-1);
   const lastEvent = events.at(-1);
   const restoredEventCount = useMatch((state) => state.restoredEventCount);
   const liveEvents = useMemo(
     () => (restoredEventCount ? events.slice(restoredEventCount) : events),
     [events, restoredEventCount],
+  );
+  const log = useMemo(
+    () =>
+      game.result
+        ? events
+        : events.filter(
+            ({ id, message }, index) =>
+              index < restoredEventCount ||
+              message.kind !== "judged" ||
+              id <= revealed,
+          ),
+    [events, game.result, restoredEventCount, revealed],
+  );
+  const awaitingJudgment = log.length !== events.length && !!game.decision;
+  const playerGame = useMemo(
+    () =>
+      awaitingJudgment
+        ? {
+            ...game,
+            decision: undefined,
+            offers: [],
+            preview: [],
+            activationSkill: undefined,
+          }
+        : game,
+    [awaitingJudgment, game],
   );
   return (
     <S.Board>
@@ -57,16 +84,24 @@ export function MatchScreen(props: MatchProps) {
             </div>
           </S.Result>
         ) : (
-          <Broadcast events={liveEvents} />
+          <Broadcast
+            reveal={reveal}
+            prioritizeJudgment={awaitingJudgment}
+            events={liveEvents}
+            replacing={game.decision?.kind === "replaceJudgmentPrompt"}
+          />
         )}
       </S.Center>
-      <PlayerView {...props} />
+      <PlayerView {...props} game={playerGame} log={log} />
       {props.help && <Help close={props.closeHelp} seat={game.seat} />}
     </S.Board>
   );
 }
 
-function PlayerView(props: MatchProps) {
+function PlayerView({
+  log,
+  ...props
+}: MatchProps & { log: readonly GameEvent[] }) {
   const view = usePlayerView(props);
   const observation = useMatch((s) => s.observation);
   const {
@@ -74,7 +109,6 @@ function PlayerView(props: MatchProps) {
     help,
     t,
     locked,
-    events,
     pile,
     openPile,
     closePile,
@@ -158,7 +192,7 @@ function PlayerView(props: MatchProps) {
         }
         inspect={details.bind}
         game={game}
-        events={events}
+        events={log}
         inert={help}
       />
       <PlayerFooter key={`footer:${game.seat}`} view={view} />
