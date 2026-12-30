@@ -63,7 +63,7 @@ test("保留历史记录时可以从预设网址后退返回游戏", async ({ pa
   await page.getByRole("checkbox", { name: "老板键" }).check();
   await page.getByRole("button", { name: "老板键配置" }).click();
   await page.getByRole("combobox", { name: "跳转目标" }).click();
-  await page.getByText("Google 文档", { exact: true }).click();
+  await page.getByRole("option", { name: /Google/ }).click();
   const replace = page.getByRole("checkbox", { name: "替换当前历史记录" });
   await page.getByRole("button", { name: /替换当前历史记录.*说明/ }).click();
   await expect(page.getByRole("tooltip")).toBeVisible();
