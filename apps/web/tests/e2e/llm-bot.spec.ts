@@ -372,22 +372,23 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     ],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const memory = page.getByRole("combobox", { name: "会话方式" });
-    await expect(memory).toContainText("整局会话");
+    const memory = page.getByRole("checkbox", { name: "对局记忆" });
+    await expect(memory).toBeChecked();
     const context = page.getByRole("combobox", { name: "上下文档位" });
-    for (const edge of ["left", "right"] as const)
-      expectWithin(
-        (await screenBox(memory))[edge],
-        (await screenBox(context))[edge],
-        tolerance.contract,
-      );
-    await memory.click();
-    await expect(page.getByRole("option")).toHaveText([
-      "整局会话",
-      "仅复用规则",
-      "独立请求",
-    ]);
-    await page.getByRole("option", { name: "整局会话" }).click();
+    const help = page.getByRole("button", { name: "对局记忆说明" });
+    await help.click();
+    await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
+    await help.click();
+    expectWithin(
+      (await screenBox(memory)).right,
+      (await screenBox(context)).right,
+      tolerance.contract,
+    );
+    expectWithin(
+      screenPoint(await screenBox(memory)).y,
+      screenPoint(await screenBox(help)).y,
+      tolerance.contract,
+    );
     await page.getByRole("combobox", { name: "服务预设" }).click();
     await page.getByRole("option", { name: provider }).click();
     await expect(address).toHaveValue(base);
@@ -783,10 +784,9 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     await page.getByRole("combobox", { name }).click();
     await page.getByRole("option", { name: option, exact: true }).click();
   }
-  await choose("会话方式", "仅复用规则");
-  await expect(page.getByRole("combobox", { name: "会话方式" })).toContainText(
-    "仅复用规则",
-  );
+  const memory = page.getByRole("checkbox", { name: "对局记忆" });
+  await expect(memory).toBeChecked();
+  await memory.uncheck();
   const context = page.getByRole("combobox", { name: "上下文档位" });
   const help = page.getByRole("button", { name: "上下文档位说明" });
   const hint = page.locator(
@@ -837,9 +837,7 @@ test("工作台保存风格和采样参数，支持自定义测试、取消和�
     "稳健反击",
   );
   await expect(context).toContainText("核心规则");
-  await expect(page.getByRole("combobox", { name: "会话方式" })).toContainText(
-    "仅复用规则",
-  );
+  await expect(memory).not.toBeChecked();
   await expect(page.getByRole("combobox", { name: "采样" })).toContainText(
     "创意",
   );

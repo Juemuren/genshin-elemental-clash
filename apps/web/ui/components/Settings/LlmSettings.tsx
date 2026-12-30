@@ -1,5 +1,5 @@
 import { css } from "@emotion/react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import {
@@ -86,7 +86,7 @@ const workspace = css({
     userSelect: "text",
     lineHeight: typography.lineHeight.reading,
   },
-  "textarea,input": {
+  "textarea,input:not([type=checkbox])": {
     width: "100%",
     minWidth: 0,
     boxSizing: "border-box",
@@ -150,6 +150,7 @@ export function LlmSettings<P>({
 }: ExactProps<Props, P>) {
   const { t } = useTranslation();
   const workbench = useRef<HTMLDialogElement>(null);
+  const memoryId = useId();
   const status = useStore(llmRuntime.state);
   const [testing, setTesting] = useState(false);
   const service = llmProvider === "remote" || llmProvider === "local";
@@ -238,24 +239,6 @@ export function LlmSettings<P>({
                     format={(key) => copy(t, `llm.${key}`)}
                     onChange={setLlmProvider}
                   />
-                  <span>
-                    {copy(t, "llm.memory")}
-                    <HelpTip
-                      label={copy(t, "llm.memoryHelp")}
-                      text={copy(
-                        t,
-                        service ? "llm.serviceMemoryHint" : "llm.memoryHint",
-                      )}
-                    />
-                  </span>
-                  <SettingChoice
-                    placement="anchor"
-                    name="memory"
-                    label={copy(t, "llm.memory")}
-                    value={llmProfile.memory}
-                    format={(key) => copy(t, `llm.memory_${key}`)}
-                    onChange={(memory) => setLlmProfile({ memory })}
-                  />
                   <span
                     css={{
                       display: "flex",
@@ -286,6 +269,21 @@ export function LlmSettings<P>({
                     format={(seconds) => copy(t, "bots.seconds", { seconds })}
                     onChange={setLlmTimeout}
                   />
+                  <span css={{ gridColumn: "1 / -1" }}>
+                    <label htmlFor={memoryId}>{copy(t, "llm.memory")}</label>
+                    <HelpTip
+                      label={copy(t, "llm.memoryHelp")}
+                      text={copy(t, "llm.memoryHint")}
+                    />
+                    <input
+                      id={memoryId}
+                      type="checkbox"
+                      checked={llmProfile.memory}
+                      onChange={(event) =>
+                        setLlmProfile({ memory: event.target.checked })
+                      }
+                    />
+                  </span>
                 </div>
                 {service ? (
                   <ServiceEditor />

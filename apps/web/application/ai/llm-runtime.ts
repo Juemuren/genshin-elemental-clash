@@ -122,7 +122,7 @@ export function createLlmRuntime() {
   }
   let style: string = styles.sport;
   let context: Settings["llmProfile"]["context"] = "auto";
-  let memory: Settings["llmProfile"]["memory"] = "match";
+  let memory = true;
   function setProfile(profile: Settings["llmProfile"]) {
     context = profile.context;
     memory = profile.memory;
@@ -208,8 +208,7 @@ export function createLlmRuntime() {
           seat: number;
           source: NonNullable<typeof active>;
           model: TextModel;
-          mode: typeof memory;
-          history: ReturnType<typeof decisionHistory>;
+          history?: ReturnType<typeof decisionHistory>;
         }
       | undefined;
     let pending:
@@ -227,7 +226,7 @@ export function createLlmRuntime() {
       action,
       after,
     ) => {
-      if (pending?.request !== request || !session) return;
+      if (pending?.request !== request || !session?.history) return;
       session.history.record(request, action, after, pending.outcome);
       pending = undefined;
     };
@@ -264,34 +263,29 @@ export function createLlmRuntime() {
         finish("unavailable");
         return report(decideBasic(request), "基础人机回退（模型未就绪）");
       }
-      // 单次调用没有对局归属，不能和其他调用共享历史。
-      const mode = match ? memory : "independent";
+      // 固定资料始终可复用。只有开启对局记忆时才记录操作。
       if (
         session &&
-        (session.source !== current ||
-          session.mode !== mode ||
-          session.seat !== request.state.seat)
+        (session.source !== current || session.seat !== request.state.seat)
       )
         close();
-      if (mode !== "independent" && !session) {
+      if (match && !session) {
         session = {
           seat: request.state.seat,
           source: current,
-          mode,
           // 即使服务无原生会话，也按座位隔离超限记录。
           model: current.model.forSeat?.() ?? {
             generate: (...args) => current.model.generate(...args),
             fits: current.model.fits?.bind(current.model),
             close() {},
           },
-          history: decisionHistory(),
         };
         current.signal.addEventListener("abort", close, { once: true });
       }
-      const history =
-        session?.mode === "match"
-          ? session.history.read(request.state)
-          : undefined;
+      if (session) {
+        if (memory) session.history ??= decisionHistory();
+        else session.history = undefined;
+      }
       signal?.addEventListener("abort", cancelled, { once: true });
       const combined = signal
         ? AbortSignal.any([signal, current.signal])
@@ -318,12 +312,11 @@ export function createLlmRuntime() {
           style,
           context,
           rows ? row.attempts : undefined,
-          session ? (history ?? []) : undefined,
+          session ? (session.history?.read(request.state) ?? []) : undefined,
         );
         const action = await controller(request, combined);
         combined.throwIfAborted();
-        if (session?.mode === "match")
-          pending = { request, outcome: row.outcome };
+        if (session?.history) pending = { request, outcome: row.outcome };
         finish(row.outcome);
         return report(action, source);
       } catch (error) {

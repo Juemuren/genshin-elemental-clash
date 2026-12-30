@@ -26,10 +26,20 @@ function block(title: string) {
   if (!section) throw new Error(`提示词缺少章节 ${title}`);
   return `${section}\n\n`;
 }
-const historySection = block("本座位近期行动");
+// 先按模板分段，再填入用户风格和图鉴，避免把资料中的标题误当成模板边界。
+const rulesSection = block("游戏规则");
+const instructions = decisionTemplate.slice(
+  0,
+  decisionTemplate.indexOf(rulesSection),
+);
+const catalogSection = block("游戏图鉴");
 const seatSection = block("本座位信息");
-const currentTemplate = decisionTemplate.replace(historySection, "");
-const sharedTemplate = currentTemplate.replace(seatSection, "");
+const historySection = block("本座位近期行动");
+const supplementSection = block("补充规则");
+const visibleSection = block("可见角色");
+const currentSection = (
+  block("当前决策") + block("当前局面与可选操作")
+).trimEnd();
 const general = chapters.get("通用规则") ?? "";
 const modes = sections(chapters.get("特殊规则") ?? "", 2);
 // 跳过卡牌模板和示意图，保留从卡牌用法开始的全部通用规则。
@@ -162,10 +172,26 @@ export function renderPrompt(
       return value;
     });
   }
-  // 自己的公开属性已经在 fighters[seat]，只补充私有手牌。
+  const { mode, seat, objective, player, ...position } = data.state;
+  // 关卡目标固定，只有各任务的完成次数随局面更新。
+  const goal =
+    typeof objective === "string"
+      ? objective
+      : JSON.stringify({
+          ...objective,
+          tasks: objective.tasks.map(({ id, reaction, target }) => ({
+            id,
+            reaction,
+            target,
+          })),
+        });
   const state = serialize({
-    ...data.state,
-    player: { hand: data.state.player.hand },
+    ...position,
+    player: { hand: player.hand },
+    progress:
+      typeof objective === "string"
+        ? undefined
+        : objective.tasks.map(({ id, count }) => ({ id, count })),
   });
   const decision = decisions[data.prompt.kind];
   const options = decision.options(data);
@@ -185,53 +211,53 @@ export function renderPrompt(
       }
     }
   }
-  const { seat, objective, mode } = data.state;
   const fields = new Map([
-    ["seat", String(seat)],
-    [
-      "objective",
-      typeof objective === "string" ? objective : JSON.stringify(objective),
-    ],
     ["modeName", mode],
-    ["decision", decision.question],
-    ["guidance", decision.guidance],
     ["style", style],
-    ["rules", common],
     ["elements", JSON.stringify(elementCodes)],
+    ["rules", common],
     ["mode", modes.get(mode) ?? ""],
     ["cards", cards],
     ["reactions", reactions],
     ["statuses", statuses],
     ["points", points],
+    ["seat", String(seat)],
+    ["objective", goal],
+    ["history", history?.join("\n\n") ?? ""],
+    ["supplement", decision.rules.join("\n\n")],
     ["characters", relevant(characters, visible)],
+    ["decision", decision.question],
+    ["guidance", decision.guidance],
     ["state", state],
     ["prompt", prompt],
     ["offers", offers],
-    ["history", history?.join("\n\n") ?? ""],
   ]);
-  let source = history ? sharedTemplate : currentTemplate;
-  let boundary = "## 当前决策";
-  let supplement = "";
+  let fixed = instructions;
+  let references = "";
   switch (detail) {
     case "full":
-      boundary = "## 可见角色";
+      fixed += rulesSection + catalogSection;
+      references = visibleSection;
       break;
     case "focused":
-      boundary = "## 游戏图鉴";
+      fixed += rulesSection;
+      // 此档的图鉴随手牌和候选变化，不能和完整图鉴一样预加载。
+      references =
+        (decision.rules.length ? supplementSection : "") +
+        catalogSection +
+        visibleSection;
       fields.set("rules", basicRules);
-      supplement = decision.rules.join("\n\n");
       fields.set("cards", relevant(cardEntries, names));
       fields.set("reactions", relevant(reactionEntries, names));
       fields.set("statuses", relevant(statusEntries, names));
       fields.set("points", relevant(pointEntries, names));
       break;
     case "core":
+      fixed += rulesSection;
       fields.set("rules", basicRules);
-      fields.set("mode", "略");
-      source = source.replace(/^## 游戏图鉴[\s\S]*?(?=^## 当前决策)/m, "");
+      fields.set("mode", "");
       break;
     case "minimal":
-      source = source.replace(/^## 游戏规则[\s\S]*?(?=^## 当前决策)/m, "");
       break;
     default:
       detail satisfies never;
@@ -243,15 +269,9 @@ export function renderPrompt(
       return value;
     });
   }
-  // 在填入风格和图鉴之前切分模板，避免把动态文本中的同名标题当成边界。
-  const split = source.indexOf(boundary);
-  if (split < 0) throw new Error(`提示词缺少章节 ${boundary}`);
-  const knowledge = fill(source.slice(0, split));
-  const body =
-    (history ? fill(seatSection) : "") +
-    (supplement ? `${supplement}\n\n` : "") +
-    fill(source.slice(split));
+  const knowledge = `${fill(fixed).trimEnd()}\n\n${fill(seatSection)}`;
   const memory = history?.length ? fill(historySection) : "";
+  const body = fill(references + currentSection);
   return {
     prompt: knowledge + memory + body,
     ...(history && { context: { knowledge, history: memory } }),

@@ -8,7 +8,7 @@ const defaults = {
   llmProvider: "none",
   llmProfile: {
     context: "auto",
-    memory: "match",
+    memory: true,
     style: "sport",
     custom: "",
     testPrompt: "",
@@ -25,6 +25,18 @@ const defaults = {
 
 test("设置缺失时使用默认值", () => {
   expect(parseSettings(() => null)).toEqual(defaults);
+});
+
+test.each([
+  ["match", true],
+  ["static", false],
+  ["independent", false],
+  [false, false],
+] as const)("读取对局记忆设置 %s", (memory, enabled) => {
+  const settings = parseSettings((key) =>
+    key === "llm-profile" ? JSON.stringify({ memory }) : null,
+  );
+  expect(settings.llmProfile.memory).toBe(enabled);
 });
 
 test("按存储键读取并解析已保存的设置", () => {

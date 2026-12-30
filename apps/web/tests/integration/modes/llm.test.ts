@@ -15,6 +15,7 @@ import {
 import type { TextModel } from "../../../application/ai/model";
 import { examples, styles } from "../../../application/ai/presets";
 import { runProbe } from "../../../application/ai/probe";
+import { renderPrompt } from "../../../application/ai/prompt";
 import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
 import { playTrial } from "../../fixtures/evaluation";
@@ -86,6 +87,8 @@ test("浏览器只追加已提交的可见得失，静态资料按座位复用�
     const action = await first(request);
     expect(added).toHaveLength(1);
     expect(added[0]).toContain("## 游戏规则");
+    expect(added[0]).toContain("## 游戏图鉴");
+    expect(added[0]).not.toContain("## 可见角色");
     expect(added[0]).not.toContain("## 当前决策");
     expect(calls[1]?.body).not.toContain("## 游戏规则");
     expect(calls[1]?.prior).not.toContain("## 本座位近期行动");
@@ -124,7 +127,7 @@ test("浏览器只追加已提交的可见得失，静态资料按座位复用�
   expect(live.size).toBe(0);
 });
 
-test("同一模式的静态资料与座位无关，座位信息只在本次局面中提供", async () => {
+test("相同模式的通用资料排在座位之前，按局面筛选的图鉴排在行动记录之后", async () => {
   const request = await draw();
   const generate = vi.fn<TextModel["generate"]>().mockResolvedValue(valid);
   const bot = languageBot(
@@ -135,16 +138,48 @@ test("同一模式的静态资料与座位无关，座位信息只在本次局�
     "",
     "focused",
     [],
-    [],
+    ['{"round":1}'],
   );
   await bot(request);
   await bot({ ...request, state: { ...request.state, seat: 1 } });
   const [first, second] = generate.mock.calls.map(([input]) => input);
-  expect(first?.context?.knowledge).toContain("## 游戏规则");
-  expect(first?.context?.knowledge).not.toContain("本座位信息");
-  expect(first?.context).toEqual(second?.context);
-  expect(first?.prompt).toContain("座位编号为：0");
+  const prefix = first?.context?.knowledge;
+  expect(prefix).toContain("## 游戏规则");
+  expect(prefix).toContain("## 回复格式");
+  expect(prefix).toContain("座位编号为：0");
+  expect(prefix).not.toContain("## 游戏图鉴");
+  expect(prefix?.split("## 本座位信息")[0]).toBe(
+    second?.context?.knowledge.split("## 本座位信息")[0],
+  );
+  expect(first?.prompt).toMatch(
+    /## 本座位信息[\s\S]*## 本座位近期行动[\s\S]*## 游戏图鉴[\s\S]*## 当前决策/,
+  );
   expect(second?.prompt).toContain("座位编号为：1");
+});
+
+test("任务进度和可见角色变化时，关卡目标与固定资料保持不变", async () => {
+  const request = await draw();
+  const task = { id: 0, reaction: undefined, target: 2, count: 0 };
+  request.state.objective = {
+    id: "1-1",
+    name: "测试",
+    roundLimit: 5,
+    tasks: [task],
+  };
+  const opponent = request.state.fighters[1];
+  if (!opponent) throw new Error("缺少对手");
+  opponent.character = undefined;
+  const first = renderPrompt(request, "", "focused", []);
+  task.count++;
+  opponent.character = "迪卢克";
+  const next = renderPrompt(request, "", "focused", []);
+  expect(first.context?.knowledge).toContain('"target":2');
+  expect(next.context?.knowledge).toEqual(first.context?.knowledge);
+  expect(first.prompt).not.toContain("#### 迪卢克");
+  expect(next.prompt).toContain("#### 迪卢克");
+  const { state } = JSON.parse(next.prompt.split("\n").at(-1) ?? "null");
+  expect(state.progress).toEqual([{ id: 0, count: 1 }]);
+  expect(state).not.toHaveProperty("objective");
 });
 
 test("历史超出容量时先移除旧记录，保留本次局面、候选和约束", async () => {
@@ -185,7 +220,7 @@ test("历史超出容量时先移除旧记录，保留本次局面、候选和�
   expect(fallback).not.toHaveBeenCalled();
 });
 
-test("回退记录实际操作，切换会话方式后不沿用旧历史", async () => {
+test("回退记录实际操作，关闭对局记忆仍复用固定资料，重新开启不带入旧记录", async () => {
   const request = await draw();
   const generate = vi
     .fn<TextModel["generate"]>()
@@ -212,17 +247,17 @@ test("回退记录实际操作，切换会话方式后不沿用旧历史", async
     expect(summary).toContain(JSON.stringify(action));
     expect(summary).toContain('"source":"invalid"');
     expect(summary).not.toContain("bad-reply");
-    runtime.setProfile({ ...profile, memory: "independent" });
-    await bot(request);
-    expect(generate.mock.calls[2]?.[0].context).toBeUndefined();
-    runtime.setProfile({ ...profile, memory: "static" });
+    runtime.setProfile({ ...profile, memory: false });
     const second = await bot(request);
     bot.applied(request, second, request.state);
     await bot(request);
-    expect(generate.mock.calls[4]?.[0].context?.history).toBe("");
-    runtime.setProfile({ ...profile, memory: "match" });
+    const fixed = generate.mock.calls[2]?.[0].context;
+    expect(fixed?.knowledge).toContain("## 回复格式");
+    expect(fixed?.history).toBe("");
+    expect(generate.mock.calls[3]?.[0].context).toEqual(fixed);
+    runtime.setProfile({ ...profile, memory: true });
     await bot(request);
-    expect(generate.mock.calls[5]?.[0].context?.history).toBe("");
+    expect(generate.mock.calls[4]?.[0].context).toEqual(fixed);
   } finally {
     runtime.stop();
   }
@@ -440,7 +475,7 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
       .map((offer) => offer.action),
   );
   expect(prompt).toContain(request.state.player.hand[0]?.kind);
-  const intro = prompt?.split("## 游戏规则")[0];
+  const intro = prompt?.split("## 可见角色")[0];
   expect(intro).toContain(String(request.state.seat));
   expect(intro).toContain(String(request.state.objective));
   expect(intro).toContain(request.state.mode);
@@ -652,7 +687,7 @@ test("准备模型不消耗测试请求，手动测试独立于对局风格", as
   });
   expect(generate).not.toHaveBeenCalled();
   runtime.setProfile({
-    memory: "match",
+    memory: true,
     context: "minimal",
     style: "business",
     custom: "",

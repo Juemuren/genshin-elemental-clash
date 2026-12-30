@@ -1,83 +1,89 @@
 # 对局决策
 
-当前模式是：{{modeName}}
+你正在参加{{modeName}}。请根据胜利目标和当前局面选择行动，兼顾即时收益和长期影响。
 
-你的游玩风格为：{{style}}
+## 游玩风格
 
-## 本座位信息
+{{style}}
 
-你控制的座位编号为：{{seat}}
+## 输入说明
 
-本局的胜利目标为：{{objective}}
+每次决策都以末尾的 JSON 为准。
+
+- `state` 是你能看到的局面。`turn` 和 `phase` 表示当前回合和阶段，`player.hand` 是你的手牌。
+- `state.fighters` 按座位排列。每个座位的 `fighter` 包含当前 HP、AP 和 SP，外层的 `hp` 和 `ap` 是上限。
+- `state.progress` 仅在故事模式中提供。按任务编号 `id` 对照胜利目标，`count` 表示已完成的次数。
+- `prompt` 是当前需要处理的问题。
+- `offers` 列出合法操作及选牌条件。只能从中选择一个操作。
+
+### 元素编码
+
+{{elements}}
+
+## 回复格式
+
+只返回所选操作的 `action` 对象，使用 JSON 格式，省略解释和代码围栏。
+
+如果操作包含 `selection`，从 `selection.cards` 中选出 `selection.count` 个不同的编号，填入 `action.cards`。需要分组时，按 `distribution.lanes` 的顺序排列各组，只在组内排序。
 
 ## 游戏规则
 
-通用规则参考如下：
-
 {{rules}}
-
-{{modeName}}的特殊规则如下：
 
 {{mode}}
 
 ## 游戏图鉴
 
-手牌图鉴如下，其中张数表示图鉴中的总数：
+### 手牌
+
+手牌名称下的张数表示该牌在图鉴中的总数。
 
 {{cards}}
 
-供本次决策参考的元素反应如下：
+### 元素反应
 
 {{reactions}}
 
-供本次决策参考的状态如下：
+### 状态
 
 {{statuses}}
 
-供本次决策参考的积分如下：
+### 积分
 
 {{points}}
 
-## 可见角色
+## 本座位信息
 
-当前对局中你已知的角色及其技能如下：
+你控制的座位编号为：{{seat}}
 
-{{characters}}
+胜利目标：{{objective}}
 
 ## 本座位近期行动
 
-以下按时间顺序记录已执行的操作。success 表示你的决策，forced 表示唯一操作，其余是基础人机回退。delta 是操作执行后的可见变化，later 是此后到下次决策前的变化，可能来自其他行动。数值为增减量，状态和附着为变化后的值。结合得失调整策略，以最新局面和候选为准。
+请按时间顺序回顾已执行的操作，结合得失调整策略。
+
+- `source` 表示操作来源。`success` 表示你的选择，`forced` 表示唯一操作，其他值表示基础人机接手。
+- `delta` 是操作执行后的可见变化。
+- `later` 是此后到下次决策前的变化，可能由其他行动引起。
+
+数值表示增减量，状态和元素附着给出变化后的值。
 
 {{history}}
 
+## 补充规则
+
+{{supplement}}
+
+## 可见角色
+
+{{characters}}
+
 ## 当前决策
 
-你现在需要决定的是：{{decision}}。
+请决定{{decision}}。
 
 {{guidance}}
 
-你的选择范围是：`offers` 中列出的合法操作。
-
-请结合胜利目标、游玩风格、游戏规则和当前局面，综合评估各个操作的即时收益与长期影响，选择最合适的操作。
-
-## 回复格式
-
-你需要返回的是：所选操作的 `action` 对象。只输出这个 JSON 对象，省略解释和代码围栏。
-
-如果所选操作包含 `selection`，请从 `selection.cards` 中选出 `selection.count` 个不同的编号，填入 `action.cards`。需要分组时，按 `distribution.lanes` 的顺序排列各组，只在组内排序。
-
 ## 当前局面与可选操作
-
-局面中的元素名称与编码对应如下：
-
-{{elements}}
-
-下方 JSON 中各字段的含义如下：
-
-- `state`：你所在座位能看到的局面，包括自己的手牌和所有座位的公开信息。
-- `prompt`：当前需要处理的具体问题。
-- `offers`：可选操作及各自的选牌条件。
-
-当前回合和阶段见 `state.turn`、`state.phase`。你的手牌见 `state.player.hand`。各座位的当前 HP、AP、SP 见 `state.fighters` 中的 `fighter`，外层的 `hp` 和 `ap` 是上限。
 
 {"state":{{state}},"prompt":{{prompt}},"offers":{{offers}}}
