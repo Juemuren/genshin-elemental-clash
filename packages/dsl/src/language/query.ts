@@ -9,7 +9,7 @@ import type {
   Test,
 } from "../ir/query-schema";
 import type { subtype } from "./cards";
-import { numberOf, 数值 } from "./index";
+import { numberOf, 数值 } from "./expressions";
 
 export { type Query, queries, type Test } from "../ir/query-schema";
 export const 本回合已发动 = { kind: "usedThisTurn" } as const;

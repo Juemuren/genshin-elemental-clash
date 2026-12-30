@@ -1,14 +1,11 @@
 import type * as z from "zod";
-import type {
-  Actor,
-  AutomaticResponse,
-  Input,
-  Instruction,
-  Predicate,
-  Program,
-} from "./index";
-import type { Numeric } from "./numeric";
-
+import type { Instruction } from "../effects";
+import type { Input } from "../inputs";
+import type { Actor } from "../references";
+import type { AutomaticResponse } from "../responses";
+import type { Program } from "../skills";
+import { checkCondition } from "./conditions";
+import { expressionChecks } from "./expressions";
 export type SlotKind = Input["kind"] | "number";
 export function validateProgram(
   p: Program | AutomaticResponse | { 时机: "用牌"; 效果: Instruction },
@@ -58,59 +55,12 @@ export function validateProgram(
   if (p.时机 === "摸牌阶段外获得牌后") symbols.set("获得的牌", "cards");
   const used = new Set<string>();
   const paid = new Set<string>();
-  function requireSymbol(
-    id: string,
-    type: "character" | "card" | "cards" | "number",
-  ) {
-    const binding = symbols.get(id);
-    if (
-      type === "number"
-        ? binding !== "pay" && binding !== "spend" && binding !== "number"
-        : binding !== type
-    )
-      fail(`绑定 ${id} 不属于 ${type}`);
-  }
-  function numeric(n: Numeric): void {
-    switch (n.kind) {
-      case "phaseAP":
-        if (!otherPhase) fail("缺少阶段角色");
-        return;
-      case "lostHp":
-      case "zoneCount":
-        if (!("发动" in p)) fail("该查询需要技能程序");
-        if (n.kind === "zoneCount" && n.owner === "阶段角色" && !otherPhase)
-          fail("当前时机没有阶段角色");
-        return;
-      case "length":
-        requireSymbol(n.cards.name, "cards");
-        return;
-      case "living":
-      case "literal":
-      case "hp":
-      case "ap":
-      case "playDamage":
-      case "available":
-        return;
-      case "variable":
-        requireSymbol(n.name, "number");
-        return;
-      case "floorDivide":
-      case "subtract":
-      case "minimum":
-      case "add":
-      case "multiply":
-        if (
-          n.kind === "floorDivide" &&
-          (n.right.kind !== "literal" || !n.right.value)
-        )
-          fail("整除的除数必须为正整数常量");
-        numeric(n.left);
-        numeric(n.right);
-        return;
-      default:
-        n satisfies never;
-    }
-  }
+  const { requireSymbol, numeric } = expressionChecks(
+    symbols,
+    "发动" in p,
+    otherPhase,
+    fail,
+  );
   const damaged =
     p.时机 === "对其他角色造成伤害后" ||
     p.时机 === "存活角色受到伤害后" ||
@@ -120,7 +70,7 @@ export function validateProgram(
   else if ("发动" in p) {
     if (p.条件) {
       path = [...prefix, "条件"];
-      conditionScope(p.条件, false);
+      checkCondition(p.条件, p.时机, damaged, numeric, fail);
       path = prefix;
     }
     if (beforeDamage) symbols.set("伤害", "number");
@@ -616,46 +566,6 @@ export function validateProgram(
         return;
       default:
         step satisfies never;
-    }
-  }
-  function conditionScope(node: Predicate, previous: boolean): void {
-    switch (node.kind) {
-      case "equal":
-      case "atLeast":
-        numeric(node.left);
-        numeric(node.right);
-        break;
-      case "cardName":
-        if (p.时机 !== "攻击牌指定目标后" && p.时机 !== "出牌阶段使用手牌后")
-          fail("当前时机没有用牌事件");
-        break;
-      case "exists":
-        if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
-        conditionScope(node.body, true);
-        break;
-      case "equipped":
-        if (!damaged) fail("当前时机没有伤害目标");
-        break;
-      case "movedCount":
-        if (p.时机 !== "获得手牌后" && p.时机 !== "摸牌阶段外获得牌后")
-          fail("需要移牌事件");
-        break;
-      case "noAura":
-        break;
-      case "all":
-      case "any":
-        for (const child of node.terms) conditionScope(child, previous);
-        break;
-      case "same":
-        if (p.时机 !== "出牌阶段使用手牌后") fail("当前时机没有用牌事件");
-        if (
-          !previous &&
-          (node.left === "previous" || node.right === "previous")
-        )
-          fail("上一张牌尚未收窄");
-        break;
-      default:
-        node satisfies never;
     }
   }
   check(p.效果, "效果");

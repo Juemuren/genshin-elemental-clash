@@ -183,10 +183,13 @@ function checkRuntime(root: string) {
     if (visited.has(path)) return;
     visited.add(path);
     const route = [...chain, relative(".", path)];
+    // 牌、目标和元素的共享定义也供运行时校验使用。
+    const module = relative(resolve("packages/dsl/src/language"), path);
     if (
-      path === resolve("packages/dsl/src/language/compiler.ts") ||
-      path === resolve("packages/dsl/src/language/ast.ts") ||
-      path === resolve("packages/dsl/src/language/index.ts")
+      !module.startsWith("..") &&
+      !["cards.ts", "card-effects.ts", "targets.ts", "elements.ts"].includes(
+        module,
+      )
     ) {
       report(root, `运行时不能依赖编写层：${route.join(" → ")}`);
       return;
