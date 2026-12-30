@@ -12,7 +12,7 @@
 - [编程规范](docs/standards/coding.md)
 - [用户界面](apps/web/docs/ui.md)
 - 编写或审阅文档前，阅读并遵循 [文档规范](docs/standards/documentation.md)。
-- 修改代码后，运行 [静态检查和格式化](docs/standards/quality.md#静态检查和格式化)，并按 [测试原则](docs/standards/quality.md#测试原则) 添加形式化验证、静态检查或测试。
+- 修改代码后，运行 [静态检查和格式化](docs/standards/quality.md#静态检查和格式化)，并按 [测试原则](docs/standards/quality.md#测试原则) 验证改动。优先复用现有验证机制。仅在存在尚未覆盖且值得长期防范的风险时新增验证。
 - 拟写提交信息或执行提交前，阅读并遵循 [提交规范](docs/standards/commits.md)。
 
 ## 调试与验证
