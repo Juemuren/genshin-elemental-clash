@@ -109,12 +109,14 @@ flowchart TD
 #### 调整通用模板
 
 - 「游戏规则」之前是各档位共用的决策指令、输入说明和回复格式。渲染器按二级标题提取后续章节，增删或调整标题时同步检查 [模板渲染器](../../../apps/web/application/ai/prompt.ts)。规则和图鉴的原文也有标题，因此必须先分段再填充。
+- 游玩风格使用 `txt` 代码块，规则、图鉴和可见角色使用 `markdown` 代码块。每段资料放在独立小节中，块内只放一个占位符。没有内容时省略整个小节。原文自带代码围栏时，渲染器会加长外层围栏，保留原文。
 - 增删或重命名占位符时，同步修改 [renderPrompt](../../../apps/web/application/ai/prompt.ts) 的 `fields` 和 [占位符表](#决策模板占位符)。未注册的名称会导致渲染报错，替换内容中的占位符不会再次展开。
-- 将 `{{state}}`、`{{prompt}}`、`{{offers}}` 保留在最后一行的 JSON 对象中，供集成测试解析。
+- 元素编码和「当前局面与可选操作」各使用一个 `json` 代码块。将 `{{state}}`、`{{prompt}}`、`{{offers}}` 放在同一个对象中。[测试夹具](../../../apps/web/tests/fixtures/decision-prompt.ts) 按章节读取决策数据。
+- 近期行动使用 `jsonl` 代码块，每行一条记录。浏览器会话追加新记录时保留开头的围栏，只在本次推理时补上结束围栏。服务请求中的额外输出约束放在围栏外。
 
 #### 验证提示词
 
-从仓库根目录运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts`。[集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「精简上下文保留摸牌预测」检查末行 JSON 的预测字段。若要核对新措辞，在该用例解析末行前查看 `generate.mock.calls[0]?.[0].prompt` 全文。模拟提供方无法验证真实模型是否会按新提示改变策略。
+从仓库根目录运行 `pnpm exec vitest run apps/web/tests/integration/modes/llm.test.ts`。[集成测试](../../../apps/web/tests/integration/modes/llm.test.ts) 中的「精简上下文保留摸牌预测」检查决策数据中的预测字段。若要核对新措辞，在该用例调用 `readDecision` 前查看 `generate.mock.calls[0]?.[0].prompt` 全文。模拟提供方无法验证真实模型是否会按新提示改变策略。
 
 ### 决策模板占位符
 
@@ -186,7 +188,7 @@ flowchart TD
 
 #### 各档位的占位符替换内容
 
-[模板渲染器](../../../apps/web/application/ai/prompt.ts) 根据档位选取规则和图鉴。提供手牌图鉴时，保留每种牌的总张数，去掉花色和点数清单。按名称筛选的图鉴没有匹配条目时，对应占位符填入「略」。
+[模板渲染器](../../../apps/web/application/ai/prompt.ts) 根据档位选取规则和图鉴。提供手牌图鉴时，保留每种牌的总张数，去掉花色和点数清单。手牌、元素反应、状态和积分都没有匹配条目时，省略「游戏图鉴」整节。
 
 ##### full 完整资料
 
@@ -199,7 +201,7 @@ flowchart TD
 
 - `{{rules}}` 固定取「手牌区」和「回合」。出牌时另附「距离与攻击范围」，响应询问时另附「阵亡」。
 - `{{mode}}` 取当前游戏模式的特殊规则全文。
-- `{{cards}}` 只取请求中出现牌名的手牌。空手摸牌时，若请求中没有任何牌名，这里就填入「略」。
+- `{{cards}}` 只取请求中出现牌名的手牌。
 - `{{characters}}` 只取本座位已知的主将和副将，包括各自的技能。
 - `{{reactions}}` 取请求中提及的反应，再补充与场上已有元素附着匹配的反应。例如有角色附着水元素时，会加入蒸发反应。
 - `{{statuses}}` 只取请求中提及的状态。

@@ -183,11 +183,9 @@ test("模拟模型换座后分开统计有效决策、唯一操作和全程回�
     const { messages } = JSON.parse(String(init.body));
     sizes.push(messages.length);
     const prompt: string = messages[0].content;
+    const history = prompt.match(/^```jsonl\n([\s\S]*?)\n```$/m)?.[1];
     histories.push(
-      Array.from(
-        prompt.matchAll(/^\{"round":.*"source":"(\w+)"/gm),
-        (match) => match[1] ?? "",
-      ),
+      history ? history.split("\n").map((line) => JSON.parse(line).source) : [],
     );
     headers.push(new Headers(init.headers).get("Authorization") ?? "");
     const content = sizes.length === 1 ? '{"kind":"draw","count":1}' : "{}";

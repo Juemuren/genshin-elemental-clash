@@ -34,7 +34,11 @@ const instructions = decisionTemplate.slice(
 );
 const catalogSection = block("游戏图鉴");
 const seatSection = block("本座位信息");
-const historySection = block("本座位近期行动");
+// 将结束围栏留给本次推理，让下一条记录可以直接追加到浏览器会话。
+const [historyStart = "", historyEnd = "", extra] =
+  block("本座位近期行动").split("{{history}}");
+if (!historyStart || !historyEnd || extra !== undefined)
+  throw new Error("行动记录应包含一个 {{history}} 占位符");
 const supplementSection = block("补充规则");
 const visibleSection = block("可见角色");
 const currentSection = (
@@ -76,12 +80,18 @@ const basicRules = [sections(common, 5).get("手牌区"), topics.get("回合")].
 );
 
 function relevant(entries: Map<string, string>, names: Set<string>) {
-  return (
-    Array.from(entries)
-      .filter(([name]) => names.has(name))
-      .map(([, entry]) => entry)
-      .join("\n\n") || "略"
-  );
+  return Array.from(entries)
+    .filter(([name]) => names.has(name))
+    .map(([, entry]) => entry)
+    .join("\n\n");
+}
+
+// 引用原文可能自带代码块。外层围栏必须比原文中连续的反引号更长。
+function fenceFor(value: string) {
+  let length = 3;
+  for (const match of value.matchAll(/`{3,}/g))
+    length = Math.max(length, match[0].length + 1);
+  return "`".repeat(length);
 }
 
 export type Detail = (typeof contextLevels)[number];
@@ -223,7 +233,6 @@ export function renderPrompt(
     ["points", points],
     ["seat", String(seat)],
     ["objective", goal],
-    ["history", history?.join("\n\n") ?? ""],
     ["supplement", decision.rules.join("\n\n")],
     ["characters", relevant(characters, visible)],
     ["decision", decision.question],
@@ -242,10 +251,7 @@ export function renderPrompt(
     case "focused":
       fixed += rulesSection;
       // 此档的图鉴随手牌和候选变化，不能和完整图鉴一样预加载。
-      references =
-        (decision.rules.length ? supplementSection : "") +
-        catalogSection +
-        visibleSection;
+      references = supplementSection + catalogSection + visibleSection;
       fields.set("rules", basicRules);
       fields.set("cards", relevant(cardEntries, names));
       fields.set("reactions", relevant(reactionEntries, names));
@@ -262,18 +268,40 @@ export function renderPrompt(
     default:
       detail satisfies never;
   }
+  function field(key: string) {
+    const value = fields.get(key);
+    if (value === undefined) throw new Error(`未知提示词占位符 ${key}`);
+    return value;
+  }
+  function fillBlock(source: string) {
+    const key = /^```(?:txt|markdown)\n{{(\w+)}}\n```$/m.exec(source)?.[1];
+    if (key) {
+      const value = field(key);
+      if (!value.trim()) return "";
+      source = source.replace(/^```/gm, fenceFor(value));
+    }
+    return source.replace(/{{(\w+)}}/g, (_, key: string) => field(key));
+  }
   function fill(part: string) {
-    return part.replace(/{{(\w+)}}/g, (_, key: string) => {
-      const value = fields.get(key);
-      if (value === undefined) throw new Error(`未知提示词占位符 ${key}`);
-      return value;
-    });
+    return part
+      .split(/(?=^## )/m)
+      .map((section) => {
+        const [heading, ...items] = section.split(/(?=^### )/m);
+        if (!items.length) return fillBlock(section);
+        // 省略空小节。没有任何匹配条目时，连同图鉴标题一起省略。
+        const content = items.map(fillBlock).join("");
+        return content ? fillBlock(heading ?? "") + content : "";
+      })
+      .join("");
   }
   const knowledge = `${fill(fixed).trimEnd()}\n\n${fill(seatSection)}`;
-  const memory = history?.length ? fill(historySection) : "";
+  const memory = history?.length ? historyStart + history.join("\n") : "";
+  const end = memory ? historyEnd : "";
   const body = fill(references + currentSection);
   return {
-    prompt: knowledge + memory + body,
-    ...(history && { context: { knowledge, history: memory } }),
+    prompt: knowledge + memory + end + body,
+    ...(history && {
+      context: { knowledge, history: memory, historyEnd: end },
+    }),
   };
 }

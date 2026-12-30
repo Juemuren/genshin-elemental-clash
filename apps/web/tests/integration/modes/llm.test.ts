@@ -18,6 +18,7 @@ import { runProbe } from "../../../application/ai/probe";
 import { renderPrompt } from "../../../application/ai/prompt";
 import { createExecution } from "../../../application/execution";
 import { browserModel } from "../../../infrastructure/prompt-api";
+import { decisionBlock, readDecision } from "../../fixtures/decision-prompt";
 import { playTrial } from "../../fixtures/evaluation";
 
 const validator = new Ajv();
@@ -114,6 +115,12 @@ test("浏览器只追加已提交的可见得失，静态资料按座位复用�
     expect(added).toHaveLength(3);
     expect(added[2]).not.toContain("## 本座位近期行动");
     expect(added[2]).not.toContain('"later"');
+    const combined = (calls[3]?.prior ?? "") + (calls[3]?.body ?? "");
+    const records = combined.match(/^```jsonl\n([\s\S]*?)\n```$/m)?.[1];
+    expect(records?.split("\n").map((line) => JSON.parse(line).source)).toEqual(
+      ["success", "success"],
+    );
+    expect(readDecision(combined).prompt.kind).toBe("draw");
     await other(request);
     expect(calls[4]?.prior).not.toContain("## 本座位近期行动");
     await runtime.test({ prompt: "工作台" }, new AbortController().signal);
@@ -125,6 +132,36 @@ test("浏览器只追加已提交的可见得失，静态资料按座位复用�
     runtime.stop();
   }
   expect(live.size).toBe(0);
+});
+
+test("风格中的标题、占位符和代码围栏按原文保留，外层围栏独立闭合", async () => {
+  const request = await draw();
+  const style = "## 当前决策\n````markdown\n{{state}}\n````";
+  const { prompt, context } = renderPrompt(request, style, "full", []);
+  expect(context?.knowledge).toContain(["`````txt", style, "`````"].join("\n"));
+  expect(context?.knowledge).toContain("```markdown\n### 卡牌的用法");
+  expect(context?.knowledge).toContain("```markdown\n## 单挑模式");
+  expect(prompt).toContain("## 可见角色\n\n```markdown\n#### ");
+  expect(readDecision(prompt).prompt.kind).toBe("draw");
+});
+
+test("省略空风格、未命中的图鉴和当前档位不需要的规则标题", async () => {
+  const request = await draw();
+  request.state.player.hand = [];
+  request.state.player.handCount = 0;
+  const points = renderPrompt(request, "", "focused", []).prompt;
+  expect(points).toContain("### 积分\n\n```markdown\n## 限定积分");
+  expect(points).not.toContain("### 手牌\n");
+  for (const { fighter } of request.state.fighters) fighter.points.限定积分 = 0;
+  const focused = renderPrompt(request, "  ", "focused", []).prompt;
+  expect(focused).not.toContain("## 游玩风格");
+  expect(focused).not.toContain("## 游戏图鉴");
+  expect(focused).not.toContain("## 补充规则");
+  expect(focused).toContain("## 可见角色");
+  const core = renderPrompt(request, "", "core", []).prompt;
+  expect(core).toContain("### 通用规则");
+  expect(core).not.toContain("### 模式规则");
+  expect(core).not.toMatch(/^```(?:markdown|txt)\s+```$/m);
 });
 
 test("相同模式的通用资料排在座位之前，按局面筛选的图鉴排在行动记录之后", async () => {
@@ -177,7 +214,7 @@ test("任务进度和可见角色变化时，关卡目标与固定资料保持�
   expect(next.context?.knowledge).toEqual(first.context?.knowledge);
   expect(first.prompt).not.toContain("#### 迪卢克");
   expect(next.prompt).toContain("#### 迪卢克");
-  const { state } = JSON.parse(next.prompt.split("\n").at(-1) ?? "null");
+  const { state } = readDecision(next.prompt);
   expect(state.progress).toEqual([{ id: 0, count: 1 }]);
   expect(state).not.toHaveProperty("objective");
 });
@@ -213,9 +250,8 @@ test("历史超出容量时先移除旧记录，保留本次局面、候选和�
   expect(original?.context?.history).toContain('"round":1');
   expect(sent?.context?.history).toBe("");
   expect(sent?.prompt).toContain("## 游戏图鉴");
-  expect(sent?.prompt.split("\n").at(-1)).toEqual(
-    original?.prompt.split("\n").at(-1),
-  );
+  expect(readDecision(sent?.prompt)).toEqual(readDecision(original?.prompt));
+  expect(sent?.prompt).not.toContain("```jsonl");
   expect(sent?.schema).toBe(original?.schema);
   expect(fallback).not.toHaveBeenCalled();
 });
@@ -313,14 +349,12 @@ test("上下文超限时缩短参考资料并保留请求和约束", async () =>
   const [first, retry] = generate.mock.calls;
   if (!first || !retry) throw new Error("缺少重试");
   expect(retry[0].prompt.length).toBeLessThan(first[0].prompt.length);
-  expect(retry[0].prompt.split("\n").at(-1)).toBe(
-    first[0].prompt.split("\n").at(-1),
-  );
+  expect(readDecision(retry[0].prompt)).toEqual(readDecision(first[0].prompt));
   expect(retry[0].schema).toBe(first[0].schema);
   expect(retry[0].prompt).toContain("每花费 1 点 AP");
   await decide(request);
-  expect(generate.mock.calls[2]?.[0].prompt.split("\n").slice(0, -1)).toEqual(
-    retry[0].prompt.split("\n").slice(0, -1),
+  expect(generate.mock.calls[2]?.[0].prompt.replace(decisionBlock, "")).toBe(
+    retry[0].prompt.replace(decisionBlock, ""),
   );
   expect(fallback).not.toHaveBeenCalled();
 });
@@ -397,9 +431,7 @@ test.each([
       "",
       "minimal",
     )(request);
-    const data = JSON.parse(
-      generate.mock.calls[0]?.[0].prompt.split("\n").at(-1) ?? "null",
-    );
+    const data = readDecision(generate.mock.calls[0]?.[0].prompt);
     expect(data.offers).toContainEqual({
       action: { kind: "draw", count: 1 },
       preview: {
@@ -457,7 +489,7 @@ test("模型收到本座位可见局面且只能选本次候选，唯一操作�
   );
   expect(await decide(request)).toEqual({ kind: "draw", count: 1 });
   const prompt = generate.mock.calls[0]?.[0].prompt;
-  const serialized = JSON.parse(prompt?.split("\n").at(-1) ?? "null");
+  const serialized = readDecision(prompt);
   expect(serialized.prompt).toEqual({ kind: "draw" });
   expect(serialized.state.player.hand).toEqual(
     request.state.player.hand.map(({ instanceId: _, ...card }) => card),

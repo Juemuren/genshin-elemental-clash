@@ -27,8 +27,12 @@ test("对局前缀保持稳定，服务明确报告上下文超限时才允许�
   vi.stubGlobal("fetch", send);
   const signal = new AbortController().signal;
   const request = {
-    prompt: "规则\n历史\n局面",
-    context: { knowledge: "规则\n", history: "历史\n" },
+    prompt: "规则\n```jsonl\n{}\n```\n局面",
+    context: {
+      knowledge: "规则\n",
+      history: "```jsonl\n{}",
+      historyEnd: "\n```\n",
+    },
     schema: { type: "object" },
   };
   await expect(
@@ -36,7 +40,7 @@ test("对局前缀保持稳定，服务明确报告上下文超限时才允许�
   ).rejects.toMatchObject({ name: "QuotaExceededError" });
   const body = JSON.parse(String(send.mock.calls[0]?.[1].body));
   expect(body.messages[0].content).toMatch(
-    /^规则\n历史\n.*JSON Schema[\s\S]*局面$/,
+    /^规则\n```jsonl\n\{\}\n```\n.*JSON Schema[\s\S]*局面$/,
   );
   send.mockResolvedValueOnce(
     Response.json({ error: { code: "other" } }, { status: 400 }),

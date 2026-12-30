@@ -28,8 +28,8 @@ export interface SamplingCapabilities {
 export interface Generation {
   prompt: string;
   schema?: object;
-  // 完整提示词中可复用的前缀。仅在对局中提供，普通服务仍可直接使用 prompt。
-  context?: { knowledge: string; history: string };
+  // 浏览器复用 knowledge 和 history，服务端的附加指令放在 historyEnd 之后。
+  context?: { knowledge: string; history: string; historyEnd: string };
 }
 export type Usage = {
   input?: number;

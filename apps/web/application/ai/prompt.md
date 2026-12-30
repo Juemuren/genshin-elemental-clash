@@ -4,33 +4,45 @@
 
 ## 游玩风格
 
+```txt
 {{style}}
+```
 
 ## 输入说明
 
-每次决策都以末尾的 JSON 为准。
+每次决策都以**当前局面与可选操作**中的 JSON 为准。
 
 - `state` 是你能看到的局面。`turn` 和 `phase` 表示当前回合和阶段，`player.hand` 是你的手牌。
 - `state.fighters` 按座位排列。每个座位的 `fighter` 包含当前 HP、AP 和 SP，外层的 `hp` 和 `ap` 是上限。
 - `state.progress` 仅在故事模式中提供。按任务编号 `id` 对照胜利目标，`count` 表示已完成的次数。
 - `prompt` 是当前需要处理的问题。
-- `offers` 列出合法操作及选牌条件。只能从中选择一个操作。
+- `offers` 列出合法操作及选牌条件。**只能从中选择一个操作**。
 
 ### 元素编码
 
+```json
 {{elements}}
+```
 
 ## 回复格式
 
-只返回所选操作的 `action` 对象，使用 JSON 格式，省略解释和代码围栏。
+**只返回所选操作的 `action` 对象**，使用 JSON 格式，省略解释和代码围栏。
 
 如果操作包含 `selection`，从 `selection.cards` 中选出 `selection.count` 个不同的编号，填入 `action.cards`。需要分组时，按 `distribution.lanes` 的顺序排列各组，只在组内排序。
 
 ## 游戏规则
 
-{{rules}}
+### 通用规则
 
+```markdown
+{{rules}}
+```
+
+### 模式规则
+
+```markdown
 {{mode}}
+```
 
 ## 游戏图鉴
 
@@ -38,19 +50,27 @@
 
 手牌名称下的张数表示该牌在图鉴中的总数。
 
+```markdown
 {{cards}}
+```
 
 ### 元素反应
 
+```markdown
 {{reactions}}
+```
 
 ### 状态
 
+```markdown
 {{statuses}}
+```
 
 ### 积分
 
+```markdown
 {{points}}
+```
 
 ## 本座位信息
 
@@ -68,15 +88,21 @@
 
 数值表示增减量，状态和元素附着给出变化后的值。
 
+```jsonl
 {{history}}
+```
 
 ## 补充规则
 
+```markdown
 {{supplement}}
+```
 
 ## 可见角色
 
+```markdown
 {{characters}}
+```
 
 ## 当前决策
 
@@ -86,4 +112,6 @@
 
 ## 当前局面与可选操作
 
+```json
 {"state":{{state}},"prompt":{{prompt}},"offers":{{offers}}}
+```

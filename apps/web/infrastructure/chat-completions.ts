@@ -164,7 +164,9 @@ export async function chatCompletion(
       };
   }
   // Chat Completions 每次都需要完整上下文。把可变的输出约束放在稳定前缀之后。
-  const prefix = context ? context.knowledge + context.history : "";
+  const prefix = context
+    ? context.knowledge + context.history + context.historyEnd
+    : "";
   const content = prefix + instructions + prompt.slice(prefix.length);
   try {
     combined.throwIfAborted();

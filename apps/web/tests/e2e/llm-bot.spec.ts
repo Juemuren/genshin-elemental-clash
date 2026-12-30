@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, type Request, test } from "@playwright/test";
+import { decisionBlock, readDecision } from "../fixtures/decision-prompt";
 import { openApp, reloadApp } from "./app";
 import {
   expectCenteredMenu,
@@ -14,8 +15,7 @@ import { selectTrainingCharacters } from "./training-setup";
 
 function decisionContent(request: Request) {
   const body = request.postDataJSON();
-  const phase = JSON.parse(body.messages[0].content.split("\n").at(-1)).prompt
-    .kind;
+  const phase = readDecision(body.messages[0].content).prompt.kind;
   const action =
     phase === "draw" ? { kind: "draw", count: 1 } : { kind: "end" };
   const wrapped = body.response_format.json_schema.schema.properties.action;
@@ -573,7 +573,8 @@ test("默认模型可下载时提示准备，下载前不开放 LLM 人机座位
 test("准备模型后可选择 LLM 人机，刷新后模型不可用可改用基础人机续局", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((pattern) => {
+    const decision = new RegExp(pattern, "m");
     Object.defineProperty(globalThis, "LanguageModel", {
       value: {
         availability: async () =>
@@ -586,7 +587,7 @@ test("准备模型后可选择 LLM 人机，刷新后模型不可用可改用基
             clone: async () => ({
               destroy() {},
               prompt: async (text: string) => {
-                const input = JSON.parse(text.split("\n").at(-1) ?? "{}");
+                const input = JSON.parse(text.match(decision)?.[1] ?? "{}");
                 if (!input.state) return '{"kind":"draw","count":0}';
                 if (text.includes("陪玩家"))
                   sessionStorage.setItem("decision", "yes");
@@ -599,7 +600,7 @@ test("准备模型后可选择 LLM 人机，刷新后模型不可用可改用基
         },
       },
     });
-  });
+  }, decisionBlock.source);
   await openApp(page);
   await chooseProvider(page);
   await expect(page.getByText(/数 GB/)).toBeVisible();
