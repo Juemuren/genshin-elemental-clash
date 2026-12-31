@@ -17,7 +17,7 @@ test("记录、提示和选项分组维护模板，句中不用实体分隔符",
   }
 });
 
-test("结算原因、操作提示和选项从对应的分组中插值", async () => {
+test("结算原因、操作提示和选项按消息类型插值", async () => {
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
@@ -38,6 +38,12 @@ test("结算原因、操作提示和选项从对应的分组中插值", async ()
       reason: { kind: "truce" },
     }),
   ).toBe("议和达成，本局平局");
+  expect(formatMessage(t, { kind: "deckSplit", top: 2, bottom: 3 })).toBe(
+    "将 2 张放在牌堆顶，3 张放在牌堆底",
+  );
+  expect(formatMessage(t, { kind: "selectCards", skill: "黎明" })).toBe("黎明");
+  expect(formatMessage(t, { kind: "selectCards", card: "闪避" })).toBe("闪避");
+  expect(formatMessage(t, { kind: "selectCards" })).toBe("请选择牌");
   expect(formatMessage(t, { kind: "chooseSkillTarget", skill: "黎明" })).toBe(
     "请为黎明选择目标",
   );

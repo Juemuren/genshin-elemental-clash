@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { text } from "../../shared/i18n/translator";
 import { suitAppearance } from "../presentation/suit-appearance";
 import type { zhCN } from "./locales/zh-CN";
-export type EntityGroup = Exclude<keyof typeof zhCN, "ui" | "messages">;
+export type EntityGroup = Exclude<keyof typeof zhCN, "messages">;
 export function entity(
   t: TFunction,
   group: EntityGroup,

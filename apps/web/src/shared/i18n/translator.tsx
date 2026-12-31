@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import { Trans } from "react-i18next";
 import type { Templates } from "./templates.generated";
 
-export type InterpolationValues = Record<string, string | number>;
 type Key = keyof Templates;
 type Values<K extends Key> = Templates[K]["values"];
 export type TextKey = {
@@ -13,8 +12,27 @@ type RichKey = Exclude<Key, TextKey>;
 type Args<K extends TextKey> =
   Values<K> extends never ? [] : [values: Values<K>];
 
-export function message<K extends TextKey>(key: K, values: Values<NoInfer<K>>) {
+export type MessageLine<K extends TextKey> = {
+  [P in K]: {
+    key: P;
+    values: Values<P> extends never ? Record<string, never> : Values<P>;
+  };
+}[K];
+
+export function message<K extends TextKey>(
+  key: K,
+  ...args: Args<NoInfer<K>>
+): MessageLine<K>;
+export function message(
+  key: TextKey,
+  values: Record<string, string | number> = {},
+) {
   return { key, values };
+}
+
+export function renderLine(t: TFunction, line: MessageLine<TextKey>): string {
+  const values: Record<string, string | number> = line.values;
+  return t(line.key, values);
 }
 
 export function text<K extends TextKey>(

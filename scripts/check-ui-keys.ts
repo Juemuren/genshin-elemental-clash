@@ -1,6 +1,6 @@
-import { globSync, readFileSync } from "node:fs";
+import { globSync } from "node:fs";
 import { relative, resolve } from "node:path";
-import { fixed } from "@gec/web/resources";
+import { fixed, messages } from "@gec/web/resources";
 import {
   isCallExpression,
   isIdentifier,
@@ -9,13 +9,7 @@ import {
 } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
 
-const { events }: { events: Record<string, string> } = JSON.parse(
-  readFileSync(
-    "apps/web/src/game/messages/locales/zh-CN/messages.json",
-    "utf8",
-  ),
-);
-for (const [key, template] of Object.entries(events)) {
+for (const [key, template] of Object.entries(messages.events)) {
   if (key === "skillActivated") {
     if (template !== "{{character}}发动{{skill}}")
       throw new Error("events.skillActivated 只能包含技能发动标题");
@@ -39,6 +33,7 @@ function collect(tree: object, prefix = "") {
   }
 }
 collect(fixed);
+collect({ messages });
 const unused = new Set(templates.keys());
 const report = process.argv.includes("--report");
 function markUsed(key: string, node: Node) {

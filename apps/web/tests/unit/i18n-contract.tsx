@@ -11,7 +11,7 @@ text(t, "match.drawPile.label", { count: 12 });
 // @ts-expect-error 牌堆数量需要强调插槽。
 rich(t, "match.drawPile.label", { count: 12 }, {});
 // @ts-expect-error 附着记录必须提供元素名称。
-message("match.element.attached.event", { character: "琴" });
+message("messages.events.attached", { character: "琴" });
 declare const key: "match.resume.action" | "unknown.action";
 // @ts-expect-error 动态键的每个候选项都必须存在。
 text(t, key);

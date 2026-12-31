@@ -5,7 +5,7 @@ import type {
   GameMessage,
 } from "@gec/engine/types";
 import type { TFunction } from "i18next";
-import { type InterpolationValues, text } from "../../shared/i18n/translator";
+import { renderLine, text } from "../../shared/i18n/translator";
 import { formatEvent, type NamedGroup } from "./event-formats";
 import { messageKeys } from "./message-keys";
 import { cardFace, entity } from "./text";
@@ -56,46 +56,109 @@ export function formatMessage(
       : namedFace(t, card);
   const named = (group: NamedGroup, id: string) =>
     render ? render({ group, id }) : entity(t, group, id, "name");
+  function selectCards(message: Extract<GameMessage, { kind: "selectCards" }>) {
+    if (message.skill) return named("skills", message.skill);
+    if (message.card) return named("cards", message.card);
+    return text(t, messageKeys[message.kind]);
+  }
   if (isEvent(message)) {
-    const line = formatEvent(
+    return renderLine(
       t,
-      message,
-      {
-        character: characterName,
-        face,
-        named,
-        reason: (reason) => formatMessage(t, reason, render),
-        rich: !!render,
-      },
-      cards,
-      compact,
+      formatEvent(
+        t,
+        message,
+        {
+          character: characterName,
+          face,
+          named,
+          reason: (reason) => formatMessage(t, reason, render),
+          rich: !!render,
+        },
+        cards,
+        compact,
+      ),
     );
-    const values: InterpolationValues = line.values;
-    return t(line.key, values);
   }
-
-  const values: InterpolationValues = {};
-  if ("character" in message)
-    values.character = characterName(message.character);
-  if ("skill" in message && message.skill)
-    values.skill = named("skills", message.skill);
-  if ("card" in message && message.card)
-    values.card = named("cards", message.card);
-  if ("point" in message) values.point = named("points", message.point);
-  if ("element" in message)
-    values.element = entity(t, "elements", message.element);
-  if ("option" in message) values.option = message.option;
-  if ("prompt" in message) values.prompt = message.prompt;
-  if ("count" in message) values.count = message.count;
-  if ("amount" in message) values.amount = message.amount;
-  if (message.kind === "deckSplit") {
-    values.top = message.top;
-    values.bottom = message.bottom;
+  // biome-ignore lint/nursery/useExhaustiveSwitchCases: 事件已交给 formatEvent，其余消息由下方的 satisfies never 检查。
+  switch (message.kind) {
+    case "deckExhausted":
+    case "missingObjective":
+    case "roundLimit":
+    case "truce":
+    case "chooseEffectOption":
+    case "dodgePrompt":
+    case "illegalAction":
+    case "playResponse":
+    case "useTrickResponse":
+    case "confirmCardSelection":
+    case "confirmDiscard":
+    case "confirmOrder":
+    case "endPlay":
+    case "pass":
+    case "skipDraw":
+    case "surrender":
+      return text(t, messageKeys[message.kind]);
+    case "surrendered":
+    case "rescuePrompt":
+      return text(t, messageKeys[message.kind], {
+        character: characterName(message.character),
+      });
+    case "auraResponse":
+      return text(t, messageKeys[message.kind], {
+        element: entity(t, "elements", message.element),
+      });
+    case "chooseSkillTarget":
+    case "deckOrderPrompt":
+    case "replaceJudgmentPrompt":
+    case "skill":
+      return text(t, messageKeys[message.kind], {
+        skill: named("skills", message.skill),
+      });
+    case "guardPrompt":
+      return text(t, messageKeys[message.kind], { amount: message.amount });
+    case "modePrompt":
+      return text(t, messageKeys[message.kind], { prompt: message.prompt });
+    case "orderCards":
+    case "skillCardCount":
+      return text(t, messageKeys[message.kind], {
+        skill: named("skills", message.skill),
+        count: message.count,
+      });
+    case "selectCards":
+      return selectCards(message);
+    case "card":
+    case "playCard":
+      return text(t, messageKeys[message.kind], { face: face(message.face) });
+    case "deckSplit":
+      return text(t, messageKeys[message.kind], {
+        top: message.top,
+        bottom: message.bottom,
+      });
+    case "draw":
+    case "skillApOption":
+      return text(t, messageKeys[message.kind], { count: message.count });
+    case "effectOption":
+    case "modeOption":
+      return text(t, messageKeys[message.kind], { option: message.option });
+    case "playCardAtTarget":
+      return text(t, messageKeys[message.kind], {
+        character: characterName(message.character),
+        face: face(message.face),
+      });
+    case "skillTargetOption":
+      return text(t, messageKeys[message.kind], {
+        characters: message.characters.map(characterName).join("、"),
+        skill: named("skills", message.skill),
+      });
+    case "targetOption":
+      return text(t, messageKeys[message.kind], {
+        characters: message.characters.map(characterName).join("、"),
+      });
+    case "usePoint":
+      return text(t, messageKeys[message.kind], {
+        point: named("points", message.point),
+      });
+    default:
+      return message satisfies never;
   }
-  if ("characters" in message)
-    values.characters = message.characters.map(characterName).join("、");
-  if ("face" in message) values.face = face(message.face);
-  if (message.kind === "selectCards" && (message.skill || message.card))
-    return String(values.skill ?? values.card);
-  return t(messageKeys[message.kind], values);
 }

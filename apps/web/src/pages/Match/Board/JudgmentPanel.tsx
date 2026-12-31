@@ -39,7 +39,7 @@ export function JudgmentPanel({
       <strong>
         {text(
           t,
-          replaced ? "match.judgment.replaced.event" : "match.judgment.title",
+          replaced ? "match.judgment.replaced.title" : "match.judgment.title",
           { source },
         )}
       </strong>

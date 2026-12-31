@@ -1,3 +1,7 @@
+export { default as messages } from "../game/messages/locales/zh-CN/messages.json" with {
+  type: "json",
+};
+
 import appText from "../locales/zh-CN/app.json" with { type: "json" };
 import cardText from "../locales/zh-CN/card.json" with { type: "json" };
 import characterText from "../locales/zh-CN/character.json" with {

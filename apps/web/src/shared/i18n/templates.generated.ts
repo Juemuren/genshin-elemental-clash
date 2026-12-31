@@ -1481,13 +1481,6 @@ export interface Templates {
     };
     slots: "strong";
   };
-  "match.element.attached.event": {
-    values: {
-      character: string;
-      element: string;
-    };
-    slots: never;
-  };
   "match.pause.action": {
     values: never;
     slots: never;
@@ -1935,7 +1928,7 @@ export interface Templates {
     values: never;
     slots: never;
   };
-  "match.judgment.replaced.event": {
+  "match.judgment.replaced.title": {
     values: {
       source: string;
     };
@@ -2853,6 +2846,538 @@ export interface Templates {
   };
   "setup.start.action": {
     values: never;
+    slots: never;
+  };
+  "messages.events.attached": {
+    values: {
+      character: string;
+      element: string;
+    };
+    slots: never;
+  };
+  "messages.events.autoDiscard": {
+    values: {
+      character: string;
+      count: number;
+      cards: string;
+    };
+    slots: never;
+  };
+  "messages.events.continued": {
+    values: {
+      character: string;
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.events.convertedResponse": {
+    values: {
+      materials: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.convertedUse": {
+    values: {
+      materials: string;
+      face: string;
+      characters: string;
+    };
+    slots: never;
+  };
+  "messages.events.damagePrevented": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.damaged": {
+    values: {
+      character: string;
+      amount: number;
+      damageType: string;
+    };
+    slots: never;
+  };
+  "messages.events.deckExhausted": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.died": {
+    values: {
+      character: string;
+    };
+    slots: never;
+  };
+  "messages.events.discarded": {
+    values: {
+      character: string;
+      count: number;
+      cards: string;
+    };
+    slots: never;
+  };
+  "messages.events.discardedCard": {
+    values: {
+      character: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.distanceSet": {
+    values: {
+      skill: string;
+      character: string;
+      distance: number;
+    };
+    slots: never;
+  };
+  "messages.events.dodged": {
+    values: {
+      character: string;
+      card: string;
+    };
+    slots: never;
+  };
+  "messages.events.drew": {
+    values: {
+      character: string;
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.events.duel": {
+    values: {
+      character: string;
+      first: string;
+      opponent: string;
+      second: string;
+    };
+    slots: never;
+  };
+  "messages.events.duelLost": {
+    values: {
+      character: string;
+      first: string;
+      opponent: string;
+      second: string;
+    };
+    slots: never;
+  };
+  "messages.events.duelWon": {
+    values: {
+      character: string;
+      first: string;
+      opponent: string;
+      second: string;
+    };
+    slots: never;
+  };
+  "messages.events.dying": {
+    values: {
+      character: string;
+      status: string;
+    };
+    slots: never;
+  };
+  "messages.events.finished": {
+    values: {
+      reason: string;
+      result: string;
+    };
+    slots: never;
+  };
+  "messages.events.gainedCardsFrom": {
+    values: {
+      character: string;
+      opponent: string;
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.events.healed": {
+    values: {
+      character: string;
+      amount: number;
+    };
+    slots: never;
+  };
+  "messages.events.judged": {
+    values: {
+      character: string;
+      skill: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.judgmentReplaced": {
+    values: {
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.judgmentResult": {
+    values: {
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.missingObjective": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.phase": {
+    values: {
+      character: string;
+      phase: string;
+    };
+    slots: never;
+  };
+  "messages.events.placedAbove": {
+    values: {
+      materials: string;
+      opponent: string;
+      pile: string;
+    };
+    slots: never;
+  };
+  "messages.events.placedAboveHidden": {
+    values: {
+      count: number;
+      opponent: string;
+      pile: string;
+    };
+    slots: never;
+  };
+  "messages.events.played": {
+    values: {
+      character: string;
+      characters: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.playedResponse": {
+    values: {
+      character: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.events.pointHpLost": {
+    values: {
+      character: string;
+      point: string;
+      amount: number;
+    };
+    slots: never;
+  };
+  "messages.events.pointsGained": {
+    values: {
+      character: string;
+      count: number;
+      point: string;
+    };
+    slots: never;
+  };
+  "messages.events.pointsLost": {
+    values: {
+      character: string;
+      count: number;
+      point: string;
+    };
+    slots: never;
+  };
+  "messages.events.reacted": {
+    values: {
+      character: string;
+      reaction: string;
+    };
+    slots: never;
+  };
+  "messages.events.rescued": {
+    values: {
+      character: string;
+      card: string;
+    };
+    slots: never;
+  };
+  "messages.events.reshuffled": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.restored": {
+    values: {
+      character: string;
+      amount: number;
+    };
+    slots: never;
+  };
+  "messages.events.revealed": {
+    values: {
+      character: string;
+    };
+    slots: never;
+  };
+  "messages.events.roundLimit": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.showCards": {
+    values: {
+      character: string;
+      materials: string;
+    };
+    slots: never;
+  };
+  "messages.events.showResult": {
+    values: {
+      materials: string;
+    };
+    slots: never;
+  };
+  "messages.events.skillActivated": {
+    values: {
+      character: string;
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.events.skillCardsGained": {
+    values: {
+      opponent: string;
+      count: number;
+      materials: string;
+    };
+    slots: never;
+  };
+  "messages.events.skillDraw": {
+    values: {
+      opponent: string;
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.events.skillSummary": {
+    values: {
+      heading: string;
+      result: string;
+    };
+    slots: never;
+  };
+  "messages.events.skippedTurn": {
+    values: {
+      character: string;
+    };
+    slots: never;
+  };
+  "messages.events.started": {
+    values: never;
+    slots: never;
+  };
+  "messages.events.statusApplied": {
+    values: {
+      character: string;
+      status: string;
+    };
+    slots: never;
+  };
+  "messages.events.statusCleared": {
+    values: {
+      character: string;
+      status: string;
+    };
+    slots: never;
+  };
+  "messages.events.surrendered": {
+    values: {
+      character: string;
+    };
+    slots: never;
+  };
+  "messages.events.truce": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.auraResponse": {
+    values: {
+      element: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.chooseEffectOption": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.chooseSkillTarget": {
+    values: {
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.deckOrderPrompt": {
+    values: {
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.dodgePrompt": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.guardPrompt": {
+    values: {
+      amount: number;
+    };
+    slots: never;
+  };
+  "messages.prompts.illegalAction": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.modePrompt": {
+    values: {
+      prompt: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.orderCards": {
+    values: {
+      skill: string;
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.prompts.playResponse": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.replaceJudgmentPrompt": {
+    values: {
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.rescuePrompt": {
+    values: {
+      character: string;
+    };
+    slots: never;
+  };
+  "messages.prompts.selectCards": {
+    values: never;
+    slots: never;
+  };
+  "messages.prompts.useTrickResponse": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.card": {
+    values: {
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.options.confirmCardSelection": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.confirmDiscard": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.confirmOrder": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.deckSplit": {
+    values: {
+      top: number;
+      bottom: number;
+    };
+    slots: never;
+  };
+  "messages.options.draw": {
+    values: {
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.options.effectOption": {
+    values: {
+      option: string;
+    };
+    slots: never;
+  };
+  "messages.options.endPlay": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.modeOption": {
+    values: {
+      option: string;
+    };
+    slots: never;
+  };
+  "messages.options.pass": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.playCard": {
+    values: {
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.options.playCardAtTarget": {
+    values: {
+      character: string;
+      face: string;
+    };
+    slots: never;
+  };
+  "messages.options.skill": {
+    values: {
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.options.skillApOption": {
+    values: {
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.options.skillCardCount": {
+    values: {
+      skill: string;
+      count: number;
+    };
+    slots: never;
+  };
+  "messages.options.skillTargetOption": {
+    values: {
+      characters: string;
+      skill: string;
+    };
+    slots: never;
+  };
+  "messages.options.skipDraw": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.surrender": {
+    values: never;
+    slots: never;
+  };
+  "messages.options.targetOption": {
+    values: {
+      characters: string;
+    };
+    slots: never;
+  };
+  "messages.options.usePoint": {
+    values: {
+      point: string;
+    };
     slots: never;
   };
 }

@@ -31,11 +31,6 @@
   "discardPile": {
     "label": "弃牌堆 <strong>{{count, number}}</strong>"
   },
-  "element": {
-    "attached": {
-      "event": "{{character}}附着{{element}}元素"
-    }
-  },
   "pause": {
     "action": "暂停",
     "status": "对局已暂停"
@@ -332,7 +327,7 @@
   },
   "judgment": {
     "replaced": {
-      "event": "{{source}} · 替换判定牌"
+      "title": "{{source}} · 替换判定牌"
     },
     "title": "{{source}} · 判定"
   },

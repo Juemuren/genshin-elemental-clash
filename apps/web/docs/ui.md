@@ -162,23 +162,16 @@ rich(t, "match.drawPile.label", { count: 12 }, { strong: <strong /> });
 
 动态键使用字面量映射或保留具体联合类型的模板字符串。[引用检查](../../../scripts/check-ui-keys.ts) 支持用 `node scripts/check-ui-keys.ts --report` 查看调用位置、译文和参数。
 
-元素附着事件已迁至 [对局资源](../src/locales/zh-CN/match.json)。其余游戏文案仍单独维护。
+[引擎消息](../src/game/messages/locales/zh-CN/messages.json) 独立于界面资源，按 `events`（记录和结算原因）、`prompts`（决策提示）、`options`（候选操作）分组。普通消息沿用引擎的 `kind`，例如 `messages.prompts.chooseSkillTarget`。精简记录和拼点结果等展示变体单独命名。消息与界面资源共用类型生成器，数值插值同样使用 `{{count, number}}`。
 
-- [messages.json](../src/game/messages/locales/zh-CN/messages.json)：引擎消息，按用途分组。
-  - `events`：对局记录及结算原因。用陈述句说明发生了什么。
-  - `prompts`：操作提示。说明当前处境、可选响应或下一步操作。
-  - `options`：操作选项。用简短的动宾短语或选项名称。
-- `rules.json`：规则术语
-
-其余部分的文案见：
-
+- 元素、阶段和结算结果等术语见 [规则资源](../src/game/messages/locales/zh-CN/rules.json)
 - 卡牌、角色和技能的名称和描述，见 [游戏内容](../../../packages/content/README.md)
 - 大厅模式规则弹窗直接读取 [游戏规则的特殊规则章节](../../../docs/user/rules.md#特殊规则)
 - 消息的生成和展示，见 [消息](../../../packages/engine/docs/message.md)
 
 ### 消息展示
 
-[格式化入口](../src/game/messages/format-message.ts) 负责解析角色、卡牌和其它实体。[对局记录格式](../src/game/messages/event-formats.ts) 按事件类型选择模板和插值，每个事件返回一个包含模板键和参数的 `LogLine`。操作提示通过 [消息键](../src/game/messages/message-keys.ts) 查找模板。这三类模板都用自然语句连接信息。`·` 仅用于实体内部，例如「【一号位 · 琴】」和「【♥ 10 · 格挡】」。
+[格式化入口](../src/game/messages/format-message.ts) 负责解析角色、卡牌和其它实体。[对局记录格式](../src/game/messages/event-formats.ts) 按事件类型选择模板和插值，每个事件返回一个包含模板键和参数的 `LogLine`。提示、选项和非事件结算原因通过 [消息映射](../src/game/messages/message-keys.ts) 选择模板，在格式化入口提供参数。页面通过 `formatMessage` 展示引擎消息。这三类模板都用自然语句连接信息。`·` 仅用于实体内部，例如「【一号位 · 琴】」和「【♥ 10 · 格挡】」。
 
 [对局记录](../src/pages/Match/Log/logRows.ts) 只处理当前回放进度或实时视角已收到的事件。先按关联座位筛选，再按 [发动事件引用](../../../packages/engine/docs/message.md#技能发动与结果) 逐行展示。等待期间立即显示已有结果，插入响应或其它技能后，在原位置标明继续结算。
 

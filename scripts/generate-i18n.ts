@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { fixed } from "@gec/web/resources";
+import { fixed, messages } from "@gec/web/resources";
 
 const output = "apps/web/src/shared/i18n/templates.generated.ts";
 const lines = [
@@ -41,6 +41,7 @@ function collect(tree: object, prefix = "") {
   }
 }
 collect(fixed);
+collect({ messages });
 const source = [...lines, "}", ""].join("\n");
 if (process.argv.includes("--check")) {
   if (readFileSync(output, "utf8").replaceAll("\r\n", "\n") !== source)
