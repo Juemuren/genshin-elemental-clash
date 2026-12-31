@@ -1,0 +1,52 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      artifact:
+        description: Build output requested by the caller
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Validate release and extract notes
+        if: inputs.artifact == 'publication'
+        run: |
+          mkdir -p "$RUNNER_TEMP/publication"
+          node scripts/release.ts --notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/publication/notes.md"
+          git rev-parse HEAD > "$RUNNER_TEMP/publication/commit"
+      - run: pnpm check
+      - run: pnpm test:unit
+      - run: pnpm test:integration
+      - run: pnpm test:e2e
+      - run: pnpm build
+        if: github.event_name == 'pull_request'
+      - name: Build site and verify downloads
+        if: inputs.artifact
+        run: |
+          pnpm build:site
+          pnpm check:downloads
+      - uses: actions/upload-pages-artifact@v5
+        if: inputs.artifact == 'pages'
+        with:
+          path: dist
+      - name: Collect PDFs
+        if: inputs.artifact == 'publication'
+        run: cp dist/downloads/*.pdf "$RUNNER_TEMP/publication/"
+      - uses: actions/upload-artifact@v4
+        if: inputs.artifact == 'publication'
+        with:
+          name: publication
+          path: ${{ runner.temp }}/publication
+          if-no-files-found: error

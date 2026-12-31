@@ -1,16 +1,16 @@
 # 持续集成
 
-[GitHub Actions 工作流](../../.github/workflows/ci.yml) 在向 `main` 推送、发起或更新拉取请求以及手动触发时运行。
+[Check](../../.github/workflows/check.yml) 在拉取请求中检查代码、运行测试并构建 Web。[Deploy](../../.github/workflows/deploy.yml) 和 [Release](../../.github/workflows/release.yml) 调用同一套检查，同时生成并验证 PDF。检查通过后，调用方使用本次构建的产物部署站点或发布附件。
 
 ## 复现检查
 
-使用 [本地开发环境](../../README.md#本地运行)，按工作流中 `build` 作业的顺序执行各个 `run` 命令。安装时使用 `--frozen-lockfile`，避免本地自动更新锁文件掩盖依赖不一致。浏览器测试前需要安装 Chromium，在 Linux 上还需安装系统依赖。
+按 [环境配置](../../.github/actions/setup/action.yml) 安装依赖和 Chromium，依次运行 `pnpm check`、`pnpm test:unit`、`pnpm test:integration` 和 `pnpm test:e2e`。复现拉取请求时运行 `pnpm build`，复现部署或发行时运行 `pnpm build:site` 和 `pnpm check:downloads`。
 
 失败时先查首个失败步骤，再按 [代码质量](quality.md) 定位对应测试。检查和测试通过后，`pnpm build` 将静态站点输出到 `dist/`。
 
 ## 部署
 
-只有来自 `main` 且事件类型不是拉取请求的运行才会上传构建产物并部署到 GitHub Pages。自行托管时将整个 `dist/` 发布到支持 HTTPS 的静态站点，更新时沿用原部署路径。
+推送到 `main` 或在该分支手动运行 Deploy 会部署到 GitHub Pages。自行托管时将整个 `dist/` 发布到支持 HTTPS 的静态站点，更新时沿用原部署路径。
 
 ## 版本与发行
 
@@ -30,4 +30,4 @@ pnpm release minor
 
 推送 `v*` 标签触发 [Release 工作流](../../.github/workflows/release.yml)。工作流核对标签和版本，提取本版日志，从标签构建站点并验证三份 PDF 下载，随后发布到 [GitHub Releases](https://github.com/Juemuren/genshin-elemental-clash/releases)。站点仍由 `main` 独立部署。
 
-补发已有标签时，先确保工作流已进入远端 `main`，标签已推送。在 GitHub Actions 的 Release 页面选择 Run workflow，从 `main` 运行并填写标签（如 `v0.2.0`）。此入口使用所选分支的发行脚本和标签中的游戏源码，无需移动标签。
+自动发行使用标签所指提交中的工作流和脚本。发行标题与标签一致，例如 `v0.3.0`。

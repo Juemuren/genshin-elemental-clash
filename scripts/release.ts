@@ -86,7 +86,7 @@ function prepare(version: string) {
     writeFileSync("package.json", source);
     throw error;
   }
-  git("tag", "-a", name, "-m", `原神杀 ${name}`);
+  git("tag", "-a", name, "-m", name);
   console.log(
     `已创建 ${name}。确认发行后执行 git push --atomic origin main ${name}`,
   );

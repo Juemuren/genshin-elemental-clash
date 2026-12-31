@@ -25,6 +25,7 @@
     "build": "pnpm typecheck && vite build",
     "build:downloads": "pnpm generate:pdf && node scripts/copy-downloads.ts",
     "build:site": "pnpm build && pnpm build:downloads",
+    "check:downloads": "node scripts/check-downloads.ts",
     "typecheck": "pnpm -r --parallel exec tsc --noEmit && tsc --noEmit",
     "check": "pnpm lint:content && biome check && pnpm check:workspaces && pnpm check:ui-keys",
     "check:markdown": "node scripts/terminology.ts --markdown && pnpm check:markdown:syntax",
