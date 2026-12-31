@@ -142,7 +142,11 @@
 
 根元素指定无单位行高，表单控件继承字体和行高。组件需要调整行距时指定明确的行高，避免字体加载后行框高度发生变化。[静态检查](../../../scripts/biome/stable-line-height.grit) 限制重置行高的声明和字体简写。顶层模态框从根字号开始排版，避免继承舞台内的局部字号补偿。
 
-界面和出版物统一使用 [字体定义](../../../assets/fonts/index.ts) 声明的完整 Noto Sans SC 可变字体，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。Web 在 `shared/styles/global.tsx` 注册字体并按统一字体栈排版，出版系统在测量和渲染时加载同一字体，两者都不依赖系统字体安装。新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
+界面和出版物共用 [Noto Sans SC 可变字体](../../../assets/fonts/index.ts)，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。出版系统使用完整字体测量和渲染。Web 在 [全局样式](../src/shared/styles/global.tsx) 通过互不重叠的 `unicode-range` 分配字符。首页只预加载主菜单分片，[离线缓存](../../../vite.config.ts) 包含主菜单和游戏正文分片。昵称等文本用到分片外的字符时才请求完整字体，由已接管页面的 Service Worker 缓存。离线时尚未缓存的字符可能使用系统字体。
+
+更换字体或扩充文案字符集后，在仓库根目录执行 `uv run scripts/web-fonts.py`，将两个分片和 `ranges.json` 一起提交。修改首屏文案时同步检查 [生成脚本](../../../scripts/web-fonts.py) 中的菜单字符集，并运行 `pnpm test:e2e main-menu.spec.ts` 验证首屏请求。
+
+新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
 
 ## 文案
 

@@ -116,12 +116,13 @@ test("界面使用自带字体并完成加载", async ({ page }) => {
   await openApp(page);
   const result = await page.evaluate(
     async ({ family }) => {
-      const faces = [...document.fonts].filter(
-        (face) => face.family.replaceAll('"', "") === family,
-      );
-      await document.fonts.load(`16px "${family}"`, "原神杀");
+      const faces = await document.fonts.load(`16px "${family}"`, "原神杀");
       return {
         family: getComputedStyle(document.body).fontFamily,
+        fonts: performance
+          .getEntriesByType("resource")
+          .map(({ name }) => name)
+          .filter((name) => name.endsWith(".woff2")),
         loaded:
           faces.length > 0 && faces.every((face) => face.status === "loaded"),
         check: document.fonts.check(`16px "${family}"`, "原神杀"),
@@ -130,6 +131,7 @@ test("界面使用自带字体并完成加载", async ({ page }) => {
     { family: font.family },
   );
   expect(result.family.replaceAll('"', "")).toContain(font.family);
+  expect(result.fonts).toEqual([expect.stringContaining("NotoSansSC-Menu")]);
   expect(result.loaded, "自带字体已加载").toBe(true);
   expect(result.check, "自带字体可用于界面文字").toBe(true);
 });

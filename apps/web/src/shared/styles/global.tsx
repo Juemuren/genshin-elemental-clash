@@ -1,12 +1,20 @@
 import { type CSSObject, css, Global } from "@emotion/react";
 import { fontFaceStyle } from "../../../../../assets/fonts";
+import gameFont from "../../../../../assets/fonts/NotoSansSC-Game.woff2";
+import menuFont from "../../../../../assets/fonts/NotoSansSC-Menu.woff2";
 import notoSansSC from "../../../../../assets/fonts/NotoSansSC-Variable.woff2";
+import ranges from "../../../../../assets/fonts/ranges.json";
 import { colorVariables } from "./theme";
 import { focusOutlineWidth, radius, typography } from "./tokens";
 
+const fontStyles = [
+  { ...fontFaceStyle(menuFont), unicodeRange: ranges.menu },
+  { ...fontFaceStyle(gameFont), unicodeRange: ranges.game },
+  { ...fontFaceStyle(notoSansSC), unicodeRange: ranges.remaining },
+].map((face) => css({ "@font-face": face }));
+
 const baseStyles = css({
   "[role=alert]": { color: "var(--danger)" },
-  "@font-face": fontFaceStyle(notoSansSC),
   "@layer base": {
     ":root": {
       ...colorVariables,
@@ -73,5 +81,5 @@ const baseStyles = css({
 });
 
 export function GlobalStyles() {
-  return <Global styles={baseStyles} />;
+  return <Global styles={[...fontStyles, baseStyles]} />;
 }
