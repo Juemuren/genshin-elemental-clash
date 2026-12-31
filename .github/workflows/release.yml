@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已推送的发行标签
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+      # 老标签可能没有发行脚本，手动补发时从工作流所在提交读取。
+      - uses: actions/checkout@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: ${{ github.sha }}
+          path: .tmp/tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Validate version and extract notes
+        run: |
+          mkdir -p .tmp
+          script=scripts/release.ts
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            script=.tmp/tools/scripts/release.ts
+          fi
+          node "$script" --notes "$TAG" > .tmp/notes.md
+          git rev-parse HEAD > .tmp/commit
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build:site
+      - run: node scripts/check-downloads.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: publication
+          path: |
+            .tmp/notes.md
+            .tmp/commit
+            dist/downloads/*.pdf
+          include-hidden-files: true
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: publication
+      - name: Publish PDFs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$(cat .tmp/commit)"
+          gh release create "$TAG" --verify-tag --title "原神杀 $TAG" --notes-file .tmp/notes.md \
+            dist/downloads/rules.pdf dist/downloads/archives.pdf dist/downloads/deck.pdf
