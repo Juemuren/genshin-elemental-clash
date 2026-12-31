@@ -22,7 +22,7 @@
 
 ### 工程与维护
 
-- [ ] [Web 前端职责划分与重构](docs/proposals/Web前端职责划分与重构.md)
+- [ ] [Web 应用功能模块化重构](docs/proposals/Web应用功能模块化重构.md)
 - [ ] [无障碍评估与改进](docs/proposals/无障碍评估与改进.md)
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)
