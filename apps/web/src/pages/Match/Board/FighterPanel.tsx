@@ -187,6 +187,7 @@ export function FighterPanel({
     ...badges.map(({ label }) => label),
     ...(aura ? [`${text(t, "match.fighter.aura.label")} · ${aura}`] : []),
   ].join("\n");
+  const spLabel = text(t, "match.fighter.sp.label", { count: fighter.sp });
   const seatLabel = (
     <S.SeatLabel aria-label={seatName}>
       <b>{seat + 1}</b>
@@ -222,9 +223,11 @@ export function FighterPanel({
             <S.Points
               data-point="SP"
               data-region="stats"
-              title={text(t, "match.fighter.sp.label", { count: fighter.sp })}
+              role="img"
+              aria-label={spLabel}
+              title={spLabel}
             >
-              <img src={spIcon} alt="SP" />
+              <img src={spIcon} alt="" />
               {fighter.sp}
             </S.Points>
             <span data-region="stats" title={hand.label}>
@@ -281,13 +284,7 @@ export function FighterPanel({
               max: ap,
             })}
           />
-          {focused && (
-            <Points
-              type="SP"
-              value={fighter.sp}
-              label={text(t, "match.fighter.sp.label", { count: fighter.sp })}
-            />
-          )}
+          {focused && <Points type="SP" value={fighter.sp} label={spLabel} />}
         </S.PointRows>
         {target && (
           <S.Target

@@ -22,6 +22,11 @@ export function StorySetup({ mode }: { mode: string }) {
             !done &&
             previous !== undefined &&
             !completed.includes(previous.编号);
+          const team = (local: boolean) =>
+            level.座位
+              .filter((s) => (s.控制 === "玩家") === local)
+              .map((s) => s.角色)
+              .join("、");
           const storyAction = () => {
             if (locked) {
               return "mode.story.locked.status";
@@ -40,14 +45,10 @@ export function StorySetup({ mode }: { mode: string }) {
                 {level.编号} · {level.名称}
               </strong>
               <span>
-                {[true, false]
-                  .map((local) =>
-                    level.座位
-                      .filter((s) => (s.控制 === "玩家") === local)
-                      .map((s) => s.角色)
-                      .join("、"),
-                  )
-                  .join(" VS ")}
+                {text(t, "mode.story.matchup.label", {
+                  player: team(true),
+                  opponent: team(false),
+                })}
               </span>
               <div>
                 {text(t, "mode.story.summary.description", {

@@ -30,6 +30,9 @@
     }
   },
   "story": {
+    "matchup": {
+      "label": "{{player}} VS {{opponent}}"
+    },
     "defeat": {
       "description": "击败所有敌人"
     },

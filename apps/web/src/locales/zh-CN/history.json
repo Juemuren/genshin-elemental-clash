@@ -81,7 +81,7 @@
       "status": "等待响应"
     },
     "read": {
-      "error": "无法读取"
+      "error": "无法读取 · {{size, number}} KB"
     }
   },
   "storage": {

@@ -160,6 +160,8 @@ text(t, "setup.initialHand.seat.label", { seat: 2 });
 rich(t, "match.drawPile.label", { count: 12 }, { strong: <strong /> });
 ```
 
+JSX 子内容以及 `title`、`placeholder`、`alt`、`aria-label` 等展示属性中的固定文案应使用翻译接口。将数值、单位及前后文字放在同一条表达中，方便译文调整语序。纯标点和数字无需单独建键。技术标识与组件命令的例外见 [固定文案检查](../../../scripts/jsx-text.ts)。
+
 动态键使用字面量映射或保留具体联合类型的模板字符串。[引用检查](../../../scripts/check-ui-keys.ts) 支持用 `node scripts/check-ui-keys.ts --report` 查看调用位置、译文和参数。
 
 [引擎消息](../src/game/messages/locales/zh-CN/messages.json) 独立于界面资源，按 `events`（记录和结算原因）、`prompts`（决策提示）、`options`（候选操作）分组。普通消息沿用引擎的 `kind`，例如 `messages.prompts.chooseSkillTarget`。精简记录和拼点结果等展示变体单独命名。消息与界面资源共用类型生成器，数值插值同样使用 `{{count, number}}`。

@@ -1188,6 +1188,13 @@ export interface Templates {
     };
     slots: never;
   };
+  "character.details.limits.label": {
+    values: {
+      hp: number;
+      ap: number;
+    };
+    slots: never;
+  };
   "history.save.resume.action": {
     values: never;
     slots: never;
@@ -1311,7 +1318,9 @@ export interface Templates {
     slots: never;
   };
   "history.record.read.error": {
-    values: never;
+    values: {
+      size: number;
+    };
     slots: never;
   };
   "history.storage.full.error": {
@@ -1892,6 +1901,12 @@ export interface Templates {
     values: never;
     slots: never;
   };
+  "match.info.seat.label": {
+    values: {
+      seat: string;
+    };
+    slots: never;
+  };
   "match.info.allSeats.option": {
     values: never;
     slots: never;
@@ -2323,6 +2338,13 @@ export interface Templates {
   };
   "mode.nationWar.general.swap.action": {
     values: never;
+    slots: never;
+  };
+  "mode.story.matchup.label": {
+    values: {
+      player: string;
+      opponent: string;
+    };
     slots: never;
   };
   "mode.story.defeat.description": {

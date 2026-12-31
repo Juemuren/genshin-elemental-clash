@@ -9,6 +9,8 @@ import {
 } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
 
+import { fixedJsxText } from "./jsx-text.ts";
+
 for (const [key, template] of Object.entries(messages.events)) {
   if (key === "skillActivated") {
     if (template !== "{{character}}发动{{skill}}")
@@ -59,6 +61,18 @@ try {
 
   const keys: Node[] = [];
   function visit(node: Node) {
+    const literal = fixedJsxText(node);
+    if (literal) {
+      const file = node.getSourceFile();
+      const { line, character } = file.getLineAndCharacterOfPosition(
+        node.getStart(),
+      );
+      const path = relative(".", file.fileName).replaceAll("\\", "/");
+      console.error(
+        `${path}:${line + 1}:${character + 1} 请将固定文案移入语言资源：${JSON.stringify(literal)}`,
+      );
+      process.exitCode = 1;
+    }
     if (
       isPropertyAccessExpression(node) &&
       isIdentifier(node.expression) &&

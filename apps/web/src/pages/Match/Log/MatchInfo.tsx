@@ -78,7 +78,9 @@ export function EventMessage({
         {character &&
           general !== "deputy" &&
           seat !== undefined &&
-          `${seatDigits[seat] ?? seat + 1}号位 · `}
+          text(t, "match.info.seat.label", {
+            seat: seatDigits[seat] ?? String(seat + 1),
+          })}
         {face && (
           <>
             <S.EventFace>

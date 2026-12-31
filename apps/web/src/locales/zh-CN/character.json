@@ -21,5 +21,10 @@
   },
   "limits": {
     "label": "{{hp, number}} HP · {{ap, number}} AP"
+  },
+  "details": {
+    "limits": {
+      "label": "HP {{hp, number}} · AP {{ap, number}}"
+    }
   }
 }

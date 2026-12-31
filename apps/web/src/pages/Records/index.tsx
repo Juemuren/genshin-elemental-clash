@@ -272,8 +272,9 @@ export function Records({
               )}
             </b>
             <div>
-              {text(t, "history.record.read.error")} ·{" "}
-              {Math.ceil(new Blob([raw]).size / 1024)} KB
+              {text(t, "history.record.read.error", {
+                size: Math.ceil(new Blob([raw]).size / 1024),
+              })}
             </div>
             <Button type="button" onClick={() => void recover(key, raw)}>
               {text(t, "history.isolation.recover.action")}

@@ -2,6 +2,7 @@ import { characters } from "@gec/content/characters";
 import type { TFunction } from "i18next";
 import { ElementIcon } from "../../game/elements/ElementIcon";
 import { entity } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { SuitText } from "./SuitText";
 import * as S from "./styles";
 
@@ -34,7 +35,10 @@ export function characterDetails(t: TFunction, id: string, deputy?: string) {
                 <ElementIcon element={info.element} />
                 <strong>{entity(t, "characters", name, "name")}</strong>
                 <small>
-                  HP {info.hp} · AP {info.ap}
+                  {text(t, "character.details.limits.label", {
+                    hp: info.hp,
+                    ap: info.ap,
+                  })}
                 </small>
               </S.CardDetailHeader>
               {info.skills.map((skill) => (

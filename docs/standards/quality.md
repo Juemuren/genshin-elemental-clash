@@ -60,7 +60,9 @@ pnpm format # 写入格式化结果
 
 如果 Biome 报告有意保留的部分匹配，先确认新增成员可以安全沿用未命中时的行为，再在对应 `switch` 上方用 `// biome-ignore lint/nursery/useExhaustiveSwitchCases: 原因` 说明理由。参见 [专用交互识别](../../apps/web/src/pages/Match/interaction/intent.ts)。没有诊断时无需抑制。
 
-运行 `pnpm check:ui-keys` 可单独检查未使用的 [界面文案](../../apps/web/docs/ui.md#文案)。[检查脚本](../../scripts/check-ui-keys.ts) 从 `copy` 的第二个参数和 JSX 的 `i18nKey` 属性收集引用。动态键需要保留 TypeScript 能推导出的具体键名，可用 `satisfies` 校验映射表，避免将键名扩大到整个 `UiKey` 联合类型。
+运行 `pnpm check:ui-keys` 可单独检查 [界面文案](../../apps/web/docs/ui.md#文案) 的生成类型、未使用键和 JSX 中的固定文案。[引用检查](../../scripts/check-ui-keys.ts) 收集 `text`、`rich`、`message` 的键和构建期资源引用。动态键需要保留 TypeScript 能推导出的具体键名。
+
+[固定文案检查](../../scripts/jsx-text.ts) 检查 JSX 子内容和展示属性中的字面量，包括条件分支、模板字符串及直接展示的 `join` 分隔符。它不追踪变量来源和普通函数返回值，审阅时仍需核对间接传入的文字。
 
 仅修改 Markdown 时运行 `pnpm check:markdown`。rumdl 一次读取仓库和工作区文档，使用 MD057 检查相对文件、目录和图片链接，使用 MD051 检查本页和跨页标题锚点。检查和格式化都包含规则与图鉴。如果格式化改变了 [生成区域](../../apps/publication/docs/publication.md#文档生成区域) 内的内容，请修正源数据或生成逻辑，再运行 `pnpm generate:docs` 重新生成。[markdown-it 脚本](../../scripts/check-markdown.ts) 另行查找正文中未解析的 `**`，以及段内未闭合、多余或错配的 `（）`、`【】`、`《》`、`「」`、`『』` 和 `“”`。代码、链接目标和 HTML 中的括号不参与检查。
 

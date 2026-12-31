@@ -297,6 +297,9 @@
     "action": "主菜单"
   },
   "info": {
+    "seat": {
+      "label": "{{seat}}号位 · "
+    },
     "allSeats": {
       "option": "全"
     },
