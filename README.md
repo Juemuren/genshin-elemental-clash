@@ -16,10 +16,16 @@
 </p>
 
 <p align="center">
-  <a href="docs/user/rules.md">游戏规则</a> &nbsp;·&nbsp; <a href="docs/user/archives.md">游戏图鉴</a>
+  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/rules.pdf"><img src="https://img.shields.io/badge/PDF-游戏规则-B4534B?logo=files&amp;logoColor=white" alt="游戏规则 PDF"></a>
+  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/archives.pdf"><img src="https://img.shields.io/badge/PDF-游戏图鉴-B4534B?logo=files&amp;logoColor=white" alt="游戏图鉴 PDF"></a>
+  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/deck.pdf"><img src="https://img.shields.io/badge/PDF-实体卡套装-B4534B?logo=files&amp;logoColor=white" alt="实体卡套装 PDF"></a>
 </p>
 
-游戏支持鼠标、触屏、键盘和手柄操作。键盘、手柄及屏幕阅读器的使用方法见 [无障碍说明](ACCESSIBILITY.md)。
+## 玩家文档
+
+- [游戏规则](docs/user/rules.md) 介绍对局流程和结算规则。
+- [游戏图鉴](docs/user/archives.md) 可供查阅角色、技能和卡牌。
+- [无障碍说明](ACCESSIBILITY.md) 介绍键盘、手柄及屏幕阅读器的使用方法。
 
 ## 本地运行
 
