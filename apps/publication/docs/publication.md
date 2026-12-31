@@ -33,7 +33,7 @@ pnpm exec playwright install chromium
 <!-- /generate:toc -->
 ```
 
-两份文档都使用 `toc`。生成器先更新正文，再按最终标题顺序生成目录。图鉴的 `cards`、`characters`、`reactions`、`statuses` 和 `points` 分别对应手牌、角色、元素反应、状态和积分。规则插图使用 `example:模板名`，例如 `example:角色牌模板`，调整附近标题时保留标记名。
+两份文档都使用 `toc`。生成器先更新正文，再按最终标题顺序生成目录。图鉴的 `cards`、`characters`、`reactions`、`statuses` 和 `points` 分别对应手牌、角色、元素反应、状态和积分。规则插图使用独立的英文标识，例如 `character-card`、`character-card-back` 和 `hand-card-1`。调整标题或图片名称时保留标记名。
 
 每个区域在对应文件中只出现一次，不允许嵌套。运行 `pnpm generate:docs` 后检查差异，再用 `pnpm generate:check` 核对结果。
 

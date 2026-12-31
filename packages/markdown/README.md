@@ -12,7 +12,7 @@ Web 和出版应用通过 `@gec/markdown` 解析规则、图鉴和提示词模�
 
 ## 生成区域
 
-`updateBook(source, file, values)` 按名称替换成对注释之间的内容。传入的映射必须覆盖全部区域，缺失、未知、重复、嵌套或未配对的标记会中止生成。代码围栏中的示例不参与替换。
+`updateBook(source, file, values)` 按名称替换成对注释之间的内容。项目约定用小写英文单词和数字命名，以短横线分隔，例如 `generate:hand-card-1`。传入的映射必须覆盖全部区域，缺失、未知、重复、嵌套或未配对的标记会中止生成。代码围栏中的示例不参与替换。
 
 `readBook` 移除生成标记及其后的一行空行，章节仍记录原文件行号。目录生成和印刷排版使用 `hideComments` 排除独立注释中的编辑占位。具体标记见 [出版物制作](../../apps/publication/docs/publication.md#文档生成区域)。
 

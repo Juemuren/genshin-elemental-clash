@@ -58,7 +58,7 @@ export function deck(advance: Advance, art?: (image?: string) => string) {
 }
 
 function components() {
-  const cards: Card[] = [];
+  const cards: (Card & { region?: string })[] = [];
   const rows = Object.values(identities);
   const players = Math.max(...Object.keys(identities).map(Number));
   for (const role of new Set(rows.flatMap((row) => Object.keys(row)))) {
@@ -82,6 +82,7 @@ function components() {
       const name = `${group}-${n}`;
       cards.push({
         kind: "点数",
+        region: `${group.toLowerCase()}-card`,
         name,
         component: `${group} 牌`,
         item: String(n),
@@ -90,14 +91,19 @@ function components() {
         svg: marker("点数", group, String(n)),
       });
     }
-  for (const [group, names] of Object.entries({
-    元素牌: 元素,
-    积分牌: ["限定", "磨损", "生命", "行动"],
-    状态牌: ["濒死", "连环", "燃烧", "石化", "休眠", "冻结", "激发"],
-  })) {
+  for (const [group, region, names] of [
+    ["元素牌", "element-card", 元素],
+    ["积分牌", "point-card", ["限定", "磨损", "生命", "行动"]],
+    [
+      "状态牌",
+      "status-card",
+      ["濒死", "连环", "燃烧", "石化", "休眠", "冻结", "激发"],
+    ],
+  ] as const) {
     for (const name of names)
       cards.push({
         kind: "标记",
+        region,
         name,
         component: group,
         item: name,
@@ -110,7 +116,7 @@ function components() {
 }
 
 export interface Example {
-  title: string;
+  region: string;
   name: string;
   svg: string;
   template: boolean;
@@ -120,20 +126,25 @@ export function examples() {
   // 模板占位文本都是全角汉字，不依赖构建机的字体。
   const fullWidth = () => 1;
   const files = new Map<string, Example>();
-  for (const { kind, path, component, name, svg } of components()) {
-    if (kind === "标记" || kind === "点数")
+  for (const { path, region, name, svg } of components()) {
+    if (region)
       files.set(path, {
-        title: `${component}模板`,
+        region,
         name,
         svg,
         template: false,
       });
   }
-  function addTemplate(group: string, name: string, svg: string, title = name) {
-    files.set(`${group}/${name}`, { title, name, svg, template: true });
+  function addTemplate(
+    group: string,
+    name: string,
+    svg: string,
+    region: string,
+  ) {
+    files.set(`${group}/${name}`, { region, name, svg, template: true });
   }
-  addTemplate("角色牌", "角色牌背面模板", backs.角色);
-  addTemplate("手牌", "手牌背面模板", backs.手牌);
+  addTemplate("角色牌", "角色牌背面模板", backs.角色, "character-card-back");
+  addTemplate("手牌", "手牌背面模板", backs.手牌, "hand-card-back");
   addTemplate(
     "角色牌",
     "角色牌模板",
@@ -148,6 +159,7 @@ export function examples() {
       ],
       variants: [],
     }),
+    "character-card",
   );
   const variants = [
     ["基本牌", "Cost：费用", { suit: "红桃", rank: "A" }],
@@ -172,7 +184,7 @@ export function examples() {
         "",
         frameType,
       ),
-      `手牌模板 ${i + 1}`,
+      `hand-card-${i + 1}`,
     );
   });
   return files;
@@ -185,15 +197,12 @@ export function exampleLink(path: string) {
 
 export function imageRegions(files: Map<string, Example>) {
   const sections = new Map<string, string[]>();
-  for (const [path, { title, name }] of files) {
-    const lines = sections.get(title) ?? [];
+  for (const [path, { region, name }] of files) {
+    const lines = sections.get(region) ?? [];
     lines.push(`![${name}](${exampleLink(path)})`);
-    sections.set(title, lines);
+    sections.set(region, lines);
   }
   return new Map(
-    Array.from(sections, ([title, lines]) => [
-      `example:${title}`,
-      lines.join("\n"),
-    ]),
+    Array.from(sections, ([region, lines]) => [region, lines.join("\n")]),
   );
 }

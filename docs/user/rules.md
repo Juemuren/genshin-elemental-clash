@@ -132,25 +132,25 @@ title: 原神杀 · 游戏规则
 
 ##### 角色牌模板
 
-<!-- generate:example:角色牌模板 -->
+<!-- generate:character-card -->
 
 ![角色牌模板](../../assets/cards/examples/角色牌/角色牌模板.svg)
 
-<!-- /generate:example:角色牌模板 -->
+<!-- /generate:character-card -->
 
 ##### 角色牌背面模板
 
-<!-- generate:example:角色牌背面模板 -->
+<!-- generate:character-card-back -->
 
 ![角色牌背面模板](../../assets/cards/examples/角色牌/角色牌背面模板.svg)
 
-<!-- /generate:example:角色牌背面模板 -->
+<!-- /generate:character-card-back -->
 
 #### 点数牌类型
 
 ##### HP 牌模板
 
-<!-- generate:example:HP 牌模板 -->
+<!-- generate:hp-card -->
 
 ![HP-5](../../assets/cards/examples/点数牌/HP/HP-5.svg)
 ![HP-4](../../assets/cards/examples/点数牌/HP/HP-4.svg)
@@ -158,11 +158,11 @@ title: 原神杀 · 游戏规则
 ![HP-2](../../assets/cards/examples/点数牌/HP/HP-2.svg)
 ![HP-1](../../assets/cards/examples/点数牌/HP/HP-1.svg)
 
-<!-- /generate:example:HP 牌模板 -->
+<!-- /generate:hp-card -->
 
 ##### AP 牌模板
 
-<!-- generate:example:AP 牌模板 -->
+<!-- generate:ap-card -->
 
 ![AP-5](../../assets/cards/examples/点数牌/AP/AP-5.svg)
 ![AP-4](../../assets/cards/examples/点数牌/AP/AP-4.svg)
@@ -170,11 +170,11 @@ title: 原神杀 · 游戏规则
 ![AP-2](../../assets/cards/examples/点数牌/AP/AP-2.svg)
 ![AP-1](../../assets/cards/examples/点数牌/AP/AP-1.svg)
 
-<!-- /generate:example:AP 牌模板 -->
+<!-- /generate:ap-card -->
 
 ##### SP 牌模板
 
-<!-- generate:example:SP 牌模板 -->
+<!-- generate:sp-card -->
 
 ![SP-5](../../assets/cards/examples/点数牌/SP/SP-5.svg)
 ![SP-4](../../assets/cards/examples/点数牌/SP/SP-4.svg)
@@ -182,13 +182,13 @@ title: 原神杀 · 游戏规则
 ![SP-2](../../assets/cards/examples/点数牌/SP/SP-2.svg)
 ![SP-1](../../assets/cards/examples/点数牌/SP/SP-1.svg)
 
-<!-- /generate:example:SP 牌模板 -->
+<!-- /generate:sp-card -->
 
 #### 标记牌类型
 
 ##### 元素牌模板
 
-<!-- generate:example:元素牌模板 -->
+<!-- generate:element-card -->
 
 ![火](../../assets/cards/examples/标记牌/元素牌/火.svg)
 ![水](../../assets/cards/examples/标记牌/元素牌/水.svg)
@@ -198,22 +198,22 @@ title: 原神杀 · 游戏规则
 ![冰](../../assets/cards/examples/标记牌/元素牌/冰.svg)
 ![岩](../../assets/cards/examples/标记牌/元素牌/岩.svg)
 
-<!-- /generate:example:元素牌模板 -->
+<!-- /generate:element-card -->
 
 ##### 积分牌模板
 
-<!-- generate:example:积分牌模板 -->
+<!-- generate:point-card -->
 
 ![限定](../../assets/cards/examples/标记牌/积分牌/限定.svg)
 ![磨损](../../assets/cards/examples/标记牌/积分牌/磨损.svg)
 ![生命](../../assets/cards/examples/标记牌/积分牌/生命.svg)
 ![行动](../../assets/cards/examples/标记牌/积分牌/行动.svg)
 
-<!-- /generate:example:积分牌模板 -->
+<!-- /generate:point-card -->
 
 ##### 状态牌模板
 
-<!-- generate:example:状态牌模板 -->
+<!-- generate:status-card -->
 
 ![濒死](../../assets/cards/examples/标记牌/状态牌/濒死.svg)
 ![连环](../../assets/cards/examples/标记牌/状态牌/连环.svg)
@@ -223,7 +223,7 @@ title: 原神杀 · 游戏规则
 ![冻结](../../assets/cards/examples/标记牌/状态牌/冻结.svg)
 ![激发](../../assets/cards/examples/标记牌/状态牌/激发.svg)
 
-<!-- /generate:example:状态牌模板 -->
+<!-- /generate:status-card -->
 
 #### 手牌类型
 
@@ -235,35 +235,35 @@ title: 原神杀 · 游戏规则
 
 ##### 手牌模板 1
 
-<!-- generate:example:手牌模板 1 -->
+<!-- generate:hand-card-1 -->
 
 ![手牌模板-1](../../assets/cards/examples/手牌/手牌模板-1.svg)
 
-<!-- /generate:example:手牌模板 1 -->
+<!-- /generate:hand-card-1 -->
 
 ##### 手牌模板 2
 
-<!-- generate:example:手牌模板 2 -->
+<!-- generate:hand-card-2 -->
 
 ![手牌模板-2](../../assets/cards/examples/手牌/手牌模板-2.svg)
 
-<!-- /generate:example:手牌模板 2 -->
+<!-- /generate:hand-card-2 -->
 
 ##### 手牌模板 3
 
-<!-- generate:example:手牌模板 3 -->
+<!-- generate:hand-card-3 -->
 
 ![手牌模板-3](../../assets/cards/examples/手牌/手牌模板-3.svg)
 
-<!-- /generate:example:手牌模板 3 -->
+<!-- /generate:hand-card-3 -->
 
 ##### 手牌背面模板
 
-<!-- generate:example:手牌背面模板 -->
+<!-- generate:hand-card-back -->
 
 ![手牌背面模板](../../assets/cards/examples/手牌/手牌背面模板.svg)
 
-<!-- /generate:example:手牌背面模板 -->
+<!-- /generate:hand-card-back -->
 
 ### 卡牌的用法
 
