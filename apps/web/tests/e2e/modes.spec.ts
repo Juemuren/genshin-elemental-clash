@@ -291,6 +291,12 @@ test("普通房间可添加、移除和切换人机策略", async ({ page }) => 
     seats.getByRole("strong").filter({ hasText: "无为人机" }),
   ).toHaveCount(6);
   await expect(fill).toBeDisabled();
+  const first = seats.getByRole("article", { name: "1 号位" });
+  await third.getByRole("button", { name: "交换座位" }).click();
+  await expect(first).toContainText("基础人机");
+  await expect(third.getByRole("button", { name: "切换控制者" })).toBeVisible();
+  await first.getByRole("button", { name: "交换座位" }).click();
+  await expect(third).toContainText("基础人机");
   await third.getByRole("button", { name: "移除人机" }).click();
   await fill.click();
   await page.getByRole("button", { name: "基础人机" }).click();
@@ -377,7 +383,7 @@ test("单机四模式可切换座位分配，固定单挑可以选后手", async
   for (const mode of ["弑神模式", "身份模式", "国战模式", "单挑模式"]) {
     await page.getByRole("button", { name: mode, exact: true }).click();
     const fixed = page.getByRole("radio", { name: "固定座位" });
-    const control = page.getByRole("combobox", { name: "操控座位" });
+    const control = page.getByRole("button", { name: "移到此座" });
     await expect(fixed).toBeChecked();
     await page.getByRole("radio", { name: "随机座位" }).check();
     await expect(control).toHaveCount(0);
@@ -385,10 +391,9 @@ test("单机四模式可切换座位分配，固定单挑可以选后手", async
     await expect(seats).not.toContainText(/\d+ 号位/);
     await fixed.check();
     await expect(seats).toContainText("1 号位");
-    await expect(control).toBeVisible();
+    await expect(control.first()).toBeVisible();
   }
-  await page.getByRole("combobox", { name: "操控座位" }).click();
-  await page.getByRole("option", { name: "2 号位" }).click();
+  await page.getByRole("button", { name: "移到此座" }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局", exact: true }).click();

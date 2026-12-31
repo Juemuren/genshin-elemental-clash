@@ -97,6 +97,14 @@ export const RoomSeats = styled.section(panelScrollbar, {
   gridRow: 2,
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
   "&[data-local]": {
+    "& > article > span": {
+      display: "flex",
+      justifySelf: "stretch",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: spacing.xs,
+      "& > span": { minWidth: 0 },
+    },
     "& > article": {
       gridTemplateColumns: "minmax(0, 1fr)",
 

@@ -343,7 +343,7 @@
     "seatOrder": "座位分配",
     "randomSeats": "随机座位",
     "fixedSeats": "固定座位",
-    "controlledSeats": "操控座位",
+    "swapSeat": "交换座位",
     "roomSeats": "房间座位",
     "emptyRoomSeat": "空位",
     "addBot": "添加人机",

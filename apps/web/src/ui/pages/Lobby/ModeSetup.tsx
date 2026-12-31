@@ -94,42 +94,6 @@ export function ModeSetup({
           </div>
         )}
         <SeatOrder random={randomSeats} change={setRandomSeats} />
-        {!watch && !randomSeats && (
-          <div>
-            {copy(t, "lobby.controlledSeats")}
-            <Choice
-              label={copy(t, "lobby.controlledSeats")}
-              value={group}
-              options={
-                groups
-                  ? groups.map(
-                      (positions, index) =>
-                        [
-                          index,
-                          positions
-                            .map(
-                              (seat) =>
-                                definition.阵营.座位身份?.[seat - 1] ??
-                                String(seat),
-                            )
-                            .join("、") +
-                            " · " +
-                            positions.join("、"),
-                        ] as const,
-                    )
-                  : Array.from(
-                      { length: count },
-                      (_, i) =>
-                        [
-                          i,
-                          copy(t, "fighter.seatNumber", { seat: i + 1 }),
-                        ] as const,
-                    )
-              }
-              onChange={setGroup}
-            />
-          </div>
-        )}
       </S.RoomControls>
       <LocalSeats>
         {Array.from({ length: count }, (_, position) => {
@@ -166,6 +130,17 @@ export function ModeSetup({
               detail={detail}
               bot={bot}
               occupant={bot ? "bot" : "empty"}
+              onMove={
+                watch || randomSeats
+                  ? undefined
+                  : () => {
+                      const next = [...opponents];
+                      next.splice(group, 0, bot);
+                      next.splice(position, 1);
+                      setBots(next);
+                      setGroup(position);
+                    }
+              }
               onChangeBot={bot ? undefined : change}
               onRemoveBot={bot ? () => change() : undefined}
             />

@@ -1,7 +1,8 @@
-import { UserRound, UserRoundMinus } from "lucide-react";
+import { ArrowLeftRight, UserRound, UserRoundMinus } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { BotType } from "../../../application/room";
+import { IconButton } from "../../components/Button";
 import { botLabels, copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import * as S from "./styles";
@@ -26,6 +27,7 @@ export function RoomSeat({
   children,
   name,
   detail,
+  onMove,
   current,
 }: {
   number: number | undefined;
@@ -34,6 +36,7 @@ export function RoomSeat({
   children?: ReactNode;
   name?: ReactNode;
   detail?: ReactNode;
+  onMove?: () => void;
   current?: boolean;
 }) {
   const { t } = useTranslation();
@@ -53,10 +56,22 @@ export function RoomSeat({
       data-occupant={occupant}
       aria-current={current}
     >
-      <span id={number === undefined ? undefined : title}>
-        {number !== undefined &&
-          copy(t, "fighter.seatNumber", { seat: number })}
-        {detail}
+      <span>
+        <span id={number === undefined ? undefined : title}>
+          {number !== undefined &&
+            copy(t, "fighter.seatNumber", { seat: number })}
+          {detail}
+        </span>
+        {onMove && (
+          <IconButton
+            icon={ArrowLeftRight}
+            label={copy(
+              t,
+              occupant === "bot" ? "lobby.swapSeat" : "lanRoom.move",
+            )}
+            onClick={onMove}
+          />
+        )}
       </span>
       <strong id={number === undefined ? title : undefined}>
         {name ?? copy(t, occupantLabel())}

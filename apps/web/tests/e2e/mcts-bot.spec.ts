@@ -41,8 +41,7 @@ test("独立配置 MCTS，在单挑中搜索并在禁用后续局", async ({ pag
   await expect(button("MCTS 人机")).toBeVisible();
   await page.keyboard.press("Escape");
   await button("单挑模式").click();
-  await page.getByRole("combobox", { name: "操控座位" }).click();
-  await page.getByRole("option", { name: "2 号位" }).click();
+  await page.getByRole("button", { name: "移到此座" }).click();
   await button("填满人机").click();
   await button("MCTS 人机").click();
   await button("开始对局").click();
