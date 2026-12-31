@@ -1,5 +1,5 @@
-import { Choice } from "../../src/ui/components/Choice";
-import { SettingChoice } from "../../src/ui/components/Settings/SettingChoice";
+import { SettingChoice } from "../../src/features/settings/ui/SettingChoice";
+import { Choice } from "../../src/shared/ui/Choice";
 
 const options = [
   ["latest", "新"],

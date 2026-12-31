@@ -1,6 +1,6 @@
 import { reference } from "@gec/markdown";
 import { expect, test } from "vitest";
-import { archives, rules } from "../../src/application/books";
+import { archives, rules } from "../../src/game/books";
 
 test("正文引用能按完整文档锚点定位", () => {
   const missing: string[] = [];

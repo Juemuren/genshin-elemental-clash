@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseSettings } from "../../src/application/settings";
+import { parseSettings } from "../../src/game/preferences";
 
 const defaults = {
   mctsBot: false,

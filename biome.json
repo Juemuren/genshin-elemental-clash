@@ -20,21 +20,21 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/application/ai/prompt.ts"],
+      "includes": ["apps/web/src/game/ai/prompt.ts"],
       "plugins": ["./scripts/biome/decision-config.grit"]
     },
     {
-      "includes": ["apps/web/src/ui/i18n/**/*.ts"],
+      "includes": ["apps/web/src/game/messages/**/*.ts"],
       "plugins": ["./scripts/biome/message-branches.grit"]
     },
     {
-      "includes": ["apps/web/src/ui/components/Settings/**"],
+      "includes": ["apps/web/src/features/settings/ui/**"],
       "plugins": ["./scripts/biome/setting-toggle.grit"]
     },
     {
       "includes": [
-        "apps/web/src/ui/components/Settings/**",
-        "!apps/web/src/ui/components/Settings/SettingChoice.tsx"
+        "apps/web/src/features/settings/ui/**",
+        "!apps/web/src/features/settings/ui/SettingChoice.tsx"
       ],
       "plugins": ["./scripts/biome/setting-choice.grit"]
     },
@@ -44,20 +44,20 @@
     },
     {
       "includes": [
-        "apps/web/src/ui/**",
-        "!apps/web/src/ui/styles/choiceField.ts"
+        "apps/web/src/**",
+        "!apps/web/src/shared/styles/choiceField.ts"
       ],
       "plugins": ["./scripts/biome/choice-field.grit"]
     },
     {
       "includes": [
-        "apps/web/src/ui/**",
-        "!apps/web/src/ui/hooks/observeLayout.ts"
+        "apps/web/src/**",
+        "!apps/web/src/shared/layout/observeLayout.ts"
       ],
       "plugins": ["./scripts/biome/observe-layout.grit"]
     },
     {
-      "includes": ["apps/web/src/ui/**"],
+      "includes": ["apps/web/src/**"],
       "plugins": [
         "./scripts/biome/validation-alert.grit",
         "./scripts/biome/help-tip.grit",
@@ -86,19 +86,24 @@
     },
     {
       "includes": [
-        "apps/web/src/ui/**",
-        "!apps/web/src/ui/components/Panel.tsx",
-        "!apps/web/src/ui/pages/Match/PausePanel.tsx",
-        "!apps/web/src/ui/pages/Lan/codeStyles.ts"
+        "apps/web/src/**",
+        "!apps/web/src/shared/ui/Panel.tsx",
+        "!apps/web/src/pages/Match/PausePanel.tsx",
+        "!apps/web/src/pages/Lan/codeStyles.ts"
       ],
       "plugins": ["./scripts/biome/panel-root.grit"]
     },
     {
-      "includes": ["apps/web/src/ui/**", "!apps/web/src/ui/styles/**"],
+      "includes": ["apps/web/src/**", "!apps/web/src/shared/styles/**"],
       "plugins": ["./scripts/biome/viewport-sizing.grit"]
     },
     {
-      "includes": ["apps/web/src/ui/pages/**"],
+      "includes": [
+        "apps/web/src/pages/**",
+        "apps/web/src/features/room/**",
+        "apps/web/src/features/session/replay/**",
+        "apps/web/src/game/presentation/MenuScene.tsx"
+      ],
       "plugins": ["./scripts/biome/page-tokens.grit"]
     },
     {

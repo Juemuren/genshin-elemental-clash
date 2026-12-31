@@ -22,7 +22,7 @@
 | [`@gec/ai`](../../packages/ai/README.md)                   | 基础策略、搜索、规划与模型决策校验。                                 |
 | [`@gec/controllers`](../../packages/controllers/README.md) | 定义控制器契约，校验本地操作。                                       |
 
-[控制器](../../packages/controllers/README.md) 定义决策契约。[策略包](../../packages/ai/README.md) 依赖该契约，控制器不导入策略包。由 [Web 组装策略](../../apps/web/src/application/match/bots.ts)，调度 [搜索线程](../../apps/web/src/infrastructure/workers/search-worker.ts) 并释放对局资源。
+[控制器](../../packages/controllers/README.md) 定义决策契约。[策略包](../../packages/ai/README.md) 依赖该契约，控制器不导入策略包。由 [Web 组装策略](../../apps/web/src/game/execution/bots.ts)，调度 [搜索线程](../../apps/web/src/game/ai/workers/search-worker.ts) 并释放对局资源。
 
 ## 从模板到对局
 

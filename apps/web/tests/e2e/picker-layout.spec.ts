@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { panelContracts } from "../../src/ui/styles/contracts";
+import { panelContracts } from "../../src/shared/styles/contracts";
 import { openApp } from "./app";
 import { assignGenerals } from "./general-selection";
 import { expectWithin, screenBox, tolerance } from "./geometry";

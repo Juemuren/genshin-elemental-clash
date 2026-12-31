@@ -14,9 +14,12 @@ import type {
   HiddenCard,
   Result,
 } from "@gec/engine/types";
-import type { createExecution } from "../../src/application/match/execution";
-import type { createMatch } from "../../src/application/match/session";
-import type { formatEvent, LogLine } from "../../src/ui/i18n/event-formats";
+import type { createExecution } from "../../src/game/execution/execution";
+import type { createMatch } from "../../src/game/execution/session";
+import type {
+  formatEvent,
+  LogLine,
+} from "../../src/game/messages/event-formats";
 
 type Execution = ReturnType<typeof createExecution>;
 type Match = ReturnType<typeof createMatch>;

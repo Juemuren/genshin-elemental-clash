@@ -1,9 +1,9 @@
 import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createExecution } from "../../../src/application/match/execution";
-import { createMatch } from "../../../src/application/match/session";
-import { view } from "../../../src/application/match/view";
+import { createExecution } from "../../../src/game/execution/execution";
+import { createMatch } from "../../../src/game/execution/session";
+import { view } from "../../../src/game/execution/view";
 import { card, playing } from "../../fixtures/training";
 
 test("拼点允许对手先确认，只向本人展示选牌，双方确认后按发起顺序公开", async () => {

@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
-import { createLlmRuntime } from "../../../src/application/ai/llm-runtime";
-import { examples } from "../../../src/application/ai/presets";
-import { browserModel } from "../../../src/infrastructure/prompt-api";
+import { createLlmRuntime } from "../../../src/game/ai/llm-runtime";
+import { examples } from "../../../src/game/ai/presets";
+import { browserModel } from "../../../src/game/ai/prompt-api";
 import { readDecision } from "../../fixtures/decision-prompt";
 import { draw, valid } from "./fixtures";
 

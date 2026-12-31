@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { stageLayout } from "../../src/ui/hooks/useViewport";
+import { stageLayout } from "../../src/app/useViewport";
 
 test("预设宽高比按 720 像素舞台高度推导逻辑宽度", () => {
   expect(stageLayout("4:3", 640, 400, false)).toEqual({

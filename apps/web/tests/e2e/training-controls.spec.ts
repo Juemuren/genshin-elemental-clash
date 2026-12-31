@@ -155,7 +155,10 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await expect(
         page.getByRole("button", { name: "选择木桩为目标" }),
       ).toBeVisible();
-      await expect(hints.filter({ hasText: "确认目标" })).toBeVisible();
+      await expect(hints).toContainText("选择");
+      await expect(
+        page.locator('[data-guide=controls] [data-hint-keys="accept"] kbd'),
+      ).toHaveText(confirmKey);
       await expect(reading).toContainText(/木桩.*HP.*确认目标/);
       await expect(page.locator("main > [data-command-hints]")).toHaveCount(0);
       await tab();
@@ -164,8 +167,15 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
       await expect(hints).toContainText("滚动");
       await key("Shift+Tab", 4);
       await key("Shift+Tab", 4);
-      await expect(hints.filter({ hasText: "确认目标" })).toBeVisible();
+      await expect(hints).toContainText("选择");
+      await expect(
+        page.locator('[data-guide=controls] [data-hint-keys="accept"] kbd'),
+      ).toHaveText(confirmKey);
       await pick();
+      await expect(
+        page.getByRole("button", { name: "选择木桩为目标" }),
+      ).toBeVisible();
+      await accept();
       await expect(
         page.getByRole("img", { name: /^木桩 HP/ }),
       ).not.toHaveAccessibleName("木桩 HP 100 / 100");
@@ -231,6 +241,12 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
             command.action?.kind === "surrender",
         ),
       ).toHaveLength(1);
+      expect(
+        commands.filter(
+          (command: { seat: number; action?: { kind: string } }) =>
+            command.seat === 0 && command.action?.kind === "end",
+        ),
+      ).toHaveLength(2);
       records.push(commands);
       await key("Escape", 1);
       await expect(

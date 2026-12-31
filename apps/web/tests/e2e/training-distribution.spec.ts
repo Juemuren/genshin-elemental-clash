@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { settingSpecs } from "../../src/application/settings";
-import ui from "../../src/ui/i18n/locales/zh-CN/ui.json" with { type: "json" };
+import labels from "../../src/features/settings/locales/zh-CN.json" with {
+  type: "json",
+};
+import { settingSpecs } from "../../src/game/preferences";
 import { openApp, reloadApp } from "./app";
 import { enableControls } from "./controls";
 import { screenBox, screenBoxes } from "./geometry";
@@ -203,8 +205,8 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
       ],
     });
     window.addEventListener("pad", (e) => {
-      if (!buttons[0]) throw new Error("缺少手柄确认键");
-      buttons[0].pressed = (e as CustomEvent<boolean>).detail;
+      if (!buttons[3]) throw new Error("缺少手柄确认键");
+      buttons[3].pressed = (e as CustomEvent<boolean>).detail;
     });
   });
   await openApp(page);
@@ -223,7 +225,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await gamepad.check();
   await hints.click();
   await expect(page.getByRole("option")).toHaveText(
-    settingSpecs.hints.values.map((key) => ui.settings[`hint_${key}`]),
+    settingSpecs.hints.values.map((key) => labels[`hint_${key}`]),
   );
   await page.getByRole("option", { name: "自动", exact: true }).click();
   await page.keyboard.press("Tab");

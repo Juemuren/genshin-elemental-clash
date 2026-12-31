@@ -1,9 +1,10 @@
 import type { GameEvent } from "@gec/engine/types";
 import { createInstance } from "i18next";
 import { expect, test } from "vitest";
-import { formatMessage } from "../../src/ui/i18n";
-import { zhCN } from "../../src/ui/i18n/locales/zh-CN";
-import { logRows } from "../../src/ui/pages/Match/logRows";
+import { ui } from "../../src/app/resources";
+import { formatMessage } from "../../src/game/messages";
+import { zhCN } from "../../src/game/messages/locales/zh-CN";
+import { logRows } from "../../src/pages/Match/Log/logRows";
 
 test("记录、提示和选项分组维护模板，句中不用实体分隔符", () => {
   const seen = new Set<string>();
@@ -20,7 +21,7 @@ test("结算原因、操作提示和选项从对应的分组中插值", async ()
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: zhCN } },
+    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
   });
   const t = i18n.t.bind(i18n);
   expect(
@@ -101,7 +102,7 @@ test("重复发动、插入响应和继续结算按当前回放进度展示", as
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: zhCN } },
+    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
   });
   const t = i18n.t.bind(i18n);
   const render = (compact = false) =>
@@ -140,7 +141,7 @@ test("转化打出仅在发动标题下省略来源", async () => {
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: zhCN } },
+    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
   });
   const render = (events: GameEvent[]) =>
     formatMessage(

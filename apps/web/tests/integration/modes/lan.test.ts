@@ -2,15 +2,19 @@ import { fighterAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { duel, present, publicLog } from "../../../src/application/lan/duel";
+import {
+  duel,
+  present,
+  publicLog,
+} from "../../../src/features/session/multiplayer/duel";
 import {
   Network,
   type PeerHandlers,
   shareSignal,
-} from "../../../src/application/lan/peer";
-import { createRoom } from "../../../src/application/lan/room";
-import { matchStore } from "../../../src/application/match/store";
-import { liveRandom } from "../../../src/infrastructure/services";
+} from "../../../src/features/session/multiplayer/peer";
+import { createRoom } from "../../../src/features/session/multiplayer/room";
+import { createSession, matchStore } from "../../../src/features/session/store";
+import { liveRandom } from "../../../src/shared/runtime/services";
 
 test("单挑按决策座位校验，过期操作不改变局面", async () => {
   const { frame, submit } = await duel("迪卢克", "琴", 42);
@@ -315,4 +319,38 @@ test("公开记录先过滤再编号，截断后不保留窗口外引用", () =>
   );
   expect(recent).toHaveLength(60);
   expect(recent.at(0)).toEqual({ id: 2, message });
+});
+
+test("退出后旧房间的成功帧、拒绝和关闭不能改变新房间或触发保存", async () => {
+  const { frame } = await duel("迪卢克", "琴", 42);
+  const { matchStore, connectRoom, onCheckpoint } = createSession();
+  const saved: unknown[] = [];
+  const stop = onCheckpoint((snapshot) => saved.push(snapshot));
+  const lifetime = new AbortController();
+  const old = connectRoom(lifetime.signal);
+  const data = {
+    game: present(frame(0)).game,
+    events: [],
+    busy: false,
+    decisionId: 1,
+  };
+  old.receive(data);
+  expect(old.begin()).toBe(true);
+  const late = Promise.resolve().then(() => {
+    old.receive(data);
+    old.receive({ ...data, error: { kind: "illegalAction" } });
+    old.chat(0, "旧房间");
+    old.clear();
+  });
+  lifetime.abort();
+  old.clear();
+  const next = connectRoom(new AbortController().signal);
+  next.receive({ ...data, game: present(frame(1)).game, decisionId: 2 });
+  expect(next.begin()).toBe(true);
+  const before = matchStore.getState();
+  await late;
+  expect(matchStore.getState()).toBe(before);
+  expect(saved).toEqual([]);
+  stop();
+  next.clear();
 });

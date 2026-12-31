@@ -3,16 +3,13 @@ import { stories } from "@gec/data/stories";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vitest";
-import { createMatch } from "../../../src/application/match/session";
-import { matchStore } from "../../../src/application/match/store";
-import {
-  decodeSave,
-  trackMatches,
-  useSaves,
-} from "../../../src/application/saves";
-import { readProgress, storyConfig } from "../../../src/application/story";
-import { liveApp } from "../../../src/infrastructure/services";
-import { runTask } from "../../../src/infrastructure/tasks";
+import { trackMatches } from "../../../src/app/trackMatches";
+import { decodeSave, useSaves } from "../../../src/features/saves/index";
+import { matchStore } from "../../../src/features/session/store";
+import { createMatch } from "../../../src/game/execution/session";
+import { readProgress, storyConfig } from "../../../src/game/story";
+import { liveApp } from "../../../src/shared/runtime/services";
+import { runTask } from "../../../src/shared/runtime/tasks";
 
 async function open(index = 0) {
   const { mode, setup, seed } = storyConfig(

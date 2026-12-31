@@ -3,8 +3,8 @@ import { modeTemplates } from "@gec/data/modes";
 import type { State } from "@gec/engine/types";
 import { fighterAt } from "@gec/engine/types";
 import * as z from "zod";
-import { createMatch } from "../../src/application/match/session";
-import { visibleState } from "../../src/application/match/view";
+import { createMatch } from "../../src/game/execution/session";
+import { visibleState } from "../../src/game/execution/view";
 
 export type { Action, State } from "@gec/engine";
 

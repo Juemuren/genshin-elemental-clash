@@ -4,29 +4,43 @@
 
 ## 模块与入口
 
-- [界面入口](src/ui/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md)、[面板布局](docs/panels.md) 和 [键盘和手柄控制](docs/controls.md)。
-- [会话](src/application/match/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
-- [高级人机](src/application/ai/) 支持单独启用或同时启用 LLM 和 [MCTS](../../packages/ai/docs/ai.md#mcts-人机)，在房间中按座位选择。见 [调整决策模板](../../packages/ai/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/ai/docs/ai.md#排查降档与回退)。
+- [界面入口](src/app/main.tsx) 加载存档并启动应用。修改组件和页面时查阅 [界面设计](docs/ui.md)、[面板布局](docs/panels.md) 和 [键盘和手柄控制](docs/controls.md)。
+- [会话](src/game/execution/session.ts) 向 [`@gec/controllers`](../../packages/controllers/README.md) 请求操作，由 [`@gec/engine`](../../packages/engine/README.md#公开入口) 校验并结算。
+- [高级人机](src/game/ai/) 支持单独启用或同时启用 LLM 和 [MCTS](../../packages/ai/docs/ai.md#mcts-人机)，在房间中按座位选择。见 [调整决策模板](../../packages/ai/docs/ai.md#调整决策模板) 和 [排查降档与回退](../../packages/ai/docs/ai.md#排查降档与回退)。
 - [存储](docs/store.md) 说明快照、回放和导入校验。读档后出现差异时，按 [验证存档与回放](docs/store.md#验证存档与回放) 复现。
 - [多人联机](docs/multiplayer.md) 说明房主如何调度对局并向各座位发送可见信息。新增对局记录或操作提示时，按 [新增消息](../../packages/engine/docs/message.md#新增消息) 核对文案和可见范围。
 
 ## 分层与依赖
 
-`src/` 内按技术分层，每层内按功能组织。[对局状态](src/application/match/store.ts) 通过 Zustand 的独立存储管理，应用逻辑和测试直接读取状态。[React 订阅](src/ui/hooks/useMatch.ts) 放在界面层。[座位视角](src/application/match/perspective.ts) 由单机与联机共用，[聊天记录](src/application/match/chat.ts) 只保存最近的消息。浏览器服务和 Worker 放在 `infrastructure/`。
+[应用入口](src/app/main.tsx) 组装浏览器输入、语言资源和存档订阅。[根组件](src/app/App.tsx) 选择场景并安排弹层。销毁时停止订阅，卸载组件并退出会话。开发时重新加载入口也走这条清理路径。
 
-当同一功能经常需要跨层同步改动，且对局、联机和回放之间已有清晰接口时，可复评按功能组织目录。用退出后忽略晚到结果和回放复用对局界面这两个场景，比较涉及的目录、公共接口、循环依赖风险和脱离 React 验证会话的难度。
+| 目录                      | 修改入口                                           | 允许依赖                   |
+| ------------------------- | -------------------------------------------------- | -------------------------- |
+| [app](src/app/)           | 启动、场景、全局导航和跨流程回调                   | 页面、功能、游戏和通用能力 |
+| [pages](src/pages/)       | 主菜单、大厅、联机协商、对局、记录                 | 功能、游戏和通用能力       |
+| [features](src/features/) | 房间与选角、会话、存档、设置、图鉴和关于           | 游戏和通用能力             |
+| [game](src/game/)         | 执行、记录格式、座位视角、人机与搜索线程、游戏展示 | 通用能力                   |
+| [shared](src/shared/)     | 控件、输入、布局、样式、文案工具和任务运行         | 其它通用能力               |
+
+同级页面通过场景交接，独立功能由应用或页面组合。模块外通过具名操作和只读查询协作。单机、联机和回放共用一个牌桌，只有一个来源可以发布当前画面，因此由同一个 [会话](src/features/session/store.ts) 协调切换。[操作能力](src/features/session/controls.ts) 区分实时操作、观察和回放。界面通过 [useMatch](src/features/session/index.ts) 订阅，测试可直接构造独立会话。
+
+### 修改与验证入口
+
+- 结束出牌的可用条件由 [endPlay](src/pages/Match/interaction/endPlay.ts) 判断，按钮和导航共用交互命令。用 [交互测试](tests/unit/controls.test.ts) 核对过期决策，用 [设备测试](tests/e2e/training-controls.spec.ts) 核对按键和提示。
+- [联机房间](src/features/session/multiplayer/room.ts) 校验版本和提交序号，通过 `connectRoom` 发布座位可见帧。退出使旧接收端失效。[联机测试](tests/integration/modes/lan.test.ts) 可直接投递晚到结果，检查新会话与存档。
+- [播放器](src/features/session/replay/player.ts) 独占迭代器、事件前缀和跳转队列。调整跳转行为时，用 [记录测试](tests/integration/modes/record.test.ts) 比较相同座位和进度的局面，无需启动联机或人机。
 
 ## 会话与任务
 
-[决策服务](src/application/thinking-time.ts) 并行执行策略和最短等待计时。测试可通过 [createMatch](src/application/match/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。
+[决策服务](src/game/execution/thinking-time.ts) 并行执行策略和最短等待计时。测试可通过 [createMatch](src/game/execution/session.ts) 的第四个参数替换决策服务。策略异常和返回非法操作归入 `ControllerFailure`，玩家指令被拒绝则由引擎返回失败结果。
 
-[单机与回放](src/application/match/store.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停时取消正在等待的人机决策，恢复时按当前局面重新请求。即使旧控制器忽略取消信号，它的结果也不能提交。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
+[单机与回放](src/features/session/store.ts) 以 Session 区分空闲、本地局面、执行中和回放。执行任务持有取消信号和最近可发布的检查点。暂停时取消正在等待的人机决策，恢复时按当前局面重新请求。即使旧控制器忽略取消信号，它的结果也不能提交。正常完成后提交状态、事件和指令记录，失败时回到执行前的局面。退出先使会话失效，再取消任务，防止旧结果写入新会话。
 
 LLM 会话和 MCTS 搜索线程按局、按座位隔离。玩家接管队友时释放该座位的资源，其它座位继续使用原有会话或线程。整段推进回滚时释放本局的人机资源，后续决策从恢复的局面重新开始。结算和退出时释放全部资源。
 
-续局时按当前设备的配置 [检查人机是否可用](src/application/room.ts)。缺少模型配置、禁用策略或浏览器不支持搜索时，可以取消续局并重新配置，也可以确认将不可用的座位改为基础人机。远程密钥不随存档迁移，已应用的密钥若被服务拒绝，本次决策回退，下一次仍尝试调用模型。[回放](src/application/record.ts) 只执行已记录的指令，不请求模型或启动搜索。相关验证见 [存档与回放测试](tests/integration/modes/record.test.ts)、[LLM 续局测试](tests/e2e/llm-bot.spec.ts) 和 [MCTS 续局测试](tests/e2e/mcts-bot.spec.ts)。
+续局时按当前设备的配置 [检查人机是否可用](src/game/room.ts)。缺少模型配置、禁用策略或浏览器不支持搜索时，可以取消续局并重新配置，也可以确认将不可用的座位改为基础人机。远程密钥不随存档迁移，已应用的密钥若被服务拒绝，本次决策回退，下一次仍尝试调用模型。[回放](src/game/record.ts) 只执行已记录的指令，不请求模型或启动搜索。相关验证见 [存档与回放测试](tests/integration/modes/record.test.ts)、[LLM 续局测试](tests/e2e/llm-bot.spec.ts) 和 [MCTS 续局测试](tests/e2e/mcts-bot.spec.ts)。
 
-[任务边界](src/infrastructure/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](src/infrastructure/services.ts) 的 Layer 提供。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
+[任务边界](src/shared/runtime/tasks.ts) 只运行环境依赖已经满足的 Effect，存储、时间、随机数、计时器和联机连接由 [基础设施服务](src/shared/runtime/services.ts) 的 Layer 提供。每个回放或房间独占一个串行队列，失败处理在释放许可前完成。取消无法撤回已经发出的消息，异步返回后还需核对会话身份和版本。
 
 异步服务在 `runTask` 前注入，同步存储通过 `runSync` 使用同组服务，测试可以替换为内存或故障实现。联机协商失败由 `SignalFailure` 表示，关闭房间时需中断等待并关闭底层连接。中断沿用 `AbortSignal` 的原因，程序缺陷不走预期服务错误的恢复分支。
 
@@ -36,7 +50,7 @@ LLM 会话和 MCTS 搜索线程按局、按座位隔离。玩家接管队友时�
 
 ### 人机评测
 
-[评测夹具](tests/fixtures/evaluation.ts) 与正式对局共用 [单步执行](src/application/match/execution.ts) 的座位可见请求和引擎校验。所有座位都通过决策服务调用控制器，关闭界面最短等待。开局仍需按模式指定本地座位，计分按参测座位的终局阵营与胜方比较。另有通关条件的剧情关卡不适用这种计分。
+[评测夹具](tests/fixtures/evaluation.ts) 与正式对局共用 [单步执行](src/game/execution/execution.ts) 的座位可见请求和引擎校验。所有座位都通过决策服务调用控制器，关闭界面最短等待。开局仍需按模式指定本地座位，计分按参测座位的终局阵营与胜方比较。另有通关条件的剧情关卡不适用这种计分。
 
 在 [模式集成测试](tests/integration/modes/) 中调用 `evaluate`，每个种子依次轮换指定座位，每局只有一个座位使用参测策略，其它座位使用对手策略。工厂按局、按座位调用，有记忆的控制器应在工厂内创建独立上下文。更换模式或角色组合时单独运行并保留开局配置。
 
@@ -77,7 +91,7 @@ pnpm evaluate:llm --preset ollama --model qwen2.5:1.5b --context minimal --detai
 pnpm evaluate:llm --help
 ```
 
-- **服务预设**。`--preset ollama`、`--preset deepseek` 和 `--preset openai` 直接使用 [模型工作台的预设](src/application/ai/service-presets.ts)。Ollama 需用 `--model` 指定已安装的模型。远程预设可用同一参数覆盖默认模型。密钥从环境变量 `LLM_API_KEY` 读取。远程会发送参测座位可见的局面，长局可能产生大量付费请求。
+- **服务预设**。`--preset ollama`、`--preset deepseek` 和 `--preset openai` 直接使用 [模型工作台的预设](src/game/ai/service-presets.ts)。Ollama 需用 `--model` 指定已安装的模型。远程预设可用同一参数覆盖默认模型。密钥从环境变量 `LLM_API_KEY` 读取。远程会发送参测座位可见的局面，长局可能产生大量付费请求。
 - **自定义服务**。使用 `--base` 和 `--model` 指定 Chat Completions 基础地址和模型。本机回环地址不发送密钥，远程地址必须使用 HTTPS。默认使用 `json_schema`，可用 `--response-format json_object` 切换。命令行指定地址或预设时会覆盖环境中的另一种配置。
 - **生成参数**。`--temperature` 接受 0 到 2，`--token-limit` 接受正整数，`--effort` 仅接受当前预设支持的思考强度。省略时由服务决定。
 - **对战风格**。可用 `--style` 指定内置对战风格，或用 `--custom-style "优先保存手牌"` 直接设置自定义对战风格。自定义文本会随配置保存，勿填入密钥。

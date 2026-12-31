@@ -1,7 +1,7 @@
 import { fighterAt, isKnownCard } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { createMatch } from "../../../src/application/match/session";
-import { view } from "../../../src/application/match/view";
+import { createMatch } from "../../../src/game/execution/session";
+import { view } from "../../../src/game/execution/view";
 import { card, playing, send } from "../../fixtures/training";
 import { dispatch, legalActions } from "../../fixtures/training-session";
 

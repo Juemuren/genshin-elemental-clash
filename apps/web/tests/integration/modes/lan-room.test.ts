@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import {
   createTable,
   type Operation,
-} from "../../../src/application/lan/table";
+} from "../../../src/features/session/multiplayer/table";
 
 function room(seed = 2 ** 31) {
   const table = createTable(async () => seed);

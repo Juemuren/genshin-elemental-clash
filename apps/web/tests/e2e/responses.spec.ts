@@ -17,9 +17,9 @@ test("弃牌可改选，满额后只能撤选，提交时收起投降确认", as
           .find(
             (e) =>
               new URL(e.name).pathname ===
-              "/apps/web/src/application/match/store.ts",
-          )?.name ?? "/apps/web/src/application/match/store.ts";
-      const { matchStore }: typeof import("../../src/application/match/store") =
+              "/apps/web/src/features/session/store.ts",
+          )?.name ?? "/apps/web/src/features/session/store.ts";
+      const { matchStore }: typeof import("../../src/features/session/store") =
         await import(path);
       const game = matchStore.getState().game;
       if (!game) throw Error("未进入对局");
@@ -118,11 +118,11 @@ test("响应窗口直接选牌，确认前可换牌或撤销", async ({ page }) 
               .find(
                 (entry) =>
                   new URL(entry.name).pathname ===
-                  "/apps/web/src/application/match/store.ts",
-              )?.name ?? "/apps/web/src/application/match/store.ts";
+                  "/apps/web/src/features/session/store.ts",
+              )?.name ?? "/apps/web/src/features/session/store.ts";
           const {
             matchStore,
-          }: typeof import("../../src/application/match/store") = await import(
+          }: typeof import("../../src/features/session/store") = await import(
             path
           );
           const game = matchStore.getState().game;
@@ -323,9 +323,9 @@ test("质变在选择不同张数时共用一次确认", async ({ page }) => {
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const game = matchStore.getState().game;
     if (!game) throw Error("未进入对局");
@@ -383,9 +383,9 @@ test("顺手牵羊跨区查看暗牌，预览行删掉当前牌后不会选中�
           .find(
             (entry) =>
               new URL(entry.name).pathname ===
-              "/apps/web/src/application/match/store.ts",
-          )?.name ?? "/apps/web/src/application/match/store.ts";
-      const { matchStore }: typeof import("../../src/application/match/store") =
+              "/apps/web/src/features/session/store.ts",
+          )?.name ?? "/apps/web/src/features/session/store.ts";
+      const { matchStore }: typeof import("../../src/features/session/store") =
         await import(path);
       const { game } = matchStore.getState();
       if (!game) throw new Error("未进入对局");
@@ -475,14 +475,14 @@ test("单目标随光标确认，重复视图保留草稿，失效目标不会�
       async ({ targets, decisionId }) => {
         const {
           matchStore,
-        }: typeof import("../../src/application/match/store") = await import(
+        }: typeof import("../../src/features/session/store") = await import(
           performance
             .getEntriesByType("resource")
             .find(
               (e) =>
                 new URL(e.name).pathname ===
-                "/apps/web/src/application/match/store.ts",
-            )?.name ?? "/apps/web/src/application/match/store.ts"
+                "/apps/web/src/features/session/store.ts",
+            )?.name ?? "/apps/web/src/features/session/store.ts"
         );
         const game = matchStore.getState().game;
         if (!game) throw Error("未进入对局");

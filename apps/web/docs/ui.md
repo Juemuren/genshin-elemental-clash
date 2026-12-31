@@ -5,9 +5,9 @@
 ## 设计原则
 
 - **保持操作区紧凑。** 表单默认只展示完成操作所需的标签、控件和状态。标签和选项已能表达的信息直接省略，禁止在控件之间常驻展示补充说明、机制介绍或使用教程。
-- **按需提供帮助。** 确有必要的补充说明放在对应标签旁的问号中，复用 [HelpTip](../src/ui/components/HelpTip/index.tsx)。问号与标签同行，展开时不挤动相邻控件。影响当前操作的错误和风险应直接可见。
+- **按需提供帮助。** 确有必要的补充说明放在对应标签旁的问号中，复用 [HelpTip](../src/shared/ui/HelpTip/index.tsx)。问号与标签同行，展开时不挤动相邻控件。影响当前操作的错误和风险应直接可见。
 - **明确公共组件的控制范围。** 页面安排外部布局、提供数据和处理业务回调。组件管理内部对齐、浮层位置、键盘操作和焦点。只为有实际使用场景、能独立命名和验证的差异开放选项，参见 [组件接口与验收](#组件接口与验收)。
-- **检查实际排版。** 在游戏支持的 [最窄和最宽比例](../src/application/settings.ts) 下，比较内容最少和最多的状态。检查同组元素的对齐、行距与换行，确认长标签、展开菜单或切换选项后，主要操作仍然可见、可点。
+- **检查实际排版。** 在游戏支持的 [最窄和最宽比例](../src/game/preferences.ts) 下，比较内容最少和最多的状态。检查同组元素的对齐、行距与换行，确认长标签、展开菜单或切换选项后，主要操作仍然可见、可点。
 
 ### 视觉一致性
 
@@ -33,69 +33,60 @@
 
 ## 目录结构
 
-```txt
-src/ui/
-├── components/       # 通用组件
-├── hooks/            # 公共交互逻辑
-├── styles/           # 公共样式
-├── i18n/             # 文案资源
-├── presentation/     # 展示声明
-├── pages/            # 游戏场景
-├── App.tsx
-└── main.tsx
-```
+按 [功能边界](../README.md#分层与依赖) 组织界面。只在一个场景使用的组件、交互和样式放在对应页面。跨场景流程放在 `features/`。卡牌、角色和元素等展示放在 `game/`。通用控件、布局和输入放在 `shared/`。
 
 ## 状态
 
-- 单个组件的局部状态在组件中定义
-- 需要跨组件复用的状态通过 Zustand 集中管理
+- 控件状态留在组件内。共享临时草稿放在共同父组件或所属流程的 Hook 中。需要独立订阅或脱离 React 运行时，使用模块自己的 Zustand 存储。派生值从快照计算。
+- [房间草稿](../src/features/room/useRoomDraft.ts) 随建房流程保留，离开选角时清除选择草稿，大厅继续保留模式和有效配置。[存档保护](../src/features/saves/SaveProtection/index.tsx) 独占待执行操作，取消或卸载后不能继续。
+- [会话](../src/features/session/store.ts) 负责提交、暂停、回滚和退出。界面不得直接写入其它模块的存储。
 
 ## 组件
 
-- 通用组件定义在 `components/` 下
+- 通用组件定义在 `shared/ui/` 下
 - 组件的 render 写在 `index.tsx` 中，复杂交互逻辑拆分到 `hooks.ts`，复杂类型拆分到 `types.ts`，复杂样式拆分到 `styles.ts`
 
 ### 组件接口与验收
 
-1. 盘点调用方依赖的行为。外部占位和间距交给父容器，组件只开放必要的数据、操作和预设。例如 [ElementIcon](../src/ui/components/ElementIcon/index.tsx) 按用途决定尺寸，选角卡片无需用后代选择器缩放图片。
-2. 用字面量联合限制选项，用可辨识联合排除互斥组合。用 [ExactProps](../src/ui/exactProps.ts) 拒绝变量展开和联合分支中的额外属性。只挑选需要的原生属性，避免透传任意样式、类名或事件。检查包装组件和 [懒加载入口](../src/ui/components/ReferenceDialog/lazy.ts) 是否保留了相同的约束。
+1. 盘点调用方依赖的行为。外部占位和间距交给父容器，组件只开放必要的数据、操作和预设。例如 [ElementIcon](../src/game/elements/ElementIcon/index.tsx) 按用途决定尺寸，选角卡片无需用后代选择器缩放图片。
+2. 用字面量联合限制选项，用可辨识联合排除互斥组合。用 [ExactProps](../src/shared/exactProps.ts) 拒绝变量展开和联合分支中的额外属性。只挑选需要的原生属性，避免透传任意样式、类名或事件。检查包装组件和 [懒加载入口](../src/features/reference/dialog/lazy.ts) 是否保留了相同的约束。
 3. 同步更新 [编译期契约](../tests/unit/component-contract.tsx) 和 [公共组件检查规则](../../../scripts/biome/component-boundaries.grit)。用合法调用和应被拒绝的直接传参、变量展开验证 `pnpm typecheck`，用允许的父容器排版与禁止的内部样式覆盖验证 `pnpm check`。布局或交互有变化时，再验证代表性场景和其它调用方。
 4. 审阅动态选择器和间接 DOM 引用最终作用的元素，确认页面没有接管组件的定位或焦点。遇到类型断言或提前收窄的对象，核对原始属性。反复出现且能可靠识别的问题再补入静态规则。
 
 ### 移动端旋转
 
-舞台内的元素随舞台旋转，包括通过 `open` 显示的普通对话框。只有进入浏览器顶层的 `dialog:modal` 和 `:popover-open` 由 `App.tsx` 统一补偿旋转。需要贴近触发器的浮层按旋转后的屏幕坐标定位，不重复旋转。用 [observeAnchor](../src/ui/hooks/observeAnchor.ts) 在浮层打开期间跟踪尺寸、滚动和舞台变换。旋转前后逻辑尺寸可能相同，只监听尺寸变化会让浮层停在旧位置。
+舞台内的元素随舞台旋转，包括通过 `open` 显示的普通对话框。只有进入浏览器顶层的 `dialog:modal` 和 `:popover-open` 由 `app/App.tsx` 统一补偿旋转。需要贴近触发器的浮层按旋转后的屏幕坐标定位，不重复旋转。用 [observeAnchor](../src/shared/layout/observeAnchor.ts) 在浮层打开期间跟踪尺寸、滚动和舞台变换。旋转前后逻辑尺寸可能相同，只监听尺寸变化会让浮层停在旧位置。
 
 ### 按钮
 
-[Button](../src/ui/components/Button/index.tsx) 用于带文字的操作。仅显示图标时用 `IconButton`，通过 `label` 同时提供可访问名称和悬停标题，通过 `hint` 指定快捷键提示。暂停和返回使用对应的 `variant`，按钮自行设置导航标记。关闭弹窗用 `CloseButton`，需要初始焦点时传入按钮引用。
+[Button](../src/shared/ui/Button/index.tsx) 用于带文字的操作。仅显示图标时用 `IconButton`，通过 `label` 同时提供可访问名称和悬停标题，通过 `hint` 指定快捷键提示。暂停和返回使用对应的 `variant`，按钮自行设置导航标记。关闭弹窗用 `CloseButton`，需要初始焦点时传入按钮引用。
 
 给同一容器里的文字按钮排版时，用 `button:where(:not([data-icon-button]))` 排除图标按钮，避免改变图标居中和触控尺寸。
 
 ### 帮助提示
 
-[HelpTip](../src/ui/components/HelpTip/index.tsx) 负责问号按钮、提示框定位和关闭操作。表单控件需要共享说明时，给提示传入稳定的 `id`，让控件通过 `aria-describedby` 引用它。页面通过父容器安排间距，避免用后代选择器改写按钮和提示框。
+[HelpTip](../src/shared/ui/HelpTip/index.tsx) 负责问号按钮、提示框定位和关闭操作。表单控件需要共享说明时，给提示传入稳定的 `id`，让控件通过 `aria-describedby` 引用它。页面通过父容器安排间距，避免用后代选择器改写按钮和提示框。
 
 验证时保持提示打开并旋转屏幕。对使用 `zoom` 补偿舞台缩放的页面，还要检查提示四边的留白。顶层提示仍会继承祖先的 `zoom`，但已脱离舞台的缩放变换。
 
 ### 单选列表
 
-使用 [Choice](../src/ui/components/Choice/index.tsx) 让菜单跟随舞台方向。普通设置和对局沿用默认的屏幕居中模式，给长列表留出滚动空间。模型工作台使用 `placement="anchor"`，让用户能对照当前字段选择。下方放不下时尝试上方，两侧都不足时在空间较大的一侧滚动。
+使用 [Choice](../src/shared/ui/Choice/index.tsx) 让菜单跟随舞台方向。普通设置和对局沿用默认的屏幕居中模式，给长列表留出滚动空间。模型工作台使用 `placement="anchor"`，让用户能对照当前字段选择。下方放不下时尝试上方，两侧都不足时在空间较大的一侧滚动。
 
-页面通过 [choiceField](../src/ui/styles/choiceField.ts) 调整字段尺寸和配色。文字与箭头由组件整体居中，页面不能用不对称内边距移动内容。只针对普通按钮的布局规则可用 `button:where(:not([role]))`，避免覆盖下拉按钮和菜单项。
+页面通过 [choiceField](../src/shared/styles/choiceField.ts) 调整字段尺寸和配色。文字与箭头由组件整体居中，页面不能用不对称内边距移动内容。只针对普通按钮的布局规则可用 `button:where(:not([role]))`，避免覆盖下拉按钮和菜单项。
 
 选项依次提供值、显示文本和可选的父项值。当前值、父项值与回调参数类型从选项的第一列推导。动态生成的数字范围仍由调用方保证有效。触屏测试通过检查实际选项和暂停按钮的边界框验证旋转。
 
 ## 交互
 
-- 公共的交互逻辑定义在 `hooks/` 中
+- 公共的交互逻辑定义在 `shared/input/` 中
 
 ### 对局操作
 
-- `application/interaction.ts` 根据当前决策和合法操作确定初始交互。弃牌直接进入选牌，即使同时允许议和或发动技能。
-- `pages/Match/interaction.ts` 用可辨识联合类型表示当前操作。`transition` 处理选择变化，`interactionView` 从合法操作推导可选牌、目标和确认状态。取消操作回到当前决策的初始状态。
+- `pages/Match/interaction/intent.ts` 根据当前决策和合法操作确定初始交互。弃牌直接进入选牌，即使同时允许议和或发动技能。
+- `pages/Match/interaction/model.ts` 用可辨识联合类型表示当前操作。`transition` 处理选择变化，`interactionView` 从合法操作推导可选牌、目标和确认状态。取消操作回到当前决策的初始状态。
 - 技能和响应共用确认入口。选牌张数必须匹配实际候选，不能假设最小值与最大值之间的所有张数都合法。多个材料池对应相同技能动作时合并，转化结果不同则先让玩家选择。
-- `pages/Match/hooks.ts` 负责连接 React 和提交动作。新对局视图取代旧视图时清空草稿。牌堆分配的拖动、分槽和排序由 `Distribution` 组件管理。
+- `pages/Match/interaction/hooks.ts` 负责连接 React 和提交动作。同一座位和决策刷新时，按当前合法候选恢复有效选择。换座或决策变化后清空草稿和额外确认。没有决策编号时，按视图对象识别替换。取消结束出牌只关闭确认。牌堆分配的拖动、分槽和排序由 `Distribution` 组件管理。
 
 ## 页面
 
@@ -105,9 +96,9 @@ src/ui/
 
 ### 场景与导航
 
-`App.tsx` 记录基础页面（主菜单、大厅或对局记录）。`presentation/scene.ts` 中的 `currentScene` 按回放、对局或结算、选角、基础页面的优先级判断当前场景。回放到最后一帧仍属于回放，开局后保留的选角草稿也不会让界面退回选角。
+`app/App.tsx` 记录基础页面（主菜单、大厅或对局记录）。`app/scene.ts` 中的 `currentScene` 按回放、对局或结算、选角、基础页面的优先级判断当前场景。回放到最后一帧仍属于回放，开局后保留的选角草稿也不会让界面退回选角。
 
-`components/AppHeader` 中的 `Navigation` 根据场景选择最右侧的操作。对局中显示暂停，选角、结算和回放显示返回。回放控制栏中的暂停只控制播放进度。
+`app/AppHeader` 中的 `Navigation` 根据场景选择最右侧的操作。对局中显示暂停，选角、结算和回放显示返回。回放控制栏中的暂停只控制播放进度。
 
 ## 样式
 
@@ -115,28 +106,28 @@ src/ui/
 
 公共样式：
 
-- 设计变量 `styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
-- 主题颜色 `styles/theme.ts`，集中定义基于调色板派生的语义化颜色
-- 布局契约 `styles/contracts.ts`，集中声明各面板的最小宽度、正文行数、固定操作区和空间不足时的退化方式，并由此生成容器查询
-- 全局样式 `styles/global.tsx`，应尽量保持精简
-- 可复用样式片段 `styles/mixins.ts`
+- 设计变量 `shared/styles/tokens.ts`，集中定义可复用的排版、间距、圆角和阴影
+- 主题颜色 `shared/styles/theme.ts`，集中定义基于调色板派生的语义化颜色
+- 布局契约 `shared/styles/contracts.ts`，集中声明各面板的最小宽度、正文行数、固定操作区和空间不足时的退化方式，并由此生成容器查询
+- 全局样式 `shared/styles/global.tsx`，应尽量保持精简
+- 可复用样式片段 `shared/styles/mixins.ts`
 
 组件样式：
 
 - 组件的局部样式优先内聚，有复用需求再进行抽象
-- 间距、圆角和排版有对应的 [设计变量](../src/ui/styles/tokens.ts) 时直接复用。[页面样式检查](../../../scripts/biome/page-tokens.grit) 检查页面中与现有间距和圆角变量对应的单个数值，新增数值档位时同步更新规则
-- 按用途命名影响布局的尺寸。同一场景的组件共用一份尺寸定义，例如 [对局布局](../src/ui/pages/Match/layout.ts) 中座位和角色容器共用宽度。跨场景的布局约束放在 [布局契约](../src/ui/styles/contracts.ts)。仅用于局部装饰的偏移、角度等可直接写在样式中
-- 顶层弹窗使用 [Panel](../src/ui/components/Panel.tsx)，通过 `layout` 和 `density` 设置尺寸与留白，按需选择查询容器。需要固定标题或操作区时选择 `scroll: "body"`，将固定部分与 `PanelScrollBody` 并列。分栏各自滚动时，用 `PanelBody` 包裹页面的分栏容器。正文样式放在内容区的子元素上，避免直接覆盖弹窗和滚动区。[静态检查](../../../scripts/biome/scroll-region.grit) 禁用吸顶定位，避免正文从标题与容器之间的留白露出。允许标题和内容一起滚动时选择 `scroll: "dialog"`。内容高度弹窗由 `fit-content` 收缩到内容高度；不要自行写 `height: auto`，顶层对话框会撑满 `max-height` 并拉伸内部网格行
+- 间距、圆角和排版有对应的 [设计变量](../src/shared/styles/tokens.ts) 时直接复用。[页面样式检查](../../../scripts/biome/page-tokens.grit) 检查页面中与现有间距和圆角变量对应的单个数值，新增数值档位时同步更新规则
+- 按用途命名影响布局的尺寸。同一场景的组件共用一份尺寸定义，例如 [对局布局](../src/pages/Match/layout.ts) 中座位和角色容器共用宽度。跨场景的布局约束放在 [布局契约](../src/shared/styles/contracts.ts)。仅用于局部装饰的偏移、角度等可直接写在样式中
+- 顶层弹窗使用 [Panel](../src/shared/ui/Panel.tsx)，通过 `layout` 和 `density` 设置尺寸与留白，按需选择查询容器。需要固定标题或操作区时选择 `scroll: "body"`，将固定部分与 `PanelScrollBody` 并列。分栏各自滚动时，用 `PanelBody` 包裹页面的分栏容器。正文样式放在内容区的子元素上，避免直接覆盖弹窗和滚动区。[静态检查](../../../scripts/biome/scroll-region.grit) 禁用吸顶定位，避免正文从标题与容器之间的留白露出。允许标题和内容一起滚动时选择 `scroll: "dialog"`。内容高度弹窗由 `fit-content` 收缩到内容高度；不要自行写 `height: auto`，顶层对话框会撑满 `max-height` 并拉伸内部网格行
 - 组件优先根据容器的可用空间调整布局。使用 `container-type: size` 时，由父布局确定容器宽高，避免依赖子元素撑开容器
-- 需要在脚本中按容器尺寸切换布局时，在 `useLayoutEffect` 中调用 [observeLayout](../src/ui/hooks/observeLayout.ts)，首帧和尺寸变化时读取同一布局尺寸。舞台旋转会交换 `getBoundingClientRect()` 返回的屏幕宽高，不能用它判断逻辑分栏宽度
-- 容器查询只作用于容器的后代。容器自身的布局分支放在子元素上，例如 [选角器](../src/ui/components/CharacterPicker/styles.ts) 把列定义放在 `Layout`
-- 并排布局按 [布局契约](../src/ui/styles/contracts.ts) 的最小宽度和正文行数判断是否退化。选角器宽度不足时切为列表页和详情页：点选角色进入详情，双将槽位和确认按钮保留在列表页，返回时恢复原卡片焦点并保留筛选、选择和滚动位置；键盘与手柄返回键先返回列表
-- 同一组件在舞台和顶层弹窗中复用时，由宿主决定是否补偿舞台缩放。主菜单、大厅和环桌保留舞台布局，使用 [`stageSize`](../src/ui/styles/mixins.ts) 适度放大文字和控件。需要独立排版的舞台内面板使用 [`stageZoom`](../src/ui/styles/mixins.ts)，顶层弹窗已经按逻辑视口排版，不再叠加。验证可读性和触控范围时，按 [屏幕上的实际尺寸](../tests/e2e/panel-layout.ts) 检查，避免只看缩放前的布局尺寸
+- 需要在脚本中按容器尺寸切换布局时，在 `useLayoutEffect` 中调用 [observeLayout](../src/shared/layout/observeLayout.ts)，首帧和尺寸变化时读取同一布局尺寸。舞台旋转会交换 `getBoundingClientRect()` 返回的屏幕宽高，不能用它判断逻辑分栏宽度
+- 容器查询只作用于容器的后代。容器自身的布局分支放在子元素上，例如 [选角器](../src/features/room/CharacterPicker/styles.ts) 把列定义放在 `Layout`
+- 并排布局按 [布局契约](../src/shared/styles/contracts.ts) 的最小宽度和正文行数判断是否退化。选角器宽度不足时切为列表页和详情页：点选角色进入详情，双将槽位和确认按钮保留在列表页，返回时恢复原卡片焦点并保留筛选、选择和滚动位置；键盘与手柄返回键先返回列表
+- 同一组件在舞台和顶层弹窗中复用时，由宿主决定是否补偿舞台缩放。主菜单、大厅和环桌保留舞台布局，使用 [`stageSize`](../src/shared/styles/mixins.ts) 适度放大文字和控件。需要独立排版的舞台内面板使用 [`stageZoom`](../src/shared/styles/mixins.ts)，顶层弹窗已经按逻辑视口排版，不再叠加。验证可读性和触控范围时，按 [屏幕上的实际尺寸](../tests/e2e/panel-layout.ts) 检查，避免只看缩放前的布局尺寸
 - 手机按原生横屏全屏和竖持模拟横屏验收，浏览器地址栏展开时的高度不作为布局基准。尺寸计算涉及多个数值时使用具名参数。`stageSize` 从基础尺寸 `base` 开始补偿，补偿后的舞台尺寸不超过 `limit`。高频文字和按钮可用 `screenMin` 指定屏幕上的目标下限，仍受 `limit` 约束。调整时先收紧留白，再验证 [满员大厅与八人环桌](panels.md)
-- 舞台内的密集操作使用 [`stageTouchSize`](../src/ui/styles/mixins.ts) 计算顶栏按钮、房间操作、出牌按钮和每张手牌的可点击宽度。舞台缩放比例不低于三分之一时，这些目标的对应尺寸至少为 24px。触屏手牌放不下时允许牌列横滑，垂直提起后拖动调序，避免压缩到无法单独点选
-- 矮屏先收缩留白和次要信息，再让正文滚动，关键操作保持可见。触屏下正文至少 14px 实际字号、四行可见行数，控件的触控尺寸通常至少为 44px。大厅的 [本地座位](../src/ui/pages/Lobby/RoomSeat.tsx) 统一生成座位操作按钮，模式专属设置放在座位内部，沿用公共座位网格。座位按钮、人机菜单的触发按钮和纵向选项共用 [按钮尺寸契约](../src/ui/styles/contracts.ts)，随舞台缩放，允许小于 44px。按钮边框同时界定布局和点击范围，按钮间的留白不可点击
+- 舞台内的密集操作使用 [`stageTouchSize`](../src/shared/styles/mixins.ts) 计算顶栏按钮、房间操作、出牌按钮和每张手牌的可点击宽度。舞台缩放比例不低于三分之一时，这些目标的对应尺寸至少为 24px。触屏手牌放不下时允许牌列横滑，垂直提起后拖动调序，避免压缩到无法单独点选
+- 矮屏先收缩留白和次要信息，再让正文滚动，关键操作保持可见。触屏下正文至少 14px 实际字号、四行可见行数，控件的触控尺寸通常至少为 44px。大厅的 [本地座位](../src/features/room/RoomSeat.tsx) 统一生成座位操作按钮，模式专属设置放在座位内部，沿用公共座位网格。座位按钮、人机菜单的触发按钮和纵向选项共用 [按钮尺寸契约](../src/shared/styles/contracts.ts)，随舞台缩放，允许小于 44px。按钮边框同时界定布局和点击范围，按钮间的留白不可点击
 - 组件样式不按物理视口的宽度或高度断点排版，由 [样式规则](../../../scripts/biome/viewport-media.grit) 检查
-- 组件样式不手写弹窗或物理视口的尺寸计算，由 [样式规则](../../../scripts/biome/viewport-sizing.grit) 检查。逻辑视口、物理视口和随视口伸缩的尺寸由 `styles/mixins.ts` 集中提供，全屏相机、锚定菜单和提示浮层也通过其中的辅助函数使用独立定位
+- 组件样式不手写弹窗或物理视口的尺寸计算，由 [样式规则](../../../scripts/biome/viewport-sizing.grit) 检查。逻辑视口、物理视口和随视口伸缩的尺寸由 `shared/styles/mixins.ts` 集中提供，全屏相机、锚定菜单和提示浮层也通过其中的辅助函数使用独立定位
 - 简单组件通过 `css` prop 将样式定义在同一文件中
 - 复杂组件通过 `styled` 将样式拆分到同目录的 `styles.ts` 里，并使用 `S.Component` 这种命名空间区分样式组件和业务组件
 - 无论 `css` 还是 `styled` 都使用对象或函数定义样式
@@ -151,25 +142,24 @@ src/ui/
 
 根元素指定无单位行高，表单控件继承字体和行高。组件需要调整行距时指定明确的行高，避免字体加载后行框高度发生变化。[静态检查](../../../scripts/biome/stable-line-height.grit) 限制重置行高的声明和字体简写。顶层模态框从根字号开始排版，避免继承舞台内的局部字号补偿。
 
-界面和出版物统一使用 [字体定义](../../../assets/fonts/index.ts) 声明的完整 Noto Sans SC 可变字体，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。Web 在 `styles/global.tsx` 注册字体并按统一字体栈排版，出版系统在测量和渲染时加载同一字体，两者都不依赖系统字体安装。新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
+界面和出版物统一使用 [字体定义](../../../assets/fonts/index.ts) 声明的完整 Noto Sans SC 可变字体，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。Web 在 `shared/styles/global.tsx` 注册字体并按统一字体栈排版，出版系统在测量和渲染时加载同一字体，两者都不依赖系统字体安装。新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
 
 ## 文案
 
 使用 i18next 管理文案。
 
-各语言文案资源位于：
+界面文案与无障碍名称放在所属模块的 `locales/zh-CN.json`，由 [资源清单](../src/app/resources.ts) 挂载到 `ui`。例如 [对局资源](../src/pages/Match/locales/zh-CN.json) 中的 `action.endPlay.label` 使用 `copy(t, "match.action.endPlay.label")`。确认和取消按钮复用 `common.confirm` 和 `common.cancel`，取消选择保留独立文案。
 
-- 中文：[中文资源](../src/ui/i18n/locales/zh-CN/)
+[键名类型](../src/shared/i18n/copy.ts) 和 [未使用文案检查](../../../scripts/check-ui-keys.ts) 递归读取同一份清单。动态键用字面量映射或保留具体联合类型的模板字符串。JSON 导入将文案值推导为 `string`，无法直接提取插值参数名。新增插值时检查实际渲染和无障碍名称。
 
-文件按用途拆分为：
+游戏文案单独维护。
 
-- `ui.json`：界面文本和无障碍名称。按功能分组，组内按键名升序排列。使用完整键名。动态选择时，可使用 TypeScript 能推导出全部完整键名的模板字符串，或通过常量映射取值，便于检查未使用的键。通用按钮放在 `common`，联机相关文案按房间、信令交换、设置、诊断、帮助和错误分别放在 `lanRoom`、`lanExchange`、`lanSettings`、`lanDiagnostics`、`lanHelp` 和 `lanError`。
-- [messages.json](../src/ui/i18n/locales/zh-CN/messages.json)：引擎消息，按用途分组。
+- [messages.json](../src/game/messages/locales/zh-CN/messages.json)：引擎消息，按用途分组。
   - `events`：对局记录及结算原因。用陈述句说明发生了什么。
   - `prompts`：操作提示。说明当前处境、可选响应或下一步操作。
   - `options`：操作选项。用简短的动宾短语或选项名称。
 - `rules.json`：规则术语
-- `training.json`：训练设置界面专属文案
+- [training.json](../src/pages/Lobby/training.json)：训练设置界面专属文案
 
 其余部分的文案见：
 
@@ -179,9 +169,9 @@ src/ui/
 
 ### 消息展示
 
-[格式化入口](../src/ui/i18n/format-message.ts) 负责解析角色、卡牌和其它实体。[对局记录格式](../src/ui/i18n/event-formats.ts) 按事件类型选择模板和插值，每个事件返回一个包含模板键和参数的 `LogLine`。操作提示通过 [消息键](../src/ui/i18n/message-keys.ts) 查找模板。这三类模板都用自然语句连接信息。`·` 仅用于实体内部，例如「【一号位 · 琴】」和「【♥ 10 · 格挡】」。
+[格式化入口](../src/game/messages/format-message.ts) 负责解析角色、卡牌和其它实体。[对局记录格式](../src/game/messages/event-formats.ts) 按事件类型选择模板和插值，每个事件返回一个包含模板键和参数的 `LogLine`。操作提示通过 [消息键](../src/game/messages/message-keys.ts) 查找模板。这三类模板都用自然语句连接信息。`·` 仅用于实体内部，例如「【一号位 · 琴】」和「【♥ 10 · 格挡】」。
 
-[对局记录](../src/ui/pages/Match/logRows.ts) 只处理当前回放进度或实时视角已收到的事件。先按关联座位筛选，再按 [发动事件引用](../../../packages/engine/docs/message.md#技能发动与结果) 逐行展示。等待期间立即显示已有结果，插入响应或其它技能后，在原位置标明继续结算。
+[对局记录](../src/pages/Match/Log/logRows.ts) 只处理当前回放进度或实时视角已收到的事件。先按关联座位筛选，再按 [发动事件引用](../../../packages/engine/docs/message.md#技能发动与结果) 逐行展示。等待期间立即显示已有结果，插入响应或其它技能后，在原位置标明继续结算。
 
 只有当前列表中能看到对应标题，且发动者与消息来源一致时，结果行才可省略重复来源。亮牌保留牌面，获得牌保留获得者、数量和可见牌面。筛选掉标题、记录截断或旧事件没有引用时，使用完整文案。单条播报始终使用完整文案。
 
@@ -191,9 +181,9 @@ src/ui/
 
 所有影响用户界面展示的代码，都需要通过声明式的方式集中到一处统一管理：
 
-- `styles/`：样式。详见 [#样式](#样式)
+- `shared/styles/`：样式。详见 [#样式](#样式)
 - `locales/`：文案。详见 [#文案](#文案)
-- `presentation/element-appearance.ts`：元素图标和元素颜色
-- `presentation/suit-appearance.ts`：花色符号、花色颜色、花色行内样式
-- `presentation/phases.ts`：阶段标题和说明
-- `presentation/fighter-badges.ts`：角色面板的数值徽标
+- `game/presentation/element-appearance.ts`：元素图标和元素颜色
+- `game/presentation/suit-appearance.ts`：花色符号、花色颜色、花色行内样式
+- `game/presentation/phases.ts`：阶段标题和说明
+- `game/presentation/fighter-badges.ts`：角色面板的数值徽标

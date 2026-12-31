@@ -12,7 +12,7 @@ import type { SettledState } from "@gec/engine/control";
 import { isLegal } from "@gec/engine/core";
 import { type Action, fighterAt } from "@gec/engine/types";
 import { expect, test, vi } from "vitest";
-import { createExecution } from "../../../src/application/match/execution";
+import { createExecution } from "../../../src/game/execution/execution";
 
 const seats = [
   { character: "琴", deputy: "迪卢克", role: "主公", local: true },

@@ -1,7 +1,7 @@
 import { decideBasic, decideIdle } from "@gec/ai";
 import { type BotController, human } from "@gec/controllers";
 import { expect, test } from "vitest";
-import { withThinkingTime } from "../../../src/application/thinking-time";
+import { withThinkingTime } from "../../../src/game/execution/thinking-time";
 import { evaluate, playTrial } from "../../fixtures/evaluation";
 
 const scenario = {

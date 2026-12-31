@@ -2,6 +2,7 @@
   "name": "@gec/web",
   "private": true,
   "exports": {
+    "./resources": "./src/app/resources.ts",
     "./evaluation": "./tests/fixtures/evaluation-runtime.ts"
   },
   "type": "module",

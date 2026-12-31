@@ -1,0 +1,13 @@
+{
+  "color": "颜色",
+  "compactFace": "{{suit}}{{rank}}",
+  "cost": "Cost {{cost}}",
+  "elemental": "{{element}}元素",
+  "face": "{{suit}} {{rank}}",
+  "faceDownCard": "背面朝上的牌",
+  "moreCards": "另有 {{count}} 张",
+  "namedFace": "{{face}} {{name}}",
+  "physical": "物理",
+  "range": "Range {{range}}",
+  "suit": "花色"
+}

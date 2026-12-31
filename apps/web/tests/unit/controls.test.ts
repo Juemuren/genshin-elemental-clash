@@ -1,14 +1,18 @@
 import type { Offer } from "@gec/engine/types";
 import { expect, test } from "vitest";
-import { pulse, readPad } from "../../src/ui/hooks/controls";
+import {
+  type EndRequest,
+  endPlay,
+} from "../../src/pages/Match/interaction/endPlay";
+import { restoreDraft } from "../../src/pages/Match/interaction/hooks";
+import { pulse, readPad } from "../../src/shared/input/controls";
 import {
   adjacent,
   insertCard,
   locate,
   orderedRegions,
   switchRegion,
-} from "../../src/ui/hooks/regions";
-import { restoreDraft } from "../../src/ui/pages/Match/hooks";
+} from "../../src/shared/input/regions";
 
 test("接入时忽略按住的键，只有方向允许重复", () => {
   const update = pulse();
@@ -112,4 +116,23 @@ test("切出业务光标后，折返和退出恢复原位，绕回才前进", ()
     kind: "region",
     group: groups[0],
   });
+});
+
+test("结束确认只跟随同一座位的有效决策，缺少编号时按视图识别", () => {
+  const offer: Offer = {
+    key: "end",
+    label: { kind: "endPlay" },
+    action: { kind: "end" },
+  };
+  const request: EndRequest = { kind: "end", identity: "1:7", key: offer.key };
+  expect(endPlay([{ ...offer }], "actions", "1:7", request).ending).toBe(true);
+  for (const id of ["2:7", "1:8"])
+    expect(endPlay([offer], "actions", id, request).ending).toBe(false);
+  expect(endPlay([], "actions", "1:7", request).ending).toBe(false);
+  expect(endPlay([offer], "skill", "1:7", request).free).toBe(false);
+  const input = { offers: [offer] };
+  expect(
+    endPlay([offer], "actions", { ...input }, { ...request, identity: input })
+      .ending,
+  ).toBe(false);
 });

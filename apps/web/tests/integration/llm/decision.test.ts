@@ -2,8 +2,8 @@ import { actionConstraint, decideBasic, languageDecision } from "@gec/ai";
 import type { DecisionRequest } from "@gec/controllers";
 import Ajv from "ajv";
 import { expect, test, vi } from "vitest";
-import { languageBot } from "../../../src/application/ai/language";
-import type { TextModel } from "../../../src/application/ai/model";
+import { languageBot } from "../../../src/game/ai/language";
+import type { TextModel } from "../../../src/game/ai/model";
 import { playTrial } from "../../fixtures/evaluation";
 import { draw, model, setup } from "./fixtures";
 

@@ -1,23 +1,23 @@
 import type { ComponentProps } from "react";
-import { About } from "../../src/ui/components/About";
-import { AppHeader } from "../../src/ui/components/AppHeader";
-import { GeneralHelp } from "../../src/ui/components/CharacterPicker";
-import { ErrorNotice } from "../../src/ui/components/ErrorNotice";
-import { NavigationHints } from "../../src/ui/components/NavigationHints";
-import ReferenceDialog from "../../src/ui/components/ReferenceDialog";
-import { ReferenceDialog as LazyDialog } from "../../src/ui/components/ReferenceDialog/lazy";
-import { SaveProtection } from "../../src/ui/components/SaveProtection";
-import { ScreenKeyboard } from "../../src/ui/components/ScreenKeyboard";
-import { Settings } from "../../src/ui/components/Settings";
-import { LlmSettings } from "../../src/ui/components/Settings/LlmSettings";
+import { AppHeader } from "../../src/app/AppHeader";
+import { ErrorNotice } from "../../src/app/ErrorNotice";
+import { NavigationHints } from "../../src/app/NavigationHints";
+import { ScreenKeyboard } from "../../src/app/ScreenKeyboard";
+import { About } from "../../src/features/about";
+import ReferenceDialog from "../../src/features/reference/dialog";
+import { ReferenceDialog as LazyDialog } from "../../src/features/reference/dialog/lazy";
+import { GeneralHelp } from "../../src/features/room/CharacterPicker";
+import { SaveProtection } from "../../src/features/saves/SaveProtection";
+import { Settings } from "../../src/features/settings/ui";
+import { LlmSettings } from "../../src/features/settings/ui/LlmSettings";
 import {
   BattleStyle,
   ChatStyle,
-} from "../../src/ui/components/Settings/ModelStyle";
-import { Probe } from "../../src/ui/components/Settings/Probe";
-import { SamplingEditor } from "../../src/ui/components/Settings/SamplingEditor";
+} from "../../src/features/settings/ui/ModelStyle";
+import { Probe } from "../../src/features/settings/ui/Probe";
+import { SamplingEditor } from "../../src/features/settings/ui/SamplingEditor";
 
-import { SettingToggle } from "../../src/ui/components/Settings/SettingToggle";
+import { SettingToggle } from "../../src/features/settings/ui/SettingToggle";
 
 const override = { className: "override" };
 const close = () => {};

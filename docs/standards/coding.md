@@ -12,7 +12,7 @@
 
 审阅时结合行数和职责判断拆分时机。超过 350 行时检查是否混合了不同职责，超过 500 行时优先评估拆分，超过 800 行时在审阅中说明保留理由。声明式数据、穷尽类型、国际化资源和生成文件可按整体可读性单独判断。这些行数只用于审阅，CI 不设阻断阈值。
 
-优先分开可独立变更和验证的行为。例如 [分牌交互](../../apps/web/src/ui/pages/Match/Distribution/useDistribution.ts) 让键盘、手柄和拖动共用同一份草稿，[分牌界面](../../apps/web/src/ui/pages/Match/Distribution/index.tsx) 根据草稿渲染。共同维护一个约束的函数可以放在一起，例如 [牌区操作](../../packages/engine/src/state/cards.ts) 中的摸牌、移牌与弃牌。
+优先分开可独立变更和验证的行为。例如 [分牌交互](../../apps/web/src/pages/Match/Distribution/useDistribution.ts) 让键盘、手柄和拖动共用同一份草稿，[分牌界面](../../apps/web/src/pages/Match/Distribution/index.tsx) 根据草稿渲染。共同维护一个约束的函数可以放在一起，例如 [牌区操作](../../packages/engine/src/state/cards.ts) 中的摸牌、移牌与弃牌。
 
 ## 提取变量与函数
 
@@ -24,13 +24,13 @@
 
 - 同一功能中由同一个枚举或联合类型决定的文案、规则和处理函数，必须按取值集中在一张配置表中。扩展已有行为时，先查找并扩展原表。禁止为新增属性另建平行映射，或在消费端用布尔标记、三元表达式、`if` 或 `switch` 给某个取值打补丁。
 - 用 `satisfies Record<键类型, 配置类型>` 检查覆盖范围。各项共有的字段必须声明为必填。需要按输入计算的值，在配置中引用具名函数。消费端查表一次，后续步骤使用取出的配置。
-- 审阅时任选一个取值，检查能否在同一条配置中找到它的全部差异。例如 [LLM 人机决策](../../apps/web/src/application/ai/prompt.ts) 将问题、思考维度、补充规则和选项处理函数按阶段放在一起。[Biome 规则](../../scripts/biome/decision-config.grit) 限制该模块直接读取 `prompt.kind` 的位置。
+- 审阅时任选一个取值，检查能否在同一条配置中找到它的全部差异。例如 [LLM 人机决策](../../apps/web/src/game/ai/prompt.ts) 将问题、思考维度、补充规则和选项处理函数按阶段放在一起。[Biome 规则](../../scripts/biome/decision-config.grit) 限制该模块直接读取 `prompt.kind` 的位置。
 
 ## 条件分支
 
 - 简单二选一可以使用三元表达式。禁止嵌套三元表达式，包括 JSX 和测试代码，由 Biome 的 `noNestedTernary` 检查。
-- 对项目定义的联合类型，负责为每个成员决定行为的代码必须穷尽分派。判断时考虑新增成员是否需要在这里决定行为。例如，[默认模拟策略](../../packages/engine/src/simulation/simulation.ts) 需要为每种询问选择操作，[消息特效](../../apps/web/src/ui/pages/Match/Effects.tsx) 只监听需要播放特效的消息。
-- 完整分派按 [声明式配置](#声明式配置) 使用独立键集约束映射，或用 `switch` 逐一列出成员。相同行为可共享一组 `case`。即使只有两个成员，也不要用连续的提前返回、成员列表、`default` 或不完整映射的兜底值代替完整分派。参见 [上下文档位预检](../../apps/web/src/application/ai/language.ts) 和 [提示词生成](../../apps/web/src/application/ai/prompt.ts)。
+- 对项目定义的联合类型，负责为每个成员决定行为的代码必须穷尽分派。判断时考虑新增成员是否需要在这里决定行为。例如，[默认模拟策略](../../packages/engine/src/simulation/simulation.ts) 需要为每种询问选择操作，[消息特效](../../apps/web/src/pages/Match/Board/Effects.tsx) 只监听需要播放特效的消息。
+- 完整分派按 [声明式配置](#声明式配置) 使用独立键集约束映射，或用 `switch` 逐一列出成员。相同行为可共享一组 `case`。即使只有两个成员，也不要用连续的提前返回、成员列表、`default` 或不完整映射的兜底值代替完整分派。参见 [上下文档位预检](../../apps/web/src/game/ai/language.ts) 和 [提示词生成](../../apps/web/src/game/ai/prompt.ts)。
 - 完整分派的 `switch` 在 `default` 中用 `satisfies never` 检查剩余类型。按判别字段分派时检查整个对象，例如 `command satisfies never`。按独立字面量值分派时检查该值，例如 `detail satisfies never`。如果所有分支都返回结果，使用 `return detail satisfies never` 保持返回类型。可选输入显式处理空值。
 - 允许用 `if` 提前排除不适用的输入，也允许直接识别、筛选成员。例如，[基础人机](../../packages/ai/src/basic.ts) 先过滤无关操作，再分别为出牌和技能评分。浏览器、第三方库的类型及临时表达式推断出的联合不要求穷尽。只匹配部分成员时，按 [静态检查和格式化](quality.md#静态检查和格式化) 处理 Biome 提示。
 - 不同条件按优先级判断时，优先用 `if` 提前返回。复杂的 JSX 分支提取为有业务含义的渲染函数或组件。保留短路求值，避免提前执行有副作用或仅在特定分支合法的操作。

@@ -58,7 +58,7 @@ pnpm format # 写入格式化结果
 
 检查 [完整分派](coding.md#条件分支) 时同时运行 `pnpm typecheck` 和 `pnpm check`。TypeScript 验证 `satisfies never` 和 `Record` 映射。Biome 的 `useExhaustiveSwitchCases` 开启了 `requireExplicitCase`，即使有 `default` 也会检查缺失的 `case`。Biome 可能无法推断跨包类型，审阅时仍要确认完整分派有穷尽断言、映射键集独立于待检查的表。
 
-如果 Biome 报告有意保留的部分匹配，先确认新增成员可以安全沿用未命中时的行为，再在对应 `switch` 上方用 `// biome-ignore lint/nursery/useExhaustiveSwitchCases: 原因` 说明理由。参见 [专用交互识别](../../apps/web/src/application/interaction.ts)。没有诊断时无需抑制。
+如果 Biome 报告有意保留的部分匹配，先确认新增成员可以安全沿用未命中时的行为，再在对应 `switch` 上方用 `// biome-ignore lint/nursery/useExhaustiveSwitchCases: 原因` 说明理由。参见 [专用交互识别](../../apps/web/src/pages/Match/interaction/intent.ts)。没有诊断时无需抑制。
 
 运行 `pnpm check:ui-keys` 可单独检查未使用的 [界面文案](../../apps/web/docs/ui.md#文案)。[检查脚本](../../scripts/check-ui-keys.ts) 从 `copy` 的第二个参数和 JSX 的 `i18nKey` 属性收集引用。动态键需要保留 TypeScript 能推导出的具体键名，可用 `satisfies` 校验映射表，避免将键名扩大到整个 `UiKey` 联合类型。
 
@@ -70,11 +70,11 @@ pnpm format # 写入格式化结果
 
 [component-boundaries](../../scripts/biome/component-boundaries.grit) 按组件名检查直接传入的 `css`、`className`、`style` 和 `styled(组件)`，并检查直接覆盖图标按钮或快捷键提示行的常见样式。新增或重命名公共组件时，同步更新规则中的名称和 [编译期契约](../../apps/web/tests/unit/component-contract.tsx)。别名和动态写法按 [组件接口与验收](../../apps/web/docs/ui.md#组件接口与验收) 审阅。
 
-[choice-field](../../scripts/biome/choice-field.grit) 要求通过 [choiceField](../../apps/web/src/ui/styles/choiceField.ts) 设置下拉框样式，检查样式键和直接 DOM 查询中的下拉框角色选择器及通用的 `button svg` 选择器。参数和选项约束见 [Choice 编译期契约](../../apps/web/tests/unit/choice-contract.tsx)。
+[choice-field](../../scripts/biome/choice-field.grit) 要求通过 [choiceField](../../apps/web/src/shared/styles/choiceField.ts) 设置下拉框样式，检查样式键和直接 DOM 查询中的下拉框角色选择器及通用的 `button svg` 选择器。参数和选项约束见 [Choice 编译期契约](../../apps/web/tests/unit/choice-contract.tsx)。
 
 [help-tip](../../scripts/biome/help-tip.grit) 检查直接覆盖或查询帮助按钮和提示框的常见选择器。普通详情框与帮助浮层共用 `tooltip` 角色，样式只针对普通详情框时用 `:not([popover])` 限定范围。帮助提示的参数限制见 [编译期契约](../../apps/web/tests/unit/help-tip-contract.tsx)。
 
-[observe-layout](../../scripts/biome/observe-layout.grit) 要求通过 [observeLayout](../../apps/web/src/ui/hooks/observeLayout.ts) 监听尺寸变化，首帧与后续更新共用一个测量函数。尺寸监听和下拉字段样式的 [编译期契约](../../apps/web/tests/unit/ui-contract.ts) 由 `pnpm typecheck` 验证。
+[observe-layout](../../scripts/biome/observe-layout.grit) 要求通过 [observeLayout](../../apps/web/src/shared/layout/observeLayout.ts) 监听尺寸变化，首帧与后续更新共用一个测量函数。尺寸监听和下拉字段样式的 [编译期契约](../../apps/web/tests/unit/ui-contract.ts) 由 `pnpm typecheck` 验证。
 
 端到端测试通过 [geometry](../../apps/web/tests/e2e/geometry.ts) 中的类型化辅助函数读取几何信息：屏幕边界框与抵消舞台旋转后的逻辑尺寸是不同类型，原始 `boundingBox()` 或 `getBoundingClientRect()` 不能直接传入逻辑尺寸计算。精确布局契约和受平台字体排版影响的内容宽度使用其中不同的 `tolerance`，避免把字体宽度舍入误差当作尺寸偏差。[test-geometry.grit](../../scripts/biome/test-geometry.grit) 禁止在 `*.spec.ts` 中直接调用这两个原始测量接口，[编译期契约](../../apps/web/tests/unit/geometry-contract.ts) 由 `pnpm typecheck` 验证。
 

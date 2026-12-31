@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
-import type { TextModel } from "../../src/application/ai/model";
-import { examples } from "../../src/application/ai/presets";
-import { runProbe } from "../../src/application/ai/probe";
+import type { TextModel } from "../../src/game/ai/model";
+import { examples } from "../../src/game/ai/presets";
+import { runProbe } from "../../src/game/ai/probe";
 
 test.each([
   ['{"kind":"draw","count":0}', "passed"],

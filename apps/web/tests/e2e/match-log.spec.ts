@@ -42,9 +42,9 @@ test("八人对局的记录可滚动、按座位筛选并发送聊天消息", as
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const { events } = matchStore.getState();
     matchStore.setState({
@@ -94,9 +94,9 @@ test("拼点记录包含双方选择和胜负", async ({ page }) => {
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const { events } = matchStore.getState();
     matchStore.setState({
@@ -151,9 +151,9 @@ test("日志中双将、元素反应和状态、积分可独立查看详情", as
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const { events } = matchStore.getState();
     matchStore.setState({

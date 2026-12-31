@@ -1,6 +1,6 @@
 import { onTestFinished, vi } from "vitest";
-import type { TextModel } from "../../../src/application/ai/model";
-import { createExecution } from "../../../src/application/match/execution";
+import type { TextModel } from "../../../src/game/ai/model";
+import { createExecution } from "../../../src/game/execution/execution";
 
 export function captureLlmInfo() {
   const info = console.info;

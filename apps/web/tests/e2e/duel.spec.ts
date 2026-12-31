@@ -15,9 +15,9 @@ test("拼点时对方先盖牌，确认后同时揭晓两张牌", async ({ page 
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     matchStore.getState().leave();
     const store = matchStore.getState;

@@ -1,12 +1,12 @@
 import { decideBasic } from "@gec/ai";
 import { expect, test, vi } from "vitest";
-import { languageBot } from "../../../src/application/ai/language";
+import { languageBot } from "../../../src/game/ai/language";
 import {
   type DecisionStat,
   summarize,
-} from "../../../src/application/ai/llm-statistics";
-import type { TextModel } from "../../../src/application/ai/model";
-import { browserModel } from "../../../src/infrastructure/prompt-api";
+} from "../../../src/game/ai/llm-statistics";
+import type { TextModel } from "../../../src/game/ai/model";
+import { browserModel } from "../../../src/game/ai/prompt-api";
 import { decisionBlock, readDecision } from "../../fixtures/decision-prompt";
 import { draw, model, valid } from "./fixtures";
 

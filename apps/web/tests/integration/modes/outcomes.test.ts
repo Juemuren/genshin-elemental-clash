@@ -1,7 +1,7 @@
 import type { Action, State } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { assert, expect, test } from "vitest";
-import { createMatch } from "../../../src/application/match/session";
+import { createMatch } from "../../../src/game/execution/session";
 import { queueFrames } from "../../fixtures/frames";
 
 const player = { character: "迪卢克", local: true };

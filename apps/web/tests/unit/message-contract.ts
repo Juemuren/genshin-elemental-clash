@@ -1,6 +1,6 @@
-import type { LogLine } from "../../src/ui/i18n/event-formats";
-import type messages from "../../src/ui/i18n/locales/zh-CN/messages.json";
-import type { messageKeys } from "../../src/ui/i18n/message-keys";
+import type { LogLine } from "../../src/game/messages/event-formats";
+import type messages from "../../src/game/messages/locales/zh-CN/messages.json";
+import type { messageKeys } from "../../src/game/messages/message-keys";
 
 type Templates = typeof messages;
 type ResourceKey = {

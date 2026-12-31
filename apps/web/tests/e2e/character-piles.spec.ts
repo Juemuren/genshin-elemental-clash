@@ -24,9 +24,9 @@ async function preparePile(page: Page) {
         .find(
           (entry) =>
             new URL(entry.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const game = matchStore.getState().game;
     if (!game) throw Error("未进入对局");

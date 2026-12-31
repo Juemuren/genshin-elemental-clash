@@ -15,9 +15,9 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     const { game, leave } = matchStore.getState();
     if (!game) throw new Error("对局未开始");

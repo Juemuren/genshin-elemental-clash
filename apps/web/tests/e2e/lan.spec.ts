@@ -13,7 +13,7 @@ test("扫码邀请、文本回信，双方完成联机单挑", async ({
   await openApp(host);
   const seed = await host.evaluate(async () => {
     const { draftDuel, duel } = await import(
-      "/apps/web/src/application/lan/duel.ts" as string
+      "/apps/web/src/features/session/multiplayer/duel.ts" as string
     );
     let seed = 0;
     while (

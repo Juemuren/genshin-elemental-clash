@@ -1,8 +1,8 @@
-import { CharacterPicker } from "../../src/ui/components/CharacterPicker";
-import { ChoiceContent } from "../../src/ui/components/Choice";
-import { ElementIcon } from "../../src/ui/components/ElementIcon";
-import { FourPointStar } from "../../src/ui/components/FourPointStar";
-import { SkillList } from "../../src/ui/components/SkillList";
+import { CharacterPicker } from "../../src/features/room/CharacterPicker";
+import { ElementIcon } from "../../src/game/elements/ElementIcon";
+import { SkillList } from "../../src/game/skills/SkillList";
+import { ChoiceContent } from "../../src/shared/ui/Choice";
+import { FourPointStar } from "../../src/shared/ui/FourPointStar";
 
 const picker = { candidates: ["角色"], confirm: () => {} };
 <CharacterPicker {...picker} paired />;

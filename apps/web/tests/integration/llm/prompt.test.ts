@@ -1,8 +1,8 @@
 import MarkdownIt from "markdown-it";
 import { expect, test, vi } from "vitest";
-import { languageBot } from "../../../src/application/ai/language";
-import type { TextModel } from "../../../src/application/ai/model";
-import { renderPrompt } from "../../../src/application/ai/prompt";
+import { languageBot } from "../../../src/game/ai/language";
+import type { TextModel } from "../../../src/game/ai/model";
+import { renderPrompt } from "../../../src/game/ai/prompt";
 import { readDecision } from "../../fixtures/decision-prompt";
 import { draw, model, valid } from "./fixtures";
 

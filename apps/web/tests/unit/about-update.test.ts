@@ -4,7 +4,7 @@ import {
   currentBuild,
   differentBuild,
   parseBuild,
-} from "../../src/ui/components/About/update";
+} from "../../src/features/about/update";
 
 test("页面注入的构建信息符合版本文件格式", () => {
   expect(parseBuild(currentBuild)).toEqual(currentBuild);

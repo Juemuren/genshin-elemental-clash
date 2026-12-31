@@ -15,9 +15,9 @@ test("切换可控座位后不重播已结束的事件", async ({ page }) => {
         .find(
           (e) =>
             new URL(e.name).pathname ===
-            "/apps/web/src/application/match/store.ts",
-        )?.name ?? "/apps/web/src/application/match/store.ts";
-    const { matchStore }: typeof import("../../src/application/match/store") =
+            "/apps/web/src/features/session/store.ts",
+        )?.name ?? "/apps/web/src/features/session/store.ts";
+    const { matchStore }: typeof import("../../src/features/session/store") =
       await import(path);
     matchStore.getState().leave();
     void matchStore.getState().start(

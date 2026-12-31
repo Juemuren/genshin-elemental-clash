@@ -1,0 +1,34 @@
+import type { Card } from "@gec/engine/types";
+import type { TFunction } from "i18next";
+import { copy } from "../../shared/i18n/copy";
+import { suitAppearance } from "../presentation/suit-appearance";
+import type { zhCN } from "./locales/zh-CN";
+export type EntityGroup = Exclude<keyof typeof zhCN, "ui" | "messages">;
+export function entity(
+  t: TFunction,
+  group: EntityGroup,
+  id: string,
+  field?: "name" | "description",
+) {
+  const key = [group, id, field].filter(Boolean).join(".");
+  return t(key, { defaultValue: id });
+}
+
+export function cardFace(t: TFunction, card: Card, compact = false) {
+  return copy(t, compact ? "card.compactFace" : "card.face", {
+    suit: suitAppearance(card.suit).symbol,
+    rank: entity(t, "ranks", String(card.rank)),
+  });
+}
+
+export const botLabels = {
+  idleBot: "lobby.idleBot",
+  basicBot: "lobby.basicBot",
+  llmBot: "lobby.llmBot",
+  mctsBot: "lobby.mctsBot",
+} as const;
+
+export const referenceLabels = {
+  rules: "menu.rules",
+  archives: "menu.archives",
+} as const;

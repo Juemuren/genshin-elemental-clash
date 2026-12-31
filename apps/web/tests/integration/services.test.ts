@@ -2,21 +2,24 @@ import { decideIdle } from "@gec/ai";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { expect, test } from "vitest";
-import { Network, type PeerLink } from "../../src/application/lan/peer";
+import { loadSaves } from "../../src/features/saves/index";
+import {
+  Network,
+  type PeerLink,
+} from "../../src/features/session/multiplayer/peer";
 import {
   createRoom,
   negotiate,
   SignalFailure,
   Signaling,
-} from "../../src/application/lan/room";
-import { createMatch } from "../../src/application/match/session";
-import { loadSaves } from "../../src/application/saves";
-import { completeLevel, readProgress } from "../../src/application/story";
+} from "../../src/features/session/multiplayer/room";
+import { createMatch } from "../../src/game/execution/session";
 import {
   ControllerFailure,
   DecisionServices,
   withThinkingTime,
-} from "../../src/application/thinking-time";
+} from "../../src/game/execution/thinking-time";
+import { completeLevel, readProgress } from "../../src/game/story";
 import {
   Clock,
   currentTime,
@@ -27,8 +30,8 @@ import {
   Random,
   Storage,
   StorageFailure,
-} from "../../src/infrastructure/services";
-import { runTask } from "../../src/infrastructure/tasks";
+} from "../../src/shared/runtime/services";
+import { runTask } from "../../src/shared/runtime/tasks";
 
 test("替换控制器与计时服务，服务失败后同一种子仍能重开", async () => {
   const waits: number[] = [];

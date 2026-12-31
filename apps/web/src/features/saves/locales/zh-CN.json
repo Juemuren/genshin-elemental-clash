@@ -1,0 +1,25 @@
+{
+  "backup": "继续将覆盖自动存档，是否另存一份手动存档？",
+  "exit": "自动存档并返回主菜单",
+  "keep": "另存",
+  "newSave": "新建存档",
+  "overwrite": "确认覆盖",
+  "replace": "不另存",
+  "saved": "已存档",
+  "select": "存档位置",
+  "storage": {
+    "autoFailed": "自动存档失败",
+    "backupFile": "导出备份",
+    "deleteFailed": "删除失败",
+    "full": "存储空间不足",
+    "isolateFailed": "无法隔离异常记录，请先导出并清理",
+    "isolatedAuto": "自动存档无法读取，已移至「异常记录」",
+    "isolatedRecords": "部分记录无法读取，已移至「异常记录」",
+    "manualFailed": "手动存档失败",
+    "progressFailed": "无法将通关进度保存到浏览器，刷新或关闭页面后将丢失本次通关进度",
+    "readFailed": "无法读取本地存储",
+    "replayFailed": "回放保存失败",
+    "settingFailed": "无法将设置保存到浏览器，本次修改仅在刷新或关闭页面前生效",
+    "viewUnreadable": "查看异常记录"
+  }
+}

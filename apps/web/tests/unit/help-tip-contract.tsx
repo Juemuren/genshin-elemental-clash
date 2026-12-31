@@ -1,4 +1,4 @@
-import { HelpTip } from "../../src/ui/components/HelpTip";
+import { HelpTip } from "../../src/shared/ui/HelpTip";
 
 const tip = { label: "帮助", text: "说明" };
 <HelpTip {...tip} id="hint" />;

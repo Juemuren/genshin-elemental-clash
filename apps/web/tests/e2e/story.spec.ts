@@ -52,7 +52,7 @@ test("从默认设置开启键盘控制，按光标播报完成首关", async ({
   await expect.poll(announcement).toContain("元素攻击");
   await press("Space");
   await expect.poll(announcement).toContain("木桩");
-  await press("Space");
+  await press("Enter");
   await expect(page.getByRole("heading", { name: "胜利" })).toBeVisible();
 });
 

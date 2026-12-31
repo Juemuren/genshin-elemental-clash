@@ -2,15 +2,15 @@ import { decideBasic, decideIdle } from "@gec/ai";
 import type { Answer } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
+import { decodeSave } from "../../../src/features/saves/index";
+import { matchStore } from "../../../src/features/session/store";
 import {
   applyServiceConfig,
   llmRuntime,
   serviceSettings,
   updateService,
-} from "../../../src/application/ai/llm-runtime";
-import { matchStore } from "../../../src/application/match/store";
-import { replay, type Snapshot } from "../../../src/application/record";
-import { decodeSave } from "../../../src/application/saves";
+} from "../../../src/game/ai/llm-runtime";
+import { replay, type Snapshot } from "../../../src/game/record";
 import { queueFrames } from "../../fixtures/frames";
 import { captureLlmInfo } from "../llm/fixtures";
 

@@ -1,8 +1,8 @@
 import { decideIdle } from "@gec/ai";
 import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, it } from "vitest";
-import { createMatch } from "../../../src/application/match/session";
-import { matchStore } from "../../../src/application/match/store";
+import { matchStore } from "../../../src/features/session/store";
+import { createMatch } from "../../../src/game/execution/session";
 import { card } from "../../fixtures/training";
 
 const player = { character: "迪卢克", local: true };
