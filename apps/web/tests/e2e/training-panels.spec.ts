@@ -28,6 +28,7 @@ async function finishTraining(page: Page) {
   for (let round = 1; round < 3; round++) {
     await page.getByRole("button", { name: "摸 0 张" }).tap();
     await page.getByRole("button", { name: "结束出牌" }).tap();
+    await page.getByRole("button", { name: "确认", exact: true }).tap();
   }
   await page.getByRole("button", { name: "投降", exact: true }).tap();
   await page.getByRole("button", { name: "确认投降" }).tap();
@@ -63,6 +64,7 @@ test("小屏暂停后可继续对局并查看训练牌堆首尾", async ({ page 
   for (let round = 1; round < 3; round++) {
     await page.getByRole("button", { name: "摸 0 张" }).tap();
     await page.getByRole("button", { name: "结束出牌" }).tap();
+    await page.getByRole("button", { name: "确认", exact: true }).tap();
   }
   await page.getByRole("button", { name: "投降", exact: true }).tap();
   await page.getByRole("button", { name: "确认投降" }).tap();

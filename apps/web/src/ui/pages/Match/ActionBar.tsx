@@ -67,35 +67,14 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
     selectedKind,
     selectedCard,
   } = actionLabels(view);
-  if (nav.ending) {
+  if (interaction.ending)
     return (
-      <S.Controls data-hint-area="controls" data-guide="controls">
-        <h2>{copy(t, "control.end")}</h2>
-        <S.Actions>
-          <Button
-            type="button"
-            data-hint-keys="accept"
-            onClick={() => {
-              nav.end(false);
-              const finish = actions.find((o) => o.label.kind === "endPlay");
-              if (finish) interaction.choose(finish);
-            }}
-          >
-            {copy(t, "common.confirm")}
-            <span data-key-slot="" />
-          </Button>
-          <button
-            data-hint-keys="back"
-            type="button"
-            onClick={() => nav.end(false)}
-          >
-            {copy(t, "common.cancel")}
-            <span data-key-slot="" />
-          </button>
-        </S.Actions>
-      </S.Controls>
+      <EndConfirmation
+        t={t}
+        confirm={interaction.confirmEnd}
+        cancel={interaction.cancelEnd}
+      />
     );
-  }
   if (game.result || distributing) {
     return null;
   }
@@ -373,6 +352,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
           .filter((offer) => offer.action.kind !== "play" && offer !== truce)
           .map((offer) => {
             const targetMatch = targetOffers.matches(offer);
+            if (offer === interaction.finish && !interaction.free) return null;
             if (!targetMatch) return null;
             const renderOffer = () => {
               if (offer.label.kind === "targetOption") {
@@ -411,7 +391,7 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
                 type="button"
                 key={offer.key}
                 data-hint-keys={
-                  offer.label.kind === "endPlay" ? "end" : undefined
+                  offer === interaction.finish ? "end" : undefined
                 }
                 data-cursor={nav.at("action", offer.key)}
                 onClick={() => choose(offer)}
@@ -445,6 +425,31 @@ export function ActionBar({ view }: { view: PlayerViewModel }) {
         )}
 
       {error && <p role="alert">{formatMessage(t, error)}</p>}
+    </S.Controls>
+  );
+}
+function EndConfirmation({
+  t,
+  confirm,
+  cancel,
+}: {
+  t: PlayerViewModel["t"];
+  confirm: () => void;
+  cancel: () => void;
+}) {
+  return (
+    <S.Controls data-hint-area="controls" data-guide="controls">
+      <h2>{copy(t, "control.end")}</h2>
+      <S.Actions>
+        <Button type="button" data-hint-keys="accept" onClick={confirm}>
+          {copy(t, "common.confirm")}
+          <span data-key-slot="" />
+        </Button>
+        <button data-hint-keys="back" type="button" onClick={cancel}>
+          {copy(t, "common.cancel")}
+          <span data-key-slot="" />
+        </button>
+      </S.Actions>
     </S.Controls>
   );
 }

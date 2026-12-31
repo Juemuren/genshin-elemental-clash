@@ -45,6 +45,7 @@ export async function startLlmGame(page: Page) {
   await page.getByRole("button", { name: "开始训练" }).click();
   await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "结束出牌", exact: true }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
 }
 export async function chooseProvider(page: Page) {
   const choice = await openProvider(page);

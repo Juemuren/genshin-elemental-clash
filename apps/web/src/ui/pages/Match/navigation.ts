@@ -68,7 +68,7 @@ export function useNavigation(
   );
   const [focus, setFocus] = useState<Area>();
   const [previous, change] = useState({ identity, seat: game.seat });
-  const [ending, end] = useState(false);
+  const { ending, finish, free } = view;
   const [inspect, inspectObject] = useState(false);
   if (identity !== previous.identity) {
     change({ identity, seat: game.seat });
@@ -79,14 +79,11 @@ export function useNavigation(
       onOrder([]);
       remember({});
     }
-    end(false);
     inspectObject(false);
     details.clear();
   }
   const waiting = state.kind === "waiting";
   const playing = state.kind === "playCard";
-  const finish = actions.find((o) => o.label.kind === "endPlay");
-  const free = !!finish && !playing && !selectedSkill;
   const multi = playing ? cardPlay.multiTarget : targetOffers.multiTarget;
   const targets = playing ? cardPlay.targets : targetOffers.seats;
   const selected = playing ? cardPlay.selectedTargets : targetOffers.selected;
@@ -231,6 +228,7 @@ export function useNavigation(
     view.selectTarget(value);
   }
   function choose(o: Offer) {
+    if (o === finish) return view.requestEnd();
     setFocus(undefined);
     view.choose(o);
   }
@@ -365,6 +363,11 @@ export function useNavigation(
       (key === "next" ? group === groups.at(-1) : group === groups[0]),
     run: (key) => {
       if (locked) return;
+      if (ending) {
+        if (key === "back") view.cancelEnd();
+        if (key === "accept") view.confirmEnd();
+        return;
+      }
       if ((inspect && details.detail) || (details.detail && key === "back")) {
         details.clear();
         inspectObject(false);
@@ -401,14 +404,6 @@ export function useNavigation(
         if (key === "accept" || key === "pick") choose(view.surrender);
         return;
       }
-      if (ending) {
-        if (key === "back") end(false);
-        if ((key === "accept" || key === "pick") && finish) {
-          end(false);
-          view.choose(finish);
-        }
-        return;
-      }
       if (key === "back") {
         if (focus && groups.slice(primary).some((g) => g.area === focus)) {
           setFocus(undefined);
@@ -428,7 +423,7 @@ export function useNavigation(
         else if (!view.undo()) menu();
         return;
       }
-      if (key === "end" && free) return end(true);
+      if (key === "end" && free) return view.requestEnd();
       if (key === "details" && content) {
         const anchor = document.querySelector<HTMLElement>(
           '[data-cursor="true"]',
@@ -529,7 +524,6 @@ export function useNavigation(
     target,
     choose,
     ending,
-    end,
     selected,
     multi,
     cursor: active && typeof id === "number" ? id : undefined,

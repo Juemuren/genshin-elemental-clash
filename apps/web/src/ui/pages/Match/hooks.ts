@@ -1,5 +1,5 @@
 import type { Action, Offer, Seat } from "@gec/engine/types";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   type DecisionInput,
   decisionIntent,
@@ -65,11 +65,42 @@ export function useInteraction(
   const reset = () => dispatch({ type: "reset", intent });
   const view = interactionView(input, state, auto);
   const { cardPlay, targetOffers, confirmation } = view;
+  const finish = view.actions.find((o) => o.label.kind === "endPlay");
+  const free = !!finish && state.kind !== "playCard" && !view.selectedSkill;
+  type Request =
+    | { kind: "idle" }
+    | { kind: "end"; identity: typeof identity; key: string };
+  const [request, changeRequest] = useState<Request>({ kind: "idle" });
+  const consumed = useRef<Request | undefined>(undefined);
+  const ending =
+    request.kind === "end" &&
+    request.identity === identity &&
+    free &&
+    request.key === finish?.key;
+  if (request.kind === "end" && !ending) changeRequest({ kind: "idle" });
+  function requestEnd() {
+    if (free && finish && !ending)
+      changeRequest({ kind: "end", identity, key: finish.key });
+  }
+  function cancelEnd() {
+    consumed.current = request;
+    changeRequest({ kind: "idle" });
+  }
   function submitAction(action: Action) {
     submit(action);
   }
   return {
     ...view,
+    finish,
+    free,
+    ending,
+    requestEnd,
+    cancelEnd,
+    confirmEnd() {
+      if (!ending || !finish || consumed.current === request) return;
+      cancelEnd();
+      submitAction(finish.action);
+    },
     undo() {
       if (!history.length) return false;
       setDraft({ identity, events: history.slice(0, -1) });
@@ -102,6 +133,7 @@ export function useInteraction(
       else dispatch({ type: "skill", skill });
     },
     choose(offer: Offer) {
+      if (offer === finish) return requestEnd();
       if (offer.selection) dispatch({ type: "select", offer });
       else submitAction(offer.action);
     },

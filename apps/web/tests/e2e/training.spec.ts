@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
+import { enableControls } from "./controls";
 import { expectWithin, screenBox } from "./geometry";
 import { selectTrainingCharacters, setSeed } from "./training-setup";
 
@@ -23,6 +24,7 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
 });
 
 test("在浏览器中选择角色、发动技能、出牌并完成对局", async ({ page }) => {
+  await enableControls(page);
   await setSeed(page, 422);
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
@@ -117,16 +119,18 @@ test("在浏览器中选择角色、发动技能、出牌并完成对局", async
   await log.getByText("【观星】", { exact: true }).last().hover();
   await expect(page.getByRole("tooltip")).toContainText("观星");
   await page.getByRole("button", { name: "结束出牌" }).click();
+  await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", { name: "等待 2 号位行动…" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "跳过", exact: true }).click();
   await page.getByRole("button", { name: "摸 0 张" }).click();
   await page.getByRole("button", { name: "结束出牌" }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   await page.getByRole("button", { name: "投降", exact: true }).click();
   await page.getByRole("button", { name: "确认投降" }).click();
-  await expect(page.getByRole("status")).toContainText("失败");
-  await expect(page.getByRole("status")).toContainText("莫娜投降");
+  await expect(page.locator("section[role=status]")).toContainText("失败");
+  await expect(page.locator("section[role=status]")).toContainText("莫娜投降");
   await expect(page.getByRole("log")).toContainText(
     "【一号位 · 莫娜】投降，本局失败",
   );

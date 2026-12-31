@@ -288,6 +288,7 @@ test("同一远程模型校验样本并在启用后接管 LLM 人机座位", asy
   await page.getByRole("button", { name: "继续对局", exact: true }).click();
   await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
   await page.getByRole("button", { name: "结束出牌", exact: true }).click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   await page.getByRole("button", { name: "投降", exact: true }).click();
   await page.getByRole("button", { name: "确认投降" }).click();
   await open.click();

@@ -173,6 +173,8 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
         page.getByRole("button", { name: "结束出牌" }).locator("kbd"),
       ).toHaveText(device === "keyboard" ? "E" : "RT");
       await key("e", 7);
+      await pick();
+      await expect(page.getByText("确认结束出牌阶段？")).toBeVisible();
       await accept();
       await expect(
         page.getByRole("heading", { name: "观星", exact: true }),
@@ -188,6 +190,8 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
         page.getByRole("button", { name: "结束出牌" }).locator("kbd"),
       ).toHaveText(device === "keyboard" ? "E" : "RT");
       await key("e", 7);
+      await pick();
+      await expect(page.getByText("确认结束出牌阶段？")).toBeVisible();
       await accept();
       await expect(
         page.getByRole("button", { name: "投降", exact: true }),

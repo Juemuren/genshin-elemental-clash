@@ -102,6 +102,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   );
   expect(await page.locator("span[data-back]").count()).toBe(0);
   await button("结束出牌").click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   await expect(page.getByRole("heading", { name: /等待 2/ })).toBeVisible();
   await button("暂停").click();
   await button("自动存档并返回主菜单").click();
@@ -116,6 +117,7 @@ test("暂停人机后保存并恢复，结算自动归档并逐步回放", async
   await button("继续对局").click();
   await button("摸 0 张").click();
   await button("结束出牌").click();
+  await page.getByRole("button", { name: "确认", exact: true }).click();
   await button("投降").click();
   await button("确认投降").click();
   await page.keyboard.press("Tab");
