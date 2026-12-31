@@ -15,7 +15,7 @@ import { useBotConfirmation } from "../../components/ConfirmBasic";
 import { useMatch } from "../../hooks/useMatch";
 import { copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
-import { LocalSeat } from "./RoomSeat";
+import { LocalSeat, LocalSeats } from "./RoomSeat";
 import { SeatOrder } from "./SeatOrder";
 import * as S from "./styles";
 
@@ -31,7 +31,8 @@ export function ModeSetup({
   const [min, max] = definition?.阵营.人数 ?? [2, 2];
   const [count, setCount] = useState(min);
   const [randomSeats, setRandomSeats] = useState(false);
-  const [watch, setWatch] = useState(false);
+  const [controller, setController] = useState<BotType>();
+  const watch = !!controller;
   const start = useMatch((s) => s.start);
   const busy = useMatch((s) => s.busy);
   const { confirmBots, confirmation } = useBotConfirmation();
@@ -46,10 +47,7 @@ export function ModeSetup({
   );
   if (!definition) return null;
   const groups = definition.阵营.控制分配?.[count];
-  const opponents = Array.from(
-    { length: watch ? count : count - 1 },
-    (_, i) => bots[i],
-  );
+  const opponents = Array.from({ length: count - 1 }, (_, i) => bots[i]);
   const full = opponents.every((bot) => bot !== undefined);
   return (
     <S.Setup>
@@ -90,32 +88,12 @@ export function ModeSetup({
               onChange={(next) => {
                 setCount(next);
                 setGroup(0);
-                setBots((current) => current.slice(0, watch ? next : next - 1));
+                setBots((current) => current.slice(0, next - 1));
               }}
             />
           </div>
         )}
         <SeatOrder random={randomSeats} change={setRandomSeats} />
-        <label>
-          <input
-            type="checkbox"
-            checked={watch}
-            onChange={(e) => {
-              const enabled = e.target.checked;
-              setBots(
-                enabled
-                  ? [
-                      ...opponents.slice(0, group),
-                      undefined,
-                      ...opponents.slice(group),
-                    ]
-                  : opponents.filter((_, i) => i !== group),
-              );
-              setWatch(enabled);
-            }}
-          />
-          {copy(t, "lobby.spectate")}
-        </label>
         {!watch && !randomSeats && (
           <div>
             {copy(t, "lobby.controlledSeats")}
@@ -153,7 +131,7 @@ export function ModeSetup({
           </div>
         )}
       </S.RoomControls>
-      <S.RoomSeats data-region="seats" aria-label={copy(t, "lobby.roomSeats")}>
+      <LocalSeats>
         {Array.from({ length: count }, (_, position) => {
           const seat = position + 1;
           const detail =
@@ -162,17 +140,19 @@ export function ModeSetup({
                   .map((n) => definition.阵营.座位身份?.[n - 1])
                   .join("、")}`
               : undefined;
-          if (!watch && position === group)
+          if (position === group)
             return (
               <LocalSeat
                 mode={mode}
                 key={seat}
                 number={randomSeats ? undefined : seat}
                 detail={detail}
-                occupant="player"
+                onController={setController}
+                bot={controller}
+                occupant={controller ? "bot" : "player"}
               />
             );
-          const index = watch || position < group ? position : position - 1;
+          const index = position < group ? position : position - 1;
           const bot = opponents[index];
           const change = (next?: BotType) =>
             setBots(
@@ -191,7 +171,7 @@ export function ModeSetup({
             />
           );
         })}
-      </S.RoomSeats>
+      </LocalSeats>
       <S.RoomActions data-region="start">
         <BotPicker
           mode={mode}
@@ -217,7 +197,9 @@ export function ModeSetup({
               },
             );
             if (!full) return;
-            const room = assignBots(draft, opponents);
+            const seats = [...opponents];
+            if (controller) seats.splice(group, 0, controller);
+            const room = assignBots(draft, seats);
             if (!watch) return enter(room);
             confirmBots(mode, room.bots, (bots) => {
               void start({ mode, setup: draft.finish([]), bots });

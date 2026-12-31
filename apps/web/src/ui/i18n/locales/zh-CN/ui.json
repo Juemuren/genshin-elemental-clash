@@ -349,7 +349,7 @@
     "addBot": "添加人机",
     "changeBot": "切换人机",
     "removeBot": "移除人机",
-    "spectate": "全人机观战",
+    "changeController": "切换控制者",
     "fillBots": "填满人机",
     "idleBot": "无为人机",
     "basicBot": "基础人机",

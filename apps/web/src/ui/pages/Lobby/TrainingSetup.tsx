@@ -1,6 +1,7 @@
 import { characterInfo } from "@gec/content/characters";
 import { characterPool, deckSize } from "@gec/content/mode-setup";
 import type { 模式定义 } from "@gec/dsl/types/modes";
+import { GalleryVerticalEnd, Minus, Plus } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BotType } from "../../../application/room";
@@ -12,7 +13,7 @@ import { Panel, PanelBody, PanelHeader } from "../../components/Panel";
 import { useMatch } from "../../hooks/useMatch";
 import { botLabels, copy, entity, formatMessage } from "../../i18n";
 import { factionOrder, groupedOptions } from "../../presentation/filter-order";
-import { LocalSeat } from "./RoomSeat";
+import { LocalSeat, LocalSeats } from "./RoomSeat";
 import * as Room from "./styles";
 import * as S from "./TrainingSetup.styles";
 
@@ -47,39 +48,9 @@ export function TrainingSetup({
   return (
     <Room.Setup>
       {confirmation}
-      <Room.RoomControls data-region="setup">
-        <label>
-          <input
-            type="checkbox"
-            checked={!!first}
-            onChange={(e) =>
-              setFirst(e.target.checked ? "basicBot" : undefined)
-            }
-          />
-          {copy(t, "lobby.spectate")}
-        </label>
-        {setup.选角.map(({ 适用 }, i) => (
-          <label key={适用} htmlFor={`${title}-hand-${i}`}>
-            {t("handCount", { ns: "training", seat: i + 1 })}
-            <S.HandCount
-              id={`${title}-hand-${i}`}
-              type="number"
-              min={0}
-              max={deckSize}
-              required
-              value={hands[i]}
-              onChange={(e) => setHands(hands.with(i, e.target.value))}
-            />
-          </label>
-        ))}
-      </Room.RoomControls>
-      <Room.RoomSeats
-        data-region="seats"
-        aria-label={copy(t, "lobby.roomSeats")}
-      >
+      <LocalSeats>
         {(["player", "bot"] as const).map((occupant, index) => {
           const controller = occupant === "bot" ? bot : first;
-          const change = occupant === "bot" ? setBot : setFirst;
           return (
             <LocalSeat
               mode={mode}
@@ -97,16 +68,23 @@ export function TrainingSetup({
                   character: entity(t, "characters", picks[occupant], "name"),
                 })
               }
+              onController={index === 0 ? setFirst : undefined}
               bot={controller}
-              onChangeBot={controller ? change : undefined}
+              onChangeBot={index === 1 ? setBot : undefined}
               onChooseCharacter={() => {
                 setSeat(occupant);
                 dialog.current?.showModal();
               }}
-            />
+            >
+              <HandStepper
+                seat={index + 1}
+                value={hands[index] ?? ""}
+                onChange={(value) => setHands(hands.with(index, value))}
+              />
+            </LocalSeat>
           );
         })}
-      </Room.RoomSeats>
+      </LocalSeats>
       <Room.RoomActions data-region="start">
         {!validHands && (
           <p role="alert">
@@ -179,6 +157,63 @@ export function TrainingSetup({
         </PanelBody>
       </Panel>
     </Room.Setup>
+  );
+}
+
+function HandStepper({
+  seat,
+  value,
+  onChange,
+}: {
+  seat: number;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const { t } = useTranslation("training");
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  function step(direction: 1 | -1) {
+    const field = input.current;
+    if (!field) return;
+    if (direction === 1) field.stepUp();
+    else field.stepDown();
+    onChange(field.value);
+  }
+  return (
+    <S.HandField>
+      <label htmlFor={id} title={t("handCount", { seat })}>
+        <GalleryVerticalEnd aria-hidden="true" />
+        <span>{t("handLabel")}</span>
+      </label>
+      <button
+        type="button"
+        aria-label={t("decreaseHand")}
+        disabled={value !== "" && Number(value) <= 0}
+        onClick={() => step(-1)}
+      >
+        <Minus aria-hidden="true" />
+      </button>
+      <input
+        ref={input}
+        id={id}
+        aria-label={t("handCount", { seat })}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={deckSize}
+        required
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        aria-label={t("increaseHand")}
+        disabled={Number(value) >= deckSize}
+        onClick={() => step(1)}
+      >
+        <Plus aria-hidden="true" />
+      </button>
+    </S.HandField>
   );
 }
 

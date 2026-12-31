@@ -164,6 +164,24 @@ for (const viewport of [
       });
       await expect(choose).toHaveCount(2);
 
+      const seats = page.getByRole("region", { name: "房间座位" });
+      const player = seats.getByRole("article", { name: "1 号位" });
+      const controller = player.getByRole("button", { name: "切换控制者" });
+      await player.getByRole("spinbutton").fill("3");
+      await seats
+        .getByRole("article", { name: "2 号位" })
+        .getByRole("spinbutton")
+        .fill("6");
+      await player.getByRole("button", { name: "增加初始手牌" }).click();
+      await expect(player.getByRole("spinbutton")).toHaveValue("4");
+      await player.getByRole("button", { name: "减少初始手牌" }).click();
+      await controller.click();
+      await player.getByRole("button", { name: "基础人机" }).click();
+      await expect(player.getByRole("strong")).toHaveText("基础人机");
+      await controller.click();
+      await player.getByRole("button", { name: "玩家", exact: true }).click();
+      await expect(player.getByRole("strong")).toHaveText("玩家");
+      await expect(player.getByRole("spinbutton")).toHaveValue("3");
       const reference = await screenBox(change);
       for (const button of await choose.all()) {
         const box = await screenBox(button);
@@ -251,7 +269,9 @@ test("普通房间可添加、移除和切换人机策略", async ({ page }) => 
   await expect(start).toBeDisabled();
   await seats.getByRole("button", { name: "添加人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
-  await expect(seats.getByText("无为人机", { exact: true })).toBeVisible();
+  await expect(
+    seats.getByRole("strong").filter({ hasText: "无为人机" }),
+  ).toBeVisible();
   await expect(start).toBeEnabled();
   await seats.getByRole("button", { name: "移除人机" }).click();
   await expect(start).toBeDisabled();
@@ -267,7 +287,9 @@ test("普通房间可添加、移除和切换人机策略", async ({ page }) => 
   await fill.click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await expect(third).toContainText("基础人机");
-  await expect(seats.getByText("无为人机", { exact: true })).toHaveCount(6);
+  await expect(
+    seats.getByRole("strong").filter({ hasText: "无为人机" }),
+  ).toHaveCount(6);
   await expect(fill).toBeDisabled();
   await third.getByRole("button", { name: "移除人机" }).click();
   await fill.click();
@@ -377,7 +399,8 @@ test("全人机观战可暂停、切换视角、调速和接管", async ({ page 
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
-  await page.getByRole("checkbox", { name: "全人机观战" }).check();
+  await page.getByRole("button", { name: "切换控制者" }).click();
+  await page.getByRole("button", { name: "基础人机" }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "基础人机" }).click();
   await page.getByRole("button", { name: "开始对局" }).click();
@@ -412,7 +435,8 @@ test("自动跟随换座时帮助保留选中的区域", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "新建对局" }).click();
   await page.getByRole("button", { name: "单挑模式", exact: true }).click();
-  await page.getByRole("checkbox", { name: "全人机观战" }).check();
+  await page.getByRole("button", { name: "切换控制者" }).click();
+  await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "填满人机" }).click();
   await page.getByRole("button", { name: "无为人机" }).click();
   await page.getByRole("button", { name: "开始对局" }).click();

@@ -6,6 +6,19 @@ import { botLabels, copy } from "../../i18n";
 import { BotPicker } from "./BotPicker";
 import * as S from "./styles";
 
+export function LocalSeats({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <S.RoomSeats
+      data-local=""
+      data-region="seats"
+      aria-label={copy(t, "lobby.roomSeats")}
+    >
+      {children}
+    </S.RoomSeats>
+  );
+}
+
 export function RoomSeat({
   number,
   occupant,
@@ -54,8 +67,9 @@ export function RoomSeat({
 }
 
 // 本地座位只接收操作，统一在这里生成按钮，调用方不能单独改变尺寸。
-type LocalSeatProps = Omit<ComponentProps<typeof RoomSeat>, "children"> & {
+type LocalSeatProps = ComponentProps<typeof RoomSeat> & {
   mode: string;
+  onController?: (bot?: BotType) => void;
   onChooseCharacter?: () => void;
   onChangeBot?: (bot: BotType) => void;
   onRemoveBot?: () => void;
@@ -63,6 +77,8 @@ type LocalSeatProps = Omit<ComponentProps<typeof RoomSeat>, "children"> & {
 
 export function LocalSeat({
   mode,
+  onController,
+  children,
   onChooseCharacter,
   onChangeBot,
   onRemoveBot,
@@ -71,32 +87,44 @@ export function LocalSeat({
   const { t } = useTranslation();
   return (
     <RoomSeat {...seat}>
-      {onChangeBot && (
-        <BotPicker
-          mode={mode}
-          label={seat.bot ? "changeBot" : "addBot"}
-          current={seat.bot}
-          onPick={onChangeBot}
-        />
-      )}
-      {onRemoveBot && (
-        <S.SeatButton type="button" onClick={onRemoveBot}>
-          <UserRoundMinus aria-hidden="true" />
-          {copy(t, "lobby.removeBot")}
-          <span data-key-slot="" />
-        </S.SeatButton>
-      )}
-      {onChooseCharacter && (
-        <S.SeatButton
-          type="button"
-          aria-haspopup="dialog"
-          onClick={onChooseCharacter}
-        >
-          <UserRound aria-hidden="true" />
-          {copy(t, "character.chooseCharacter")}
-          <span data-key-slot="" />
-        </S.SeatButton>
-      )}
+      <S.SeatActions>
+        {onController && (
+          <BotPicker
+            mode={mode}
+            label="changeController"
+            current={seat.bot}
+            onPick={onController}
+            onPlayer={() => onController()}
+          />
+        )}
+        {onChangeBot && (
+          <BotPicker
+            mode={mode}
+            label={seat.bot ? "changeBot" : "addBot"}
+            current={seat.bot}
+            onPick={onChangeBot}
+          />
+        )}
+        {onRemoveBot && (
+          <S.SeatButton type="button" onClick={onRemoveBot}>
+            <UserRoundMinus aria-hidden="true" />
+            {copy(t, "lobby.removeBot")}
+            <span data-key-slot="" />
+          </S.SeatButton>
+        )}
+        {onChooseCharacter && (
+          <S.SeatButton
+            type="button"
+            aria-haspopup="dialog"
+            onClick={onChooseCharacter}
+          >
+            <UserRound aria-hidden="true" />
+            {copy(t, "character.chooseCharacter")}
+            <span data-key-slot="" />
+          </S.SeatButton>
+        )}
+      </S.SeatActions>
+      {children}
     </RoomSeat>
   );
 }

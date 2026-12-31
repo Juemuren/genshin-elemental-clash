@@ -34,7 +34,7 @@ export const Setup = styled.section({
   display: "grid",
   gridTemplateRows: "auto minmax(0, 1fr) auto",
   gap: spacing.section,
-  "@media (pointer: coarse)": { gap: 10 },
+  "@media (pointer: coarse)": { gap: 6 },
 });
 
 export const ModeHeading = styled.div({
@@ -66,6 +66,10 @@ export const RoomControls = styled.div({
   display: "flex",
   flexWrap: "wrap",
   gap: spacing.section,
+  "@media (pointer: coarse)": {
+    gap: spacing.sm,
+    "label, > div": { gap: spacing.xs },
+  },
   "&:empty": { display: "none" },
   "label, > div": { display: "flex", alignItems: "center", gap: "0.65rem" },
   'input[type="checkbox"]': { width: "1em", height: "1em", margin: 0 },
@@ -83,6 +87,18 @@ export const RoomSeats = styled.section(panelScrollbar, {
   display: "grid",
   gridRow: 2,
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+  "&[data-local]": {
+    "& > article": {
+      gridTemplateColumns: "minmax(0, 1fr)",
+
+      "@media (pointer: coarse)": {
+        minHeight: "min-content",
+        gap: 2,
+        padding: "3px 6px",
+      },
+    },
+    "@media (pointer: coarse)": { gap: spacing.sm, paddingBlock: 0 },
+  },
   alignContent: "start",
   gap: "0.85rem",
   overflowY: "auto",
@@ -131,6 +147,12 @@ export const RoomSeat = styled.article({
   },
 });
 
+export const SeatActions = styled.div({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: spacing.xs,
+  "&:empty": { display: "none" },
+});
 export const RoomActions = styled.div({
   gridRow: 3,
   "@media (pointer: coarse)": { button: { minHeight: stageTouchSize } },
@@ -177,7 +199,7 @@ export const LobbyLayout = styled.section({
   padding: "20px 28px",
   "@media (pointer: coarse)": {
     paddingBlock: spacing.md,
-    "& > nav": { marginBottom: spacing.md },
+    "& > nav": { marginBottom: spacing.sm },
   },
   fontSize: stageSize({ base: 16, limit: 26, screenMin: 13 }),
   overflow: "clip",
