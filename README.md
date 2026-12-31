@@ -28,6 +28,7 @@
 - [游戏规则](docs/user/rules.md) 介绍对局流程和结算规则。
 - [游戏图鉴](docs/user/archives.md) 可供查阅角色、技能和卡牌。
 - [无障碍说明](ACCESSIBILITY.md) 介绍键盘、手柄及屏幕阅读器的使用方法。
+- [更新日志](CHANGELOG.md) 介绍各版变化。补印实体卡时，可从 [历次发行](https://github.com/Juemuren/genshin-elemental-clash/releases) 下载同版规则、图鉴和卡牌。
 
 ## 本地运行
 

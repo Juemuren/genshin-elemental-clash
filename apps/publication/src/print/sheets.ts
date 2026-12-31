@@ -1,8 +1,8 @@
-import { version } from "../../../../package.json";
 import type { Kind } from "../card/svg";
 import { backs, type Card } from "../deck";
 import coverTemplate from "./deck-cover.html?raw";
 import { render } from "./render";
+import { printVersion } from "./version";
 
 export function reverseColumns<T>(slots: T[], columns: number) {
   return slots.map((_, i) => slots[i + columns - 1 - 2 * (i % columns)]);
@@ -85,7 +85,7 @@ export async function printDeck(cards: Card[], path: string) {
     )
     .join("");
   const cover = coverTemplate
-    .replaceAll("{{version}}", version)
+    .replaceAll("{{version}}", printVersion)
     .replaceAll("{{lastCardPage}}", String(pages.length + 2))
     .replaceAll(
       "{{totalCopies}}",

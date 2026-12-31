@@ -1,7 +1,7 @@
 import { readBook, reference } from "@gec/markdown";
-import { version } from "../../../../package.json";
 import { type Card, type Example, exampleLink } from "../deck";
 import coverTemplate from "./book-cover.html?raw";
+import { printVersion } from "./version";
 
 function illustration(svg: string) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
@@ -63,7 +63,7 @@ function book(
   const body = md.renderer.render(tokens, md.options, {});
   const escaped = md.utils.escapeHtml(title);
   const cover = coverTemplate
-    .replaceAll("{{version}}", version)
+    .replaceAll("{{version}}", printVersion)
     .replaceAll("{{toc}}", () => toc.join(""))
     .replaceAll("{{title}}", () => escaped);
   return `<title>${escaped}</title><article>${cover}${body}${entry ? "</div></div>" : ""}</article>`;
