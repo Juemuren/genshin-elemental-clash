@@ -3,6 +3,16 @@ import { choiceField } from "../../styles/choiceField";
 import { panelQueries } from "../../styles/contracts";
 import { radius, spacing } from "../../styles/tokens";
 
+export const HandCount = styled.input({
+  width: "5em",
+  backgroundColor: "var(--control)",
+  color: "var(--text)",
+  border: "1px solid var(--control-border)",
+  borderRadius: radius.sm,
+  padding: spacing.xs,
+  font: "inherit",
+});
+
 export const PickerBody = styled.div({
   display: "grid",
   gap: spacing.sm,

@@ -1,5 +1,5 @@
 import { characterInfo } from "@gec/content/characters";
-import { characterPool } from "@gec/content/mode-setup";
+import { characterPool, deckSize } from "@gec/content/mode-setup";
 import type { 模式定义 } from "@gec/dsl/types/modes";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +26,12 @@ export function TrainingSetup({
   const { t } = useTranslation(["translation", "training"]);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const [hands, setHands] = useState(() => setup.初始手牌.map(String));
+  const counts: [number, number] = [Number(hands[0]), Number(hands[1])];
+  const validHands =
+    hands.every((value) => value !== "") &&
+    counts.every((n) => Number.isInteger(n) && n >= 0) &&
+    counts[0] + counts[1] <= deckSize;
   const [first, setFirst] = useState<BotType>();
   const [bot, setBot] = useState<BotType>("idleBot");
   const [picks, setPicks] = useState<{ player?: string; bot: string }>({
@@ -52,6 +58,20 @@ export function TrainingSetup({
           />
           {copy(t, "lobby.spectate")}
         </label>
+        {setup.选角.map(({ 适用 }, i) => (
+          <label key={适用} htmlFor={`${title}-hand-${i}`}>
+            {t("handCount", { ns: "training", seat: i + 1 })}
+            <S.HandCount
+              id={`${title}-hand-${i}`}
+              type="number"
+              min={0}
+              max={deckSize}
+              required
+              value={hands[i]}
+              onChange={(e) => setHands(hands.with(i, e.target.value))}
+            />
+          </label>
+        ))}
       </Room.RoomControls>
       <Room.RoomSeats
         data-region="seats"
@@ -88,12 +108,17 @@ export function TrainingSetup({
         })}
       </Room.RoomSeats>
       <Room.RoomActions data-region="start">
+        {!validHands && (
+          <p role="alert">
+            {t("invalidHands", { ns: "training", limit: deckSize })}
+          </p>
+        )}
         {error && <p role="alert">{formatMessage(t, error)}</p>}
         <Button
           data-start=""
           type="button"
           variant="primary"
-          disabled={busy || !picks.player}
+          disabled={!validHands || busy || !picks.player}
           onClick={() => {
             const player = picks.player;
             if (!player) return;
@@ -104,6 +129,7 @@ export function TrainingSetup({
                 void start({
                   mode,
                   setup: {
+                    训练手牌数: counts,
                     座位: [
                       { character: player, local: !first },
                       { character: picks.bot, local: false },

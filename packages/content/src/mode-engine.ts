@@ -42,6 +42,7 @@ export function createTeamMatch(
   seats: readonly 已分配座位[],
   team: import("@gec/engine/rules").TeamRules,
   roster?: Readonly<Record<string, CharacterRule>>,
+  handCounts?: readonly [number, number],
 ) {
   const { teams, initial } = team;
   if (seats.length !== teams.length || !seats.length)
@@ -50,7 +51,7 @@ export function createTeamMatch(
     teams.filter((_, seat) => requireAt(seats, seat, "模式座位").local),
   );
   if (localTeams.size > 1) throw new Error("Local seats must share a team");
-  const defaults = definition.开始.初始手牌;
+  const defaults = handCounts ?? definition.开始.初始手牌;
   if (initial && initial.座位.length !== seats.length)
     throw new Error("初始局面座位数量无效");
   const initialHand =

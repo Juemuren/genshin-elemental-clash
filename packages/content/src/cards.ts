@@ -45,6 +45,7 @@ export const cards = Object.fromEntries(
 );
 
 const instances = loadCards(cardTemplates.values());
+export const deckSize = instances.length;
 export function createDeck(): Card[] {
   return instances.map((card, index) => ({
     id: index + 1,

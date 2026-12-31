@@ -29,6 +29,7 @@ type 开局配置 =
         | { 方式?: "房间"; 选角: readonly 选角[] }
         | {
             方式: "自由选角";
+            初始手牌: readonly [number, number];
             选角: readonly [自由选角, 自由选角];
             默认对手: string;
           }
@@ -113,6 +114,7 @@ export interface 初始局面 {
 }
 
 export interface 模式开局 {
+  训练手牌数?: readonly [number, number];
   关卡?: string;
   初始局面?: 初始局面;
   座位: readonly 已分配座位[];

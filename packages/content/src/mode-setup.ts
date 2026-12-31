@@ -4,6 +4,8 @@ import { shuffle } from "@gec/engine/core";
 import { requireAt } from "@gec/engine/types";
 import { characterInfo, characters } from "./characters";
 
+export { deckSize } from "./cards";
+
 export function simulationDivision(mode: string) {
   const division = modeTemplates.get(mode)?.阵营.划分;
   if (!division || "按关卡" in division) return;

@@ -8,7 +8,7 @@ import { fighterAt, requireAt } from "@gec/engine/types";
 import { characters } from "./characters";
 import { createTeamMatch } from "./mode-engine";
 import { pairedSeats } from "./mode-generals";
-import { characterPool } from "./mode-setup";
+import { characterPool, deckSize } from "./mode-setup";
 import { storyObjective } from "./story";
 
 type SeatSetup = 模式开局["座位"][number];
@@ -141,7 +141,16 @@ export function createModeMatch(
     if (!rule) throw new Error(`未知角色：${id}`);
     return rule;
   }
-  const match = createTeamMatch(definition, assigned, team, roster);
+  const counts = setup.训练手牌数;
+  if (
+    counts &&
+    (开始.方式 !== "自由选角" ||
+      counts.length !== 2 ||
+      counts.some((n) => !Number.isInteger(n) || n < 0) ||
+      counts[0] + counts[1] > deckSize)
+  )
+    throw new Error("训练初始手牌数无效");
+  const match = createTeamMatch(definition, assigned, team, roster, counts);
   return {
     ...match,
     claimSeat(index: number) {

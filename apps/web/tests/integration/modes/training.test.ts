@@ -1,3 +1,4 @@
+import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt } from "@gec/engine/types";
 import { assert, describe, expect, test } from "vitest";
 import { playing, send } from "../../fixtures/training";
@@ -64,6 +65,20 @@ function trainingAction(state: State): Action {
 }
 
 describe("训练模式", () => {
+  test("按座位分别发放初始手牌，允许一号位空手开始", async () => {
+    const match = createModeMatch("训练模式", {
+      座位: [
+        { character: "迪卢克", local: true },
+        { character: "木桩", local: false },
+      ],
+      训练手牌数: [0, 6],
+    });
+    const { state } = await match.start(417);
+    expect(state.fighters.map((fighter) => fighter.hand.length)).toEqual([
+      0, 6,
+    ]);
+  });
+
   test.each(["迪卢克", "琴", "莫娜", "刻晴", "七七"])(
     "%s 从开局打到木桩阵亡",
     async (hero) => {

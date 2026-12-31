@@ -23,6 +23,7 @@ import { completeLevel, readProgress, storyConfig } from "./story";
 const index = z.int().nonnegative();
 const character = z.string().refine((name) => Object.hasOwn(characters, name));
 const setup = z.strictObject({
+  训练手牌数: z.tuple([index, index]).optional(),
   关卡: z.string().optional(),
   座位: z
     .array(
