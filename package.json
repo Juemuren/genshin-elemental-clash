@@ -43,6 +43,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@gec/content": "workspace:*",
+    "@gec/data": "workspace:*",
+    "@gec/dsl": "workspace:*",
+    "@gec/engine": "workspace:*",
+    "@gec/web": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/markdown-it": "catalog:",
     "@types/node": "catalog:",
@@ -54,11 +59,6 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
-    "vitest": "catalog:",
-    "@gec/web": "workspace:*",
-    "@gec/content": "workspace:*",
-    "@gec/engine": "workspace:*",
-    "@gec/data": "workspace:*",
-    "@gec/dsl": "workspace:*"
+    "vitest": "catalog:"
   }
 }

@@ -5,9 +5,9 @@
   "dependencies": {
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
+    "@gec/markdown": "workspace:*",
     "@playwright/test": "catalog:",
     "github-slugger": "catalog:",
-    "@gec/markdown": "workspace:*",
     "pdf-lib": "catalog:",
     "vite": "catalog:"
   },
