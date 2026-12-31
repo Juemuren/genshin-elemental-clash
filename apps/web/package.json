@@ -16,7 +16,7 @@
     "@gec/engine": "workspace:*",
     "ajv": "catalog:",
     "effect": "catalog:",
-    "github-slugger": "catalog:",
+    "@gec/markdown": "workspace:*",
     "i18next": "catalog:",
     "jsqr": "catalog:",
     "lucide-react": "catalog:",

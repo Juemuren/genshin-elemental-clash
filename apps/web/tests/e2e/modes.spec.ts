@@ -36,6 +36,10 @@ test("切换模式后可打开和关闭对应规则", async ({ page }) => {
     const dialog = page.getByRole("dialog", { name: mode });
     await expect(dialog.getByRole("heading").first()).toBeVisible();
     if (mode === "国战模式") {
+      await expect(dialog.locator("aside strong")).toHaveText([
+        "【生命积分】",
+        "【行动积分】",
+      ]);
       await dialog.getByRole("button", { name: "关闭规则" }).click();
     } else {
       await page.keyboard.press("Escape");

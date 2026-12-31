@@ -209,3 +209,15 @@ test("阅读版内嵌牌面和规则插图，目录指向正文并忽略编辑�
   );
   expect(rules.match(/<img /g)).toHaveLength(examples().size);
 });
+
+test("封面和 PDF 标题使用转义后的书名，印刷版只保留图鉴链接文字", () => {
+  const html = rulesBook(
+    '---\ntitle: "甲 & <乙>"\n---\n\n# 章节\n\n[**词条**](archives.md#词条)',
+    new Map(),
+  );
+  expect(html).toContain("<title>甲 &amp; &lt;乙&gt;</title>");
+  expect(html).toContain("<h1>甲 &amp; &lt;乙&gt; ");
+  expect(html).toContain('href="#章节"');
+  expect(html).toContain("<strong>词条</strong>");
+  expect(html).not.toContain("archives.md");
+});

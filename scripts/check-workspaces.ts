@@ -10,8 +10,9 @@ const allowed: Record<string, string[]> = {
   content: ["dsl", "data", "engine"],
   ai: ["content", "controllers", "engine"],
   controllers: ["content", "engine"],
-  publication: ["data", "dsl"],
-  web: ["dsl", "data", "engine", "content", "ai", "controllers"],
+  markdown: [],
+  publication: ["data", "dsl", "markdown"],
+  web: ["dsl", "data", "engine", "content", "ai", "controllers", "markdown"],
 };
 
 function manifest(path: string) {

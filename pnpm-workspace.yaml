@@ -32,5 +32,6 @@ catalog:
   vite: ^8.4.1
   vite-plugin-pwa: ^2.0.0
   vitest: ^5.1.2
+  yaml: ^2.8.1
   zod: ^4.6.7
   zustand: ^5.1.0

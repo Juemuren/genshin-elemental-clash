@@ -416,7 +416,12 @@ export function App() {
                 }
               />
               <LobbyLayout hidden={scene !== "lobby"}>
-                <Lobby selected={mode} select={selectMode} enter={setDraft} />
+                <Lobby
+                  active={scene === "lobby"}
+                  selected={mode}
+                  select={selectMode}
+                  enter={setDraft}
+                />
               </LobbyLayout>
               {renderMatch()}
               <Suspense fallback={null}>

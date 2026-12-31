@@ -2,10 +2,10 @@ import { languageDecision } from "@gec/ai";
 import { createExecution } from "../match/execution";
 import type { Settings } from "../settings";
 import { battlePrompt, chatPrompt } from "./presets";
-import { renderPrompt } from "./prompt";
 
 // 固定候选顺序和自动档位，避免模型容量或摸牌洗牌改变对照输入。
 export async function decisionSample(profile: Settings["llmProfile"]) {
+  const { renderPrompt } = await import("./prompt");
   const { context } = profile;
   const match = createExecution("单挑模式", {
     座位: [

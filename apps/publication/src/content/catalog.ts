@@ -6,6 +6,7 @@ import {
 import { pointTemplates } from "@gec/data/templates/points";
 import { reactionTemplates } from "@gec/data/templates/reactions";
 import { statusTemplates } from "@gec/data/templates/statuses";
+import { frontMatter } from "@gec/markdown";
 import GithubSlugger from "github-slugger";
 import { order } from "./order";
 
@@ -185,5 +186,5 @@ export function archive() {
       }
     }
   }
-  return `${["---\ntitle: 原神杀图鉴\n---", toc.join("\n"), ...body].join("\n\n")}\n`;
+  return `${[frontMatter("原神杀 · 游戏图鉴"), toc.join("\n"), ...body].join("\n\n")}\n`;
 }

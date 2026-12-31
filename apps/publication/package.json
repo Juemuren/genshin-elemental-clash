@@ -7,7 +7,7 @@
     "@gec/dsl": "workspace:*",
     "@playwright/test": "catalog:",
     "github-slugger": "catalog:",
-    "markdown-it": "catalog:",
+    "@gec/markdown": "workspace:*",
     "pdf-lib": "catalog:",
     "vite": "catalog:"
   },

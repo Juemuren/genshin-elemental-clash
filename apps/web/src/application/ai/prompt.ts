@@ -1,24 +1,35 @@
 import type { DecisionRequest } from "@gec/controllers";
 import { elementCodes, elementName } from "@gec/dsl/encoding";
-import archives from "../../../../../docs/user/archives.md?raw";
-import rules from "../../../../../docs/user/rules.md?raw";
+import { original, parseMarkdown, type Section } from "@gec/markdown";
+import { archives, modes, rules } from "../books";
 import type { contextLevels } from "../settings";
 import template from "./prompt.md?raw";
 
-function sections(source: string, level: number) {
-  const heading = "#".repeat(level);
-  const entries = new Map<string, string>();
-  for (const block of source
-    .replaceAll("\r", "")
-    .split(new RegExp(`(?=^#{1,${level}} )`, "m"))) {
-    if (!block.startsWith(`${heading} `)) continue;
-    const title = block.slice(level + 1).split(/\r?\n/, 1)[0];
-    if (title) entries.set(title, block.trim());
-  }
-  return entries;
+function text(source: string, section: Section, heading = true) {
+  return original(source, section, { heading }).replaceAll("\r", "").trim();
 }
 
-const chapters = sections(rules, 1);
+function templateBlocks(
+  source: string,
+  sections = parseMarkdown(source).sections,
+) {
+  const groups: string[][] = [];
+  let group: string[] = [];
+  let start = 0;
+  for (const section of sections) {
+    if (section.level !== 2 && section.level !== 3) continue;
+    if (section.start > start) group.push(source.slice(start, section.start));
+    if (section.level === 2 && group.length) {
+      groups.push(group);
+      group = [];
+    }
+    start = section.start;
+  }
+  group.push(source.slice(start));
+  groups.push(group);
+  return groups;
+}
+
 const decisionTemplate = template.trim().replaceAll("\r", "");
 
 // 在插入用户风格与资料之前处理条件，避免将原文中的标记或标题当作模板语法。
@@ -57,11 +68,17 @@ function prepareTemplate(chat: boolean, memory: boolean) {
   const [start, end, extra] = record?.split("{{history}}") ?? [];
   if (!start || !end || extra !== undefined)
     throw new Error("记忆区块应包含一个 {{history}} 占位符");
-  const output = sections(before, 2).get("输出格式");
+  const headings = parseMarkdown(before).sections;
+  const output = headings.find((s) => s.level === 2 && s.title === "输出格式");
   if (!output) throw new Error("提示词缺少章节 输出格式");
-  if (!sections(output, 3).has("决策操作"))
+  if (!headings.some((s) => s.parent === output && s.title === "决策操作"))
     throw new Error("提示词缺少章节 决策操作");
-  return { before, after, start, end };
+  return {
+    before: templateBlocks(before, headings),
+    after: templateBlocks(after),
+    start: templateBlocks(start),
+    end: templateBlocks(end),
+  };
 }
 function templates(chat: boolean) {
   return {
@@ -71,45 +88,61 @@ function templates(chat: boolean) {
 }
 const withChat = templates(true);
 const withoutChat = templates(false);
-const general = chapters.get("通用规则") ?? "";
-const modes = sections(chapters.get("特殊规则") ?? "", 2);
-// 跳过卡牌模板和示意图，保留从卡牌用法开始的全部通用规则。
-const start = general.search(/^### 卡牌的用法$/m);
-if (start < 0) throw new Error("通用规则缺少卡牌的用法");
-const common = general
-  .slice(start)
+const general = rules.sections.find(
+  (s) => s.level === 1 && s.title === "通用规则",
+);
+const usage = rules.sections.find(
+  (s) =>
+    s.level === 3 && s.title === "卡牌的用法" && s.parent?.parent === general,
+);
+if (!general || !usage) throw new Error("通用规则缺少卡牌的用法");
+const common = rules.source
+  .slice(usage.start, general.end)
+  .replaceAll("\r", "")
+  .trim()
   .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
   .replace(/ +/g, " ");
 
-const catalog = sections(archives, 1);
 function chapter(name: string) {
-  const entry = catalog.get(name);
-  if (!entry) throw new Error(`图鉴缺少章节：${name}`);
-  return entry.slice(entry.indexOf("\n")).trim();
+  const section = archives.sections.find(
+    (s) => s.level === 1 && s.title === name,
+  );
+  if (!section) throw new Error(`图鉴缺少章节 ${name}`);
+  return section;
 }
-
-const cards = chapter("手牌").replace(/^(\d+ 张)（.*）$/gm, "$1");
-const characters = sections(chapter("角色"), 4);
-const reactions = chapter("元素反应");
-const statuses = chapter("状态");
-const points = chapter("积分");
-
-const cardEntries = sections(cards, 4);
-const reactionEntries = sections(reactions, 2);
-const statusEntries = sections(statuses, 2);
-const pointEntries = sections(points, 2);
+function entries(parent: Section, level: number) {
+  return archives.sections.filter(
+    (s) =>
+      s.level === level && s.start >= parent.bodyStart && s.start < parent.end,
+  );
+}
+function cardText(value: string) {
+  return value.replace(/^(\d+ 张)（.*）$/gm, "$1");
+}
+const hands = chapter("手牌");
+const cards = cardText(text(archives.source, hands, false));
+const characters = entries(chapter("角色"), 4);
+const reactions = text(archives.source, chapter("元素反应"), false);
+const statuses = text(archives.source, chapter("状态"), false);
+const points = text(archives.source, chapter("积分"), false);
+const cardEntries = entries(hands, 4);
+const reactionEntries = entries(chapter("元素反应"), 2);
+const statusEntries = entries(chapter("状态"), 2);
+const pointEntries = entries(chapter("积分"), 2);
 const combinations = Array.from(
   common.matchAll(/^\| ([^|]+) \| (\S+反应) \|$/gm),
 );
-const topics = sections(common, 3);
-const basicRules = [sections(common, 5).get("手牌区"), topics.get("回合")].join(
-  "\n\n",
-);
+const headings = parseMarkdown(common).sections;
+function topic(title: string, level = 3) {
+  const section = headings.find((s) => s.level === level && s.title === title);
+  return section && text(common, section);
+}
+const basicRules = [topic("手牌区", 5), topic("回合")].join("\n\n");
 
-function relevant(entries: Map<string, string>, names: ReadonlySet<string>) {
-  return Array.from(entries)
-    .filter(([name]) => names.has(name))
-    .map(([, entry]) => entry)
+function relevant(entries: Section[], names: ReadonlySet<string>) {
+  return entries
+    .filter((s) => names.has(s.title))
+    .map((s) => text(archives.source, s))
     .join("\n\n");
 }
 
@@ -165,7 +198,7 @@ const decisions = {
     question: "采取什么行动或是否结束出牌",
     guidance:
       "比较可选目标和行动顺序。考虑本次行动后还能做什么，以及现在结束出牌能保留哪些手牌和应对手段。",
-    rules: [topics.get("距离与攻击范围")],
+    rules: [topic("距离与攻击范围")],
     options: originalOptions,
   },
   discard: {
@@ -179,7 +212,7 @@ const decisions = {
     question: "如何响应当前请求",
     guidance:
       "先判断这次请求会影响谁，再比较各个选项的后果和代价。如果可以放弃响应，也考虑放弃后会发生什么。",
-    rules: [topics.get("阵亡")],
+    rules: [topic("阵亡")],
     options: originalOptions,
   },
 } satisfies Record<
@@ -204,7 +237,10 @@ type Selection = {
 
 function modeAndCharacters({ mode, visible }: Selection) {
   return {
-    mode: modes.get(mode) ?? "",
+    mode: modes
+      .filter((s) => s.title === mode)
+      .map((s) => text(rules.source, s))
+      .join("\n\n"),
     characters: relevant(characters, visible),
   };
 }
@@ -233,7 +269,7 @@ const materials = {
     return {
       rules: [basicRules, ...rules].join("\n\n"),
       ...modeAndCharacters(input),
-      cards: relevant(cardEntries, names),
+      cards: cardText(relevant(cardEntries, names)),
       reactions: relevant(reactionEntries, names),
       statuses: relevant(statusEntries, names),
       points: relevant(pointEntries, names),
@@ -338,15 +374,13 @@ export function renderPrompt(
     }
     return source.replace(/{{(\w+)}}/g, (_, key: string) => field(key));
   }
-  function fill(part: string) {
+  function fill(part: string[][]) {
     return part
-      .split(/(?=^## )/m)
-      .map((section) => {
-        const [heading, ...items] = section.split(/(?=^### )/m);
-        if (!items.length) return fillBlock(section);
+      .map(([heading = "", ...items]) => {
+        if (!items.length) return fillBlock(heading);
         // 省略空小节。没有任何匹配条目时，连同图鉴标题一起省略。
         const content = items.map(fillBlock).join("");
-        return content ? fillBlock(heading ?? "") + content : "";
+        return content ? fillBlock(heading) + content : "";
       })
       .join("");
   }

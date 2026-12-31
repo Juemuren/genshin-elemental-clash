@@ -9,10 +9,12 @@ import * as S from "./styles";
 import { TrainingSetup } from "./TrainingSetup";
 
 export function Lobby({
+  active,
   selected,
   select,
   enter,
 }: {
+  active: boolean;
   selected: string;
   select: (mode: string) => void;
   enter: (draft: RoomDraft) => void;
@@ -49,7 +51,7 @@ export function Lobby({
           </button>
         ))}
       </S.Modes>
-      <ModeHeading mode={selected} />
+      {active && <ModeHeading mode={selected} />}
       {renderSetup()}
     </>
   );

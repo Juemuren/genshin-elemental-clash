@@ -1,6 +1,5 @@
 import { css } from "@emotion/react";
-import GithubSlugger from "github-slugger";
-import MarkdownIt from "markdown-it";
+import { readBook, reference as resolveReference } from "@gec/markdown";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import archives from "../../../../../../docs/user/archives.md?raw";
@@ -24,30 +23,25 @@ const illustrations = import.meta.glob<string>(
 );
 export type Reference = keyof typeof sources;
 
-const markdown = new MarkdownIt({ html: false });
-
 function renderReference(reference: Reference) {
   const prefix = `reference-${reference}-`;
-  const source = sources[reference].replace(
-    /^---\r?\n[\s\S]*?\r?\n---\r?\n/,
-    "",
-  );
-  const tokens = markdown.parse(source, {});
-  const body = tokens.slice(
-    tokens.findIndex(({ type }) => type === "heading_open"),
-  );
-  const slugger = new GithubSlugger();
-  const headings = body.flatMap((token, index) => {
-    if (token.type !== "heading_open") return [];
-    const title = body[index + 1]?.content;
-    if (!title) return [];
-    const id = prefix + slugger.slug(title);
-    token.attrSet("id", id);
-    if (index === 0) token.attrSet("data-document-title", "");
-    token.attrSet("tabindex", "-1");
-    return [{ id, title, level: Number(token.tag.slice(1)) }];
-  });
+  const {
+    markdown,
+    tokens: body,
+    sections,
+  } = readBook(sources[reference], `${reference}.md`);
+  const headings = sections.map(({ title, level, anchor }) => ({
+    title,
+    level,
+    id: prefix + anchor,
+  }));
   for (const token of body) {
+    const anchor = token.attrGet("id");
+    if (anchor) {
+      token.attrSet("id", prefix + anchor);
+      if (token === body[0]) token.attrSet("data-document-title", "");
+      token.attrSet("tabindex", "-1");
+    }
     for (const child of token.children ?? []) {
       if (child.type === "image") {
         const path = decodeURI(String(child.attrGet("src") ?? "")).replace(
@@ -57,13 +51,15 @@ function renderReference(reference: Reference) {
         if (illustrations[path]) child.attrSet("src", illustrations[path]);
       }
       const href = child.attrGet("href");
-      if (
-        child.type === "link_open" &&
-        typeof href === "string" &&
-        href.startsWith("#")
-      ) {
-        child.attrSet("href", `#${prefix}${href.slice(1)}`);
-      }
+      if (child.type !== "link_open" || !href) continue;
+      const target = resolveReference(href);
+      if (!target) continue;
+      child.attrSet(
+        "href",
+        target.file
+          ? `archives.md#${encodeURIComponent(target.anchor)}`
+          : `#${prefix}${encodeURIComponent(target.anchor)}`,
+      );
     }
   }
   return {

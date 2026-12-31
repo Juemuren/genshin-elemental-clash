@@ -1,0 +1,20 @@
+{
+  "name": "@gec/markdown",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "github-slugger": "catalog:",
+    "markdown-it": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  },
+  "scripts": {
+    "test": "pnpm -w exec vitest run packages/markdown/tests/"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

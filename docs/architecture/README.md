@@ -4,7 +4,7 @@
 
 ## 工作区边界
 
-在仓库根目录运行 pnpm 命令。两个应用和六个内部包的生产源码放在各自的 `src/` 下，测试、文档和配置与 `src/` 同级。跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
+在仓库根目录运行 pnpm 命令。两个应用和七个内部包的生产源码放在各自的 `src/` 下，测试、文档和配置与 `src/` 同级。跨包导入使用 `@gec/包名` 及其公开子路径。新增入口时在提供方的 `exports` 中列出路径，使用方用 `workspace:*` 声明依赖。
 
 `pnpm check` 检查 [依赖方向和导入路径](../../scripts/check-workspaces.ts)。`pnpm typecheck` 分别检查各工作区生产代码，再统一检查 [测试和编译期契约](../standards/quality.md#测试归属)。数据加载使用 Vite 的 `import.meta.glob`，在浏览器外运行时也需要相应转换。
 
@@ -14,6 +14,7 @@
 | ---------------------------------------------------------- | -------------------------------------------------------------------- |
 | [`@gec/web`](../../apps/web/README.md)                     | 展示座位可见信息，收集输入，管理对局、存档、回放与联机。             |
 | [`@gec/publication`](../../apps/publication/README.md)     | 从游戏模板生成图鉴、规则插图和印刷文件。                             |
+| [`@gec/markdown`](../../packages/markdown/README.md)       | 解析文档元数据、章节原文和引用，供 Web 与出版应用使用。              |
 | [`@gec/dsl`](../../packages/dsl/README.md)                 | 定义内容语言、模板校验和运行时类型。                                 |
 | [`@gec/data`](../../packages/data/README.md)               | 收录角色、卡牌、技能、模式和关卡，供游戏与出版应用共用。             |
 | [`@gec/engine`](../../packages/engine/README.md)           | 校验指令、推进回合并结算效果。与数据包分别依赖 DSL，不加载具体模板。 |

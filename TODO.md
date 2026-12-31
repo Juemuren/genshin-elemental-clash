@@ -27,4 +27,3 @@
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)
 - [ ] [游戏术语表与静态检查](docs/proposals/游戏术语表与静态检查.md)
-- [ ] [统一规则与图鉴的 Markdown 解析](docs/proposals/统一规则与图鉴的Markdown解析.md)

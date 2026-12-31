@@ -6,7 +6,7 @@ import { runSync, runTask } from "../../infrastructure/tasks";
 import { contextLevels, type Settings } from "../settings";
 import type { Attempt } from "./llm-statistics";
 import type { GenerationObserver, TextModel } from "./model";
-import { type Detail, renderPrompt } from "./prompt";
+import type { Detail } from "./prompt";
 
 const measurement = {
   full: { preflight: true, requiredInAuto: true },
@@ -53,6 +53,7 @@ export function languageBot(
     const result = await runTask(
       Effect.tryPromise({
         try: async (abort) => {
+          const { renderPrompt } = await import("./prompt");
           const limits = rejected.get(model) ?? new Map<Detail, number>();
           const start = context === "auto" ? 0 : contextLevels.indexOf(context);
           for (const detail of contextLevels.slice(start)) {

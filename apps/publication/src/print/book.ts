@@ -1,5 +1,4 @@
-import GithubSlugger from "github-slugger";
-import MarkdownIt from "markdown-it";
+import { readBook, reference } from "@gec/markdown";
 import { version } from "../../../../package.json";
 import { type Card, type Example, exampleLink } from "../deck";
 import coverTemplate from "./book-cover.html?raw";
@@ -9,12 +8,21 @@ function illustration(svg: string) {
 }
 
 function book(
-  title: string,
+  file: string,
   source: string,
   pictures?: Map<string, string>,
   examples?: Map<string, string>,
 ) {
-  const md = new MarkdownIt();
+  const {
+    markdown: md,
+    tokens,
+    title,
+  } = readBook(
+    source.replace(/<!--[\s\S]*?-->/g, (comment) =>
+      comment.replace(/[^\r\n]/g, ""),
+    ),
+    file,
+  );
   md.renderer.rules.image = (tokens, i) => {
     const token = tokens[i];
     if (!token) throw new Error("缺少插图标记");
@@ -23,21 +31,27 @@ function book(
     if (!svg) throw new Error(`规则缺少插图 ${src}`);
     return `<img alt="${md.utils.escapeHtml(token.content)}" src="${illustration(svg)}">`;
   };
-  const slugger = new GithubSlugger();
   const toc: string[] = [];
-  const start = source.search(/^# /m);
-  if (start < 0) throw new Error(`${title}缺少一级标题`);
-  const tokens = md.parse(
-    source.slice(start).replace(/<!--[\s\S]*?-->/g, ""),
-    {},
-  );
+  for (const token of tokens) {
+    if (!token.children) continue;
+    let omit = false;
+    token.children = token.children.filter((child) => {
+      if (child.type === "link_open")
+        omit = !!reference(child.attrGet("href"))?.file;
+      if (child.type === "link_close" && omit) {
+        omit = false;
+        return false;
+      }
+      return !(child.type === "link_open" && omit);
+    });
+  }
   let entry = false;
   md.renderer.rules.heading_open = (tokens, i, options, _env, renderer) => {
     const heading = tokens[i];
     const name = tokens[i + 1]?.content;
     if (!heading || !name) throw new Error("缺少标题内容");
-    const id = slugger.slug(name);
-    heading.attrSet("id", id);
+    const id = heading.attrGet("id");
+    if (!id) return renderer.renderToken(tokens, i, options);
     if (heading.tag === "h1" || heading.tag === "h2")
       toc.push(
         `<a class="${heading.tag}" href="#${id}">${md.utils.escapeHtml(name)}<span class="page-number"></span></a>`,
@@ -52,11 +66,12 @@ function book(
     return prefix + renderer.renderToken(tokens, i, options);
   };
   const body = md.renderer.render(tokens, md.options, {});
+  const escaped = md.utils.escapeHtml(title);
   const cover = coverTemplate
-    .replaceAll("{{title}}", title)
     .replaceAll("{{version}}", version)
-    .replaceAll("{{toc}}", toc.join(""));
-  return `<article>${cover}${body}${entry ? "</div></div>" : ""}</article>`;
+    .replaceAll("{{toc}}", () => toc.join(""))
+    .replaceAll("{{title}}", () => escaped);
+  return `<title>${escaped}</title><article>${cover}${body}${entry ? "</div></div>" : ""}</article>`;
 }
 
 export function archiveBook(source: string, cards: Card[]) {
@@ -66,13 +81,11 @@ export function archiveBook(source: string, cards: Card[]) {
     const { name } = card;
     if (!pictures.has(name)) pictures.set(name, card.svg);
   }
-  return book("游戏图鉴", source, pictures);
+  return book("archives.md", source, pictures);
 }
 
 export function rulesBook(source: string, files: Map<string, Example>) {
-  // 独立印刷的规则保留图鉴条目名称，去掉指向 Markdown 文件的链接。
-  const printable = source.replace(/\[([^\]]+)\]\(archives\.md#[^)]+\)/g, "$1");
   const images = new Map<string, string>();
   for (const [path, { svg }] of files) images.set(exampleLink(path), svg);
-  return book("游戏规则", printable, undefined, images);
+  return book("rules.md", source, undefined, images);
 }
