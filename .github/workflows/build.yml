@@ -1,4 +1,4 @@
-name: Check
+name: Build
 
 on:
   pull_request:
@@ -20,12 +20,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Validate release and extract notes
-        if: inputs.artifact == 'publication'
-        run: |
-          mkdir -p "$RUNNER_TEMP/publication"
-          node scripts/release.ts --notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/publication/notes.md"
-          git rev-parse HEAD > "$RUNNER_TEMP/publication/commit"
       - run: pnpm check
       - run: pnpm test:unit
       - run: pnpm test:integration
@@ -41,9 +35,9 @@ jobs:
         if: inputs.artifact == 'pages'
         with:
           path: dist
-      - name: Collect PDFs
+      - name: Prepare release artifacts
         if: inputs.artifact == 'publication'
-        run: cp dist/downloads/*.pdf "$RUNNER_TEMP/publication/"
+        run: pnpm release:prepare
       - uses: actions/upload-artifact@v4
         if: inputs.artifact == 'publication'
         with:

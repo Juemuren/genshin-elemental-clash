@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -48,9 +49,9 @@ function notes(tag: string) {
 const source = readFileSync("package.json", "utf8");
 const current: string = JSON.parse(source).version;
 const args = process.argv.slice(2);
-const [input, tag] = args;
+const [input] = args;
 
-function prepare(version: string) {
+function createTag(version: string) {
   const name = `v${version}`;
   assert.equal(git("branch", "--show-current"), "main", "请在 main 上发行");
   assert(
@@ -92,14 +93,28 @@ function prepare(version: string) {
   );
 }
 
-if (input === "--notes" && tag && args.length === 2) {
+function prepareArtifacts() {
+  const { GITHUB_REF_NAME: tag, RUNNER_TEMP: temp } = process.env;
+  assert(tag && temp, "准备发行产物需要 GITHUB_REF_NAME 和 RUNNER_TEMP");
   parts(current);
   assert.equal(tag, `v${current}`, "标签与根版本不一致");
-  console.log(notes(tag));
+  const body = notes(tag);
+  const commit = git("rev-parse", "HEAD");
+  const dir = join(temp, "publication");
+  mkdirSync(dir, { recursive: true });
+  for (const file of ["rules.pdf", "archives.pdf", "deck.pdf"]) {
+    copyFileSync(join("dist/downloads", file), join(dir, file));
+  }
+  writeFileSync(join(dir, "notes.md"), `${body}\n`);
+  writeFileSync(join(dir, "commit"), `${commit}\n`);
+}
+
+if (input === "--prepare" && args.length === 1) {
+  prepareArtifacts();
 } else {
   assert(
     input && args.length === 1,
     "用法：pnpm release patch|minor|major|X.Y.Z",
   );
-  prepare(nextVersion(current, input));
+  createTag(nextVersion(current, input));
 }
