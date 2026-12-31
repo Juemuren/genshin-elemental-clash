@@ -4,6 +4,8 @@
 
 <h1 align="center">原神杀 · Genshin: Elemental Clash</h1>
 
+<p align="center">原神杀是《原神》的非官方同人策略卡牌游戏，支持单机和局域网联机，可直接在浏览器中游玩。</p>
+
 <p align="center">
   <a href="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml"><img src="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&amp;query=$.engines.node&amp;label=Node.js&amp;logo=nodedotjs&amp;logoColor=white&amp;color=5FA04E" alt="Node.js"></a>
