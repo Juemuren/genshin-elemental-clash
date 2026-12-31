@@ -185,12 +185,12 @@ export function About<P>(_props: ExactProps<unknown, P>) {
         onClick={() => dialog.current?.showModal()}
       >
         <ButtonIcon icon={Info} />
-        {text(t, "navigation.openAbout.action")}
+        {text(t, "menu.openAbout.action")}
       </button>
       <AboutPanel dialog={dialog} title={title}>
         <img src="./icon-192.png" width={64} height={64} alt="" />
         <div>
-          <b>{text(t, "app.name")}</b> <small>{update.current}</small>
+          <b>{text(t, "menu.name")}</b> <small>{update.current}</small>
         </div>
         {installButton()}
         {status === "failed" && (
@@ -227,7 +227,7 @@ export function About<P>(_props: ExactProps<unknown, P>) {
       <AboutPanel dialog={resources} title={text(t, "app.download.title")}>
         {downloads.map(([key, file]) => {
           const label = text(t, key);
-          const name = `${text(t, "app.name")}-${label}.pdf`;
+          const name = `${text(t, "menu.name")}-${label}.pdf`;
           const href = import.meta.env.DEV
             ? `./artifacts/print/${name}`
             : `./downloads/${file}`;

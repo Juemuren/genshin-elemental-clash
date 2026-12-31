@@ -1,21 +1,12 @@
 import assert from "node:assert/strict";
-import {
-  copyFileSync,
-  existsSync,
-  mkdtempDisposableSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { create } from "fontkit";
 import subsetFont from "subset-font";
 import { createServer } from "vite";
-import { menuText } from "./font-menu.ts";
 import type { collectText } from "./font-text.ts";
 
 const fonts = "assets/fonts";
-const files = ["NotoSansSC-Menu.woff2", "NotoSansSC-Game.woff2", "ranges.json"];
 const source = readFileSync(join(fonts, "NotoSansSC-Variable.woff2"));
 function parse(bytes: Buffer) {
   const face = create(bytes);
@@ -42,7 +33,7 @@ function ranges(points: number[]) {
   }
   return result.join(",").toUpperCase();
 }
-async function subset(dir: string, name: string, points: number[]) {
+async function subset(name: string, points: number[]) {
   const options = {
     targetFormat: "woff2" as const,
     // 默认保留所有排版特性会将大量替代字形带入菜单分片。
@@ -72,10 +63,10 @@ async function subset(dir: string, name: string, points: number[]) {
   const face = parse(bytes);
   assert.deepEqual(new Set(face.characterSet), new Set(points));
   assert.deepEqual(face.variationAxes.wght, original.variationAxes.wght);
-  writeFileSync(join(dir, `NotoSansSC-${name}.woff2`), bytes);
   console.log(name, points.length, "个码点", bytes.length, "字节");
+  return bytes;
 }
-async function bodyText() {
+async function loadText() {
   const server = await createServer({
     configFile: false,
     optimizeDeps: { noDiscovery: true },
@@ -90,27 +81,15 @@ async function bodyText() {
     await server.close();
   }
 }
-async function generate(dir: string) {
+async function generate() {
   const old = new Map<number, string>();
-  if (files.every((file) => existsSync(join(fonts, file)))) {
-    for (const file of files) copyFileSync(join(fonts, file), join(dir, file));
-    for (const name of ["Menu", "Game"]) {
-      for (const point of parse(
-        readFileSync(join(dir, `NotoSansSC-${name}.woff2`)),
-      ).characterSet)
+  for (const name of ["Menu", "Game"]) {
+    const path = join(fonts, `NotoSansSC-${name}.woff2`);
+    if (existsSync(path))
+      for (const point of parse(readFileSync(path)).characterSet)
         old.set(point, name);
-    }
-  } else {
-    for (const name of ["Menu", "Game"])
-      writeFileSync(join(dir, `NotoSansSC-${name}.woff2`), source);
-    writeFileSync(
-      join(dir, "ranges.json"),
-      JSON.stringify({ menu: "U+0-10FFFF", game: "U+0", remaining: "U+0" }),
-    );
   }
-  const sources = await bodyText();
-  const visible = await menuText(dir, false);
-  for (const [char, label] of visible) sources.set(char, label);
+  const { sources, menuChars } = await loadText();
   const missing = [];
   for (const [char, path] of sources) {
     const point = char.codePointAt(0);
@@ -124,7 +103,7 @@ async function generate(dir: string) {
   for (const point of [...available].sort((a, b) => a - b)) {
     const char = String.fromCodePoint(point);
     let group = "remaining";
-    if (point < 128 || visible.has(char)) {
+    if (point < 128 || menuChars.has(char)) {
       menu.push(point);
       group = "Menu";
     } else if (sources.has(char)) {
@@ -135,19 +114,15 @@ async function generate(dir: string) {
     if (old.size && before !== group)
       console.log(char, before, "→", group, sources.get(char) ?? "已移除");
   }
-  await subset(dir, "Menu", menu);
-  await subset(dir, "Game", game);
-  writeFileSync(
-    join(dir, "ranges.json"),
-    `${JSON.stringify(
-      { menu: ranges(menu), game: ranges(game), remaining: ranges(remaining) },
-      null,
-      2,
-    )}\n`,
+  const menuFont = await subset("Menu", menu);
+  const gameFont = await subset("Game", game);
+  const mapping = JSON.stringify(
+    { menu: ranges(menu), game: ranges(game), remaining: ranges(remaining) },
+    null,
+    2,
   );
-  const verified = await menuText(dir, true);
-  assert.deepEqual(new Set(verified.keys()), new Set(visible.keys()));
-  for (const file of files) copyFileSync(join(dir, file), join(fonts, file));
+  writeFileSync(join(fonts, "NotoSansSC-Menu.woff2"), menuFont);
+  writeFileSync(join(fonts, "NotoSansSC-Game.woff2"), gameFont);
+  writeFileSync(join(fonts, "ranges.json"), `${mapping}\n`);
 }
-using directory = mkdtempDisposableSync(join(tmpdir(), "web-fonts-"));
-await generate(directory.path);
+await generate();

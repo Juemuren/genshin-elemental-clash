@@ -27,7 +27,11 @@ export function collectText() {
       for (const [key, item] of Object.entries(value))
         translations(item, `${path}.${key}`);
   }
-  translations({ fixed, messages, interfaceText }, "web");
+  const { menu, ...other } = fixed;
+  translations(menu, "web.fixed.menu");
+  const menuChars = new Set(sources.keys());
+  translations(other, "web.fixed");
+  translations({ messages, interfaceText }, "web");
   for (const suit of Object.values(suitCodes))
     add(suitAppearance(suit).symbol, suit);
   for (const item of [
@@ -66,5 +70,5 @@ export function collectText() {
           add(child.content, path);
     }
   }
-  return sources;
+  return { sources, menuChars };
 }

@@ -184,7 +184,7 @@ export function Settings<P>({
         onClick={() => dialog.current?.showModal()}
       >
         <ButtonIcon icon={SettingsIcon} />
-        {text(t, "navigation.openSettings.action")}
+        {text(t, "menu.openSettings.action")}
       </button>
       <Panel
         layout={{ width: 560, height: 448, scroll: "body" }}

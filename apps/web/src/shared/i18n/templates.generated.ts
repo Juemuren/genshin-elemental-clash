@@ -971,14 +971,6 @@ export interface Templates {
     values: never;
     slots: never;
   };
-  "app.name": {
-    values: never;
-    slots: never;
-  };
-  "app.english.name": {
-    values: never;
-    slots: never;
-  };
   "app.install.accepted.status": {
     values: never;
     slots: never;
@@ -2304,6 +2296,42 @@ export interface Templates {
     values: never;
     slots: never;
   };
+  "menu.name": {
+    values: never;
+    slots: never;
+  };
+  "menu.english.name": {
+    values: never;
+    slots: never;
+  };
+  "menu.openSetup.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openMultiplayer.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openHistory.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openSettings.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openAbout.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openRules.action": {
+    values: never;
+    slots: never;
+  };
+  "menu.openArchives.action": {
+    values: never;
+    slots: never;
+  };
   "mode.training.initialHand.error": {
     values: {
       limit: number;
@@ -2693,39 +2721,11 @@ export interface Templates {
     values: never;
     slots: never;
   };
-  "navigation.openMultiplayer.action": {
-    values: never;
-    slots: never;
-  };
-  "navigation.openHistory.action": {
-    values: never;
-    slots: never;
-  };
   "navigation.home.action": {
     values: never;
     slots: never;
   };
-  "navigation.openSetup.action": {
-    values: never;
-    slots: never;
-  };
-  "navigation.openSettings.action": {
-    values: never;
-    slots: never;
-  };
-  "navigation.openAbout.action": {
-    values: never;
-    slots: never;
-  };
   "navigation.openDownloads.action": {
-    values: never;
-    slots: never;
-  };
-  "navigation.openRules.action": {
-    values: never;
-    slots: never;
-  };
-  "navigation.openArchives.action": {
     values: never;
     slots: never;
   };

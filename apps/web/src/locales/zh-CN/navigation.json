@@ -1,29 +1,8 @@
 {
-  "openMultiplayer": {
-    "action": "局域网联机"
-  },
-  "openHistory": {
-    "action": "对局记录"
-  },
   "home": {
     "action": "返回主菜单"
   },
-  "openSetup": {
-    "action": "新建对局"
-  },
-  "openSettings": {
-    "action": "设置"
-  },
-  "openAbout": {
-    "action": "关于"
-  },
   "openDownloads": {
     "action": "资源下载"
-  },
-  "openRules": {
-    "action": "规则"
-  },
-  "openArchives": {
-    "action": "图鉴"
   }
 }

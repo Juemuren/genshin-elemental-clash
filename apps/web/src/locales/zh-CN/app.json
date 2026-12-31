@@ -609,10 +609,6 @@
       "title": "MCTS 配置"
     }
   },
-  "name": "原神杀",
-  "english": {
-    "name": "ELEMENTAL CLASH"
-  },
   "install": {
     "accepted": {
       "status": "已确认安装，请查看系统提示。"

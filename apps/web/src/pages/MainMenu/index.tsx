@@ -23,8 +23,8 @@ export function MainMenu({
   const { t } = useTranslation();
   return (
     <MenuScene>
-      <h1>{text(t, "app.name")}</h1>
-      <p>{text(t, "app.english.name")}</p>
+      <h1>{text(t, "menu.name")}</h1>
+      <p>{text(t, "menu.english.name")}</p>
       {auto && (
         <motion.button
           aria-label={text(t, "history.save.resume.action")}
@@ -47,12 +47,12 @@ export function MainMenu({
         whileHover={{ x: 6 }}
       >
         <ButtonIcon icon={Swords} size="menu" />
-        {text(t, "navigation.openSetup.action")}
+        {text(t, "menu.openSetup.action")}
         <span data-key-slot="" />
       </motion.button>
       <motion.button data-secondary type="button" onClick={onLan}>
         <ButtonIcon icon={Network} size="menu" />
-        {text(t, "navigation.openMultiplayer.action")}
+        {text(t, "menu.openMultiplayer.action")}
         <span data-key-slot="" />
       </motion.button>
       <motion.button
@@ -62,7 +62,7 @@ export function MainMenu({
         whileHover={{ x: 6 }}
       >
         <ButtonIcon icon={History} size="menu" />
-        {text(t, "navigation.openHistory.action")}
+        {text(t, "menu.openHistory.action")}
         <span data-key-slot="" />
       </motion.button>
     </MenuScene>

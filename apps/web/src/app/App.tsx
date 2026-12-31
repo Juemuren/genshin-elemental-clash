@@ -145,7 +145,7 @@ const stage = css({
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
-    document.title = text(t, "app.name");
+    document.title = text(t, "menu.name");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
 

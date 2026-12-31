@@ -1,0 +1,27 @@
+{
+  "name": "原神杀",
+  "english": {
+    "name": "ELEMENTAL CLASH"
+  },
+  "openSetup": {
+    "action": "新建对局"
+  },
+  "openMultiplayer": {
+    "action": "局域网联机"
+  },
+  "openHistory": {
+    "action": "对局记录"
+  },
+  "openSettings": {
+    "action": "设置"
+  },
+  "openAbout": {
+    "action": "关于"
+  },
+  "openRules": {
+    "action": "规则"
+  },
+  "openArchives": {
+    "action": "图鉴"
+  }
+}

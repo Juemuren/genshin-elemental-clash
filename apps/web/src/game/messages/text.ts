@@ -31,10 +31,10 @@ export const botLabels = {
 export const referenceLabels = {
   rules: {
     title: "reference.rules.title",
-    open: "navigation.openRules.action",
+    open: "menu.openRules.action",
   },
   archives: {
     title: "reference.archives.title",
-    open: "navigation.openArchives.action",
+    open: "menu.openArchives.action",
   },
 } as const;

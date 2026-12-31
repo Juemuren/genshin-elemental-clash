@@ -169,7 +169,7 @@ export function AppHeader<P>({
           <>
             <strong>
               <FourPointStar />
-              {text(t, "app.name")}
+              {text(t, "menu.name")}
             </strong>
             {renderTitle()}
           </>
