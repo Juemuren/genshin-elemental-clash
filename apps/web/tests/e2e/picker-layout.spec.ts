@@ -74,6 +74,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
     const selected = page
       .getByRole("region", { name: "选择角色" })
       .locator('button[aria-pressed="true"]');
+    const detail = page.getByRole("complementary");
     const backToList = page.getByRole("button", { name: "返回角色列表" });
     for (const size of [
       { width: 568, height: 320 },
@@ -85,7 +86,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
         page.getByRole("button", { name: /^移出/ }).first(),
       );
       await selected.tap();
-      await expectCharacterDetail(page, page.locator("aside"), confirm);
+      await expectCharacterDetail(page, detail, confirm);
       await backToList.tap();
       await expect(selected).toBeFocused();
     }
@@ -94,7 +95,7 @@ for (const ratio of ["4:3", "16:9", "21:9"]) {
     const [name] = await main.locator("span").allTextContents();
     if (!name) throw new Error("缺少主将名称");
     await main.tap();
-    await expect(page.locator("aside")).toContainText(name);
+    await expect(detail).toContainText(name);
     await backToList.tap();
     await expect(main).toContainText(name);
     await button("交换主副将").tap();

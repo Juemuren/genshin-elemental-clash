@@ -27,17 +27,20 @@ test("单设备从主菜单到结算并返回大厅，两种输入产生相同�
         page.getByRole("button", { name: "新建对局" }),
       ).toBeFocused();
       await pick();
-      const player = page
-        .getByRole("article", { name: "1 号位" })
-        .getByRole("button", { name: "选择角色" });
+      const seat = page.getByRole("article", { name: "1 号位" });
+      const player = seat.getByRole("button", { name: "选择角色" });
       await expect(player).toBeVisible();
       for (
         let n = 0;
         n < 6 &&
-        !(await player.evaluate((el) => el === document.activeElement));
+        !(await seat.evaluate((el) => el.contains(document.activeElement)));
         n++
       )
         await tab();
+      await expect(
+        seat.getByRole("button", { name: "切换控制者" }),
+      ).toBeFocused();
+      await down();
       await expect(player).toBeFocused();
       await expect(player.locator("kbd")).toHaveText(
         device === "keyboard" ? "Space" : "A",

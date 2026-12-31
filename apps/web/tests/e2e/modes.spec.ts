@@ -340,7 +340,8 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
     .getByRole("button")
     .first();
   await expect(first).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("aside strong").first()).toHaveText(
+  const detailName = page.getByRole("complementary").locator("strong").first();
+  await expect(detailName).toHaveText(
     await first.locator("strong").allTextContents(),
   );
   await assignGenerals(page);
@@ -349,7 +350,7 @@ test("国战拖入主副将后可以开局亮将", async ({ page }) => {
   const [name] = await mainSlot.locator("span").allTextContents();
   if (!name) throw new Error("缺少主将名称");
   await mainSlot.click();
-  await expect(page.locator("aside strong").first()).toHaveText(name);
+  await expect(detailName).toHaveText(name);
   await expect(mainSlot).toContainText(name);
   await mainSlot.dragTo(deputySlot);
   await expect(deputySlot).toContainText(name);
