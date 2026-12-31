@@ -58,7 +58,16 @@ export const RulesButton = styled.button({
 
 export const RulesBody = styled.div({
   h3: { margin: "1.15rem 0 0.5rem", color: "var(--accent)" },
-  "p + p": { marginTop: "0.5rem" },
+  "> p + p, > p + div, > div + p, > div + div": { marginTop: "0.5rem" },
+  aside: {
+    marginTop: "0.5rem",
+    borderInlineStart: "2px solid var(--accent)",
+    paddingInlineStart: spacing.regular,
+    color: "var(--text-muted)",
+    fontSize: typography.size.detail,
+    lineHeight: typography.lineHeight.relaxed,
+    strong: { color: "var(--text)" },
+  },
 });
 
 export const RoomControls = styled.div({
