@@ -3,6 +3,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { text } from "../../../shared/i18n/translator";
 import { observeLayout } from "../../../shared/layout/observeLayout";
+import { symbols } from "../../../shared/symbols";
 import { CardRow, rowWidth } from "../Hand/CardRow";
 import * as S from "./styles";
 
@@ -42,7 +43,7 @@ export function SlotRow({
             : `${label} · ${position}`
         }
       >
-        {position ?? "＋"}
+        {position ?? symbols.emptySlot}
       </S.Empty>
     );
   }

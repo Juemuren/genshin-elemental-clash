@@ -3,6 +3,7 @@ import type { Match } from "../../features/session";
 import { useMatch } from "../../features/session";
 import { botLabels } from "../../game/messages";
 import { text } from "../../shared/i18n/translator";
+import { symbols } from "../../shared/symbols";
 import { Button } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import * as S from "./styles";
@@ -41,7 +42,9 @@ export function Observation({
         <Choice
           label={text(t, "match.observation.speed.label")}
           value={speed}
-          options={[0.5, 1, 2, 4].map((n) => [n, `${n}×`] as const)}
+          options={[0.5, 1, 2, 4].map(
+            (n) => [n, `${n}${symbols.multiplier}`] as const,
+          )}
           onChange={setSpeed}
         />
         <Button type="button" onClick={() => freeze(!frozen)}>

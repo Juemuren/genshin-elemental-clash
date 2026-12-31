@@ -7,6 +7,7 @@ import type { Match } from "../../../features/session";
 import { entity } from "../../../game/messages";
 import { text } from "../../../shared/i18n/translator";
 import { matchLayers, radius } from "../../../shared/styles/tokens";
+import { symbols } from "../../../shared/symbols";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { localPointer } from "../navigation/localPointer";
 
@@ -155,7 +156,7 @@ export function Effects({
         case "statusCleared":
           float(
             seat,
-            (m.kind === "statusApplied" ? "+ " : "− ") +
+            (m.kind === "statusApplied" ? "+ " : `${symbols.minus} `) +
               entity(t, "statuses", m.status, "name"),
           );
           break;

@@ -2,6 +2,7 @@
   "name": "@gec/web",
   "private": true,
   "exports": {
+    "./font-text": "./src/app/font-text.ts",
     "./resources": "./src/app/resources.ts",
     "./evaluation": "./tests/fixtures/evaluation-runtime.ts"
   },

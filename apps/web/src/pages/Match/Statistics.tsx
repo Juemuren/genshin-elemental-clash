@@ -13,6 +13,7 @@ import {
 import { contextLevels } from "../../game/preferences";
 import { text } from "../../shared/i18n/translator";
 import { radius, spacing } from "../../shared/styles/tokens";
+import { symbols } from "../../shared/symbols";
 import { Button, CloseButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import { HelpTip } from "../../shared/ui/HelpTip";
@@ -80,7 +81,7 @@ const usageKeys = [
 ] as const;
 const phases = ["draw", "play", "discard", "answer"] as const;
 function duration(ms?: number) {
-  if (ms === undefined) return "—";
+  if (ms === undefined) return symbols.unavailable;
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
 
@@ -113,7 +114,7 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
           <dd>
             {stats.attempted
               ? `${((100 * stats.success) / stats.attempted).toFixed(1)}% · ${stats.success}/${stats.attempted}`
-              : "—"}
+              : symbols.unavailable}
           </dd>
         </div>
         {(["mean", "p90", "max"] as const).map((key) => (
@@ -139,7 +140,7 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
         {usageKeys.map((key) => (
           <div key={key}>
             <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
-            <dd>{stats.usage[key] ?? "—"}</dd>
+            <dd>{stats.usage[key] ?? symbols.unavailable}</dd>
           </div>
         ))}
       </dl>
@@ -184,7 +185,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
   const policies = {
     success: text(t, "app.settings.llm.name"),
     forced: text(t, "match.llmStats.forced.label"),
-    cancelled: "—",
+    cancelled: symbols.unavailable,
     failed: text(t, "match.llmStats.basic.label"),
     invalid: text(t, "match.llmStats.basic.label"),
     timeout: text(t, "match.llmStats.basic.label"),
@@ -213,7 +214,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
               <dd>
                 {requests.length
                   ? (row.model ?? text(t, "app.settings.llm.browser.option"))
-                  : "—"}
+                  : symbols.unavailable}
               </dd>
             </div>
             <div>
@@ -227,7 +228,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
                   .map((a) =>
                     text(t, `app.settings.llm.context.${a.detail}.option`),
                   )
-                  .join(" → ") || "—"}
+                  .join(" → ") || symbols.unavailable}
               </dd>
             </div>
           </dl>
@@ -236,7 +237,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
             {usageKeys.map((key) => (
               <div key={key}>
                 <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
-                <dd>{usage[key] ?? "—"}</dd>
+                <dd>{usage[key] ?? symbols.unavailable}</dd>
               </div>
             ))}
           </dl>

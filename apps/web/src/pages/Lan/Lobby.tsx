@@ -22,6 +22,7 @@ import { cardFace, entity } from "../../game/messages";
 import { text } from "../../shared/i18n/translator";
 import { useControls } from "../../shared/input/controls";
 import { useCommands } from "../../shared/input/scene";
+import { symbols } from "../../shared/symbols";
 import { Button, ButtonIcon } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import * as S from "./styles";
@@ -125,7 +126,7 @@ export function RoomPanel({
       if (seat.active) {
         return text(t, "multiplayer.room.character.choosing.status");
       }
-      return "—";
+      return symbols.unavailable;
     };
     return (
       <Selection>

@@ -6,6 +6,7 @@ import {
   spacing,
   typography,
 } from "../../../shared/styles/tokens";
+import { symbols } from "../../../shared/symbols";
 import { seatWidth } from "../layout";
 
 export const Speech = styled.div({
@@ -92,7 +93,7 @@ export const Fighter = styled.section({
     "linear-gradient(155deg, color-mix(in srgb, var(--element) 22%, var(--panel)), var(--character-shade) 88%)",
   boxShadow: "0 4px 12px var(--shadow-soft)",
   '&[data-hidden="true"]::before': {
-    content: '"◇"',
+    content: JSON.stringify(symbols.diamond),
     position: "absolute",
     top: "14%",
     left: 0,

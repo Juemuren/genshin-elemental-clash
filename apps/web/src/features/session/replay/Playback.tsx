@@ -6,6 +6,7 @@ import { useControls } from "../../../shared/input/controls";
 import { useCommands } from "../../../shared/input/scene";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { stageSize } from "../../../shared/styles/mixins";
+import { symbols } from "../../../shared/symbols";
 import { IconButton } from "../../../shared/ui/Button";
 import { Choice } from "../../../shared/ui/Choice";
 import { useMatch } from "..";
@@ -148,7 +149,7 @@ function Player({
       <Choice
         label={text(t, "history.replay.speed.label")}
         value={speed}
-        options={speeds.map((n) => [n, `${n}×`] as const)}
+        options={speeds.map((n) => [n, `${n}${symbols.multiplier}`] as const)}
         onChange={setSpeed}
       />
       <span

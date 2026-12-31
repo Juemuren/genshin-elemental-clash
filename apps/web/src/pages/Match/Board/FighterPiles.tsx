@@ -3,6 +3,7 @@ import { isKnownCard } from "@gec/engine/types";
 import { useTranslation } from "react-i18next";
 import { entity } from "../../../game/messages";
 import { text } from "../../../shared/i18n/translator";
+import { symbols } from "../../../shared/symbols";
 import { cardDetails } from "../Hand/CardButton";
 import * as S from "../styles";
 import type { DetailBinding } from "../useDetails";
@@ -38,7 +39,7 @@ export function FighterPiles({
               isKnownCard(card) ? cardDetails(t, card.kind, card) : name,
             )}
           >
-            <span aria-hidden="true">◇</span>
+            <span aria-hidden="true">{symbols.diamond}</span>
             {name.slice(0, 1)}
           </S.ZoneCard>
         );

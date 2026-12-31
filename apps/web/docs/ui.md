@@ -144,7 +144,9 @@
 
 界面和出版物共用 [Noto Sans SC 可变字体](../../../assets/fonts/index.ts)，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。出版系统使用完整字体测量和渲染。Web 在 [全局样式](../src/shared/styles/global.tsx) 通过互不重叠的 `unicode-range` 分配字符。首页只预加载主菜单分片，[离线缓存](../../../vite.config.ts) 包含主菜单和游戏正文分片。昵称等文本用到分片外的字符时才请求完整字体，由已接管页面的 Service Worker 缓存。离线时尚未缓存的字符可能使用系统字体。
 
-更换字体或扩充文案字符集后，在仓库根目录执行 `uv run scripts/web-fonts.py`，将两个分片和 `ranges.json` 一起提交。修改首屏文案时同步检查 [生成脚本](../../../scripts/web-fonts.py) 中的菜单字符集，并运行 `pnpm test:e2e main-menu.spec.ts` 验证首屏请求。
+更换字体或修改文案后，在仓库根目录执行 `pnpm generate:fonts`，将有变化的分片和 `ranges.json` 一起提交。[生成器](../../../scripts/generate-fonts.ts) 需要 Playwright 的 Chromium。它在生产构建中采集无存档主菜单的可见文字，覆盖常规屏幕、窄屏和键盘提示。只有首次进入的玩家需要满足页面渲染只请求菜单分片的目标。继续对局和存档摘要可以使用正文分片。
+
+正文来自 [译文](../src/app/resources.ts)、[其它界面文本](../src/app/font-text.ts)、[共享符号](../src/shared/symbols.ts)、游戏模板以及规则和图鉴。新增独立文案来源时，检查 [正文采集](../../../scripts/font-text.ts) 是否覆盖。更换字体时复核裁剪选项 `keepFeatures`，保留排版所需的 OpenType 特性。生成器在系统临时目录中核对字符映射、字重轴和首屏字体请求，通过后才更新仓库文件。
 
 新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
 
