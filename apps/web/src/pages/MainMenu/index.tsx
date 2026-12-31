@@ -2,9 +2,9 @@ import { History, Network, Play, Swords } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Summary } from "../../features/saves/Summary";
-import { copy } from "../../game/messages";
 import { MenuScene } from "../../game/presentation/MenuScene";
 import type { Snapshot } from "../../game/record";
+import { text } from "../../shared/i18n/translator";
 import { ButtonIcon } from "../../shared/ui/Button";
 
 export function MainMenu({
@@ -23,17 +23,17 @@ export function MainMenu({
   const { t } = useTranslation();
   return (
     <MenuScene>
-      <h1>{copy(t, "menu.brand")}</h1>
-      <p>{copy(t, "menu.brandEn")}</p>
+      <h1>{text(t, "app.name")}</h1>
+      <p>{text(t, "app.english.name")}</p>
       {auto && (
         <motion.button
-          aria-label={copy(t, "match.continue")}
+          aria-label={text(t, "history.save.resume.action")}
           type="button"
           onClick={resume}
           whileHover={{ x: 6 }}
         >
           <ButtonIcon icon={Play} size="menu" />
-          {copy(t, "match.continue")}
+          {text(t, "history.save.resume.action")}
           <small>
             <Summary snapshot={auto} />
           </small>
@@ -47,12 +47,12 @@ export function MainMenu({
         whileHover={{ x: 6 }}
       >
         <ButtonIcon icon={Swords} size="menu" />
-        {copy(t, "menu.newMatch")}
+        {text(t, "navigation.openSetup.action")}
         <span data-key-slot="" />
       </motion.button>
       <motion.button data-secondary type="button" onClick={onLan}>
         <ButtonIcon icon={Network} size="menu" />
-        {copy(t, "lan.title")}
+        {text(t, "navigation.openMultiplayer.action")}
         <span data-key-slot="" />
       </motion.button>
       <motion.button
@@ -62,7 +62,7 @@ export function MainMenu({
         whileHover={{ x: 6 }}
       >
         <ButtonIcon icon={History} size="menu" />
-        {copy(t, "records.title")}
+        {text(t, "navigation.openHistory.action")}
         <span data-key-slot="" />
       </motion.button>
     </MenuScene>

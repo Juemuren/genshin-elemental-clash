@@ -3,7 +3,7 @@ import { requireAt } from "@gec/engine/types";
 import type { HTMLAttributes } from "react";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { useControls } from "../../../shared/input/controls";
 import { itemActions } from "../../../shared/input/item";
 import { useCommands } from "../../../shared/input/scene";
@@ -234,20 +234,26 @@ export function useDistribution({
   }
   function commandHints(): HintItem[] {
     if (inert) return [];
-    if (inspecting) return [[["back"], copy(t, "common.close")]];
+    if (inspecting) return [[["back"], text(t, "shared.close.action")]];
     return [
-      [["prev", "next"], copy(t, "control.region")],
-      [["up", "down"], copy(t, "control.lane")],
-      max > 0 && [["left", "right"], copy(t, "control.position")],
+      [["prev", "next"], text(t, "app.input.region.action")],
+      [["up", "down"], text(t, "app.input.lane.action")],
+      max > 0 && [["left", "right"], text(t, "app.input.position.action")],
       (skip || held !== undefined || row.length > 0) && [
         ["pick"],
-        copy(t, pickLabel()),
+        text(t, pickLabel()),
       ],
-      !skip && row.length > 0 && [["details"], copy(t, "control.details")],
+      !skip &&
+        row.length > 0 && [["details"], text(t, "app.input.details.action")],
       !!match &&
         held === undefined &&
-        !skip && [["accept"], copy(t, "match.distribution.confirm")],
-      [["back"], copy(t, held === undefined ? "match.pause" : "common.cancel")],
+        !skip && [["accept"], text(t, "match.distribution.confirm.action")],
+      [
+        ["back"],
+        held === undefined
+          ? text(t, "match.pause.action")
+          : text(t, "shared.cancel.action"),
+      ],
     ];
   }
   useCommands(true, {
@@ -306,8 +312,9 @@ export function useDistribution({
       if (skip && pass && (key === "accept" || key === "pick"))
         return submit(pass.action);
       if (key === "accept") {
-        if (held !== undefined) return warn(copy(t, "control.placeFirst"));
-        if (!match) return warn(copy(t, "control.finishDistribution"));
+        if (held !== undefined)
+          return warn(text(t, "match.distribution.placeFirst.hint"));
+        if (!match) return warn(text(t, "match.distribution.finish.hint"));
         return confirm();
       }
       if (key !== "pick") return;
@@ -323,12 +330,12 @@ export function useDistribution({
   });
   function pickLabel() {
     if (skip) {
-      return "match.action.skip";
+      return "match.selection.skip.action";
     }
     if (held === undefined) {
-      return "control.take";
+      return "app.input.take.action";
     }
-    return "control.drop";
+    return "app.input.drop.action";
   }
   function cardEvents(
     card: PreviewCard,

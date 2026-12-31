@@ -3,11 +3,12 @@ import type { Card } from "@gec/engine/types";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { tableControls, useMatch } from "../../features/session";
-import { copy, entity } from "../../game/messages";
+import { entity } from "../../game/messages";
 import {
   cardTypeOrder,
   groupedOptions,
 } from "../../game/presentation/filter-order";
+import { text } from "../../shared/i18n/translator";
 import { Button, CloseButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import * as D from "./Distribution/styles";
@@ -69,14 +70,14 @@ export function TrainingPiles({
     clearSelection();
   }
   const drag = usePileDrag(clearSelection, insert);
-  const title = copy(t, "match.pile.management");
+  const title = text(t, "match.pile.management.title");
   const hint =
-    copy(
+    text(
       t,
       zone === "deck"
-        ? "match.pile.deckOrderHint"
-        : "match.pile.discardOrderHint",
-    ) + copy(t, "match.pile.help");
+        ? "match.pile.deckOrderHint.hint"
+        : "match.pile.discardOrderHint.hint",
+    ) + text(t, "match.pile.help.hint");
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement;
@@ -106,7 +107,9 @@ export function TrainingPiles({
             <h2>{title}</h2>
             <D.Hint
               type="button"
-              aria-label={copy(t, "common.helpLabel", { label: title })}
+              aria-label={text(t, "shared.help.accessibleName", {
+                label: title,
+              })}
               aria-description={hint}
               {...details.bind(hint, true)}
             >
@@ -122,9 +125,11 @@ export function TrainingPiles({
                   setZone(key);
                 }}
               >
-                {copy(
+                {text(
                   t,
-                  key === "deck" ? "match.zone.deck" : "match.zone.discard",
+                  key === "deck"
+                    ? "match.zone.deck.label"
+                    : "match.zone.discard.label",
                 )}{" "}
                 · {piles[key].length}
               </button>
@@ -132,8 +137,8 @@ export function TrainingPiles({
             <S.PileFilters>
               <input
                 type="search"
-                aria-label={copy(t, "match.pile.search")}
-                placeholder={copy(t, "match.pile.search")}
+                aria-label={text(t, "card.search.label")}
+                placeholder={text(t, "card.search.label")}
                 value={query}
                 onChange={(event) => {
                   clearSelection();
@@ -141,10 +146,10 @@ export function TrainingPiles({
                 }}
               />
               <Choice
-                label={copy(t, "match.pile.category")}
+                label={text(t, "card.filter.category.label")}
                 value={category}
                 options={[
-                  ["", copy(t, "match.pile.allCategories")],
+                  ["", text(t, "card.filter.category.all.option")],
                   ...groupedOptions(cardTypeOrder, categories, (type) =>
                     entity(t, "cardTypeLabels", type),
                   ),
@@ -156,7 +161,7 @@ export function TrainingPiles({
               />
             </S.PileFilters>
           </D.Heading>
-          <CloseButton label={copy(t, "common.close")} onClick={close} />
+          <CloseButton label={text(t, "shared.close.action")} onClick={close} />
         </S.PanelHeader>
         {matches.length ? (
           <S.PileGrid
@@ -204,15 +209,17 @@ export function TrainingPiles({
           </S.PileGrid>
         ) : (
           <p>
-            {copy(
+            {text(
               t,
-              cards.length ? "match.pile.noMatches" : "match.pile.empty",
+              cards.length
+                ? "card.search.noResults.status"
+                : "match.pile.empty.status",
             )}
           </p>
         )}
         <S.Actions data-region="take" data-hint-area="">
           {disabled ? (
-            copy(t, "match.pile.locked")
+            text(t, "match.pile.locked.hint")
           ) : (
             <Button
               type="button"
@@ -224,7 +231,7 @@ export function TrainingPiles({
                 select(undefined);
               }}
             >
-              {copy(t, "match.pile.take")}
+              {text(t, "match.pile.take.action")}
             </Button>
           )}
         </S.Actions>

@@ -10,8 +10,8 @@ import {
 import { examples } from "../../../game/ai/presets";
 import { runProbe } from "../../../game/ai/probe";
 import { decisionSample } from "../../../game/ai/sample";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { spacing } from "../../../shared/styles/tokens";
 import { Button, CloseButton } from "../../../shared/ui/Button";
 import { HelpTip } from "../../../shared/ui/HelpTip";
@@ -44,11 +44,11 @@ function ProbeCaption<P>({
           <Button
             type="button"
             aria-haspopup="dialog"
-            aria-label={`${copy(t, "settings.llm.expand")} ${label}`}
+            aria-label={`${text(t, "app.settings.llm.expand.action")} ${label}`}
             disabled={!value.trim()}
             onClick={() => preview.current?.showModal()}
           >
-            {copy(t, "settings.llm.expand")}
+            {text(t, "app.settings.llm.expand.action")}
           </Button>
         </div>
       </div>
@@ -61,7 +61,7 @@ function ProbeCaption<P>({
         <PanelHeader>
           <strong>{label}</strong>
           <CloseButton
-            label={copy(t, "common.close")}
+            label={text(t, "shared.close.action")}
             onClick={() => preview.current?.close()}
           />
         </PanelHeader>
@@ -100,8 +100,8 @@ export function Probe<P>({
   const [busy, setBusy] = useState(false);
   const isSample = selected === "sample";
   const presetSource = isSample
-    ? copy(t, "settings.llm.battleSample")
-    : copy(t, "settings.llm.simulated");
+    ? text(t, "app.settings.llm.battleSample.label")
+    : text(t, "app.settings.llm.simulated.label");
   const presets = { ...examples, sample, custom: undefined };
   const preset = presets[selected];
   const prompt = preset?.prompt ?? (isSample ? "" : llmProfile.testPrompt);
@@ -181,11 +181,11 @@ export function Probe<P>({
           detail:
             error instanceof ChatFailure
               ? [
-                  copy(
+                  text(
                     t,
                     draft.local && error.kind === "networkError"
-                      ? "settings.llm.localNetwork"
-                      : `settings.llm.${error.kind}`,
+                      ? "app.settings.llm.localNetwork.error"
+                      : `app.settings.llm.${error.kind}.error`,
                   ),
                   error.status,
                 ].join(" ")
@@ -202,20 +202,20 @@ export function Probe<P>({
     <>
       <div data-fields="">
         <span>
-          {copy(t, "settings.llm.example")}
+          {text(t, "app.settings.llm.example.label")}
           <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "settings.llm.example"),
+            label={text(t, "shared.help.accessibleName", {
+              label: text(t, "app.settings.llm.example.label"),
             })}
-            text={copy(t, "settings.llm.sampleHelp")}
+            text={text(t, "app.settings.llm.sampleHelp.hint")}
           />
         </span>
         <SettingChoice
           name="example"
-          label={copy(t, "settings.llm.example")}
+          label={text(t, "app.settings.llm.example.label")}
           disabled={busy}
           value={selected}
-          format={(key) => copy(t, `settings.llm.${key}`)}
+          format={(key) => text(t, `app.settings.llm.${key}.option`)}
           onChange={(key) => {
             select(key);
             show(undefined);
@@ -223,14 +223,16 @@ export function Probe<P>({
         />
       </div>
       <ProbeCaption
-        label={copy(t, "settings.llm.prompt")}
+        label={text(t, "app.settings.llm.prompt.label")}
         value={prompt}
         source={
-          selected === "custom" ? copy(t, "settings.llm.custom") : presetSource
+          selected === "custom"
+            ? text(t, "app.settings.llm.custom.option")
+            : presetSource
         }
       />
       <textarea
-        aria-label={copy(t, "settings.llm.prompt")}
+        aria-label={text(t, "app.settings.llm.prompt.label")}
         rows={6}
         value={prompt}
         readOnly={selected !== "custom" || busy}
@@ -239,13 +241,16 @@ export function Probe<P>({
           setLlmProfile({ testPrompt: e.target.value });
         }}
       />
-      <ProbeCaption label={copy(t, "settings.llm.constraint")} value={schema} />
+      <ProbeCaption
+        label={text(t, "app.settings.llm.constraint.label")}
+        value={schema}
+      />
       <textarea
-        aria-label={copy(t, "settings.llm.constraint")}
+        aria-label={text(t, "app.settings.llm.constraint.label")}
         rows={7}
         spellCheck={false}
         value={schema}
-        placeholder={copy(t, "settings.llm.optional")}
+        placeholder={text(t, "app.settings.llm.optional.label")}
         readOnly={selected !== "custom" || busy}
         onChange={(e) => {
           show(undefined);
@@ -264,20 +269,22 @@ export function Probe<P>({
               show(undefined);
             }}
           >
-            {copy(t, "settings.llm.editCopy")}
+            {text(t, "app.settings.llm.editCopy.action")}
           </button>
         )}
         <div css={{ display: "flex", alignItems: "center", gap: spacing.sm }}>
-          {busy && <strong>{copy(t, "settings.llm.running")}</strong>}
+          {busy && (
+            <strong>{text(t, "app.settings.llm.running.status")}</strong>
+          )}
           {!busy && service && !draft.local && (
-            <small>{copy(t, "settings.llm.remoteNotice")}</small>
+            <small>{text(t, "app.settings.llm.remoteNotice.hint")}</small>
           )}
           {!busy && !service && !ready && (
-            <small>{copy(t, "settings.llm.notReady")}</small>
+            <small>{text(t, "app.settings.llm.notReady.label")}</small>
           )}
           {busy ? (
             <button type="button" onClick={cancel}>
-              {copy(t, "common.cancel")}
+              {text(t, "shared.cancel.action")}
             </button>
           ) : (
             <button
@@ -285,7 +292,7 @@ export function Probe<P>({
               disabled={!available || !prompt.trim()}
               onClick={run}
             >
-              {copy(t, "settings.llm.run")}
+              {text(t, "app.settings.llm.run.action")}
             </button>
           )}
         </div>
@@ -303,25 +310,27 @@ export function Probe<P>({
           }}
         >
           <strong>
-            {copy(t, `settings.llm.${result.kind}`)}
+            {text(t, `app.settings.llm.${result.kind}.status`)}
             {result.legal !== undefined &&
-              ` · ${result.legal ? copy(t, "settings.llm.legal") : copy(t, "settings.llm.illegal")}`}
+              ` · ${result.legal ? text(t, "app.settings.llm.legal.status") : text(t, "app.settings.llm.illegal.status")}`}
           </strong>
           {"ms" in result && (
             <small>
-              {copy(t, "settings.llm.elapsed", { ms: result.ms })}
+              {text(t, "app.settings.llm.elapsed.label", { ms: result.ms })}
               {service &&
-                ` · ${copy(t, "settings.llm.tokens")} ${result.tokens ?? copy(t, "settings.llm.unknownUsage")}`}
+                ` · ${text(t, "app.settings.llm.tokens.label")} ${result.tokens ?? text(t, "app.settings.llm.unknownUsage.status")}`}
               {service &&
                 result.reasoningTokens !== undefined &&
-                copy(t, "settings.llm.reasoningTokens", {
+                text(t, "app.settings.llm.reasoningTokens.label", {
                   count: result.reasoningTokens,
                 })}
             </small>
           )}
           {"detail" in result && result.detail && <pre>{result.detail}</pre>}
           {"text" in result && (
-            <pre>{result.text || copy(t, "settings.llm.emptyResponse")}</pre>
+            <pre>
+              {result.text || text(t, "app.settings.llm.emptyResponse.status")}
+            </pre>
           )}
         </div>
       )}

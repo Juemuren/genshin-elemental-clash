@@ -1,0 +1,46 @@
+{
+  "color": {
+    "label": "颜色"
+  },
+  "face": {
+    "compact": {
+      "label": "{{suit}}{{rank}}"
+    },
+    "label": "{{suit}} {{rank}}",
+    "named": {
+      "label": "{{face}} {{name}}"
+    }
+  },
+  "cost": {
+    "label": "Cost {{cost, number}}",
+    "variable": {
+      "label": "Cost x"
+    }
+  },
+  "faceDown": {
+    "name": "背面朝上的牌"
+  },
+  "more": {
+    "label": "另有 {{count, number}} 张"
+  },
+  "range": {
+    "label": "Range {{range, number}}"
+  },
+  "suit": {
+    "label": "花色"
+  },
+  "filter": {
+    "category": {
+      "all": {
+        "option": "全部类别"
+      },
+      "label": "卡牌类别"
+    }
+  },
+  "search": {
+    "noResults": {
+      "status": "没有符合筛选条件的卡牌"
+    },
+    "label": "搜索卡牌名称"
+  }
+}

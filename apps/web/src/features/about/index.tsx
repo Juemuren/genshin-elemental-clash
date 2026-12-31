@@ -2,8 +2,8 @@ import { css } from "@emotion/react";
 import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
 import type { ExactProps } from "../../shared/exactProps";
+import { text } from "../../shared/i18n/translator";
 import { radius, spacing, typography } from "../../shared/styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../../shared/ui/Button";
 import { Panel, PanelHeader, PanelScrollBody } from "../../shared/ui/Panel";
@@ -12,14 +12,14 @@ import { buildLabel } from "./update";
 
 const repository = "https://github.com/Juemuren/genshin-elemental-clash";
 const downloads = [
-  ["about.archives", "archives.pdf"],
-  ["about.rules", "rules.pdf"],
-  ["about.deck", "deck.pdf"],
+  ["app.download.archives.name", "archives.pdf"],
+  ["app.download.rules.name", "rules.pdf"],
+  ["app.download.deck.name", "deck.pdf"],
 ] as const;
 const links = [
-  ["about.repository", repository],
-  ["about.feedback", `${repository}/issues`],
-  ["about.license", `${repository}/blob/main/LICENSE.md`],
+  ["app.repository.action", repository],
+  ["app.feedback.action", `${repository}/issues`],
+  ["app.license.action", `${repository}/blob/main/LICENSE.md`],
 ] as const;
 
 const panel = css({
@@ -76,7 +76,7 @@ function AboutPanel({
       <PanelHeader>
         <strong>{title}</strong>
         <CloseButton
-          label={copy(t, "common.close")}
+          label={text(t, "shared.close.action")}
           onClick={() => dialog.current?.close()}
         />
       </PanelHeader>
@@ -88,11 +88,11 @@ function AboutPanel({
 }
 
 const messages = {
-  pending: "about.pending",
-  accepted: "about.accepted",
+  pending: "app.install.pending.status",
+  accepted: "app.install.accepted.status",
 } as const;
 
-const noticeTitle = "about.check";
+const noticeTitle = "app.update.check.title";
 
 export function About<P>(_props: ExactProps<unknown, P>) {
   const { t } = useTranslation();
@@ -102,7 +102,7 @@ export function About<P>(_props: ExactProps<unknown, P>) {
   const notice = useRef<HTMLDialogElement>(null);
   const { status, install } = useInstall();
   const update = useUpdate();
-  const title = copy(t, "about.title");
+  const title = text(t, "app.about.title");
   useEffect(() => {
     const { status: result } = update.state;
     const node = notice.current;
@@ -117,7 +117,7 @@ export function About<P>(_props: ExactProps<unknown, P>) {
         return (
           <Button type="button" disabled>
             <ButtonIcon icon={Check} />
-            {copy(t, "about.installed")}
+            {text(t, "app.install.complete.status")}
           </Button>
         );
       case "ready":
@@ -128,7 +128,7 @@ export function About<P>(_props: ExactProps<unknown, P>) {
             onClick={() => void install()}
           >
             <ButtonIcon icon={Download} />
-            {copy(t, "about.install")}
+            {text(t, "app.install.action")}
           </Button>
         );
       case "manual":
@@ -140,12 +140,12 @@ export function About<P>(_props: ExactProps<unknown, P>) {
             onClick={() => guide.current?.showModal()}
           >
             <ButtonIcon icon={Download} />
-            {copy(t, "about.install")}
+            {text(t, "app.install.action")}
           </Button>
         );
       case "accepted":
       case "pending":
-        return <div role="status">{copy(t, messages[status])}</div>;
+        return <div role="status">{text(t, messages[status])}</div>;
       default:
         return status satisfies never;
     }
@@ -153,20 +153,20 @@ export function About<P>(_props: ExactProps<unknown, P>) {
   const updateResult = () => {
     switch (update.state.status) {
       case "latest":
-        return <p>{copy(t, "about.latest")}</p>;
+        return <p>{text(t, "app.update.latest.status")}</p>;
       case "failed":
-        return <p>{copy(t, "about.failedCheck")}</p>;
+        return <p>{text(t, "app.update.check.error")}</p>;
       case "available":
         return (
           <>
             <p>
-              {copy(t, "about.available", {
+              {text(t, "app.update.available.status", {
                 build: buildLabel(update.state.build),
               })}
             </p>
             <Button type="button" variant="primary" onClick={update.refresh}>
               <ButtonIcon icon={RefreshCw} />
-              {copy(t, "about.refresh")}
+              {text(t, "app.update.refresh.action")}
             </Button>
           </>
         );
@@ -185,16 +185,16 @@ export function About<P>(_props: ExactProps<unknown, P>) {
         onClick={() => dialog.current?.showModal()}
       >
         <ButtonIcon icon={Info} />
-        {title}
+        {text(t, "navigation.openAbout.action")}
       </button>
       <AboutPanel dialog={dialog} title={title}>
         <img src="./icon-192.png" width={64} height={64} alt="" />
         <div>
-          <b>{copy(t, "menu.brand")}</b> <small>{update.current}</small>
+          <b>{text(t, "app.name")}</b> <small>{update.current}</small>
         </div>
         {installButton()}
         {status === "failed" && (
-          <div role="status">{copy(t, "about.failed")}</div>
+          <div role="status">{text(t, "app.install.error")}</div>
         )}
         <Button
           type="button"
@@ -202,11 +202,11 @@ export function About<P>(_props: ExactProps<unknown, P>) {
           onClick={() => void update.check()}
         >
           <ButtonIcon icon={RefreshCw} />
-          {copy(
+          {text(
             t,
             update.state.status === "checking"
-              ? "about.checking"
-              : "about.check",
+              ? "app.update.checking.status"
+              : "app.update.check.action",
           )}
         </Button>
         <Button
@@ -215,19 +215,19 @@ export function About<P>(_props: ExactProps<unknown, P>) {
           onClick={() => resources.current?.showModal()}
         >
           <ButtonIcon icon={Download} />
-          {copy(t, "about.downloads")}
+          {text(t, "navigation.openDownloads.action")}
         </Button>
         {links.map(([key, url]) => (
           <a key={key} href={url} target="_blank" rel="noopener noreferrer">
-            {copy(t, key)}
+            {text(t, key)}
             <ButtonIcon icon={ExternalLink} />
           </a>
         ))}
       </AboutPanel>
-      <AboutPanel dialog={resources} title={copy(t, "about.downloads")}>
+      <AboutPanel dialog={resources} title={text(t, "app.download.title")}>
         {downloads.map(([key, file]) => {
-          const label = copy(t, key);
-          const name = `${copy(t, "menu.brand")}-${label}.pdf`;
+          const label = text(t, key);
+          const name = `${text(t, "app.name")}-${label}.pdf`;
           const href = import.meta.env.DEV
             ? `./artifacts/print/${name}`
             : `./downloads/${file}`;
@@ -241,10 +241,10 @@ export function About<P>(_props: ExactProps<unknown, P>) {
           );
         })}
       </AboutPanel>
-      <AboutPanel dialog={guide} title={copy(t, "about.guide")}>
-        <p>{copy(t, "about.manual")}</p>
+      <AboutPanel dialog={guide} title={text(t, "app.install.guide.title")}>
+        <p>{text(t, "app.install.guide.description")}</p>
       </AboutPanel>
-      <AboutPanel dialog={notice} title={copy(t, noticeTitle)}>
+      <AboutPanel dialog={notice} title={text(t, noticeTitle)}>
         {updateResult()}
       </AboutPanel>
     </>

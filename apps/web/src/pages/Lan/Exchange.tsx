@@ -1,7 +1,7 @@
 import { Check, ClipboardPaste, Copy, QrCode, ScanLine } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { Button } from "../../shared/ui/Button";
 import { failureLabels } from "./Diagnostics";
 import type { Session } from "./DialogHeader";
@@ -22,11 +22,11 @@ export function Exchange({
   if (status === "failed")
     return (
       <>
-        <h1>{copy(t, "lan.failure")}</h1>
-        <p role="alert">{copy(t, failureLabels[reason])}</p>
+        <h1>{text(t, "multiplayer.connection.failure.title")}</h1>
+        <p role="alert">{text(t, failureLabels[reason])}</p>
         <S.Actions data-region="actions" data-hint-area="compact">
           <Button type="button" variant="primary" onClick={retry}>
-            {copy(t, "lan.retry")}
+            {text(t, "multiplayer.connection.retry.action")}
           </Button>
         </S.Actions>
       </>
@@ -34,26 +34,31 @@ export function Exchange({
   if (status === "working" || status === "preparing" || (host && waiting))
     return (
       <h1 role="status">
-        {copy(t, waiting ? "lan.connecting" : "lan.working")}
+        {text(
+          t,
+          waiting
+            ? "multiplayer.connection.connecting.status"
+            : "multiplayer.room.preparing.status",
+        )}
       </h1>
     );
   const copyLabel = () => {
     if (copied) {
-      return "lan.copied";
+      return "multiplayer.code.copied.status";
     }
     if (host) {
-      return "lan.exchange.copyOffer";
+      return "multiplayer.exchange.offer.copy.action";
     }
-    return "lan.exchange.copyAnswer";
+    return "multiplayer.exchange.answer.copy.action";
   };
   const exchangeTitle = () => {
     if (host) {
-      return "lan.exchange.invite";
+      return "multiplayer.exchange.invite.title";
     }
     if (waiting) {
-      return "lan.exchange.returnCode";
+      return "multiplayer.exchange.reply.title";
     }
-    return "lan.exchange.joinTitle";
+    return "multiplayer.exchange.join.title";
   };
   return (
     <motion.div
@@ -62,20 +67,20 @@ export function Exchange({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
     >
-      <h1>{copy(t, exchangeTitle())}</h1>
+      <h1>{text(t, exchangeTitle())}</h1>
       {output && (
         <S.Actions data-region="actions" data-hint-area="compact">
           <Button type="button" variant="primary" onClick={room.copyCode}>
             {copied ? <Check /> : <Copy />}
-            {copy(t, copyLabel())}
+            {text(t, copyLabel())}
           </Button>
           <Button type="button" onClick={() => setModal("show")}>
             <QrCode />
-            {copy(t, "lan.exchange.qr")}
+            {text(t, "multiplayer.exchange.qr.action")}
           </Button>
         </S.Actions>
       )}
-      {host && <h2>{copy(t, "lan.exchange.receiveAnswer")}</h2>}
+      {host && <h2>{text(t, "multiplayer.exchange.answer.receive.title")}</h2>}
       {ready && (
         <S.Actions data-region="actions" data-hint-area="compact">
           <Button
@@ -84,14 +89,16 @@ export function Exchange({
             onClick={room.pasteCode}
           >
             <ClipboardPaste />
-            {copy(
+            {text(
               t,
-              host ? "lan.exchange.pasteReply" : "lan.exchange.pasteInvite",
+              host
+                ? "multiplayer.exchange.answer.paste.action"
+                : "multiplayer.exchange.offer.paste.action",
             )}
           </Button>
           <Button type="button" onClick={() => setModal("scan")}>
             <ScanLine />
-            {copy(t, "lan.exchange.scan")}
+            {text(t, "multiplayer.exchange.scan.action")}
           </Button>
         </S.Actions>
       )}

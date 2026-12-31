@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
 import { type BotType, resolveBots } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { spacing } from "../../shared/styles/tokens";
 import { Button } from "../../shared/ui/Button";
 import { Panel, PanelScrollBody } from "../../shared/ui/Panel";
@@ -43,7 +43,7 @@ function ConfirmBasic({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const title = copy(t, "settings.bots.confirmBasic");
+  const title = text(t, "setup.bot.confirmBasic.prompt");
   return (
     <Panel
       layout={{ width: 420, height: "content", scroll: "body" }}
@@ -55,10 +55,10 @@ function ConfirmBasic({
         <div css={{ display: "grid", gap: spacing.md }}>
           <p>{title}</p>
           <Button type="button" variant="primary" onClick={confirm}>
-            {copy(t, "settings.bots.useBasic")}
+            {text(t, "setup.bot.useBasic.action")}
           </Button>
           <Button type="button" data-cancel="" onClick={cancel}>
-            {copy(t, "common.cancel")}
+            {text(t, "shared.cancel.action")}
           </Button>
         </div>
       </PanelScrollBody>

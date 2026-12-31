@@ -2,7 +2,7 @@ import { isKnownCard, type Offer, type PreviewCard } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Match } from "../../../features/session";
-import { copy, type UiKey } from "../../../game/messages";
+import { type TextKey, text } from "../../../shared/i18n/translator";
 import { useControls } from "../../../shared/input/controls";
 import {
   adjacent,
@@ -248,7 +248,7 @@ export function useNavigation(
   } else if ((area === "hand" || area?.startsWith("row")) && card) {
     content = isKnownCard(card)
       ? cardDetails(t, card.kind, card, game.cost(card))
-      : copy(t, "card.faceDownCard");
+      : text(t, "card.faceDown.name");
   } else {
     content = undefined;
   }
@@ -259,12 +259,14 @@ export function useNavigation(
     if (!anchor) return;
     if (selectable && !view.counts.includes(picked.length)) {
       details.show(
-        copy(t, "control.needCards", { counts: view.counts.join(" / ") }),
+        text(t, "match.selection.needCards.prompt", {
+          counts: view.counts.join(" / "),
+        }),
         anchor,
       );
     } else if (targets.length)
-      details.show(copy(t, "match.action.pickSeat"), anchor);
-    else details.show(copy(t, "control.unavailable"), anchor);
+      details.show(text(t, "match.selection.pickSeat.prompt"), anchor);
+    else details.show(text(t, "app.input.unavailable.hint"), anchor);
   }
   const confirm = () => (playing ? cardPlay.confirm() : view.confirm());
   const canSubmit = playing
@@ -282,31 +284,32 @@ export function useNavigation(
     (option?.action.kind === "answer" && option.action.option === "pass");
   function commandHints(): HintItem[] {
     if (locked || game.result) return [];
-    if (inspect && details.detail) return [[["back"], copy(t, "common.close")]];
+    if (inspect && details.detail)
+      return [[["back"], text(t, "shared.close.action")]];
     if (ending || leaving)
       return [
-        [["accept"], copy(t, "common.confirm")],
-        [["back"], copy(t, "common.cancel")],
+        [["accept"], text(t, "shared.confirm.action")],
+        [["back"], text(t, "shared.cancel.action")],
       ];
     if (moving !== undefined)
       return [
-        [["left", "right"], copy(t, "control.position")],
-        [["pick", "accept"], copy(t, "control.drop")],
-        [["back"], copy(t, "common.cancel")],
+        [["left", "right"], text(t, "app.input.position.action")],
+        [["pick", "accept"], text(t, "app.input.drop.action")],
+        [["back"], text(t, "shared.cancel.action")],
       ];
-    let action: UiKey;
+    let action: TextKey;
     if (skip) {
-      action = "match.action.skip";
+      action = "match.selection.skip.action";
     } else if (option?.label.kind === "draw") {
-      action = "control.draw";
+      action = "match.draw.action";
     } else if (
       choice &&
       view.confirmation.kind === "ready" &&
       view.confirmation.offer === choice
     ) {
-      action = "common.confirm";
+      action = "shared.confirm.action";
     } else {
-      action = "control.select";
+      action = "app.input.select.action";
     }
     const browsing =
       area === "log" ||
@@ -314,37 +317,39 @@ export function useNavigation(
       area === "pile" ||
       area === "other";
     return [
-      [["prev", "next"], copy(t, "control.region")],
-      items.length > 1 && [["left", "right"], copy(t, "control.switch")],
-      area === "log" && [["up", "down"], copy(t, "control.scroll")],
+      [["prev", "next"], text(t, "app.input.region.action")],
+      items.length > 1 && [
+        ["left", "right"],
+        text(t, "app.input.switch.action"),
+      ],
+      area === "log" && [["up", "down"], text(t, "app.input.scroll.action")],
       area === "hand" &&
-        sorted.length > 1 && [["sort"], copy(t, "control.take")],
-      area === "pile" && [["pick"], copy(t, "match.pile.management")],
+        sorted.length > 1 && [["sort"], text(t, "app.input.take.action")],
+      area === "pile" && [["pick"], text(t, "match.pile.management.title")],
       !!canPick &&
         !waiting &&
         area !== "pile" && [
           sameAction ? ["pick", "accept"] : ["pick"],
-          copy(t, action),
+          text(t, action),
         ],
-      !!content && [["details"], copy(t, "control.details")],
+      !!content && [["details"], text(t, "app.input.details.action")],
       !browsing &&
         (singleTarget || canSubmit) &&
         !sameAction && [
           ["accept"],
-          copy(
+          text(
             t,
-            singleTarget ? "match.action.confirmTarget" : "common.confirm",
+            singleTarget
+              ? "match.selection.confirmTarget.action"
+              : "shared.confirm.action",
           ),
         ],
-      free && [["end"], copy(t, "match.action.endPlay.label")],
+      free && [["end"], text(t, "match.phase.play.end.action")],
       [
         ["back"],
-        copy(
-          t,
-          browsing || playing || selectedSkill || picked.length
-            ? "common.back"
-            : "match.pause",
-        ),
+        browsing || playing || selectedSkill || picked.length
+          ? text(t, "shared.back.action")
+          : text(t, "match.pause.action"),
       ],
     ];
   }

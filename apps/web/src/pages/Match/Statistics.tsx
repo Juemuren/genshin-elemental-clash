@@ -10,8 +10,8 @@ import {
   summarize,
   usageOf,
 } from "../../game/ai/llm-statistics";
-import { copy } from "../../game/messages";
 import { contextLevels } from "../../game/preferences";
+import { text } from "../../shared/i18n/translator";
 import { radius, spacing } from "../../shared/styles/tokens";
 import { Button, CloseButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
@@ -93,7 +93,7 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
         {(["decisions", "requests", "forced", "cancelled"] as const).map(
           (key) => (
             <div key={key}>
-              <dt>{copy(t, `match.llmStats.${key}`)}</dt>
+              <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
               <dd>{stats[key]}</dd>
             </div>
           ),
@@ -102,12 +102,12 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
       <dl>
         <div>
           <dt>
-            {copy(t, "match.llmStats.rate")}
+            {text(t, "match.llmStats.rate.label")}
             <HelpTip
-              label={copy(t, "common.helpLabel", {
-                label: copy(t, "match.llmStats.rate"),
+              label={text(t, "shared.help.accessibleName", {
+                label: text(t, "match.llmStats.rate.label"),
               })}
-              text={copy(t, "match.llmStats.rateHelp")}
+              text={text(t, "match.llmStats.rateHelp.label")}
             />
           </dt>
           <dd>
@@ -118,46 +118,46 @@ function Overview({ rows }: { rows: DecisionStat[] }) {
         </div>
         {(["mean", "p90", "max"] as const).map((key) => (
           <div key={key}>
-            <dt>{copy(t, `match.llmStats.${key}`)}</dt>
+            <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
             <dd>{duration(stats[key])}</dd>
           </div>
         ))}
       </dl>
-      <h3>{copy(t, "match.llmStats.outcome")}</h3>
+      <h3>{text(t, "match.llmStats.outcome.label")}</h3>
       <dl>
         {(
           ["success", "timeout", "invalid", "failed", "unavailable"] as const
         ).map((key) => (
           <div key={key}>
-            <dt>{copy(t, `match.llmStats.${key}`)}</dt>
+            <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
             <dd>{stats[key]}</dd>
           </div>
         ))}
       </dl>
-      <h3>{copy(t, "match.llmStats.usage")}</h3>
+      <h3>{text(t, "match.llmStats.usage.label")}</h3>
       <dl>
         {usageKeys.map((key) => (
           <div key={key}>
-            <dt>{copy(t, `match.llmStats.${key}`)}</dt>
+            <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
             <dd>{stats.usage[key] ?? "—"}</dd>
           </div>
         ))}
       </dl>
       {stats.missing > 0 && (
         <small>
-          {copy(t, "match.llmStats.missing", { count: stats.missing })}
+          {text(t, "match.llmStats.missing.status", { count: stats.missing })}
         </small>
       )}
-      <h3>{copy(t, "match.llmStats.levels")}</h3>
+      <h3>{text(t, "match.llmStats.levels.label")}</h3>
       <dl>
         {contextLevels.map((level) => (
           <div key={level}>
-            <dt>{copy(t, `settings.llm.context_${level}`)}</dt>
+            <dt>{text(t, `app.settings.llm.context.${level}.option`)}</dt>
             <dd>{stats.levels[level]}</dd>
           </div>
         ))}
         <div>
-          <dt>{copy(t, "match.llmStats.downgrades")}</dt>
+          <dt>{text(t, "match.llmStats.downgrades.label")}</dt>
           <dd>{stats.downgrades}</dd>
         </div>
       </dl>
@@ -180,24 +180,24 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
   const [expanded, setExpanded] = useState(false);
   const requests = calls(row);
   const usage = usageOf(requests);
-  const outcome = copy(t, `match.llmStats.${row.outcome}`);
+  const outcome = text(t, `match.llmStats.${row.outcome}.label`);
   const policies = {
-    success: copy(t, "settings.llm.name"),
-    forced: copy(t, "match.llmStats.forced"),
+    success: text(t, "app.settings.llm.name"),
+    forced: text(t, "match.llmStats.forced.label"),
     cancelled: "—",
-    failed: copy(t, "match.llmStats.basic"),
-    invalid: copy(t, "match.llmStats.basic"),
-    timeout: copy(t, "match.llmStats.basic"),
-    unavailable: copy(t, "match.llmStats.basic"),
+    failed: text(t, "match.llmStats.basic.label"),
+    invalid: text(t, "match.llmStats.basic.label"),
+    timeout: text(t, "match.llmStats.basic.label"),
+    unavailable: text(t, "match.llmStats.basic.label"),
   };
   return (
     <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>
         <span>#{index}</span>
         <span>
-          {copy(t, "match.llmStats.seatNumber", { number: row.seat + 1 })}
+          {text(t, "match.llmStats.seatNumber.label", { number: row.seat + 1 })}
         </span>
-        <span>{copy(t, `settings.llm.${row.phase}`)}</span>
+        <span>{text(t, `app.settings.llm.${row.phase}.option`)}</span>
         <span>{duration(row.ms)}</span>
         <strong>{outcome}</strong>
       </summary>
@@ -205,47 +205,49 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
         <div>
           <dl>
             <div>
-              <dt>{copy(t, "match.llmStats.policy")}</dt>
+              <dt>{text(t, "match.llmStats.policy.label")}</dt>
               <dd>{policies[row.outcome]}</dd>
             </div>
             <div>
-              <dt>{copy(t, "settings.llm.modelName")}</dt>
+              <dt>{text(t, "app.settings.llm.modelName.label")}</dt>
               <dd>
                 {requests.length
-                  ? (row.model ?? copy(t, "settings.llm.browser"))
+                  ? (row.model ?? text(t, "app.settings.llm.browser.option"))
                   : "—"}
               </dd>
             </div>
             <div>
-              <dt>{copy(t, "match.llmStats.requests")}</dt>
+              <dt>{text(t, "match.llmStats.requests.label")}</dt>
               <dd>{requests.length}</dd>
             </div>
             <div>
-              <dt>{copy(t, "settings.llm.context")}</dt>
+              <dt>{text(t, "app.settings.llm.context.label")}</dt>
               <dd>
                 {requests
-                  .map((a) => copy(t, `settings.llm.context_${a.detail}`))
+                  .map((a) =>
+                    text(t, `app.settings.llm.context.${a.detail}.option`),
+                  )
                   .join(" → ") || "—"}
               </dd>
             </div>
           </dl>
-          <h3>{copy(t, "match.llmStats.usage")}</h3>
+          <h3>{text(t, "match.llmStats.usage.label")}</h3>
           <dl>
             {usageKeys.map((key) => (
               <div key={key}>
-                <dt>{copy(t, `match.llmStats.${key}`)}</dt>
+                <dt>{text(t, `match.llmStats.${key}.label`)}</dt>
                 <dd>{usage[key] ?? "—"}</dd>
               </div>
             ))}
           </dl>
           {import.meta.env.DEV && (
             <>
-              <h3>{copy(t, "match.llmStats.diagnostics")}</h3>
+              <h3>{text(t, "match.llmStats.diagnostics.label")}</h3>
               {row.attempts.map((a) => (
                 <details key={`${a.detail}-${a.historyCount}`}>
                   <summary>
-                    {copy(t, `settings.llm.context_${a.detail}`)} ·{" "}
-                    {copy(t, `match.llmStats.${a.status}`)}
+                    {text(t, `app.settings.llm.context.${a.detail}.option`)} ·{" "}
+                    {text(t, `match.llmStats.${a.status}.label`)}
                   </summary>
                   {a.debug && <pre>{JSON.stringify(a.debug, null, 2)}</pre>}
                 </details>
@@ -254,7 +256,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
                 type="button"
                 onClick={() => download(row, `decision-${index}.json`)}
               >
-                {copy(t, "match.llmStats.exportOne")}
+                {text(t, "match.llmStats.exportOne.action")}
               </Button>
             </>
           )}
@@ -290,13 +292,13 @@ function StatisticsPanel({
     <Panel
       ref={dialog}
       layout={{ width: 1000, height: 740, scroll: "body" }}
-      aria-label={copy(t, "match.llmStats.title")}
+      aria-label={text(t, "match.llmStats.title")}
       onClose={close}
     >
       <PanelHeader>
-        <strong>{copy(t, "match.llmStats.title")}</strong>
+        <strong>{text(t, "match.llmStats.title")}</strong>
         <CloseButton
-          label={copy(t, "common.close")}
+          label={text(t, "shared.close.action")}
           onClick={() => dialog.current?.close()}
         />
       </PanelHeader>
@@ -310,31 +312,34 @@ function StatisticsPanel({
                 aria-pressed={tab === key}
                 onClick={() => setTab(key)}
               >
-                {copy(t, `match.llmStats.${key}`)}
+                {text(t, `match.llmStats.${key}.label`)}
               </Button>
             ))}
             <Choice
-              label={copy(t, "match.llmStats.seat")}
+              label={text(t, "match.llmStats.seat.label")}
               value={seat}
               options={[
-                [-1, copy(t, "match.llmStats.allSeats")],
+                [-1, text(t, "match.llmStats.allSeats.label")],
                 ...stats.seats.map(
                   (s) =>
                     [
                       s,
-                      copy(t, "match.llmStats.seatNumber", { number: s + 1 }),
+                      text(t, "match.llmStats.seatNumber.label", {
+                        number: s + 1,
+                      }),
                     ] as const,
                 ),
               ]}
               onChange={setSeat}
             />
             <Choice
-              label={copy(t, "match.llmStats.phase")}
+              label={text(t, "match.llmStats.phase.label")}
               value={phase}
               options={[
-                ["all", copy(t, "match.llmStats.allPhases")],
+                ["all", text(t, "match.llmStats.allPhases.label")],
                 ...phases.map(
-                  (key) => [key, copy(t, `settings.llm.${key}`)] as const,
+                  (key) =>
+                    [key, text(t, `app.settings.llm.${key}.option`)] as const,
                 ),
               ]}
               onChange={setPhase}
@@ -345,11 +350,11 @@ function StatisticsPanel({
                 disabled={!stats.rows.length}
                 onClick={() => download(stats.rows, "decisions.json")}
               >
-                {copy(t, "match.llmStats.exportAll")}
+                {text(t, "match.llmStats.exportAll.action")}
               </Button>
             )}
           </div>
-          {!filtered.length && <p>{copy(t, "match.llmStats.none")}</p>}
+          {!filtered.length && <p>{text(t, "match.llmStats.none.status")}</p>}
           {filtered.length > 0 && tab === "overview" && (
             <Overview rows={filtered.map((item) => item.row)} />
           )}
@@ -377,7 +382,7 @@ export function StatisticsButton() {
         aria-haspopup="dialog"
         onClick={(e) => setHost(e.currentTarget.closest("main"))}
       >
-        {copy(t, "match.llmStats.title")}
+        {text(t, "match.llmStats.title")}
         <span data-key-slot="" />
       </Button>
       {host &&

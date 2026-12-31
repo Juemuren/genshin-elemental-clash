@@ -5,13 +5,13 @@ import type {
   GameMessage,
 } from "@gec/engine/types";
 import type { TFunction } from "i18next";
-import { copy, type InterpolationValues } from "../../shared/i18n/copy";
+import { type InterpolationValues, text } from "../../shared/i18n/translator";
 import { formatEvent, type NamedGroup } from "./event-formats";
 import { messageKeys } from "./message-keys";
 import { cardFace, entity } from "./text";
 
 function namedFace(t: TFunction, card: Card) {
-  return copy(t, "card.namedFace", {
+  return text(t, "card.face.named.label", {
     face: cardFace(t, card, true),
     name: entity(t, "cards", card.kind, "name"),
   });
@@ -70,7 +70,8 @@ export function formatMessage(
       cards,
       compact,
     );
-    return t(line.key, line.values);
+    const values: InterpolationValues = line.values;
+    return t(line.key, values);
   }
 
   const values: InterpolationValues = {};

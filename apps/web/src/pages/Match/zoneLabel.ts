@@ -1,14 +1,14 @@
 import type { Seat } from "@gec/engine/types";
 import type { TFunction } from "i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 
 const zones = {
-  手牌区: "match.zone.hand",
-  装备区: "match.zone.equipment",
-  判定区: "match.zone.judgment",
-  角色牌上方: "match.zone.aboveCharacter",
-  牌堆: "match.zone.deck",
-  弃牌堆: "match.zone.discard",
+  手牌区: "match.zone.hand.label",
+  装备区: "match.zone.equipment.label",
+  判定区: "match.zone.judgment.label",
+  角色牌上方: "match.zone.aboveCharacter.label",
+  牌堆: "match.zone.deck.label",
+  弃牌堆: "match.zone.discard.label",
 } as const;
 
 export function zoneLabel(
@@ -18,15 +18,15 @@ export function zoneLabel(
   owner?: Seat,
   name?: string,
 ) {
-  const label = copy(t, zones[zone]);
+  const label = text(t, zones[zone]);
   if (zone === "牌堆" || zone === "弃牌堆") return label;
   const named = name ? [label, name].join(" · ") : label;
   if (owner === undefined) return named;
-  return copy(t, "match.zone.owned", {
+  return text(t, "match.zone.owned.label", {
     zone: named,
     owner:
       owner === seat
-        ? copy(t, "match.zone.self")
-        : copy(t, "match.fighter.seatNumber", { seat: owner + 1 }),
+        ? text(t, "match.zone.self.label")
+        : text(t, "match.fighter.seatNumber.label", { seat: owner + 1 }),
   });
 }

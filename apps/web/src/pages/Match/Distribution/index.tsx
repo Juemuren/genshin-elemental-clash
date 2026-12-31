@@ -1,6 +1,6 @@
 import type { PreviewCard } from "@gec/engine/types";
 import { requireAt } from "@gec/engine/types";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { Button } from "../../../shared/ui/Button";
 import { CardButton } from "../Hand/CardButton";
 import { CardRow } from "../Hand/CardRow";
@@ -75,14 +75,14 @@ export function Distribution(props: DistributionProps) {
       </S.Cell>
     );
   }
-  function hint(label: string, text: string) {
+  function hint(label: string, description: string) {
     return (
       <S.Hint
         data-region="instructions"
         type="button"
-        aria-label={copy(t, "common.helpLabel", { label })}
-        aria-description={text}
-        {...inspect(text, true)}
+        aria-label={text(t, "shared.help.accessibleName", { label })}
+        aria-description={description}
+        {...inspect(description, true)}
       >
         ?
       </S.Hint>
@@ -91,7 +91,7 @@ export function Distribution(props: DistributionProps) {
   return (
     <S.Backdrop inert={inert}>
       <S.Panel
-        aria-label={copy(t, "match.action.preview")}
+        aria-label={text(t, "match.selection.preview.action")}
         data-guide="controls"
       >
         <S.Heading>
@@ -99,9 +99,9 @@ export function Distribution(props: DistributionProps) {
           {hint(
             title,
             [
-              copy(t, "match.distribution.help"),
-              copy(t, "match.distribution.arrange"),
-              canBrowse && copy(t, "match.distribution.browse"),
+              text(t, "match.distribution.help.hint"),
+              text(t, "match.distribution.arrange.hint"),
+              canBrowse && text(t, "match.distribution.browse.hint"),
             ]
               .filter(Boolean)
               .join("\n"),
@@ -110,10 +110,10 @@ export function Distribution(props: DistributionProps) {
         <S.Body onScroll={clear}>
           {groupBy && (
             <strong>
-              {copy(t, "match.distribution.group", {
-                property: copy(
+              {text(t, "match.distribution.group.hint", {
+                property: text(
                   t,
-                  groupBy === "颜色" ? "card.color" : "card.suit",
+                  groupBy === "颜色" ? "card.color.label" : "card.suit.label",
                 ),
               })}
             </strong>
@@ -143,19 +143,19 @@ export function Distribution(props: DistributionProps) {
 
                 let help: string;
                 if (order) {
-                  help = copy(
+                  help = text(
                     t,
                     order === "top"
-                      ? "match.pile.deckOrderHint"
-                      : "match.distribution.bottomOrder",
+                      ? "match.pile.deckOrderHint.hint"
+                      : "match.distribution.bottomOrder.hint",
                   );
                 } else if (owner === "other") {
-                  help = copy(t, "match.distribution.recipient");
+                  help = text(t, "match.distribution.recipient.hint");
                 } else {
-                  help = copy(t, "match.distribution.zoneHelp", {
+                  help = text(t, "match.distribution.zoneHelp.hint", {
                     zone:
                       zone === "手牌区" && owner === seat
-                        ? copy(t, "match.zone.yourHand")
+                        ? text(t, "match.zone.yourHand.label")
                         : label,
                   });
                 }
@@ -187,11 +187,11 @@ export function Distribution(props: DistributionProps) {
                       {!fixed && (
                         <small>
                           {sizes.length === limit - minimum + 1
-                            ? copy(t, "match.distribution.range", {
+                            ? text(t, "match.distribution.range.hint", {
                                 min: minimum,
                                 max: limit,
                               })
-                            : copy(t, "match.distribution.sizes", {
+                            : text(t, "match.distribution.sizes.hint", {
                                 sizes: sizes.join(" / "),
                               })}
                         </small>
@@ -224,7 +224,7 @@ export function Distribution(props: DistributionProps) {
               type="button"
               onClick={() => submit(pass.action)}
             >
-              {copy(t, "match.action.skip")}
+              {text(t, "match.selection.skip.action")}
             </button>
           )}
           <button
@@ -235,7 +235,7 @@ export function Distribution(props: DistributionProps) {
             }
             onClick={reset}
           >
-            {copy(t, "match.distribution.reset")}
+            {text(t, "match.distribution.reset.action")}
           </button>
           <Button
             type="button"
@@ -244,7 +244,7 @@ export function Distribution(props: DistributionProps) {
             data-hint-keys="accept"
             onClick={confirm}
           >
-            {copy(t, "match.distribution.confirm")}
+            {text(t, "match.distribution.confirm.action")}
             <span data-key-slot="" />
           </Button>
         </Actions>

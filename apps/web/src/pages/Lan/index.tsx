@@ -12,8 +12,8 @@ import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../assets/card-back.svg";
 import { useMatch } from "../../features/session";
 import { useRoom } from "../../features/session/multiplayer";
-import { copy } from "../../game/messages";
 import { MenuScene } from "../../game/presentation/MenuScene";
+import { text } from "../../shared/i18n/translator";
 import { Button, ButtonIcon } from "../../shared/ui/Button";
 import { Details } from "./Details";
 import { Diagnostics } from "./Diagnostics";
@@ -37,7 +37,7 @@ export function Lan({
   if (screen === "entry")
     return (
       <MenuScene>
-        <h1>{copy(t, "lan.title")}</h1>
+        <h1>{text(t, "multiplayer.title")}</h1>
         <S.Entry>
           <motion.button
             type="button"
@@ -45,7 +45,7 @@ export function Lan({
             onClick={() => change("host")}
           >
             <ButtonIcon icon={Plus} size="menu" />
-            {copy(t, "lan.create")}
+            {text(t, "multiplayer.room.create.action")}
             <span data-key-slot="" />
           </motion.button>
           <motion.button
@@ -55,7 +55,7 @@ export function Lan({
             onClick={() => change("guest")}
           >
             <ButtonIcon icon={LogIn} size="menu" />
-            {copy(t, "lan.join")}
+            {text(t, "multiplayer.room.join.action")}
             <span data-key-slot="" />
           </motion.button>
         </S.Entry>
@@ -111,10 +111,9 @@ function Room({
                 <nav data-region="connection" data-hint-area="compact">
                   <Button type="button" onClick={inviting ? room.cancel : back}>
                     <ButtonIcon icon={ArrowLeft} />
-                    {copy(
-                      t,
-                      inviting ? "lan.room.cancelInvite" : "common.back",
-                    )}
+                    {inviting
+                      ? text(t, "multiplayer.room.invitation.cancel.action")
+                      : text(t, "shared.back.action")}
                   </Button>
                 </nav>
                 <Exchange
@@ -131,7 +130,7 @@ function Room({
                         onClick={() => setModal("transfer")}
                       >
                         <ButtonIcon icon={FileText} />
-                        {copy(t, "lan.exchange.transfer")}
+                        {text(t, "multiplayer.exchange.manual.title")}
                       </Button>
                       {room.canOverride && (
                         <Button
@@ -139,14 +138,14 @@ function Room({
                           onClick={() => setModal("settings")}
                         >
                           <ButtonIcon icon={Settings2} />
-                          {copy(t, "lan.settings.title")}
+                          {text(t, "multiplayer.connection.settings.title")}
                         </Button>
                       )}
                     </>
                   )}
                   <Button type="button" onClick={() => setDiagnose(true)}>
                     <ButtonIcon icon={Activity} />
-                    {copy(t, "lan.diagnostics.title")}
+                    {text(t, "multiplayer.diagnostics.title")}
                   </Button>
                 </footer>
               </S.Content>

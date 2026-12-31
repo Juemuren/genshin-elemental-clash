@@ -3,8 +3,9 @@ import { wingSlotCards } from "@gec/engine/core";
 import { type Fighter, isKnownCard, type PreviewCard } from "@gec/engine/types";
 import { Feather, Shield, Swords } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { cardFace, copy, entity } from "../../../game/messages";
+import { cardFace, entity } from "../../../game/messages";
 import { suitAppearance } from "../../../game/presentation/suit-appearance";
+import { text } from "../../../shared/i18n/translator";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { cardDetails } from "../Hand/CardButton";
 import * as S from "../styles";
@@ -14,31 +15,31 @@ const slots = [
   {
     type: "武器牌",
     icon: <Swords size="1em" />,
-    label: "match.slot.weapon",
+    label: "match.slot.weapon.label",
     index: 0,
   },
   {
     type: "防具牌",
     icon: <Shield size="1em" />,
-    label: "match.slot.armor",
+    label: "match.slot.armor.label",
     index: 0,
   },
   {
     type: "翅膀牌",
     icon: <Feather size="1em" />,
-    label: "match.slot.wing",
+    label: "match.slot.wing.label",
     index: 0,
   },
   {
     type: "翅膀牌",
     icon: <Feather size="1em" />,
-    label: "match.slot.wing",
+    label: "match.slot.wing.label",
     index: 1,
   },
   {
     type: "宝物牌",
     icon: <FourPointStar outline />,
-    label: "match.slot.treasure",
+    label: "match.slot.treasure.label",
     index: 0,
   },
 ] as const;
@@ -76,13 +77,13 @@ export function EquipmentSlots({
             : equipment.find(
                 ({ kind }) => cards[kind]?.template.子类型 === type,
               );
-        const slot = copy(t, label, { index: index + 1 });
+        const slot = text(t, label, { index: index + 1 });
         const key = `${type}-${index}`;
         if (!card)
           return (
             <S.EmptySlot
               key={key}
-              aria-label={copy(t, "match.slot.empty", { slot })}
+              aria-label={text(t, "match.slot.empty.label", { slot })}
               data-region="equipment"
               title={slot}
             >

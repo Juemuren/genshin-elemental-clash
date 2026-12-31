@@ -1,12 +1,10 @@
 import { globSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { ui } from "@gec/web/resources";
+import { relative, resolve } from "node:path";
+import { fixed } from "@gec/web/resources";
 import {
   isCallExpression,
   isIdentifier,
-  isJsxAttribute,
-  isJsxExpression,
-  isStringLiteral,
+  isPropertyAccessExpression,
   type Node,
 } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
@@ -33,16 +31,25 @@ for (const [key, template] of Object.entries(events)) {
   }
 }
 
-function leaves(tree: object, prefix = ""): string[] {
-  return Object.entries(tree).flatMap(([key, value]) =>
-    typeof value === "string"
-      ? [prefix + key]
-      : leaves(value, `${prefix}${key}.`),
-  );
+const templates = new Map<string, string>();
+function collect(tree: object, prefix = "") {
+  for (const [key, value] of Object.entries(tree)) {
+    if (typeof value === "string") templates.set(prefix + key, value);
+    else collect(value, `${prefix}${key}.`);
+  }
 }
-const unused = new Set(leaves(ui));
-function markUsed(key: string) {
-  unused.delete(key.replace(/^ui\./, ""));
+collect(fixed);
+const unused = new Set(templates.keys());
+const report = process.argv.includes("--report");
+function markUsed(key: string, node: Node) {
+  unused.delete(key);
+  const template = templates.get(key);
+  if (!report || !template) return;
+  const file = node.getSourceFile();
+  const { line } = file.getLineAndCharacterOfPosition(node.getStart());
+  const path = relative(".", file.fileName).replaceAll("\\", "/");
+  const fields = Array.from(template.matchAll(/{{\s*(\w+)/g), (m) => m[1]);
+  console.log(JSON.stringify({ key, path, line: line + 1, template, fields }));
 }
 
 const total = unused.size;
@@ -58,37 +65,46 @@ try {
   const keys: Node[] = [];
   function visit(node: Node) {
     if (
+      isPropertyAccessExpression(node) &&
+      isIdentifier(node.expression) &&
+      node.expression.text === "fixed"
+    ) {
+      let access = node;
+      while (isPropertyAccessExpression(access.parent)) access = access.parent;
+      markUsed(access.getText().slice("fixed.".length), access);
+    }
+    if (
       isCallExpression(node) &&
       isIdentifier(node.expression) &&
-      node.expression.text === "copy" &&
-      node.arguments[1]
+      node.expression.text === "message" &&
+      node.arguments[0]
     )
-      keys.push(node.arguments[1]);
+      keys.push(node.arguments[0]);
     if (
-      isJsxAttribute(node) &&
-      isIdentifier(node.name) &&
-      node.name.text === "i18nKey" &&
-      node.initializer
+      isCallExpression(node) &&
+      isIdentifier(node.expression) &&
+      ["text", "rich"].includes(node.expression.text) &&
+      node.arguments[1]
     ) {
-      const value = isJsxExpression(node.initializer)
-        ? node.initializer.expression
-        : node.initializer;
-      if (value && isStringLiteral(value)) markUsed(value.text);
-      else if (value) keys.push(value);
+      keys.push(node.arguments[1]);
     }
     node.forEachChild(visit);
   }
   for (const path of globSync("apps/web/src/**/*.{ts,tsx}")) {
+    if (resolve(path) === resolve("apps/web/src/shared/i18n/translator.tsx"))
+      continue;
     const file = program.getSourceFile(resolve(path));
     if (!file) throw new Error(`项目中找不到界面源码：${path}`);
     visit(file);
   }
-  for (const type of checker.getTypeAtLocation(keys)) {
+  for (const [index, type] of checker.getTypeAtLocation(keys).entries()) {
+    const node = keys[index];
+    if (!node) throw new Error("文案检查缺少调用位置");
     if (!type) continue;
     if (type.isUnionType() && type.getTypes().length >= total)
       throw new Error("界面文案引用覆盖全部键，请保留具体键名类型");
     for (const part of type.isUnionType() ? type.getTypes() : [type]) {
-      if (part.isStringLiteralType()) markUsed(part.value);
+      if (part.isStringLiteralType()) markUsed(part.value, node);
     }
   }
 } finally {

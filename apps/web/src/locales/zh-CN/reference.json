@@ -1,0 +1,14 @@
+{
+  "archives": {
+    "title": "图鉴"
+  },
+  "contents": {
+    "title": "目录",
+    "search": {
+      "label": "检索目录"
+    }
+  },
+  "rules": {
+    "title": "规则"
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "title": "局域网联机",
+  "room": {
+    "leave": {
+      "prompt": "退出将取消本局，房主退出还会解散房间。确定退出？"
+    },
+    "create": {
+      "action": "创建房间"
+    },
+    "join": {
+      "action": "加入房间"
+    },
+    "invitation": {
+      "cancel": {
+        "action": "取消邀请"
+      },
+      "create": {
+        "action": "邀请玩家"
+      }
+    },
+    "character": {
+      "choosing": {
+        "status": "选角中"
+      },
+      "confirmed": {
+        "status": "已确认"
+      },
+      "waiting": {
+        "status": "等待其它玩家选角"
+      }
+    },
+    "seat": {
+      "empty": {
+        "label": "空座"
+      },
+      "move": {
+        "action": "移到此座"
+      }
+    },
+    "endMatch": {
+      "action": "结束本局并返回大厅"
+    },
+    "controlledSeats": {
+      "action": "查看所控座位"
+    },
+    "host": {
+      "label": "【房主】玩家 {{id, number}}"
+    },
+    "self": {
+      "accessibleName": "我"
+    },
+    "waitForPlayers": {
+      "status": "等待玩家加入"
+    },
+    "offline": {
+      "status": "离线"
+    },
+    "online": {
+      "status": "在线"
+    },
+    "pause": {
+      "status": "玩家离线，对局已暂停"
+    },
+    "player": {
+      "label": "玩家 {{id, number}}"
+    },
+    "return": {
+      "action": "返回房间大厅"
+    },
+    "start": {
+      "action": "开始游戏"
+    },
+    "waitForHost": {
+      "status": "等待房主开始游戏"
+    },
+    "preparing": {
+      "status": "正在准备房间…"
+    }
+  },
+  "connection": {
+    "connecting": {
+      "status": "正在连接…"
+    },
+    "gather": {
+      "error": "浏览器未能生成连接代码。请检查网络连接及 WebRTC 可用性。"
+    },
+    "signal": {
+      "error": "无法应用对方的代码，请双方重新连接并交换本次生成的完整代码。"
+    },
+    "timeout": {
+      "error": "连接超时。请查看联机诊断，确认网络允许设备互访后重新交换代码。"
+    },
+    "unreachable": {
+      "error": "未建立点对点连接。请确认双方在同一局域网，可尝试连接同一个 Wi-Fi 后重新交换代码。详情见联机诊断。"
+    },
+    "failure": {
+      "title": "连接失败"
+    },
+    "pending": {
+      "status": "提交中…"
+    },
+    "retry": {
+      "action": "重试"
+    },
+    "settings": {
+      "title": "连接设置"
+    }
+  },
+  "code": {
+    "copied": {
+      "status": "已复制"
+    },
+    "qr": {
+      "capacity": {
+        "error": "这份代码超过单张二维码容量，请关闭窗口并复制代码。"
+      }
+    }
+  },
+  "diagnostics": {
+    "connect": {
+      "action": "主动连接",
+      "hint": "房主已粘贴或扫描回信码，仍未连接？可以从本机发起连接。"
+    },
+    "copyLog": {
+      "action": "复制诊断日志"
+    },
+    "privacy": {
+      "hint": "日志包含网络地址，请仅发给可信的人。"
+    },
+    "selectLog": {
+      "hint": "已选中日志，请手动复制。"
+    },
+    "title": "联机诊断"
+  },
+  "camera": {
+    "error": "无法打开摄像头。请允许相机访问，并使用 HTTPS 或 localhost。也可以关闭此窗口，改用粘贴。"
+  },
+  "disconnect": {
+    "error": "联机已断开，请重新建房并交换代码。"
+  },
+  "match": {
+    "resolve": {
+      "error": "对局结算出错，联机已结束。请重新建房。"
+    }
+  },
+  "exchange": {
+    "answer": {
+      "title": "分享回信码",
+      "copy": {
+        "action": "复制回信码"
+      },
+      "paste": {
+        "action": "粘贴回信码"
+      },
+      "receive": {
+        "title": "接收回信码"
+      }
+    },
+    "offer": {
+      "copy": {
+        "action": "复制邀请码"
+      },
+      "title": "分享邀请码",
+      "paste": {
+        "action": "粘贴邀请码"
+      },
+      "receive": {
+        "title": "接收邀请码"
+      }
+    },
+    "invalid": {
+      "error": "代码不匹配，请重试。"
+    },
+    "invite": {
+      "title": "发送邀请码"
+    },
+    "join": {
+      "title": "接收邀请码"
+    },
+    "manualCopy": {
+      "action": "手动复制",
+      "hint": "复制下方代码并发给对方。"
+    },
+    "manualPaste": {
+      "action": "手动粘贴",
+      "hint": "粘贴完整代码后自动继续。"
+    },
+    "privacy": {
+      "hint": "仅与可信的人交换代码。"
+    },
+    "qr": {
+      "action": "显示二维码"
+    },
+    "reply": {
+      "title": "发送回信码"
+    },
+    "scan": {
+      "action": "扫码二维码"
+    },
+    "manual": {
+      "title": "手动交换"
+    }
+  },
+  "lan": {
+    "address": {
+      "hint": "默认自动寻址。连接失败时，可补充本机的局域网 IPv4。",
+      "label": "本机局域网 IPv4（可选）",
+      "error": "请填写 192.168、10 或 172.16 至 172.31 网段的有效 IPv4。",
+      "share": {
+        "hint": "分享的代码将包含此 IP。请只分享给可信的好友。"
+      }
+    }
+  },
+  "seatSwap": {
+    "accept": {
+      "action": "同意换座",
+      "accessibleName": "同意与 {{name}} 换座"
+    },
+    "pending": {
+      "status": "换座申请中"
+    },
+    "reject": {
+      "action": "拒绝"
+    },
+    "requested": {
+      "status": "已申请"
+    },
+    "request": {
+      "action": "申请换座"
+    }
+  }
+}

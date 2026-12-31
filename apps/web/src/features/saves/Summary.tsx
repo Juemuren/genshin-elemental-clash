@@ -1,16 +1,23 @@
 import { useTranslation } from "react-i18next";
-import { copy, entity } from "../../game/messages";
+import { entity } from "../../game/messages";
 import type { Snapshot } from "../../game/record";
+import { text } from "../../shared/i18n/translator";
 
 export function Summary({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
   const { record, state } = snapshot;
   return (
     <span>
-      {record.config.mode} · {copy(t, "match.round", { round: state.round })} ·{" "}
+      {record.config.mode} ·{" "}
+      {text(t, "match.round.label", { round: state.round })} ·{" "}
       {state.result
         ? entity(t, "results", state.result)
-        : copy(t, state.decision ? "records.response" : "records.action")}
+        : text(
+            t,
+            state.decision
+              ? "history.record.waitForResponse.status"
+              : "history.record.waitForAction.status",
+          )}
     </span>
   );
 }

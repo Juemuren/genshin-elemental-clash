@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { Match } from "../../features/session";
 import { useMatch } from "../../features/session";
-import { botLabels, copy } from "../../game/messages";
+import { botLabels } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { Button } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import * as S from "./styles";
@@ -20,31 +21,33 @@ export function Observation({
   const takeover = useMatch((s) => s.takeover);
   const { fixed, speed, frozen, acting, bots } = observation;
   const label = (seat: number) =>
-    copy(t, "match.observing", {
+    text(t, "match.observation.seat.label", {
       seat: seat + 1,
-      bot: copy(t, botLabels[bots?.[seat] ?? "idleBot"]),
+      bot: text(t, botLabels[bots?.[seat] ?? "idleBot"]),
     });
   return (
     <S.Controls data-guide="controls">
       <h2>{label(acting)}</h2>
       <S.Actions>
         <Choice
-          label={copy(t, "match.perspective")}
+          label={text(t, "match.observation.perspective.label")}
           value={fixed ?? -1}
           options={[
-            [-1, copy(t, "match.follow")],
+            [-1, text(t, "match.observation.follow.option")],
             ...game.fighters.map((_, i) => [i, label(i)] as const),
           ]}
           onChange={(seat) => observe(seat < 0 ? undefined : seat)}
         />
         <Choice
-          label={copy(t, "match.speed")}
+          label={text(t, "match.observation.speed.label")}
           value={speed}
           options={[0.5, 1, 2, 4].map((n) => [n, `${n}×`] as const)}
           onChange={setSpeed}
         />
         <Button type="button" onClick={() => freeze(!frozen)}>
-          {copy(t, frozen ? "match.continue" : "match.pause")}
+          {frozen
+            ? text(t, "match.observation.resume.action")
+            : text(t, "match.observation.pause.action")}
         </Button>
         {frozen && (
           <Button
@@ -52,7 +55,9 @@ export function Observation({
             disabled={game.fighters[game.seat]?.fighter.dead}
             onClick={takeover}
           >
-            {copy(t, "match.takeover", { seat: game.seat + 1 })}
+            {text(t, "match.observation.takeover.action", {
+              seat: game.seat + 1,
+            })}
           </Button>
         )}
       </S.Actions>

@@ -55,7 +55,7 @@ function select({ cards, count }: Selection) {
 
 1. 在 [策略入口](../../packages/ai/src/index.ts) 导出 `example`。如需模拟思考时间，可在 [Web 决策服务](../../apps/web/src/game/execution/thinking-time.ts) 中用 `withThinkingTime(example, 1000, 1500)` 包装它，分别设置询问和回合行动的最短等待毫秒数。
 2. 在 [房间配置](../../apps/web/src/game/room.ts) 导入策略，向 `botTypes` 添加 `"exampleBot"`，向 `controllers` 添加 `exampleBot: example`。该标识也用于 [存档校验](../../apps/web/src/features/saves/index.ts)，更名会影响旧存档。
-3. 在 [botLabels](../../apps/web/src/game/messages/text.ts) 添加 `exampleBot: "lobby.exampleBot"`，在 [中文文案](../../apps/web/src/features/room/locales/zh-CN.json) 中添加显示名称。[房间选择器](../../apps/web/src/features/room/BotPicker.tsx) 会遍历注册列表。
+3. 在 [botLabels](../../apps/web/src/game/messages/text.ts) 添加 `exampleBot: "setup.bot.example.name"`，在 [中文文案](../../apps/web/src/locales/zh-CN/setup.json) 中添加显示名称并运行 `pnpm generate:i18n`。[房间选择器](../../apps/web/src/features/room/BotPicker.tsx) 会遍历注册列表。
 
 ## 验证
 

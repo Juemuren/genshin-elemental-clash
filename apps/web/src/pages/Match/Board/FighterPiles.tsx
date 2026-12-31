@@ -1,7 +1,8 @@
 import type { VisibleSeat } from "@gec/controllers/types";
 import { isKnownCard } from "@gec/engine/types";
 import { useTranslation } from "react-i18next";
-import { copy, entity } from "../../../game/messages";
+import { entity } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { cardDetails } from "../Hand/CardButton";
 import * as S from "../styles";
 import type { DetailBinding } from "../useDetails";
@@ -19,11 +20,14 @@ export function FighterPiles({
   const judgments = piles.判定区 ?? [];
   if (!judgments.length) return null;
   return (
-    <S.Zone data-region="piles" aria-label={copy(t, "match.zone.judgment")}>
+    <S.Zone
+      data-region="piles"
+      aria-label={text(t, "match.zone.judgment.label")}
+    >
       {judgments.map((card) => {
         const name = isKnownCard(card)
           ? entity(t, "cards", card.kind, "name")
-          : copy(t, "card.faceDownCard");
+          : text(t, "card.faceDown.name");
         return (
           <S.ZoneCard
             type="button"
@@ -57,7 +61,7 @@ export function CharacterPiles({
   return (
     <S.Zone
       data-region="piles"
-      aria-label={copy(t, "match.zone.aboveCharacter")}
+      aria-label={text(t, "match.zone.aboveCharacter.label")}
     >
       {entries.map(([name, cards]) => (
         <S.ZoneCard

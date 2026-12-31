@@ -1,7 +1,7 @@
 import { cards } from "@gec/content/cards";
 import type { ReactNode } from "react";
-import { Trans } from "react-i18next";
-import { copy, entity, formatMessage } from "../../../game/messages";
+import { entity, formatMessage } from "../../../game/messages";
+import { rich, text } from "../../../shared/i18n/translator";
 import { Button } from "../../../shared/ui/Button";
 import { CardButton } from "../Hand/CardButton";
 import { CardRow, rowWidth } from "../Hand/CardRow";
@@ -119,7 +119,7 @@ export function ActionBar({
       {rows.map(({ area, label, cards }) => (
         <S.PreviewZone data-review="" key={area} aria-label={label}>
           <strong>
-            {copy(t, "match.action.previewZone", {
+            {text(t, "match.selection.previewZone.label", {
               label,
               count: cards.length,
             })}
@@ -184,7 +184,9 @@ export function ActionBar({
       inert={help}
       data-guide="controls"
       data-card-preview={hasPreview || undefined}
-      aria-label={hasPreview ? copy(t, "match.action.preview") : undefined}
+      aria-label={
+        hasPreview ? text(t, "match.selection.preview.action") : undefined
+      }
     >
       <h2 aria-live="polite">{renderHeading()}</h2>
       {response !== undefined &&
@@ -194,7 +196,7 @@ export function ActionBar({
         )}
       {selectedSkill && !direct && conversion && !choices.length && (
         <p>
-          {copy(t, "match.skill.conversion", {
+          {text(t, "match.skill.conversion.label", {
             card: entity(t, "cards", conversion, "name"),
           })}
         </p>
@@ -204,28 +206,28 @@ export function ActionBar({
         <p>{renderPrompt(prompt)}</p>
       )}
       {activation && !selectedSkill && (
-        <p>{copy(t, "match.skill.selectSkill")}</p>
+        <p>{text(t, "match.skill.selectSkill.prompt")}</p>
       )}
       {phase.help && !game.decision && !selectedSkill && (
-        <p>{copy(t, phase.help)}</p>
+        <p>{text(t, phase.help)}</p>
       )}
       {(targetOffers.seats.length > 1 ||
         (targetOffers.seats.length === 1 &&
           targetOffers.selected.length === 0)) && (
-        <p>{copy(t, "match.action.pickSeat")}</p>
+        <p>{text(t, "match.selection.pickSeat.prompt")}</p>
       )}
       {selectable?.selection && (
         <p>
           {counts.length > 1
-            ? copy(t, "match.action.allowedCounts", {
+            ? text(t, "match.selection.allowedCounts.status", {
                 count: picked.length,
                 counts: counts.join("、"),
               })
-            : copy(
+            : text(
                 t,
                 orderedSelection
-                  ? "match.action.orderedSelection"
-                  : "match.action.selected",
+                  ? "match.selection.orderedSelection.status"
+                  : "match.selection.selected.status",
                 {
                   count: picked.length,
                   total: selectable.selection.count,
@@ -252,7 +254,7 @@ export function ActionBar({
             <OptionButton
               {...optionProps}
               preview={apPreview(
-                copy(t, "match.apCost", { cost: count }),
+                text(t, "match.ap.cost.label", { cost: count }),
                 count,
               )}
               type="button"
@@ -297,7 +299,7 @@ export function ActionBar({
               }}
             >
               {as
-                ? copy(t, "match.skill.conversion", {
+                ? text(t, "match.skill.conversion.label", {
                     card: entity(t, "cards", as, "name"),
                   })
                 : renderPrompt(offer.label, offerTargets(offer))}
@@ -319,13 +321,13 @@ export function ActionBar({
         {interaction.buttons.map((offer) => {
           const renderOffer = () => {
             if (offer.label.kind === "targetOption") {
-              return copy(t, "match.action.confirmTarget");
+              return text(t, "match.selection.confirmTarget.action");
             }
             if (offerTargets(offer)?.length) {
-              return copy(t, "match.action.useSelectedCard");
+              return text(t, "match.selection.useSelectedCard.action");
             }
             if (offer.label.kind === "skill") {
-              return copy(t, "match.skill.useSkill", {
+              return text(t, "match.skill.useSkill.action", {
                 skill: entity(t, "skills", offer.label.skill, "name"),
               });
             }
@@ -367,13 +369,13 @@ export function ActionBar({
             state.kind === "selection" &&
             actions.some((o) => o.selection))) && (
           <button type="button" onClick={reset}>
-            {copy(t, "match.action.cancel")}
+            {text(t, "match.selection.cancel.action")}
           </button>
         )}
       </S.Actions>
       {nav.multi && (
         <span>
-          {copy(t, "match.action.selectedTargets", {
+          {text(t, "match.selection.selectedTargets.status", {
             count: nav.selected.length,
           })}
         </span>
@@ -382,7 +384,7 @@ export function ActionBar({
         picked.length > 0 &&
         !counts.includes(picked.length) &&
         confirmation.kind === "pending" && (
-          <small>{copy(t, "control.adjust")}</small>
+          <small>{text(t, "match.selection.adjust.hint")}</small>
         )}
 
       {error && <p role="alert">{formatMessage(t, error)}</p>}
@@ -400,14 +402,14 @@ function EndConfirmation({
 }) {
   return (
     <S.Controls data-hint-area="controls" data-guide="controls">
-      <h2>{copy(t, "match.action.endPlay.confirmation")}</h2>
+      <h2>{text(t, "match.phase.play.end.prompt")}</h2>
       <S.Actions data-actions="">
         <Button type="button" data-hint-keys="accept" onClick={confirm}>
-          {copy(t, "common.confirm")}
+          {text(t, "shared.confirm.action")}
           <span data-key-slot="" />
         </Button>
         <button data-hint-keys="back" type="button" onClick={cancel}>
-          {copy(t, "common.cancel")}
+          {text(t, "shared.cancel.action")}
           <span data-key-slot="" />
         </button>
       </S.Actions>
@@ -439,10 +441,12 @@ function Waiting({
       data-hint-area="controls"
       data-guide="controls"
       data-card-preview={hasPreview || undefined}
-      aria-label={hasPreview ? copy(t, "match.action.preview") : undefined}
+      aria-label={
+        hasPreview ? text(t, "match.selection.preview.action") : undefined
+      }
     >
       <h2 aria-live="polite">
-        {copy(t, "match.waitingForSeat", { seat: waitingFor + 1 })}
+        {text(t, "match.waitForSeat.status", { seat: waitingFor + 1 })}
       </h2>
       {preview}
       {perspectives && (
@@ -455,7 +459,7 @@ function Waiting({
               disabled={seat === currentSeat}
               onClick={() => switchSeat(seat)}
             >
-              {copy(t, "match.viewSeat", { seat: seat + 1 })}
+              {text(t, "match.viewSeat.action", { seat: seat + 1 })}
             </Button>
           ))}
         </S.Actions>
@@ -488,25 +492,25 @@ function CardTarget({
   return (
     <S.Controls data-hint-area="controls" data-guide="controls" inert={help}>
       <h2 aria-live="polite">
-        {cardPlay.ready || !selectedCard ? (
-          copy(t, "match.action.confirmCardUse")
-        ) : (
-          <Trans
-            i18nKey="ui.match.action.chooseNamedCardTarget"
-            components={{
-              face: (
-                <EventMessage
-                  event={{ message: { kind: "card", face: selectedCard } }}
-                />
-              ),
-            }}
-          />
-        )}
+        {cardPlay.ready || !selectedCard
+          ? text(t, "match.selection.confirmCardUse.action")
+          : rich(
+              t,
+              "match.selection.chooseNamedCardTarget.prompt",
+              {},
+              {
+                face: (
+                  <EventMessage
+                    event={{ message: { kind: "card", face: selectedCard } }}
+                  />
+                ),
+              },
+            )}
       </h2>
       <S.Actions data-actions="">
         {multi && (
           <span>
-            {copy(t, "match.action.selectedTargets", {
+            {text(t, "match.selection.selectedTargets.status", {
               count,
             })}
           </span>
@@ -515,7 +519,7 @@ function CardTarget({
           selectedKind &&
           cards[selectedKind]?.template.类型 !== "装备牌" && (
             <span aria-live="polite">
-              {copy(t, "match.apCost", { cost: cardPlay.cost })}
+              {text(t, "match.ap.cost.label", { cost: cardPlay.cost })}
             </span>
           )}
         <Button
@@ -525,11 +529,11 @@ function CardTarget({
           data-hint-keys="accept"
           onClick={cardPlay.confirm}
         >
-          {copy(t, "match.action.useSelectedCard")}
+          {text(t, "match.selection.useSelectedCard.action")}
           <span data-key-slot="" />
         </Button>
         <button type="button" onClick={cardPlay.cancel}>
-          {copy(t, "match.action.cancel")}
+          {text(t, "match.selection.cancel.action")}
         </button>
       </S.Actions>
 

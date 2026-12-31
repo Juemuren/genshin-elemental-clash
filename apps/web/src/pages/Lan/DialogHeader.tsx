@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { useRoom } from "../../features/session/multiplayer";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { CloseButton } from "../../shared/ui/Button";
 import { HelpTip } from "../../shared/ui/HelpTip";
 import { PanelHeader } from "../../shared/ui/Panel";
@@ -23,10 +23,10 @@ export function DialogHeader({
       {hint && (
         <HelpTip
           text={hint}
-          label={copy(t, "common.helpLabel", { label: title })}
+          label={text(t, "shared.help.accessibleName", { label: title })}
         />
       )}
-      <CloseButton label={copy(t, "common.close")} onClick={close} />
+      <CloseButton label={text(t, "shared.close.action")} onClick={close} />
     </PanelHeader>
   );
 }

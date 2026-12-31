@@ -1,0 +1,742 @@
+{
+  "progress": {
+    "save": {
+      "error": "无法将通关进度保存到浏览器，刷新或关闭页面后将丢失本次通关进度"
+    }
+  },
+  "settings": {
+    "save": {
+      "error": "无法将设置保存到浏览器，本次修改仅在刷新或关闭页面前生效"
+    },
+    "title": "设置",
+    "aiSettings": {
+      "title": "人机"
+    },
+    "aspectRatio": {
+      "label": "宽高比"
+    },
+    "aspectRatioAuto": {
+      "option": "自适应"
+    },
+    "autoSelectTarget": {
+      "label": "自动选择目标",
+      "hint": "只有一个目标时会自动选择该目标"
+    },
+    "autoSelectTargetHelp": {
+      "accessibleName": "自动选择目标说明"
+    },
+    "boss": {
+      "configure": {
+        "action": "老板键配置"
+      },
+      "customUrl": {
+        "option": "自定义网址"
+      },
+      "destination": {
+        "label": "跳转目标"
+      },
+      "feishu": {
+        "option": "飞书文档"
+      },
+      "google": {
+        "option": "Google Docs"
+      },
+      "hint": "在老板路过时一键把当前标签页替换为指定网站，以掩盖摸鱼事实。无需开启键盘控制。单机对局有自动存档，联机对局会被断开。",
+      "invalidUrl": {
+        "error": "请输入完整的 HTTP 或 HTTPS 网址，网址中不能包含账号或密码。"
+      },
+      "jump": {
+        "action": "测试跳转"
+      },
+      "microsoft": {
+        "option": "Microsoft 365"
+      },
+      "name": "老板键",
+      "record": {
+        "label": "请按键（Esc 取消）"
+      },
+      "replace": {
+        "hint": "开启后，浏览器后退会跳过当前游戏页面。关闭后，可后退返回游戏。"
+      },
+      "replaceHistory": {
+        "label": "替换当前历史记录"
+      },
+      "shortcut": {
+        "label": "快捷键"
+      },
+      "tencent": {
+        "option": "腾讯文档"
+      },
+      "unsupported": {
+        "error": "请用 F1–F12，或按住 Ctrl、Alt、Meta 之一再按字母、数字或反引号。请避开浏览器快捷键。"
+      },
+      "wps": {
+        "option": "金山文档"
+      }
+    },
+    "bots": {
+      "seconds": {
+        "label": "{{seconds, number}} 秒"
+      }
+    },
+    "configure": {
+      "action": "配置"
+    },
+    "controlSettings": {
+      "title": "操作"
+    },
+    "forceLandscape": {
+      "label": "强制横屏"
+    },
+    "fullscreen": {
+      "label": "全屏"
+    },
+    "fullscreenFailed": {
+      "error": "无法切换全屏，请重试"
+    },
+    "fullscreenUnavailable": {
+      "status": "当前浏览器或页面不支持全屏"
+    },
+    "gamepad": {
+      "label": "手柄控制"
+    },
+    "help": {
+      "accessibleName": "{{label}} 说明"
+    },
+    "hints": {
+      "auto": {
+        "option": "自动"
+      },
+      "gamepad": {
+        "option": "手柄"
+      },
+      "keyboard": {
+        "option": "键盘"
+      },
+      "none": {
+        "option": "无"
+      },
+      "label": "键位提示"
+    },
+    "interfaceSettings": {
+      "title": "界面"
+    },
+    "keyboard": {
+      "label": "键盘控制"
+    },
+    "llm": {
+      "answer": {
+        "option": "响应或放弃"
+      },
+      "apiKey": {
+        "label": "API Key"
+      },
+      "apply": {
+        "action": "应用参数"
+      },
+      "applyConfig": {
+        "action": "应用配置"
+      },
+      "authError": {
+        "error": "密钥无效或无权使用该模型。"
+      },
+      "badReply": {
+        "error": "服务未返回有效回复。"
+      },
+      "balanced": {
+        "option": "均衡"
+      },
+      "baseHelp": {
+        "hint": "自定义 API 的 HTTPS 地址需包含服务要求的版本路径。发送请求时会自动追加 /chat/completions。"
+      },
+      "baseUrl": {
+        "label": "基础地址"
+      },
+      "battlePlaceholder": {
+        "placeholder": "描述对手的目标和打法"
+      },
+      "battlePrompt": {
+        "label": "对战提示词"
+      },
+      "battleSample": {
+        "label": "实战"
+      },
+      "battleStyle": {
+        "label": "对战风格"
+      },
+      "beforeDownload": {
+        "hint": "首次下载需数 GB 流量。"
+      },
+      "browser": {
+        "option": "浏览器内置 LLM"
+      },
+      "browserSetup": {
+        "hint": "请查看所用浏览器的官方指南，确认设备是否支持 Prompt API；如果支持，按说明启用 Prompt API 后重新检测。"
+      },
+      "business": {
+        "option": "商务型"
+      },
+      "calm": {
+        "option": "沉稳型"
+      },
+      "cancelled": {
+        "status": "已取消"
+      },
+      "chatEnabled": {
+        "label": "对局聊天"
+      },
+      "chatHelp": {
+        "hint": "对局聊天说明"
+      },
+      "chat": {
+        "hint": "允许模型在行动时向所有玩家发言。开启后可在「聊天风格」中设置语气。"
+      },
+      "chatPrompt": {
+        "label": "聊天提示词"
+      },
+      "chatStyle": {
+        "label": "聊天风格"
+      },
+      "checking": {
+        "status": "检测中…"
+      },
+      "chrome": {
+        "label": "Google Chrome"
+      },
+      "clearKey": {
+        "action": "清除密钥"
+      },
+      "configure": {
+        "action": "配置 LLM"
+      },
+      "constraint": {
+        "label": "JSON Schema"
+      },
+      "context": {
+        "label": "上下文档位",
+        "hint": "「自动」会选择模型能处理的最高档位。如果无法判断模型的上下文容量，则从「相关规则与图鉴」开始尝试，超出容量后自动降档。",
+        "auto": {
+          "option": "自动"
+        },
+        "core": {
+          "option": "核心规则"
+        },
+        "focused": {
+          "option": "相关规则与图鉴"
+        },
+        "full": {
+          "option": "完整规则与图鉴"
+        },
+        "minimal": {
+          "option": "仅局面与决策"
+        }
+      },
+      "contextHelp": {
+        "hint": "上下文档位说明"
+      },
+      "creative": {
+        "option": "创意"
+      },
+      "custom": {
+        "option": "自定义"
+      },
+      "customApi": {
+        "option": "自定义 API"
+      },
+      "deepseek": {
+        "option": "DeepSeek"
+      },
+      "default": {
+        "option": "默认"
+      },
+      "defensive": {
+        "option": "防守型"
+      },
+      "detect": {
+        "hint": "正在检测浏览器支持情况。"
+      },
+      "diagnostics": {
+        "hint": "请对照浏览器的官方指南，确认设备是否满足模型的运行要求。"
+      },
+      "disabled": {
+        "option": "关闭"
+      },
+      "discard": {
+        "option": "弃牌"
+      },
+      "download": {
+        "action": "下载模型"
+      },
+      "downloadable": {
+        "status": "待下载"
+      },
+      "downloading": {
+        "status": "下载中"
+      },
+      "draw": {
+        "option": "摸牌"
+      },
+      "edge": {
+        "label": "Microsoft Edge"
+      },
+      "editCopy": {
+        "action": "复制到自定义"
+      },
+      "effort": {
+        "label": "思考强度"
+      },
+      "effortHelp": {
+        "hint": "可选档位取决于模型，默认沿用服务设置。降低思考强度或关闭思考通常能缩短响应时间。"
+      },
+      "elapsed": {
+        "label": "耗时 {{ms, number}} ms"
+      },
+      "emptyResponse": {
+        "status": "（空回复）"
+      },
+      "example": {
+        "label": "测试用例"
+      },
+      "expand": {
+        "action": "放大查看"
+      },
+      "failed": {
+        "status": "加载失败"
+      },
+      "failedFallback": {
+        "error": "调用失败，本次由基础人机接手。"
+      },
+      "follow": {
+        "action": "查看进度"
+      },
+      "friendly": {
+        "option": "友善型"
+      },
+      "high": {
+        "option": "高"
+      },
+      "hint": "基于大语言模型的人机。启用后还需要配置模型，才可在房间中选择 LLM 人机。决策失败时，会由基础人机接手这次操作。",
+      "httpError": {
+        "error": "请求失败 · HTTP"
+      },
+      "illegal": {
+        "status": "操作不合法"
+      },
+      "inProgress": {
+        "hint": "查看模型下载进度。"
+      },
+      "insecure": {
+        "status": "需要安全连接"
+      },
+      "invalidBase": {
+        "error": "请输入不含凭据、查询参数或片段的 HTTPS 地址。"
+      },
+      "invalidFallback": {
+        "error": "操作无效，本次由基础人机接手。"
+      },
+      "invalidLocal": {
+        "error": "请输入使用 localhost、127.0.0.1 或 [::1] 的 HTTP 或 HTTPS 地址。"
+      },
+      "keyHelp": {
+        "hint": "密钥只保存在当前页面的内存中，刷新页面或切换来源时会清除。"
+      },
+      "legal": {
+        "status": "引擎校验通过"
+      },
+      "limitHelp": {
+        "hint": "每次回复的 Token 数量上限，包含思考用量。可填写正整数，留空时使用服务默认值。上限过低可能导致回复被截断。"
+      },
+      "loadError": {
+        "hint": "检查网络、下载权限和磁盘空间。"
+      },
+      "loading": {
+        "status": "加载中…"
+      },
+      "local": {
+        "option": "本地服务 LLM"
+      },
+      "localDenied": {
+        "error": "本机服务拒绝访问，请检查是否允许当前网页来源。"
+      },
+      "localHelp": {
+        "hint": "自定义 API 仅支持本机回环地址。填写端口和服务要求的版本路径，发送时会自动追加 /chat/completions。"
+      },
+      "localMissing": {
+        "error": "未找到模型或接口，请核对已安装的模型名称和基础地址的版本路径。"
+      },
+      "localNetwork": {
+        "error": "请检查本机服务是否启动、端口是否正确，以及浏览器本地网络权限和服务跨域设置。"
+      },
+      "low": {
+        "option": "低"
+      },
+      "max": {
+        "option": "最高"
+      },
+      "medium": {
+        "option": "中"
+      },
+      "memory": {
+        "label": "对局记忆",
+        "hint": "让模型参考本局中自己最近的操作和随后的局面变化。"
+      },
+      "memoryHelp": {
+        "hint": "对局记忆说明"
+      },
+      "mismatch": {
+        "status": "不符合 Schema"
+      },
+      "missingApi": {
+        "status": "未检测到 Prompt API"
+      },
+      "modelAuthError": {
+        "error": "无法获取模型列表，请检查密钥和访问权限。"
+      },
+      "modelChoose": {
+        "label": "选择模型"
+      },
+      "modelEmpty": {
+        "error": "未发现模型"
+      },
+      "modelFailed": {
+        "error": "获取列表失败"
+      },
+      "modelManual": {
+        "label": "手动输入模型名称"
+      },
+      "modelName": {
+        "label": "模型名称"
+      },
+      "modelRefresh": {
+        "action": "刷新模型列表"
+      },
+      "mostCreative": {
+        "option": "最具创意"
+      },
+      "mostPredictable": {
+        "option": "最稳定"
+      },
+      "name": "LLM",
+      "networkError": {
+        "error": "连接失败，请检查服务地址和跨域设置。"
+      },
+      "none": {
+        "option": "未选择模型"
+      },
+      "notJson": {
+        "status": "回复不是 JSON"
+      },
+      "notReady": {
+        "label": "模型就绪后可测试"
+      },
+      "off": {
+        "status": "未配置"
+      },
+      "offensive": {
+        "option": "进攻型"
+      },
+      "ollama": {
+        "option": "Ollama"
+      },
+      "openai": {
+        "option": "OpenAI"
+      },
+      "optional": {
+        "label": "留空时不限制输出格式"
+      },
+      "passed": {
+        "status": "Schema 校验通过"
+      },
+      "play": {
+        "option": "出牌或结束"
+      },
+      "predictable": {
+        "option": "稳定"
+      },
+      "probe": {
+        "label": "模型测试"
+      },
+      "probeFailed": {
+        "status": "调用失败"
+      },
+      "progress": {
+        "label": "模型下载进度"
+      },
+      "prompt": {
+        "label": "Prompt"
+      },
+      "provider": {
+        "label": "模型来源"
+      },
+      "rateLimit": {
+        "error": "请检查请求频率和剩余额度。"
+      },
+      "ready": {
+        "status": "已就绪"
+      },
+      "reasoningTokens": {
+        "label": "（含思考 {{count, number}}）"
+      },
+      "received": {
+        "status": "已收到回复"
+      },
+      "recheck": {
+        "action": "重新检测"
+      },
+      "remote": {
+        "option": "远程 LLM"
+      },
+      "remoteNotice": {
+        "hint": "远程测试可能计费"
+      },
+      "resetSampling": {
+        "action": "恢复默认采样"
+      },
+      "resume": {
+        "hint": "重新检测下载状态。"
+      },
+      "run": {
+        "action": "运行测试"
+      },
+      "running": {
+        "status": "测试中…"
+      },
+      "sample": {
+        "option": "实战样本"
+      },
+      "sampleHelp": {
+        "hint": "普通用例使用模拟 Prompt，只校验回复格式。实战样本按真实流程生成实战 Prompt，还会用游戏引擎校验操作是否合法。"
+      },
+      "sampling": {
+        "label": "采样"
+      },
+      "schemaError": {
+        "status": "Schema 无效"
+      },
+      "securePage": {
+        "hint": "请通过 HTTPS 或 localhost 打开游戏。"
+      },
+      "selectProvider": {
+        "hint": "选择模型来源后自动检测。"
+      },
+      "servicePreset": {
+        "label": "服务预设"
+      },
+      "simulated": {
+        "label": "模拟"
+      },
+      "slightlyCreative": {
+        "option": "偏创意"
+      },
+      "slightlyPredictable": {
+        "option": "偏稳定"
+      },
+      "sport": {
+        "option": "运动型"
+      },
+      "start": {
+        "hint": "可在房间中选择 LLM 人机。"
+      },
+      "stylePreset": {
+        "label": "风格预设"
+      },
+      "tempHelp": {
+        "hint": "模型支持时可设置为 0 到 2，留空时使用服务默认值。"
+      },
+      "temperature": {
+        "label": "温度"
+      },
+      "testTimeout": {
+        "error": "测试超时，可能已计费。"
+      },
+      "timeout": {
+        "label": "决策超时"
+      },
+      "timeoutFallback": {
+        "error": "响应超时，本次由基础人机接手。"
+      },
+      "title": "模型工作台",
+      "tokenLimit": {
+        "label": "输出上限"
+      },
+      "tokens": {
+        "label": "Token 用量"
+      },
+      "topK": {
+        "label": "Top-K"
+      },
+      "unavailable": {
+        "status": "模型不可用"
+      },
+      "unknownUsage": {
+        "status": "未知"
+      },
+      "wait": {
+        "hint": "关闭工作台后，模型会继续加载。"
+      },
+      "witty": {
+        "option": "幽默型"
+      },
+      "xhigh": {
+        "option": "极高"
+      }
+    },
+    "mcts": {
+      "configure": {
+        "action": "配置 MCTS"
+      },
+      "depth": {
+        "label": "搜索深度",
+        "hint": "每次模拟中向前推演的步数上限，包含响应和选牌。"
+      },
+      "exploration": {
+        "label": "探索系数",
+        "hint": "数值越大，越倾向于尝试新的策略；数值越小，越倾向于沿用目前表现较好的策略。"
+      },
+      "hint": "基于蒙特卡洛树搜索的人机。启用后，即可在房间中选择 MCTS 人机。决策失败时，会由基础人机接手这次操作。",
+      "iterations": {
+        "label": "模拟次数",
+        "hint": "每次决策中模拟的次数上限。次数越多，通常耗时越长。"
+      },
+      "name": "MCTS",
+      "reset": {
+        "action": "恢复默认"
+      },
+      "seconds": {
+        "label": "决策时限",
+        "hint": "每次决策的时间上限。达到时限后采用已有的搜索结果，若无可用结果则由基础人机接手这次操作。"
+      },
+      "title": "MCTS 配置"
+    }
+  },
+  "name": "原神杀",
+  "english": {
+    "name": "ELEMENTAL CLASH"
+  },
+  "install": {
+    "accepted": {
+      "status": "已确认安装，请查看系统提示。"
+    },
+    "error": "无法打开安装窗口，请尝试手动安装。",
+    "guide": {
+      "title": "安装指南",
+      "description": "iPhone / iPad\n用 Safari 打开本页，选择「分享」→「添加到主屏幕」→「添加」。\n\nPC / Android\n在浏览器地址栏或菜单中选择「安装应用」或「添加到主屏幕」。"
+    },
+    "action": "安装应用",
+    "complete": {
+      "status": "已安装"
+    },
+    "pending": {
+      "status": "等待确认…"
+    }
+  },
+  "download": {
+    "archives": {
+      "name": "游戏图鉴"
+    },
+    "deck": {
+      "name": "实体卡套装"
+    },
+    "title": "资源下载",
+    "rules": {
+      "name": "游戏规则"
+    }
+  },
+  "update": {
+    "available": {
+      "status": "发现新版本 {{build}}，点击刷新。"
+    },
+    "check": {
+      "action": "检查更新",
+      "error": "无法检查更新，请稍后重试。",
+      "title": "检查更新"
+    },
+    "checking": {
+      "status": "正在检查更新…"
+    },
+    "latest": {
+      "status": "已是最新版本"
+    },
+    "refresh": {
+      "action": "刷新"
+    }
+  },
+  "feedback": {
+    "action": "问题反馈"
+  },
+  "license": {
+    "action": "使用许可"
+  },
+  "repository": {
+    "action": "源码仓库"
+  },
+  "about": {
+    "title": "关于"
+  },
+  "description": "原神杀是《原神》的非官方同人策略卡牌游戏，支持单机和局域网联机，可直接在浏览器中游玩。",
+  "input": {
+    "details": {
+      "action": "详情"
+    },
+    "disabled": {
+      "status": "不可用"
+    },
+    "drop": {
+      "action": "放下"
+    },
+    "exchange": {
+      "action": "交换"
+    },
+    "exitEdit": {
+      "action": "退出编辑"
+    },
+    "edit": {
+      "action": "编辑"
+    },
+    "insert": {
+      "action": "插入"
+    },
+    "lane": {
+      "action": "切换槽位"
+    },
+    "move": {
+      "action": "移动"
+    },
+    "open": {
+      "action": "打开"
+    },
+    "position": {
+      "action": "调整位置"
+    },
+    "region": {
+      "action": "切换区域"
+    },
+    "scroll": {
+      "action": "滚动"
+    },
+    "select": {
+      "action": "选择"
+    },
+    "selected": {
+      "status": "已选中"
+    },
+    "speed": {
+      "action": "调速"
+    },
+    "switch": {
+      "action": "切换"
+    },
+    "take": {
+      "action": "拿起"
+    },
+    "toggle": {
+      "action": "切换开关"
+    },
+    "unavailable": {
+      "hint": "当前步骤无法使用此项"
+    },
+    "unselected": {
+      "status": "未选中"
+    }
+  }
+}

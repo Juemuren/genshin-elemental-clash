@@ -8,18 +8,18 @@ import {
   downloadSnapshot,
   Summary,
 } from "../../features/saves/Summary";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { choiceField } from "../../shared/styles/choiceField";
 import { radius, spacing } from "../../shared/styles/tokens";
 import { Button, ButtonIcon, IconButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 
 const categoryLabels = {
-  all: "records.all",
-  auto: "records.auto",
-  manual: "records.manual",
-  replay: "records.replay",
-  unreadable: "records.unreadable",
+  all: "history.filter.all.option",
+  auto: "history.save.auto.name",
+  manual: "history.save.manual.name",
+  replay: "history.replay.name",
+  unreadable: "history.isolation.name",
 } as const;
 
 const page = css({
@@ -159,13 +159,15 @@ export function Records({
               if (discard()) setDeleting(undefined);
             }}
           >
-            {copy(
+            {text(
               t,
-              key === clearAll ? "records.confirmClear" : "records.confirm",
+              key === clearAll
+                ? "history.clear.confirm.action"
+                : "history.record.delete.confirm.action",
             )}
           </Button>
           <Button type="button" onClick={() => setDeleting(undefined)}>
-            {copy(t, "common.cancel")}
+            {text(t, "shared.cancel.action")}
           </Button>
         </>
       );
@@ -178,14 +180,14 @@ export function Records({
           onClick={() => setDeleting(clearAll)}
         >
           <ButtonIcon icon={Trash2} />
-          {copy(t, "records.clearUnreadable")}
+          {text(t, "history.isolation.clear.action")}
         </Button>
       );
     }
     return (
       <IconButton
         icon={Trash2}
-        label={copy(t, "records.remove")}
+        label={text(t, "history.record.delete.action")}
         onClick={() => {
           setEditing(undefined);
           setDeleting(key);
@@ -196,14 +198,14 @@ export function Records({
   return (
     <section data-hint-area="" css={page}>
       <header>
-        <h1>{copy(t, "records.title")}</h1>
+        <h1>{text(t, "history.title")}</h1>
         {invalid ? (
-          <p role="alert">{copy(t, "records.invalid")}</p>
+          <p role="alert">{text(t, "history.record.import.error")}</p>
         ) : (
-          <small>{copy(t, "records.tip")}</small>
+          <small>{text(t, "history.storage.hint")}</small>
         )}
       </header>
-      <nav data-region="filters" aria-label={copy(t, "records.filter")}>
+      <nav data-region="filters" aria-label={text(t, "history.filter.label")}>
         {filters.map((key) =>
           key !== "unreadable" || unreadable.length > 0 ? (
             <Button
@@ -216,7 +218,7 @@ export function Records({
                 setDeleting(undefined);
               }}
             >
-              {copy(t, categoryLabels[key])}
+              {text(t, categoryLabels[key])}
               {key === "unreadable" && ` (${unreadable.length})`}
             </Button>
           ) : null,
@@ -231,11 +233,11 @@ export function Records({
             })
           ) : (
             <Choice
-              label={copy(t, "records.sort")}
+              label={text(t, "history.sort.label")}
               value={oldest ? "oldest" : "latest"}
               options={[
-                ["latest", copy(t, "records.latest")],
-                ["oldest", copy(t, "records.oldest")],
+                ["latest", text(t, "history.sort.latest.option")],
+                ["oldest", text(t, "history.sort.oldest.option")],
               ]}
               onChange={(key) => setOldest(key === "oldest")}
             />
@@ -253,30 +255,35 @@ export function Records({
           />
           <Button type="button" onClick={() => input.current?.click()}>
             <ButtonIcon icon={Upload} />
-            {copy(t, "records.import")}
+            {text(t, "history.record.import.action")}
           </Button>
         </div>
       </nav>
       <section>
         {!visible.length && !damaged.length && (
-          <p>{copy(t, "records.empty")}</p>
+          <p>{text(t, "history.empty.status")}</p>
         )}
         {damaged.map(({ key, raw, auto }, i) => (
           <article data-region={key} key={key}>
-            <b>{copy(t, auto ? "records.auto" : "records.unreadable")}</b>
+            <b>
+              {text(
+                t,
+                auto ? "history.save.auto.name" : "history.isolation.name",
+              )}
+            </b>
             <div>
-              {copy(t, "records.unavailable")} ·{" "}
+              {text(t, "history.record.read.error")} ·{" "}
               {Math.ceil(new Blob([raw]).size / 1024)} KB
             </div>
             <Button type="button" onClick={() => void recover(key, raw)}>
-              {copy(t, "records.recover")}
+              {text(t, "history.isolation.recover.action")}
             </Button>
             <Button
               type="button"
               onClick={() => download(raw, `record-${i + 1}.json`)}
             >
               <ButtonIcon icon={Download} />
-              {copy(t, "records.export")}
+              {text(t, "history.record.export.action")}
             </Button>
             {deletion(key, () => {
               if (!discardUnreadable(key)) return false;
@@ -290,7 +297,7 @@ export function Records({
           const kind = category(entry);
           return (
             <article data-region={id} key={id}>
-              <b>{copy(t, categoryLabels[kind])}</b>
+              <b>{text(t, categoryLabels[kind])}</b>
               <div>
                 {entry.name && <strong title={entry.name}>{entry.name}</strong>}
                 <Summary snapshot={snapshot} />
@@ -299,7 +306,7 @@ export function Records({
                     hour12: false,
                   })}{" "}
                   ·{" "}
-                  {copy(t, "records.count", {
+                  {text(t, "history.record.steps.label", {
                     count: snapshot.record.commands.length,
                   })}
                 </small>
@@ -312,17 +319,17 @@ export function Records({
                   }}
                 >
                   <input
-                    aria-label={copy(t, "records.name")}
-                    placeholder={copy(t, "records.name")}
+                    aria-label={text(t, "history.save.name.label")}
+                    placeholder={text(t, "history.save.name.label")}
                     value={name}
                     maxLength={32}
                     onChange={(e) => setName(e.target.value)}
                   />
                   <Button type="submit" variant="primary">
-                    {copy(t, "records.confirmName")}
+                    {text(t, "history.record.rename.action")}
                   </Button>
                   <Button type="button" onClick={() => setEditing(undefined)}>
-                    {copy(t, "common.cancel")}
+                    {text(t, "shared.cancel.action")}
                   </Button>
                 </form>
               ) : (
@@ -332,15 +339,17 @@ export function Records({
                     variant="primary"
                     onClick={() => open(entry)}
                   >
-                    {copy(
+                    {text(
                       t,
-                      kind === "replay" ? "records.watch" : "records.open",
+                      kind === "replay"
+                        ? "history.replay.watch.action"
+                        : "history.save.load.action",
                     )}
                   </Button>
                   {kind === "manual" && (
                     <IconButton
                       icon={Pencil}
-                      label={copy(t, "records.rename")}
+                      label={text(t, "history.record.rename.open.action")}
                       onClick={() => {
                         setDeleting(undefined);
                         setName(entry.name ?? "");
@@ -353,7 +362,7 @@ export function Records({
                     onClick={() => downloadSnapshot(snapshot, time)}
                   >
                     <ButtonIcon icon={Download} />
-                    {copy(t, "records.export")}
+                    {text(t, "history.record.export.action")}
                   </Button>
                   {deletion(id, () => remove(id))}
                 </>

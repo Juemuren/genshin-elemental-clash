@@ -2,8 +2,8 @@ import { lobbyModes, modeTemplates } from "@gec/data/modes";
 import { useTranslation } from "react-i18next";
 import { ModeHeading } from "../../features/room/ModeHeading";
 import * as S from "../../features/room/styles";
-import { copy } from "../../game/messages";
 import type { RoomDraft } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { ModeSetup } from "./ModeSetup";
 import { StorySetup } from "./StorySetup";
 import { TrainingSetup } from "./TrainingSetup";
@@ -38,7 +38,10 @@ export function Lobby({
   };
   return (
     <>
-      <S.Modes data-region="modes" aria-label={copy(t, "lobby.chooseMode")}>
+      <S.Modes
+        data-region="modes"
+        aria-label={text(t, "setup.mode.choose.title")}
+      >
         {lobbyModes.map((名称) => (
           <button
             key={名称}

@@ -2,7 +2,7 @@ import type { GameEvent, PreviewCard } from "@gec/engine/types";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { CardFace } from "../Hand/CardButton";
 import * as S from "../styles";
 
@@ -50,7 +50,7 @@ export function DuelPanel({
         ]
       : slots;
   if (!pair) return null;
-  let title = copy(t, "match.duel.title");
+  let title = text(t, "match.duel.title");
   let winner: number | undefined;
   if (revealed && finished === id && event.message.kind === "duel") {
     const { first, second, character, opponent } = event.message;
@@ -58,8 +58,8 @@ export function DuelPanel({
       winner = first.rank > second.rank ? character.seat : opponent.seat;
     title =
       winner === undefined
-        ? copy(t, "match.duel.draw")
-        : copy(t, "match.duel.winner", { seat: winner + 1 });
+        ? text(t, "match.duel.draw.status")
+        : text(t, "match.duel.winner.status", { seat: winner + 1 });
   }
   return (
     <S.Duel role="status">
@@ -68,7 +68,7 @@ export function DuelPanel({
         {pair.map(({ seat, card }) => (
           <figure key={seat}>
             <figcaption>
-              {copy(t, "match.fighter.seatNumber", { seat: seat + 1 })}
+              {text(t, "match.fighter.seatNumber.label", { seat: seat + 1 })}
             </figcaption>
             <S.DuelSlot data-winner={winner === seat}>
               {card ? (
@@ -99,7 +99,7 @@ export function DuelPanel({
                   <CardFace card={card} />
                 </Face>
               ) : (
-                copy(t, "match.duel.selecting")
+                text(t, "match.duel.selecting.status")
               )}
             </S.DuelSlot>
           </figure>

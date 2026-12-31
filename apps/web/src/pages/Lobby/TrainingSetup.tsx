@@ -9,12 +9,13 @@ import { useBotConfirmation } from "../../features/room/ConfirmBasic";
 import { LocalSeat, LocalSeats } from "../../features/room/RoomSeat";
 import * as Room from "../../features/room/styles";
 import { useMatch } from "../../features/session";
-import { botLabels, copy, entity, formatMessage } from "../../game/messages";
+import { botLabels, entity, formatMessage } from "../../game/messages";
 import {
   factionOrder,
   groupedOptions,
 } from "../../game/presentation/filter-order";
 import type { BotType } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { Button, CloseButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import { Panel, PanelBody, PanelHeader } from "../../shared/ui/Panel";
@@ -27,7 +28,7 @@ export function TrainingSetup({
   mode: string;
   setup: Extract<模式定义["开始"], { 方式: "自由选角" }>;
 }) {
-  const { t } = useTranslation(["translation", "training"]);
+  const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [hands, setHands] = useState(() => setup.初始手牌.map(String));
@@ -47,7 +48,10 @@ export function TrainingSetup({
   const error = useMatch((state) => state.error);
   const busy = useMatch((state) => state.busy);
   const candidates = characterPool(setup.选角[seat === "player" ? 0 : 1].牌池);
-  const heading = seat === "player" ? "choosePlayer" : "chooseBot";
+  const heading =
+    seat === "player"
+      ? "setup.character.chooseForPlayer.action"
+      : "setup.character.chooseForBot.action";
   return (
     <Room.Setup>
       {confirmation}
@@ -62,13 +66,12 @@ export function TrainingSetup({
               occupant={first ? "bot" : occupant}
               name={
                 picks[occupant] &&
-                t("seatCharacter", {
-                  ns: "training",
-                  occupant: copy(
+                text(t, "setup.seat.character.label", {
+                  occupant: text(
                     t,
                     controller
                       ? botLabels[controller]
-                      : "match.fighter.localSeat",
+                      : "setup.controller.player.name",
                   ),
                   character: entity(t, "characters", picks[occupant], "name"),
                 })
@@ -93,7 +96,7 @@ export function TrainingSetup({
       <Room.RoomActions data-region="start">
         {!validHands && (
           <p role="alert">
-            {t("invalidHands", { ns: "training", limit: deckSize })}
+            {text(t, "mode.training.initialHand.error", { limit: deckSize })}
           </p>
         )}
         {error && <p role="alert">{formatMessage(t, error)}</p>}
@@ -124,7 +127,7 @@ export function TrainingSetup({
             );
           }}
         >
-          {t("start", { ns: "training" })}
+          {text(t, "mode.training.start.action")}
           <span data-key-slot="" />
         </Button>
       </Room.RoomActions>
@@ -139,9 +142,9 @@ export function TrainingSetup({
         }}
       >
         <PanelHeader>
-          <h2 id={title}>{t(heading, { ns: "training" })}</h2>
+          <h2 id={title}>{text(t, heading)}</h2>
           <CloseButton
-            label={copy(t, "match.action.cancel")}
+            label={text(t, "match.selection.cancel.action")}
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
@@ -174,7 +177,8 @@ function HandStepper({
   value: string;
   onChange: (next: string) => void;
 }) {
-  const { t } = useTranslation("training");
+  const { t } = useTranslation();
+
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   function step(direction: 1 | -1) {
@@ -186,13 +190,16 @@ function HandStepper({
   }
   return (
     <S.HandField>
-      <label htmlFor={id} title={t("handCount", { seat })}>
+      <label
+        htmlFor={id}
+        title={text(t, "setup.initialHand.seat.label", { seat })}
+      >
         <GalleryVerticalEnd aria-hidden="true" />
-        <span>{t("handLabel")}</span>
+        <span>{text(t, "setup.initialHand.label")}</span>
       </label>
       <button
         type="button"
-        aria-label={t("decreaseHand")}
+        aria-label={text(t, "setup.initialHand.decrease.accessibleName")}
         disabled={value !== "" && Number(value) <= 0}
         onClick={() => step(-1)}
       >
@@ -201,7 +208,7 @@ function HandStepper({
       <input
         ref={input}
         id={id}
-        aria-label={t("handCount", { seat })}
+        aria-label={text(t, "setup.initialHand.seat.label", { seat })}
         type="number"
         inputMode="numeric"
         min={0}
@@ -212,7 +219,7 @@ function HandStepper({
       />
       <button
         type="button"
-        aria-label={t("increaseHand")}
+        aria-label={text(t, "setup.initialHand.increase.accessibleName")}
         disabled={Number(value) >= deckSize}
         onClick={() => step(1)}
       >
@@ -231,7 +238,7 @@ function TrainingPicker({
   initial?: string;
   confirm: (name: string) => void;
 }) {
-  const { t } = useTranslation(["translation", "training"]);
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [faction, setFaction] = useState("");
   const [vision, setVision] = useState("");
@@ -251,7 +258,7 @@ function TrainingPicker({
       entity(t, "characters", name, "name").toLowerCase().includes(search)
     );
   });
-  const label = t("search", { ns: "training" });
+  const label = text(t, "character.search.label");
   return (
     <>
       <S.Filters data-region="filters">
@@ -264,17 +271,20 @@ function TrainingPicker({
         />
 
         <Choice
-          label={t("faction", { ns: "training" })}
+          label={text(t, "character.filter.faction.label")}
           value={faction}
           onChange={setFaction}
-          options={[["", t("allFactions", { ns: "training" })], ...factions]}
+          options={[
+            ["", text(t, "character.filter.faction.all.option")],
+            ...factions,
+          ]}
         />
         <Choice
-          label={t("vision", { ns: "training" })}
+          label={text(t, "character.filter.vision.label")}
           value={vision}
           onChange={setVision}
           options={[
-            ["", t("allVisions", { ns: "training" })],
+            ["", text(t, "character.filter.vision.all.option")],
             ...Array.from(visions, (value) => [value, value] as const),
           ]}
         />
@@ -286,7 +296,7 @@ function TrainingPicker({
           confirm={({ character }) => confirm(character)}
         />
       ) : (
-        <p role="status">{t("empty", { ns: "training" })}</p>
+        <p role="status">{text(t, "character.search.noResults.status")}</p>
       )}
     </>
   );

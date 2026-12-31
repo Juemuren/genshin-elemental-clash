@@ -2,7 +2,7 @@ import { reference, type Section } from "@gec/markdown";
 import { type ReactNode, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { archives, modes, rules } from "../../game/books";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { CloseButton } from "../../shared/ui/Button";
 import { Panel, PanelHeader, PanelScrollBody } from "../../shared/ui/Panel";
 import * as S from "./styles";
@@ -66,9 +66,9 @@ export default function ModeRules({ mode }: { mode: string }) {
     <>
       <S.RulesButton
         type="button"
-        aria-label={copy(t, "lobby.modeRules")}
+        aria-label={text(t, "setup.mode.rules.title")}
         aria-haspopup="dialog"
-        title={copy(t, "lobby.modeRules")}
+        title={text(t, "setup.mode.rules.title")}
         onClick={() => dialog.current?.showModal()}
       >
         ?
@@ -87,7 +87,7 @@ export default function ModeRules({ mode }: { mode: string }) {
         <PanelHeader>
           <h2 id={titleId}>{mode}</h2>
           <CloseButton
-            label={copy(t, "lobby.closeModeRules")}
+            label={text(t, "setup.mode.rules.close.action")}
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>

@@ -1,0 +1,112 @@
+{
+  "initialHand": {
+    "label": "手牌",
+    "increase": {
+      "accessibleName": "增加初始手牌"
+    },
+    "decrease": {
+      "accessibleName": "减少初始手牌"
+    },
+    "seat": {
+      "label": "{{seat, number}} 号位初始手牌数"
+    }
+  },
+  "seat": {
+    "character": {
+      "label": "{{occupant}} · {{character}}"
+    },
+    "empty": {
+      "label": "空位"
+    },
+    "order": {
+      "fixed": {
+        "option": "固定座位"
+      },
+      "random": {
+        "option": "随机座位"
+      },
+      "label": "座位分配"
+    },
+    "swap": {
+      "action": "交换座位"
+    }
+  },
+  "character": {
+    "chooseForPlayer": {
+      "action": "选择玩家角色"
+    },
+    "chooseForBot": {
+      "action": "选择人机角色"
+    },
+    "back": {
+      "action": "返回角色列表"
+    },
+    "choose": {
+      "title": "选择角色"
+    },
+    "confirm": {
+      "action": "确认选角"
+    }
+  },
+  "title": "新建对局",
+  "bot": {
+    "add": {
+      "action": "添加人机"
+    },
+    "basic": {
+      "name": "基础人机"
+    },
+    "change": {
+      "action": "切换人机"
+    },
+    "fill": {
+      "action": "填满人机"
+    },
+    "idle": {
+      "name": "无为人机"
+    },
+    "llm": {
+      "name": "LLM 人机"
+    },
+    "mcts": {
+      "name": "MCTS 人机"
+    },
+    "remove": {
+      "action": "移除人机"
+    },
+    "confirmBasic": {
+      "prompt": "部分人机不可用，是否将这些座位改为基础人机？"
+    },
+    "useBasic": {
+      "action": "改用基础人机"
+    }
+  },
+  "controller": {
+    "change": {
+      "action": "切换控制者"
+    },
+    "player": {
+      "name": "玩家"
+    }
+  },
+  "mode": {
+    "choose": {
+      "title": "选择模式"
+    },
+    "rules": {
+      "close": {
+        "action": "关闭规则"
+      },
+      "title": "模式规则"
+    }
+  },
+  "players": {
+    "label": "玩家人数"
+  },
+  "seats": {
+    "label": "房间座位"
+  },
+  "start": {
+    "action": "开始对局"
+  }
+}

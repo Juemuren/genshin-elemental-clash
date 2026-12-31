@@ -7,7 +7,7 @@ type ResourceKey = {
   [Group in keyof Templates]: `messages.${Group}.${keyof Templates[Group] & string}`;
 }[keyof Templates];
 type RegisteredKey =
-  | LogLine["key"]
+  | Extract<LogLine["key"], `messages.${string}`>
   | (typeof messageKeys)[keyof typeof messageKeys];
 
 type RequireAbsent<T extends never> = T;

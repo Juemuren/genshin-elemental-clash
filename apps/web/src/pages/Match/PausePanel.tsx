@@ -2,7 +2,7 @@ import { css } from "@emotion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSaves } from "../../features/saves/index";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { choiceField } from "../../shared/styles/choiceField";
 import { scrollBody, stageZoom } from "../../shared/styles/mixins";
 import {
@@ -162,10 +162,12 @@ export function PausePanel({
       <dialog open css={panel} aria-modal="true" aria-labelledby={title}>
         <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
           <h2 id={title}>
-            {copy(t, editing ? "records.manual" : "match.paused")}
+            {editing
+              ? text(t, "history.save.manual.title")
+              : text(t, "match.pause.status")}
           </h2>
           <p>
-            {mode} · {copy(t, "match.round", { round })}
+            {mode} · {text(t, "match.round.label", { round })}
             {!editing && (
               <span data-menu-hints="" css={{ marginLeft: spacing.md }} />
             )}
@@ -180,10 +182,10 @@ export function PausePanel({
             >
               {entries.length > 0 && (
                 <Choice
-                  label={copy(t, "save.select")}
+                  label={text(t, "history.save.location.label")}
                   value={id}
                   options={[
-                    ["", copy(t, "save.newSave")],
+                    ["", text(t, "history.save.create.option")],
                     ...entries.map(
                       (entry) =>
                         [
@@ -206,18 +208,23 @@ export function PausePanel({
               )}
               <input
                 ref={field}
-                aria-label={copy(t, "records.name")}
-                placeholder={copy(t, "records.name")}
+                aria-label={text(t, "history.save.name.label")}
+                placeholder={text(t, "history.save.name.label")}
                 maxLength={32}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <div>
                 <Button type="button" onClick={() => setEditing(false)}>
-                  {copy(t, "common.cancel")}
+                  {text(t, "shared.cancel.action")}
                 </Button>
                 <Button type="submit" variant={id ? "danger" : "primary"}>
-                  {copy(t, id ? "save.overwrite" : "save.newSave")}
+                  {text(
+                    t,
+                    id
+                      ? "history.save.overwrite.action"
+                      : "history.save.create.action",
+                  )}
                 </Button>
               </div>
             </form>
@@ -230,7 +237,7 @@ export function PausePanel({
                 variant="primary"
                 onClick={resume}
               >
-                {copy(t, "match.continue")}
+                {text(t, "match.resume.action")}
                 <span data-key-slot="" />
               </Button>
               <Button
@@ -238,23 +245,28 @@ export function PausePanel({
                 onClick={() => setEditing(true)}
                 disabled={saved}
               >
-                {copy(t, saved ? "save.saved" : "records.manual")}
+                {text(
+                  t,
+                  saved
+                    ? "history.save.saved.status"
+                    : "history.save.manual.action",
+                )}
                 <span data-key-slot="" />
               </Button>
               <StatisticsButton />
               <Button type="button" onClick={() => save(true)}>
-                {copy(t, "save.exit")}
+                {text(t, "history.save.exit.action")}
                 <span data-key-slot="" />
               </Button>
               <footer>
-                <span id={warning}>{copy(t, "match.leaveWarning")}</span>
+                <span id={warning}>{text(t, "match.leave.hint")}</span>
                 <Button
                   type="button"
                   variant="danger"
                   aria-describedby={warning}
                   onClick={abandon}
                 >
-                  {copy(t, "match.abandon")}
+                  {text(t, "match.abandon.action")}
                   <span data-key-slot="" />
                 </Button>
               </footer>

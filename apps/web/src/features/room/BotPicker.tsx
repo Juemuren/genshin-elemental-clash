@@ -4,16 +4,17 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { llmRuntime } from "../../game/ai/llm-runtime";
 import { searchSettings } from "../../game/ai/search-runtime";
-import { botLabels, copy } from "../../game/messages";
+import { botLabels } from "../../game/messages";
 import { availableBot, type BotType, botTypes } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { ChoiceContent } from "../../shared/ui/Choice";
 import * as S from "./styles";
 
 const actionLabels = {
-  changeController: "lobby.changeController",
-  addBot: "lobby.addBot",
-  changeBot: "lobby.changeBot",
-  fillBots: "lobby.fillBots",
+  changeController: "setup.controller.change.action",
+  addBot: "setup.bot.add.action",
+  changeBot: "setup.bot.change.action",
+  fillBots: "setup.bot.fill.action",
 } as const;
 
 export function BotPicker({
@@ -45,14 +46,14 @@ export function BotPicker({
     <>
       <S.SeatButton type="button" disabled={disabled} popoverTarget={id}>
         <Icon aria-hidden="true" />
-        {copy(t, actionLabels[label])}
+        {text(t, actionLabels[label])}
         <span data-key-slot="" />
       </S.SeatButton>
       <S.BotChoices
         popover="auto"
         id={id}
         role="group"
-        aria-label={copy(t, actionLabels[label])}
+        aria-label={text(t, actionLabels[label])}
       >
         {onPlayer && (
           <S.SeatButton
@@ -63,7 +64,7 @@ export function BotPicker({
             onClick={onPlayer}
           >
             <ChoiceContent
-              text={copy(t, "match.fighter.localSeat")}
+              text={text(t, "setup.controller.player.name")}
               selected={!current}
             />
           </S.SeatButton>
@@ -80,7 +81,7 @@ export function BotPicker({
               onClick={() => onPick(bot)}
             >
               <ChoiceContent
-                text={copy(t, botLabels[bot])}
+                text={text(t, botLabels[bot])}
                 selected={current === bot}
               />
             </S.SeatButton>

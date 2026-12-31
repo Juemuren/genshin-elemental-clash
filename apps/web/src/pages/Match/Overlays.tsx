@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { observeLayout } from "../../shared/layout/observeLayout";
 import { CloseButton } from "../../shared/ui/Button";
 import { localBox } from "./overlay-position";
@@ -11,27 +11,43 @@ import type { Detail } from "./useDetails";
 const regions = [
   {
     id: "equipment",
-    title: "match.zone.equipment",
-    text: "match.help.equipment",
+    title: "match.zone.equipment.label",
+    text: "match.help.equipment.description",
   },
-  { id: "hand", title: "match.zone.hand", text: "match.help.hand" },
-  { id: "judge", title: "match.zone.judgment", text: "match.help.judge" },
+  {
+    id: "hand",
+    title: "match.zone.hand.label",
+    text: "match.help.hand.description",
+  },
+  {
+    id: "judge",
+    title: "match.zone.judgment.label",
+    text: "match.help.judge.description",
+  },
   {
     id: "fighter",
-    title: "match.help.characterCard",
-    text: "match.help.fighter",
+    title: "match.help.characterCard.title",
+    text: "match.help.fighter.description",
   },
-  { id: "log", title: "match.help.records", text: "match.help.log" },
+  {
+    id: "log",
+    title: "match.help.records.title",
+    text: "match.help.log.description",
+  },
   {
     id: "counters",
-    title: "match.help.matchCounters",
-    text: "match.help.counters",
+    title: "match.help.matchCounters.title",
+    text: "match.help.counters.description",
   },
-  { id: "center", title: "match.help.battlefield", text: "match.help.center" },
+  {
+    id: "center",
+    title: "match.help.battlefield.title",
+    text: "match.help.center.description",
+  },
   {
     id: "controls",
-    title: "match.help.operations",
-    text: "match.help.controls",
+    title: "match.help.operations.title",
+    text: "match.help.controls.description",
   },
 ] as const;
 
@@ -81,7 +97,7 @@ export function Help({ close, seat }: { close: () => void; seat: number }) {
       ref={layer}
       role="dialog"
       aria-modal="true"
-      aria-label={copy(t, "match.help.title")}
+      aria-label={text(t, "match.help.title")}
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
       }}
@@ -93,14 +109,14 @@ export function Help({ close, seat }: { close: () => void; seat: number }) {
       )}
       <S.HelpNote data-hint-area="compact">
         <S.PanelHeader>
-          <h2>{copy(t, region.title)}</h2>
+          <h2>{text(t, region.title)}</h2>
           <CloseButton
             ref={closeButton}
-            label={copy(t, "match.help.dismissHelp")}
+            label={text(t, "match.help.dismissHelp.action")}
             onClick={close}
           />
         </S.PanelHeader>
-        <p>{copy(t, region.text)}</p>
+        <p>{text(t, region.text)}</p>
         <S.Tabs>
           {regions.map(({ id, title }) => (
             <button
@@ -109,7 +125,7 @@ export function Help({ close, seat }: { close: () => void; seat: number }) {
               aria-pressed={id === selected}
               onClick={() => setSelected(id)}
             >
-              {copy(t, title)}
+              {text(t, title)}
             </button>
           ))}
         </S.Tabs>

@@ -2,8 +2,8 @@ import { css } from "@emotion/react";
 import { Settings as SettingsIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { panelQueries } from "../../../shared/styles/contracts";
 import { radius, spacing, typography } from "../../../shared/styles/tokens";
@@ -175,7 +175,7 @@ export function Settings<P>({
   const id = useId();
   const [active, setActive] =
     useState<(typeof tabs)[number]>("interfaceSettings");
-  const title = copy(t, "menu.settings");
+  const title = text(t, "app.settings.title");
   return (
     <>
       <button
@@ -184,7 +184,7 @@ export function Settings<P>({
         onClick={() => dialog.current?.showModal()}
       >
         <ButtonIcon icon={SettingsIcon} />
-        {title}
+        {text(t, "navigation.openSettings.action")}
       </button>
       <Panel
         layout={{ width: 560, height: 448, scroll: "body" }}
@@ -201,7 +201,7 @@ export function Settings<P>({
             <PanelHeader>
               <strong>{title}</strong>
               <CloseButton
-                label={copy(t, "common.close")}
+                label={text(t, "shared.close.action")}
                 onClick={() => dialog.current?.close()}
               />
             </PanelHeader>
@@ -231,7 +231,7 @@ export function Settings<P>({
                     button?.click();
                   }}
                 >
-                  {copy(t, `settings.${tab}`)}
+                  {text(t, `app.settings.${tab}.title`)}
                 </button>
               ))}
             </div>
@@ -244,19 +244,21 @@ export function Settings<P>({
             hidden={active !== "interfaceSettings"}
           >
             <div>
-              {copy(t, "settings.aspectRatio")}
+              {text(t, "app.settings.aspectRatio.label")}
               <SettingChoice
-                label={copy(t, "settings.aspectRatio")}
+                label={text(t, "app.settings.aspectRatio.label")}
                 value={ratio}
                 name="ratio"
                 format={(key) =>
-                  key === "auto" ? copy(t, "settings.aspectRatioAuto") : key
+                  key === "auto"
+                    ? text(t, "app.settings.aspectRatioAuto.option")
+                    : key
                 }
                 onChange={setRatio}
               />
             </div>
             <label>
-              {copy(t, "settings.fullscreen")}
+              {text(t, "app.settings.fullscreen.label")}
               <input
                 type="checkbox"
                 disabled={!fullscreen.available || fullscreen.pending}
@@ -265,13 +267,17 @@ export function Settings<P>({
               />
             </label>
             {!fullscreen.available && (
-              <small>{copy(t, "settings.fullscreenUnavailable")}</small>
+              <small>
+                {text(t, "app.settings.fullscreenUnavailable.status")}
+              </small>
             )}
             {fullscreen.failed && (
-              <small role="alert">{copy(t, "settings.fullscreenFailed")}</small>
+              <small role="alert">
+                {text(t, "app.settings.fullscreenFailed.error")}
+              </small>
             )}
             <label>
-              {copy(t, "settings.forceLandscape")}
+              {text(t, "app.settings.forceLandscape.label")}
               <input
                 type="checkbox"
                 checked={landscape}
@@ -293,11 +299,11 @@ export function Settings<P>({
             />
             {(["keyboard", "gamepad"] as const).map((device) => (
               <label key={device}>
-                {copy(
+                {text(
                   t,
                   device === "keyboard"
-                    ? "settings.keyboard"
-                    : "settings.gamepad",
+                    ? "app.settings.keyboard.label"
+                    : "app.settings.gamepad.label",
                 )}
                 <input
                   type="checkbox"
@@ -307,12 +313,12 @@ export function Settings<P>({
               </label>
             ))}
             <div>
-              {copy(t, "settings.hints")}
+              {text(t, "app.settings.hints.label")}
               <SettingChoice
-                label={copy(t, "settings.hints")}
+                label={text(t, "app.settings.hints.label")}
                 value={hints}
                 name="hints"
-                format={(key) => copy(t, `settings.hint_${key}`)}
+                format={(key) => text(t, `app.settings.hints.${key}.option`)}
                 onChange={changeHints}
               />
             </div>

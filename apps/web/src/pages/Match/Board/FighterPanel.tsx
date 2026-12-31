@@ -8,9 +8,10 @@ import hpIcon from "../../../../../../assets/icons/points/HP.svg";
 import spIcon from "../../../../../../assets/icons/points/SP.svg";
 import { useMatch } from "../../../features/session";
 import { ElementIcon } from "../../../game/elements/ElementIcon";
-import { copy, entity } from "../../../game/messages";
+import { entity } from "../../../game/messages";
 import { elementAppearance } from "../../../game/presentation/element-appearance";
 import { fighterBadges } from "../../../game/presentation/fighter-badges";
+import { text } from "../../../shared/i18n/translator";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { characterDetails } from "../EntityDetails";
 import * as S from "../styles";
@@ -124,14 +125,14 @@ export function FighterPanel({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const dark = copy(t, "match.fighter.hiddenGeneral");
+  const dark = text(t, "match.fighter.hiddenGeneral.label");
   const pair =
     generals &&
     [character, deputy].map((id, index) => ({
       id,
       label: index
-        ? copy(t, "lobby.character.deputyGeneral")
-        : copy(t, "lobby.character.mainGeneral"),
+        ? text(t, "mode.nationWar.general.deputy.name")
+        : text(t, "mode.nationWar.general.main.name"),
       name: id && generals.shown & (1 << index) ? id : dark,
     }));
   const name = pair
@@ -149,7 +150,9 @@ export function FighterPanel({
       ))}
     </S.GeneralAreas>
   );
-  const seatName = copy(t, "match.fighter.seatNumber", { seat: seat + 1 });
+  const seatName = text(t, "match.fighter.seatNumber.label", {
+    seat: seat + 1,
+  });
   const aura = fighter.aura && entity(t, "elements", fighter.aura);
   const counters = fighterBadges.flatMap(({ key, icon, count, hideZero }) => {
     const value = count(fighter, handCount);
@@ -157,7 +160,7 @@ export function FighterPanel({
       ? []
       : [
           {
-            label: copy(t, key, { count: value }),
+            label: text(t, key, { count: value }),
             icon: (
               <>
                 {badgeIcons[icon]} {value}
@@ -182,13 +185,15 @@ export function FighterPanel({
     : [...statuses, ...points];
   const statusText = [
     ...badges.map(({ label }) => label),
-    ...(aura ? [`${copy(t, "match.fighter.aura")} · ${aura}`] : []),
+    ...(aura ? [`${text(t, "match.fighter.aura.label")} · ${aura}`] : []),
   ].join("\n");
   const seatLabel = (
     <S.SeatLabel aria-label={seatName}>
       <b>{seat + 1}</b>
       {showSeat && (team || role) && <span>{team || role}</span>}
-      {fighter.dead && <span>{copy(t, "match.fighter.fallenSeat")}</span>}
+      {fighter.dead && (
+        <span>{text(t, "match.fighter.fallenSeat.status")}</span>
+      )}
     </S.SeatLabel>
   );
 
@@ -217,7 +222,7 @@ export function FighterPanel({
             <S.Points
               data-point="SP"
               data-region="stats"
-              title={copy(t, "match.fighter.sp", { count: fighter.sp })}
+              title={text(t, "match.fighter.sp.label", { count: fighter.sp })}
             >
               <img src={spIcon} alt="SP" />
               {fighter.sp}
@@ -265,13 +270,13 @@ export function FighterPanel({
             type="HP"
             value={fighter.hp}
             max={hp}
-            label={`${copy(t, "match.fighter.hpLabel", { character: name })} ${Math.max(0, fighter.hp)} / ${hp}`}
+            label={`${text(t, "match.fighter.hp.label", { character: name })} ${Math.max(0, fighter.hp)} / ${hp}`}
           />
           <Points
             type="AP"
             value={fighter.ap}
             max={ap}
-            label={copy(t, "match.fighter.ap", {
+            label={text(t, "match.fighter.ap.label", {
               current: fighter.ap,
               max: ap,
             })}
@@ -280,7 +285,7 @@ export function FighterPanel({
             <Points
               type="SP"
               value={fighter.sp}
-              label={copy(t, "match.fighter.sp", { count: fighter.sp })}
+              label={text(t, "match.fighter.sp.label", { count: fighter.sp })}
             />
           )}
         </S.PointRows>
@@ -289,7 +294,7 @@ export function FighterPanel({
             data-target-button=""
             type="button"
             aria-pressed={target.selected}
-            aria-label={copy(t, "match.action.selectCardTarget", {
+            aria-label={text(t, "match.selection.selectCardTarget.action", {
               character: showSeat ? `${seat + 1} · ${name}` : name,
             })}
             onClick={target.select}
@@ -301,8 +306,10 @@ export function FighterPanel({
       <S.FighterExtras>
         {focused && seatLabel}
         {phase && (
-          <S.Phase aria-label={copy(t, "match.fighter.activeSeat")}>
-            {copy(t, "match.stage", { phase: entity(t, "phases", phase) })}
+          <S.Phase aria-label={text(t, "match.fighter.activeSeat.status")}>
+            {text(t, "match.phase.label", {
+              phase: entity(t, "phases", phase),
+            })}
           </S.Phase>
         )}
         {(focused || badges.length > 0 || fighter.aura) && (

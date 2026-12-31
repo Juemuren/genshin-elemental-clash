@@ -1,9 +1,9 @@
 import { css } from "@emotion/react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
 import { searchDefaults } from "../../../game/preferences";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { spacing } from "../../../shared/styles/tokens";
 import { Button, CloseButton } from "../../../shared/ui/Button";
 import { HelpTip } from "../../../shared/ui/HelpTip";
@@ -31,7 +31,7 @@ export function MctsSettings<P>({
 }: ExactProps<Props, P>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const title = copy(t, "settings.mcts.title");
+  const title = text(t, "app.settings.mcts.title");
   return (
     <>
       <SettingToggle
@@ -48,7 +48,7 @@ export function MctsSettings<P>({
         <PanelHeader>
           <strong>{title}</strong>
           <CloseButton
-            label={copy(t, "common.close")}
+            label={text(t, "shared.close.action")}
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
@@ -56,13 +56,15 @@ export function MctsSettings<P>({
           <div css={fields}>
             {(["depth", "iterations", "seconds", "exploration"] as const).map(
               (key) => {
-                const label = copy(t, `settings.mcts.${key}`);
+                const label = text(t, `app.settings.mcts.${key}.label`);
                 return (
                   <div key={key} css={{ display: "contents" }}>
                     <span>{label}</span>
                     <HelpTip
-                      label={copy(t, "settings.help", { label })}
-                      text={copy(t, `settings.mcts.${key}Hint`)}
+                      label={text(t, "app.settings.help.accessibleName", {
+                        label,
+                      })}
+                      text={text(t, `app.settings.mcts.${key}.hint`)}
                     />
                     <SettingChoice
                       name={key}
@@ -71,7 +73,9 @@ export function MctsSettings<P>({
                       value={mctsProfile[key]}
                       format={(value) =>
                         key === "seconds"
-                          ? copy(t, "settings.bots.seconds", { seconds: value })
+                          ? text(t, "app.settings.bots.seconds.label", {
+                              seconds: value,
+                            })
                           : String(value)
                       }
                       onChange={(value) =>
@@ -87,7 +91,7 @@ export function MctsSettings<P>({
                 type="button"
                 onClick={() => setMctsProfile(searchDefaults)}
               >
-                {copy(t, "settings.mcts.reset")}
+                {text(t, "app.settings.mcts.reset.action")}
               </Button>
             </footer>
           </div>

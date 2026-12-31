@@ -1,8 +1,8 @@
 import { css } from "@emotion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { scrollBody, stageZoom } from "../../../shared/styles/mixins";
 import { Button } from "../../../shared/ui/Button";
 import { useSaves } from "..";
@@ -48,24 +48,28 @@ export function SaveProtection<P>({
   const { t } = useTranslation();
   return (
     <div css={overlay}>
-      <div role="dialog" aria-label={copy(t, "save.backup")} css={dialog}>
+      <div
+        role="dialog"
+        aria-label={text(t, "history.save.backup.prompt")}
+        css={dialog}
+      >
         <div css={[scrollBody, { display: "grid", gap: "inherit" }]}>
-          <p>{copy(t, "save.backup")}</p>
+          <p>{text(t, "history.save.backup.prompt")}</p>
           <div
             data-menu-hints=""
             css={{ textAlign: "center", "&:empty": { display: "none" } }}
           />
           <Button type="button" variant="primary" onClick={() => confirm(true)}>
-            {copy(t, "save.keep")}
+            {text(t, "history.save.backup.keep.action")}
             <span data-key-slot="" />
           </Button>
           <Button type="button" onClick={() => confirm(false)}>
-            {copy(t, "save.replace")}
+            {text(t, "history.save.backup.skip.action")}
             <span data-key-slot="" />
           </Button>
 
           <Button type="button" data-cancel="" onClick={cancel}>
-            {copy(t, "common.cancel")}
+            {text(t, "shared.cancel.action")}
             <span data-key-slot="" />
           </Button>
         </div>

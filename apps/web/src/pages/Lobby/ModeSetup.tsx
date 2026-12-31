@@ -9,8 +9,8 @@ import { LocalSeat, LocalSeats } from "../../features/room/RoomSeat";
 import { SeatOrder } from "../../features/room/SeatOrder";
 import * as S from "../../features/room/styles";
 import { useMatch } from "../../features/session";
-import { copy } from "../../game/messages";
 import { assignBots, type BotType, type RoomDraft } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { nextSeed } from "../../shared/runtime/services";
 import { Button } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
@@ -73,9 +73,9 @@ export function ModeSetup({
           ))}
         {max > min && (
           <div>
-            {copy(t, "lobby.playerCount")}
+            {text(t, "setup.players.label")}
             <Choice
-              label={copy(t, "lobby.playerCount")}
+              label={text(t, "setup.players.label")}
               value={count}
               options={Array.from(
                 { length: max - min + 1 },
@@ -177,7 +177,7 @@ export function ModeSetup({
             });
           }}
         >
-          {copy(t, "lobby.startMatch")}
+          {text(t, "setup.start.action")}
           <span data-key-slot="" />
         </Button>
       </S.RoomActions>

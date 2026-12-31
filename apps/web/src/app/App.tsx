@@ -14,14 +14,13 @@ import { useSaveProtection } from "../features/saves/SaveProtection";
 import { sessionActions, useMatch } from "../features/session";
 import { useLanEntry } from "../features/session/multiplayer/useLanEntry";
 import { useSettings } from "../features/settings/useSettings";
-import { copy } from "../game/messages";
-
 import { Lobby } from "../pages/Lobby";
 import { MainMenu } from "../pages/MainMenu";
 import { MatchScreen } from "../pages/Match";
 import { CharacterSelection } from "../pages/Match/CharacterSelection";
 import { PausePanel } from "../pages/Match/PausePanel";
 import { Records } from "../pages/Records";
+import { text } from "../shared/i18n/translator";
 import { Controls } from "../shared/input/controls";
 import { openMenuSelector, Scenes } from "../shared/input/scene";
 import { GlobalStyles } from "../shared/styles/global";
@@ -78,10 +77,12 @@ function LocalMenu({
             },
           }}
         >
-          {confirm && <p>{copy(t, "lan.confirmLeave")}</p>}
+          {confirm && <p>{text(t, "multiplayer.room.leave.prompt")}</p>}
           <div data-menu-hints="" css={{ textAlign: "center" }} />
           <button type="button" data-cancel="" onClick={resume}>
-            {copy(t, confirm ? "common.cancel" : "match.continue")}
+            {confirm
+              ? text(t, "shared.cancel.action")
+              : text(t, "match.resume.action")}
             <span data-key-slot="" />
           </button>
           <button
@@ -94,7 +95,7 @@ function LocalMenu({
               }
             }}
           >
-            {copy(t, "menu.mainMenu")}
+            {text(t, "navigation.home.action")}
             <span data-key-slot="" />
           </button>
         </div>
@@ -144,7 +145,7 @@ const stage = css({
 export function App() {
   const { t, i18n } = useTranslation();
   useEffect(() => {
-    document.title = copy(t, "menu.brand");
+    document.title = text(t, "app.name");
     document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
   }, [t, i18n]);
 

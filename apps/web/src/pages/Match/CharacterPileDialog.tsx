@@ -1,7 +1,7 @@
 import { isKnownCard, type PreviewCard } from "@gec/engine/types";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { CloseButton } from "../../shared/ui/Button";
 import * as D from "./Distribution/styles";
 import { CardFace, cardDetails } from "./Hand/CardButton";
@@ -53,7 +53,7 @@ export function CharacterPileDialog({
       >
         <S.PanelHeader>
           <h2>{title}</h2>
-          <CloseButton label={copy(t, "common.close")} onClick={close} />
+          <CloseButton label={text(t, "shared.close.action")} onClick={close} />
         </S.PanelHeader>
         <CardRow
           cards={cards}

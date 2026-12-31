@@ -4,9 +4,9 @@ import {
   isKnownCard,
   type Seat,
 } from "@gec/engine/types";
-import { Trans } from "react-i18next";
-import { copy, entity, formatMessage } from "../../../game/messages";
+import { entity, formatMessage } from "../../../game/messages";
 import { phasePresentation } from "../../../game/presentation/phases";
+import { rich, text } from "../../../shared/i18n/translator";
 import { offerTargets } from "../interaction/model";
 import { EventMessage } from "../Log/MatchInfo";
 import type { PlayerViewModel } from "../usePlayerView";
@@ -33,7 +33,7 @@ export function actionLabels(
     fixed,
   } = interaction;
   function apPreview(action: string, cost: number) {
-    return copy(t, "match.apPreview", {
+    return text(t, "match.ap.preview.hint", {
       action,
       remaining: game.player.fighter.ap - cost,
     });
@@ -65,50 +65,48 @@ export function actionLabels(
       return renderPrompt(fixed.label, offerTargets(fixed));
     }
     if (choosing) {
-      return copy(t, "match.action.confirmSelection");
+      return text(t, "match.selection.confirmSelection.action");
     }
     if (selectedSkill && !direct && !apOptions.length) {
-      return copy(t, "match.skill.useSkill", {
+      return text(t, "match.skill.useSkill.action", {
         skill: entity(t, "skills", selectedSkill, "name"),
       });
     }
-    return copy(t, "common.confirm");
+    return text(t, "shared.confirm.action");
   };
   const renderHeading = () => {
     if (responseCard) {
-      return (
-        <Trans
-          i18nKey={
-            game.decision?.kind === "guardPrompt" ||
-            game.decision?.kind === "useTrickResponse"
-              ? "ui.match.action.confirmUseResponse"
-              : "ui.match.action.confirmCardResponse"
-          }
-          components={{
-            face: (
-              <EventMessage
-                event={{
-                  message: {
-                    kind: "card",
-                    face: {
-                      ...responseCard,
-                      kind: conversion ?? responseCard.kind,
-                    },
+      return rich(
+        t,
+        game.decision?.kind === "guardPrompt" ||
+          game.decision?.kind === "useTrickResponse"
+          ? "match.selection.confirmUseResponse.prompt"
+          : "match.selection.confirmCardResponse.prompt",
+        {},
+        {
+          face: (
+            <EventMessage
+              event={{
+                message: {
+                  kind: "card",
+                  face: {
+                    ...responseCard,
+                    kind: conversion ?? responseCard.kind,
                   },
-                }}
-              />
-            ),
-          }}
-        />
+                },
+              }}
+            />
+          ),
+        },
       );
     }
     if (selectedSkill) {
-      return copy(t, "match.skill.useSkill", {
+      return text(t, "match.skill.useSkill.action", {
         skill: entity(t, "skills", selectedSkill, "name"),
       });
     }
     if (activation && available.length > 1) {
-      return copy(t, "match.skill.chooseSkill");
+      return text(t, "match.skill.chooseSkill.title");
     }
     if (game.decision) {
       return renderPrompt(
@@ -116,7 +114,7 @@ export function actionLabels(
         game.rescueTarget === undefined ? undefined : [game.rescueTarget],
       );
     }
-    return copy(t, phase.heading);
+    return text(t, phase.heading);
   };
   return {
     renderHeading,

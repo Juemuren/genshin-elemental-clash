@@ -5,21 +5,21 @@ import { useStore } from "zustand";
 import { useSaves } from "../../features/saves/index";
 import { downloadSnapshot } from "../../features/saves/Summary";
 import { dismissFallback, llmRuntime } from "../../game/ai/llm-runtime";
-import { copy } from "../../game/messages";
 import type { ExactProps } from "../../shared/exactProps";
+import { text } from "../../shared/i18n/translator";
 import { CloseButton } from "../../shared/ui/Button";
 
 const errorLabels = {
-  autoFailed: "save.storage.autoFailed",
-  deleteFailed: "save.storage.deleteFailed",
-  isolateFailed: "save.storage.isolateFailed",
-  isolatedAuto: "save.storage.isolatedAuto",
-  isolatedRecords: "save.storage.isolatedRecords",
-  manualFailed: "save.storage.manualFailed",
-  progressFailed: "save.storage.progressFailed",
-  readFailed: "save.storage.readFailed",
-  replayFailed: "save.storage.replayFailed",
-  settingFailed: "save.storage.settingFailed",
+  autoFailed: "history.save.auto.error",
+  deleteFailed: "history.record.delete.error",
+  isolateFailed: "history.isolation.error",
+  isolatedAuto: "history.isolation.auto.status",
+  isolatedRecords: "history.isolation.records.status",
+  manualFailed: "history.save.manual.error",
+  progressFailed: "app.progress.save.error",
+  readFailed: "history.storage.read.error",
+  replayFailed: "history.replay.save.error",
+  settingFailed: "app.settings.save.error",
 } as const;
 
 const notice = css({
@@ -75,9 +75,9 @@ export function ErrorNotice<P>({
   if (!error)
     return fallback ? (
       <div role="alert" css={notice}>
-        <span>{copy(t, `settings.llm.${fallback}Fallback`)}</span>
+        <span>{text(t, `app.settings.llm.${fallback}Fallback.error`)}</span>
         <CloseButton
-          label={copy(t, "common.close")}
+          label={text(t, "shared.close.action")}
           onClick={dismissFallback}
         />
       </div>
@@ -87,10 +87,10 @@ export function ErrorNotice<P>({
       <span>
         {error.full && (
           <span css={{ color: "var(--accent-hover)", marginInlineEnd: 10 }}>
-            {copy(t, "save.storage.full")}
+            {text(t, "history.storage.full.error")}
           </span>
         )}
-        {copy(t, errorLabels[error.kind])}
+        {text(t, errorLabels[error.kind])}
       </span>
       {(error.kind === "isolatedAuto" || error.kind === "isolatedRecords") &&
         hasUnreadable &&
@@ -103,7 +103,7 @@ export function ErrorNotice<P>({
               openUnreadable();
             }}
           >
-            {copy(t, "save.storage.viewUnreadable")}
+            {text(t, "history.isolation.view.action")}
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         )}
@@ -113,10 +113,10 @@ export function ErrorNotice<P>({
           type="button"
           onClick={() => error.backup && downloadSnapshot(error.backup)}
         >
-          {copy(t, "save.storage.backupFile")}
+          {text(t, "history.backup.export.action")}
         </button>
       )}
-      <CloseButton label={copy(t, "common.close")} onClick={dismiss} />
+      <CloseButton label={text(t, "shared.close.action")} onClick={dismiss} />
     </div>
   );
 }

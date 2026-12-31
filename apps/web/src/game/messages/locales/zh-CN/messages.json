@@ -1,6 +1,5 @@
 {
   "events": {
-    "attached": "{{character}}附着{{element}}元素",
     "autoDiscard": "{{character}}自动弃置 {{count}} 张牌{{cards}}",
     "convertedResponse": "将{{materials}}当作{{face}}打出",
     "convertedUse": "将{{materials}}当作{{face}}对{{characters}}使用",

@@ -1,7 +1,7 @@
 import type { GameEvent } from "@gec/engine/types";
 import { createInstance } from "i18next";
 import { expect, test } from "vitest";
-import { ui } from "../../src/app/resources";
+import { fixed } from "../../src/app/resources";
 import { formatMessage } from "../../src/game/messages";
 import { zhCN } from "../../src/game/messages/locales/zh-CN";
 import { logRows } from "../../src/pages/Match/Log/logRows";
@@ -21,9 +21,16 @@ test("结算原因、操作提示和选项从对应的分组中插值", async ()
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
+    resources: { "zh-CN": { translation: { ...zhCN, ...fixed } } },
   });
   const t = i18n.t.bind(i18n);
+  expect(
+    formatMessage(t, {
+      kind: "attached",
+      character: { seat: 0, id: "琴" },
+      element: "pyro",
+    }),
+  ).toBe("琴附着火元素");
   expect(
     formatMessage(t, {
       kind: "finished",
@@ -102,7 +109,7 @@ test("重复发动、插入响应和继续结算按当前回放进度展示", as
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
+    resources: { "zh-CN": { translation: { ...zhCN, ...fixed } } },
   });
   const t = i18n.t.bind(i18n);
   const render = (compact = false) =>
@@ -141,7 +148,7 @@ test("转化打出仅在发动标题下省略来源", async () => {
   const i18n = createInstance();
   await i18n.init({
     lng: "zh-CN",
-    resources: { "zh-CN": { translation: { ...zhCN, ui } } },
+    resources: { "zh-CN": { translation: { ...zhCN, ...fixed } } },
   });
   const render = (events: GameEvent[]) =>
     formatMessage(

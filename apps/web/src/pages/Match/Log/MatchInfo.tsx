@@ -10,8 +10,9 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { type Match, receiveChat, useMatch } from "../../../features/session";
-import { cardFace, copy, entity, formatMessage } from "../../../game/messages";
+import { cardFace, entity, formatMessage } from "../../../game/messages";
 import type { MessageEntity } from "../../../game/messages/format-message";
+import { text } from "../../../shared/i18n/translator";
 import { characterDetails, ruleDetails } from "../EntityDetails";
 import { cardDetails } from "../Hand/CardButton";
 import { localPointer } from "../navigation/localPointer";
@@ -21,9 +22,9 @@ import type { DetailBinding, DetailContent } from "../useDetails";
 import { logRows } from "./logRows";
 
 const tabLabels = {
-  objective: "match.info.objective",
-  matchLog: "match.info.matchLog",
-  chat: "match.info.chat",
+  objective: "match.info.objective.label",
+  matchLog: "match.info.matchLog.label",
+  chat: "match.info.chat.label",
 } as const;
 
 export function EventMessage({
@@ -39,10 +40,10 @@ export function EventMessage({
   inspect?: DetailBinding;
 }) {
   const { t } = useTranslation();
-  const hiddenGeneral = copy(t, "match.fighter.hiddenGeneral");
+  const hiddenGeneral = text(t, "match.fighter.hiddenGeneral.label");
   const items: MessageEntity[] = [];
   const token = (item: MessageEntity) => `\uE000${items.push(item) - 1}\uE001`;
-  const text = formatMessage(
+  const formatted = formatMessage(
     t,
     event.message,
     token,
@@ -51,7 +52,7 @@ export function EventMessage({
   );
   const occurrences = new Map<string, number>();
   let position = 0;
-  const parts = text.split(/\uE000(\d+)\uE001/).map((part, index) => {
+  const parts = formatted.split(/\uE000(\d+)\uE001/).map((part, index) => {
     if (index % 2 === 0) return part;
     const item = items[Number(part)];
     if (!item) return part;
@@ -211,20 +212,20 @@ export function MatchInfo({
     if (tab === "matchLog") {
       return (
         <>
-          <S.SeatFilters aria-label={copy(t, "match.info.filterEvents")}>
+          <S.SeatFilters aria-label={text(t, "match.info.filterEvents.label")}>
             <button
               type="button"
               aria-pressed={seat === undefined}
               onClick={() => setSeat(undefined)}
             >
-              {copy(t, "match.info.allSeats")}
+              {text(t, "match.info.allSeats.option")}
             </button>
             {game.fighters.map(({ fighter }, index) => (
               <button
                 key={fighter.instanceId ?? index}
                 type="button"
                 aria-pressed={seat === index}
-                aria-label={copy(t, "match.fighter.seatNumber", {
+                aria-label={text(t, "match.fighter.seatNumber.label", {
                   seat: index + 1,
                 })}
                 onClick={() => setSeat(index)}
@@ -246,7 +247,7 @@ export function MatchInfo({
             role="log"
             tabIndex={0}
             aria-live="off"
-            aria-label={copy(t, "match.info.log")}
+            aria-label={text(t, "match.info.log.label")}
           >
             {shown.map(({ event, heading, child, continued, compact }) => (
               <div
@@ -269,7 +270,7 @@ export function MatchInfo({
           </S.EventLog>
           {unread && (
             <button type="button" onClick={followLog}>
-              {copy(t, "match.info.newEvents")}
+              {text(t, "match.info.newEvents.status")}
             </button>
           )}
         </>
@@ -282,15 +283,17 @@ export function MatchInfo({
             {...scrollHandlers}
             ref={chat}
             role="log"
-            aria-label={copy(t, "match.info.chat")}
+            aria-label={text(t, "match.info.chat.label")}
             tabIndex={0}
           >
-            {messages.map(({ id, seat, text }) => (
+            {messages.map(({ id, seat, text: body }) => (
               <div key={id}>
                 <small>
-                  {copy(t, "match.fighter.seatNumber", { seat: seat + 1 })}
+                  {text(t, "match.fighter.seatNumber.label", {
+                    seat: seat + 1,
+                  })}
                 </small>
-                {text}
+                {body}
               </div>
             ))}
           </S.Log>
@@ -304,14 +307,14 @@ export function MatchInfo({
             }}
           >
             <input
-              aria-label={copy(t, "match.info.chatInput")}
-              placeholder={copy(t, "match.info.chatInput")}
+              aria-label={text(t, "match.info.chatInput.label")}
+              placeholder={text(t, "match.info.chatInput.label")}
               value={draft}
               maxLength={300}
               onChange={(event) => setDraft(event.target.value)}
             />
             <button type="submit" disabled={!draft.trim()}>
-              {copy(t, "match.info.sendChat")}
+              {text(t, "match.info.sendChat.action")}
             </button>
           </S.ChatForm>
         </>
@@ -325,7 +328,7 @@ export function MatchInfo({
         ) : (
           <>
             <p>
-              {copy(t, "lobby.story.heading", {
+              {text(t, "mode.story.level.title", {
                 id: game.objective.id,
                 name: game.objective.name,
                 limit: game.objective.roundLimit,
@@ -335,8 +338,8 @@ export function MatchInfo({
               {game.objective.tasks.map(({ id, reaction, count, target }) => {
                 const done = count >= target;
                 const label = reaction
-                  ? copy(t, "lobby.story.reaction", { reaction })
-                  : copy(t, "lobby.story.defeat");
+                  ? text(t, "mode.story.reaction.description", { reaction })
+                  : text(t, "mode.story.defeat.description");
                 return (
                   <li key={id}>
                     <input
@@ -374,7 +377,7 @@ export function MatchInfo({
             aria-pressed={tab === item}
             onClick={() => setTab(item)}
           >
-            {copy(t, tabLabels[item])}
+            {text(t, tabLabels[item])}
           </button>
         ))}
       </S.InfoTabs>

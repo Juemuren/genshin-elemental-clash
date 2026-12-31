@@ -1,0 +1,592 @@
+{
+  "resume": {
+    "action": "继续对局"
+  },
+  "observation": {
+    "resume": {
+      "action": "继续对局"
+    },
+    "pause": {
+      "action": "暂停"
+    },
+    "follow": {
+      "option": "跟随行动"
+    },
+    "seat": {
+      "label": "{{seat, number}} 号位 · {{bot}}"
+    },
+    "perspective": {
+      "label": "观战视角"
+    },
+    "speed": {
+      "label": "播放速度"
+    },
+    "takeover": {
+      "action": "接管 {{seat, number}} 号位"
+    }
+  },
+  "drawPile": {
+    "label": "牌堆 <strong>{{count, number}}</strong>"
+  },
+  "discardPile": {
+    "label": "弃牌堆 <strong>{{count, number}}</strong>"
+  },
+  "element": {
+    "attached": {
+      "event": "{{character}}附着{{element}}元素"
+    }
+  },
+  "pause": {
+    "action": "暂停",
+    "status": "对局已暂停"
+  },
+  "selection": {
+    "adjust": {
+      "hint": "请调整所选卡牌"
+    },
+    "needCards": {
+      "prompt": "请选 {{counts}} 张牌"
+    },
+    "allowedCounts": {
+      "status": "可选 {{counts}} 张，已选 {{count, number}} 张"
+    },
+    "cancel": {
+      "action": "取消选择"
+    },
+    "chooseNamedCardTarget": {
+      "prompt": "选择<face/>的可用目标"
+    },
+    "confirmCardResponse": {
+      "prompt": "确认打出<face/>"
+    },
+    "confirmCardUse": {
+      "action": "确认使用卡牌"
+    },
+    "confirmSelection": {
+      "action": "确认选择"
+    },
+    "confirmTarget": {
+      "action": "确认目标"
+    },
+    "confirmUseResponse": {
+      "prompt": "确认使用<face/>"
+    },
+    "orderedSelection": {
+      "status": "已选 {{count, number}} / {{total, number}} 张，编号表示选择顺序"
+    },
+    "pickSeat": {
+      "prompt": "选择目标"
+    },
+    "preview": {
+      "action": "展示牌"
+    },
+    "previewZone": {
+      "label": "{{label}}（{{count, number}}）"
+    },
+    "selectCardTarget": {
+      "action": "选择{{character}}为目标"
+    },
+    "selected": {
+      "status": "已选 {{count, number}} / {{total, number}} 张"
+    },
+    "selectedTargets": {
+      "status": "已选 {{count, number}} 个目标"
+    },
+    "skip": {
+      "action": "跳过"
+    },
+    "useSelectedCard": {
+      "action": "使用"
+    }
+  },
+  "hand": {
+    "position": {
+      "label": "第 {{position, number}} 张"
+    }
+  },
+  "draw": {
+    "action": "摸牌"
+  },
+  "distribution": {
+    "finish": {
+      "hint": "请按各区要求分配所有卡牌"
+    },
+    "placeFirst": {
+      "hint": "请先放下手中的牌"
+    },
+    "append": {
+      "action": "选中{{label}}槽位"
+    },
+    "arrange": {
+      "hint": "在同一区域内移动牌可调整顺序。"
+    },
+    "bottomOrder": {
+      "hint": "编号最大的牌位于牌堆底。"
+    },
+    "browse": {
+      "hint": "可在待分配的牌上左右滑动，松手时分配最后选中的牌。"
+    },
+    "confirm": {
+      "action": "确认分配"
+    },
+    "group": {
+      "hint": "按{{property}}分组，每个槽位最多一组。"
+    },
+    "hand": {
+      "action": "收入手牌"
+    },
+    "help": {
+      "hint": "将牌移入目标槽位，或移回待分配区。可直接拖动，也可先点击槽位再点击牌。"
+    },
+    "other": {
+      "action": "交给其它角色"
+    },
+    "range": {
+      "hint": "可分配 {{min, number}} 至 {{max, number}} 张"
+    },
+    "recipient": {
+      "hint": "分配给指定角色。"
+    },
+    "reset": {
+      "action": "重新分配"
+    },
+    "sizes": {
+      "hint": "可分配 {{sizes}} 张"
+    },
+    "source": {
+      "label": "{{source}} · 待分配"
+    },
+    "toDeck": {
+      "action": "置于{{position}}"
+    },
+    "zoneHelp": {
+      "hint": "分配至{{zone}}。"
+    }
+  },
+  "abandon": {
+    "action": "放弃本局"
+  },
+  "phase": {
+    "play": {
+      "end": {
+        "prompt": "确认结束出牌阶段？",
+        "action": "结束出牌"
+      },
+      "title": "出牌阶段"
+    },
+    "discard": {
+      "title": "弃牌阶段"
+    },
+    "draw": {
+      "title": "摸牌阶段",
+      "hint": "每摸 1 张牌消耗 1 AP。"
+    },
+    "label": "{{phase}}阶段"
+  },
+  "restart": {
+    "action": "再来一局"
+  },
+  "ap": {
+    "cost": {
+      "label": "消耗 {{cost, number}} AP"
+    },
+    "preview": {
+      "hint": "{{action}}，剩余 {{remaining, number}} AP"
+    }
+  },
+  "surrender": {
+    "confirm": {
+      "action": "确认投降"
+    },
+    "action": "投降"
+  },
+  "duel": {
+    "draw": {
+      "status": "平局"
+    },
+    "selecting": {
+      "status": "选牌中"
+    },
+    "title": "拼点",
+    "winner": {
+      "status": "{{seat, number}} 号位胜"
+    }
+  },
+  "fighter": {
+    "actionPoints": {
+      "label": "行动积分 {{count, number}}"
+    },
+    "activeSeat": {
+      "status": "当前回合"
+    },
+    "ap": {
+      "label": "AP {{current, number}} / {{max, number}}"
+    },
+    "aura": {
+      "label": "附着"
+    },
+    "erosion": {
+      "label": "磨损 {{count, number}}"
+    },
+    "fallenSeat": {
+      "status": "已阵亡"
+    },
+    "handCount": {
+      "label": "手牌 {{count, number}}"
+    },
+    "hiddenGeneral": {
+      "label": "暗将"
+    },
+    "hp": {
+      "label": "{{character}} HP"
+    },
+    "lifePoints": {
+      "label": "生命积分 {{count, number}}"
+    },
+    "limited": {
+      "label": "限定 {{count, number}}"
+    },
+    "seatNumber": {
+      "label": "{{seat, number}} 号位"
+    },
+    "sp": {
+      "label": "SP {{count, number}}"
+    }
+  },
+  "help": {
+    "battlefield": {
+      "title": "战场"
+    },
+    "center": {
+      "description": "这里显示用牌、技能播报和对局结果。"
+    },
+    "characterCard": {
+      "title": "角色牌"
+    },
+    "controls": {
+      "description": "根据提示选择目标、响应或确认操作。"
+    },
+    "counters": {
+      "description": "这里显示当前轮次、牌堆剩余张数和弃牌堆张数。"
+    },
+    "dismissHelp": {
+      "action": "关闭帮助"
+    },
+    "equipment": {
+      "description": "五个槽位依次放置武器、防具、两张翅膀和宝物。已装备的牌会显示花色和点数。"
+    },
+    "fighter": {
+      "description": "查看角色点数和状态，选择可用技能。悬停或长按可查看详情。"
+    },
+    "hand": {
+      "description": "选择手牌，拖动可调整顺序。悬停或长按可查看详情。"
+    },
+    "judge": {
+      "description": "查看延时牌。悬停或长按可查看详情。"
+    },
+    "log": {
+      "description": "「目标」查看获胜条件。\n「对局」查看并筛选事件。\n「聊天」在本机对局中留言。"
+    },
+    "matchCounters": {
+      "title": "概况"
+    },
+    "operations": {
+      "title": "操作提示"
+    },
+    "records": {
+      "title": "记录"
+    },
+    "title": "帮助"
+  },
+  "home": {
+    "action": "主菜单"
+  },
+  "info": {
+    "allSeats": {
+      "option": "全"
+    },
+    "chat": {
+      "label": "聊天"
+    },
+    "chatInput": {
+      "label": "输入消息"
+    },
+    "filterEvents": {
+      "label": "按座位筛选记录"
+    },
+    "log": {
+      "label": "对局记录"
+    },
+    "matchLog": {
+      "label": "对局"
+    },
+    "newEvents": {
+      "status": "有新记录"
+    },
+    "objective": {
+      "label": "目标"
+    },
+    "sendChat": {
+      "action": "发送"
+    }
+  },
+  "judgment": {
+    "replaced": {
+      "event": "{{source}} · 替换判定牌"
+    },
+    "title": "{{source}} · 判定"
+  },
+  "leave": {
+    "hint": "将清除自动存档"
+  },
+  "llmStats": {
+    "allPhases": {
+      "label": "全部阶段"
+    },
+    "allSeats": {
+      "label": "全部 LLM 人机"
+    },
+    "basic": {
+      "label": "基础人机"
+    },
+    "cached": {
+      "label": "已知超限跳过"
+    },
+    "cachedInput": {
+      "label": "其中缓存命中"
+    },
+    "cancelled": {
+      "label": "主动取消"
+    },
+    "capacity": {
+      "label": "容量预检跳过"
+    },
+    "decisions": {
+      "label": "已完成决策"
+    },
+    "details": {
+      "label": "决策明细"
+    },
+    "diagnostics": {
+      "label": "调用诊断"
+    },
+    "downgrades": {
+      "label": "降档次数"
+    },
+    "exportAll": {
+      "action": "导出全部 JSON"
+    },
+    "exportOne": {
+      "action": "导出本次 JSON"
+    },
+    "failed": {
+      "label": "调用失败回退"
+    },
+    "forced": {
+      "label": "唯一操作"
+    },
+    "input": {
+      "label": "输入"
+    },
+    "invalid": {
+      "label": "非法操作回退"
+    },
+    "levels": {
+      "label": "上下文调用次数"
+    },
+    "max": {
+      "label": "最长耗时"
+    },
+    "mean": {
+      "label": "平均耗时"
+    },
+    "missing": {
+      "status": "{{count, number}} 次调用未返回总用量"
+    },
+    "none": {
+      "status": "暂无决策记录"
+    },
+    "outcome": {
+      "label": "决策结果"
+    },
+    "output": {
+      "label": "输出"
+    },
+    "overflow": {
+      "label": "生成超限"
+    },
+    "overview": {
+      "label": "统计概览"
+    },
+    "p90": {
+      "label": "P90 耗时"
+    },
+    "phase": {
+      "label": "阶段"
+    },
+    "policy": {
+      "label": "实际策略"
+    },
+    "rate": {
+      "label": "模型决策成功率"
+    },
+    "rateHelp": {
+      "label": "在已完成的模型决策中，直接采用模型回复的比例。唯一操作和主动取消不计入。"
+    },
+    "requests": {
+      "label": "模型调用"
+    },
+    "seat": {
+      "label": "座位"
+    },
+    "seatNumber": {
+      "label": "{{number, number}} 号位"
+    },
+    "sent": {
+      "label": "已调用"
+    },
+    "success": {
+      "label": "决策成功"
+    },
+    "thinking": {
+      "label": "其中思考"
+    },
+    "timeout": {
+      "label": "超时回退"
+    },
+    "title": "人机统计",
+    "total": {
+      "label": "总计"
+    },
+    "unavailable": {
+      "label": "模型不可用回退"
+    },
+    "usage": {
+      "label": "Token 用量"
+    }
+  },
+  "pile": {
+    "deckOrderHint": {
+      "hint": "编号最小的牌位于牌堆顶。"
+    },
+    "discardOrderHint": {
+      "hint": "编号最大的牌位于弃牌堆顶。"
+    },
+    "empty": {
+      "status": "暂无卡牌"
+    },
+    "help": {
+      "hint": "拖动牌可调整顺序，依次点击两张牌可交换位置。"
+    },
+    "locked": {
+      "hint": "请先完成当前结算"
+    },
+    "management": {
+      "title": "牌堆管理"
+    },
+    "take": {
+      "action": "加入手牌"
+    }
+  },
+  "round": {
+    "label": "第 {{round, number}} 轮"
+  },
+  "skill": {
+    "chooseSkill": {
+      "title": "可发动的技能"
+    },
+    "conversion": {
+      "label": "当作「{{card}}」"
+    },
+    "selectSkill": {
+      "prompt": "选择技能或跳过"
+    },
+    "skills": {
+      "title": "角色技能"
+    },
+    "useSkill": {
+      "action": "发动{{skill}}"
+    }
+  },
+  "slot": {
+    "armor": {
+      "label": "防具"
+    },
+    "empty": {
+      "label": "{{slot}}槽空置"
+    },
+    "treasure": {
+      "label": "宝物"
+    },
+    "weapon": {
+      "label": "武器"
+    },
+    "wing": {
+      "label": "翅膀 {{index, number}}"
+    }
+  },
+  "turn": {
+    "end": {
+      "title": "回合结束"
+    },
+    "start": {
+      "title": "回合开始"
+    }
+  },
+  "viewSeat": {
+    "action": "切换到 {{seat, number}} 号位视角"
+  },
+  "waitForSeat": {
+    "status": "等待 {{seat, number}} 号位行动…"
+  },
+  "winner": {
+    "status": "{{seats}} 号位获胜"
+  },
+  "zone": {
+    "aboveCharacter": {
+      "label": "角色牌上方"
+    },
+    "deck": {
+      "label": "牌堆"
+    },
+    "deckBottom": {
+      "label": "牌堆底"
+    },
+    "deckTop": {
+      "label": "牌堆顶"
+    },
+    "discard": {
+      "label": "弃牌堆"
+    },
+    "emptyHand": {
+      "status": "暂无手牌"
+    },
+    "equipment": {
+      "label": "装备区"
+    },
+    "faceDown": {
+      "label": "{{zone}}（背面朝上）"
+    },
+    "hand": {
+      "label": "手牌区"
+    },
+    "handLabel": {
+      "label": "卡牌区"
+    },
+    "judgment": {
+      "label": "判定区"
+    },
+    "owned": {
+      "label": "{{owner}} · {{zone}}"
+    },
+    "revealedCards": {
+      "label": "已亮出的牌"
+    },
+    "self": {
+      "label": "自己"
+    },
+    "yourHand": {
+      "label": "你的手牌区"
+    }
+  }
+}

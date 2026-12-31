@@ -5,7 +5,11 @@ import type {
   FinishReason,
 } from "@gec/engine/types";
 import type { TFunction } from "i18next";
-import { copy, type InterpolationValues } from "../../shared/i18n/copy";
+import {
+  type InterpolationValues,
+  message,
+  text,
+} from "../../shared/i18n/translator";
 import type messages from "./locales/zh-CN/messages.json";
 import { entity } from "./text";
 
@@ -27,10 +31,16 @@ type EventTemplate = (
 ) &
   keyof typeof messages.events;
 
-export interface LogLine {
-  key: `messages.events.${EventTemplate}`;
-  values: InterpolationValues;
+function attached(character: string, element: string) {
+  return message("match.element.attached.event", { character, element });
 }
+
+export type LogLine =
+  | ReturnType<typeof attached>
+  | {
+      key: `messages.events.${EventTemplate}`;
+      values: InterpolationValues;
+    };
 
 interface EventRenderer {
   character: (value: CharacterRef) => string;
@@ -59,6 +69,11 @@ export function formatEvent(
   cards?: readonly Card[],
   compact = false,
 ): LogLine {
+  if (event.kind === "attached")
+    return attached(
+      character(event.character),
+      entity(t, "elements", event.element),
+    );
   const line = (
     values: InterpolationValues,
     key: EventTemplate = compact
@@ -206,8 +221,6 @@ export function formatEvent(
         result: entity(t, "results", event.result),
         reason: reason(event.reason),
       });
-    case "attached":
-      return line({ ...actor, element: entity(t, "elements", event.element) });
     case "reacted":
       return line({ ...actor, reaction: named("reactions", event.reaction) });
     case "damaged":
@@ -216,8 +229,8 @@ export function formatEvent(
         amount: event.amount,
         damageType:
           event.damageType === "physical"
-            ? copy(t, "card.physical")
-            : copy(t, "card.elemental", {
+            ? text(t, "rules.damage.physical.name")
+            : text(t, "rules.damage.elemental.name", {
                 element: entity(t, "elements", event.damageType),
               }),
       });

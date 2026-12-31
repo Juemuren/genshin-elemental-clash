@@ -1,0 +1,172 @@
+{
+  "save": {
+    "resume": {
+      "action": "继续对局"
+    },
+    "backup": {
+      "prompt": "继续将覆盖自动存档，是否另存一份手动存档？",
+      "keep": {
+        "action": "另存"
+      },
+      "skip": {
+        "action": "不另存"
+      }
+    },
+    "exit": {
+      "action": "自动存档并返回主菜单"
+    },
+    "create": {
+      "action": "新建存档",
+      "option": "新建存档"
+    },
+    "overwrite": {
+      "action": "确认覆盖"
+    },
+    "saved": {
+      "status": "已存档"
+    },
+    "location": {
+      "label": "存档位置"
+    },
+    "auto": {
+      "error": "自动存档失败",
+      "name": "自动存档"
+    },
+    "manual": {
+      "error": "手动存档失败",
+      "name": "手动存档",
+      "title": "手动存档",
+      "action": "手动存档"
+    },
+    "name": {
+      "label": "存档名称"
+    },
+    "load": {
+      "action": "读取"
+    }
+  },
+  "backup": {
+    "export": {
+      "action": "导出备份"
+    }
+  },
+  "record": {
+    "delete": {
+      "error": "删除失败",
+      "confirm": {
+        "action": "确认删除"
+      },
+      "action": "删除"
+    },
+    "waitForAction": {
+      "status": "等待行动"
+    },
+    "rename": {
+      "action": "确定",
+      "open": {
+        "action": "改名"
+      }
+    },
+    "steps": {
+      "label": "{{count, number}} 步"
+    },
+    "export": {
+      "action": "导出"
+    },
+    "import": {
+      "action": "导入",
+      "error": "文件损坏或版本不兼容"
+    },
+    "waitForResponse": {
+      "status": "等待响应"
+    },
+    "read": {
+      "error": "无法读取"
+    }
+  },
+  "storage": {
+    "full": {
+      "error": "存储空间不足"
+    },
+    "read": {
+      "error": "无法读取本地存储"
+    },
+    "hint": "存档和回放仅保存在此浏览器中"
+  },
+  "isolation": {
+    "error": "无法隔离异常记录，请先导出并清理",
+    "auto": {
+      "status": "自动存档无法读取，已移至「异常记录」"
+    },
+    "records": {
+      "status": "部分记录无法读取，已移至「异常记录」"
+    },
+    "view": {
+      "action": "查看异常记录"
+    },
+    "clear": {
+      "action": "清空异常记录"
+    },
+    "recover": {
+      "action": "尝试恢复"
+    },
+    "name": "异常记录"
+  },
+  "replay": {
+    "save": {
+      "error": "回放保存失败"
+    },
+    "name": "回放",
+    "watch": {
+      "action": "查看回放"
+    },
+    "step": {
+      "error": "无法重放第 {{step, number}} 步"
+    },
+    "next": {
+      "action": "下一步"
+    },
+    "play": {
+      "action": "播放"
+    },
+    "previous": {
+      "action": "上一步"
+    },
+    "restart": {
+      "action": "从头播放"
+    },
+    "speed": {
+      "label": "播放速度"
+    },
+    "progress": {
+      "label": "回放进度"
+    },
+    "pause": {
+      "action": "暂停"
+    }
+  },
+  "filter": {
+    "all": {
+      "option": "全部"
+    },
+    "label": "记录类型"
+  },
+  "clear": {
+    "confirm": {
+      "action": "确认清空"
+    }
+  },
+  "empty": {
+    "status": "暂无记录"
+  },
+  "sort": {
+    "latest": {
+      "option": "从新到旧"
+    },
+    "oldest": {
+      "option": "从旧到新"
+    },
+    "label": "排序"
+  },
+  "title": "对局记录"
+}

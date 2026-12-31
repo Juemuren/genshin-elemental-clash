@@ -1,0 +1,25 @@
+{
+  "filter": {
+    "faction": {
+      "all": {
+        "option": "全部势力"
+      },
+      "label": "势力"
+    },
+    "vision": {
+      "all": {
+        "option": "全部神之眼属性"
+      },
+      "label": "神之眼属性"
+    }
+  },
+  "search": {
+    "noResults": {
+      "status": "没有符合条件的角色"
+    },
+    "label": "搜索角色名称"
+  },
+  "limits": {
+    "label": "{{hp, number}} HP · {{ap, number}} AP"
+  }
+}

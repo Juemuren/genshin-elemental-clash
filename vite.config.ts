@@ -1,3 +1,4 @@
+import { pageMetadata } from "@gec/web/resources";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { buildInfo } from "./scripts/vite/build-info.ts";
@@ -7,11 +8,28 @@ export default defineConfig({
   publicDir: "assets/pwa",
   plugins: [
     buildInfo(),
+    {
+      name: "page-metadata",
+      transformIndexHtml() {
+        return [
+          {
+            tag: "title",
+            children: pageMetadata.title
+              .replaceAll("&", "&amp;")
+              .replaceAll("<", "&lt;"),
+          },
+          {
+            tag: "meta",
+            attrs: { name: "description", content: pageMetadata.description },
+          },
+        ];
+      },
+    },
     VitePWA({
       injectRegister: "script-defer",
       manifest: {
-        name: "原神杀",
-        short_name: "原神杀",
+        name: pageMetadata.title,
+        short_name: pageMetadata.title,
         lang: "zh-CN",
         start_url: "./",
         scope: "./",

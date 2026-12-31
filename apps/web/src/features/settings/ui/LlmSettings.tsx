@@ -3,8 +3,8 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { configureModel, llmRuntime } from "../../../game/ai/llm-runtime";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { textField } from "../../../shared/styles/textField";
 import {
@@ -103,17 +103,17 @@ const workspace = css({
 });
 
 const guidance = {
-  off: "settings.llm.selectProvider",
-  insecure: "settings.llm.securePage",
-  missingApi: "settings.llm.browserSetup",
-  unavailable: "settings.llm.diagnostics",
-  checking: "settings.llm.detect",
-  downloadable: "settings.llm.beforeDownload",
-  downloading: "settings.llm.inProgress",
-  loading: "settings.llm.wait",
-  cancelled: "settings.llm.resume",
-  failed: "settings.llm.loadError",
-  ready: "settings.llm.start",
+  off: "app.settings.llm.selectProvider.hint",
+  insecure: "app.settings.llm.securePage.hint",
+  missingApi: "app.settings.llm.browserSetup.hint",
+  unavailable: "app.settings.llm.diagnostics.hint",
+  checking: "app.settings.llm.detect.hint",
+  downloadable: "app.settings.llm.beforeDownload.hint",
+  downloading: "app.settings.llm.inProgress.hint",
+  loading: "app.settings.llm.wait.hint",
+  cancelled: "app.settings.llm.resume.hint",
+  failed: "app.settings.llm.loadError.hint",
+  ready: "app.settings.llm.start.hint",
 } as const;
 
 type Props = Pick<
@@ -149,7 +149,7 @@ export function LlmSettings<P>({
   const Editor =
     tab === "chatStyle" && llmProfile.chat ? ChatStyle : BattleStyle;
   const service = llmProvider === "remote" || llmProvider === "local";
-  const provider = copy(t, "settings.llm.provider");
+  const provider = text(t, "app.settings.llm.provider.label");
   function action() {
     switch (status.kind) {
       case "off":
@@ -158,7 +158,7 @@ export function LlmSettings<P>({
       case "loading":
         return (
           <button type="button" onClick={llmRuntime.cancel}>
-            {copy(t, "common.cancel")}
+            {text(t, "shared.cancel.action")}
           </button>
         );
       case "ready":
@@ -174,14 +174,14 @@ export function LlmSettings<P>({
               configureModel(llmProvider, false, llmProfile.sampling)
             }
           >
-            {copy(t, "settings.llm.recheck")}
+            {text(t, "app.settings.llm.recheck.action")}
           </button>
         );
       case "downloadable":
       case "downloading": {
         const labels = {
-          downloading: "settings.llm.follow",
-          downloadable: "settings.llm.download",
+          downloading: "app.settings.llm.follow.action",
+          downloadable: "app.settings.llm.download.action",
         } as const;
         return (
           <button
@@ -190,7 +190,7 @@ export function LlmSettings<P>({
               configureModel(llmProvider, true, llmProfile.sampling)
             }
           >
-            {copy(t, labels[status.kind])}
+            {text(t, labels[status.kind])}
           </button>
         );
       }
@@ -212,12 +212,12 @@ export function LlmSettings<P>({
           container="workbench"
           layout={{ width: 1240, height: 850, scroll: "body" }}
           onClose={() => setTab("battleStyle")}
-          aria-label={copy(t, "settings.llm.title")}
+          aria-label={text(t, "app.settings.llm.title")}
         >
           <PanelHeader>
-            <strong>{copy(t, "settings.llm.title")}</strong>
+            <strong>{text(t, "app.settings.llm.title")}</strong>
             <CloseButton
-              label={copy(t, "common.close")}
+              label={text(t, "shared.close.action")}
               onClick={() => workbench.current?.close()}
             />
           </PanelHeader>
@@ -231,7 +231,7 @@ export function LlmSettings<P>({
                     label={provider}
                     name="llmProvider"
                     value={llmProvider}
-                    format={(key) => copy(t, `settings.llm.${key}`)}
+                    format={(key) => text(t, `app.settings.llm.${key}.option`)}
                     onChange={setLlmProvider}
                   />
                   <span
@@ -241,38 +241,42 @@ export function LlmSettings<P>({
                       height: "1lh",
                     }}
                   >
-                    {copy(t, "settings.llm.context")}
+                    {text(t, "app.settings.llm.context.label")}
                     <HelpTip
-                      label={copy(t, "settings.llm.contextHelp")}
-                      text={copy(t, "settings.llm.contextHint")}
+                      label={text(t, "app.settings.llm.contextHelp.hint")}
+                      text={text(t, "app.settings.llm.context.hint")}
                     />
                   </span>
                   <SettingChoice
                     placement="anchor"
                     name="context"
-                    label={copy(t, "settings.llm.context")}
+                    label={text(t, "app.settings.llm.context.label")}
                     value={llmProfile.context}
-                    format={(key) => copy(t, `settings.llm.context_${key}`)}
+                    format={(key) =>
+                      text(t, `app.settings.llm.context.${key}.option`)
+                    }
                     onChange={(context) => setLlmProfile({ context })}
                   />
-                  <span>{copy(t, "settings.llm.timeout")}</span>
+                  <span>{text(t, "app.settings.llm.timeout.label")}</span>
                   <SettingChoice
                     placement="anchor"
-                    label={copy(t, "settings.llm.timeout")}
+                    label={text(t, "app.settings.llm.timeout.label")}
                     name="llmTimeout"
                     value={llmTimeout}
                     format={(seconds) =>
-                      copy(t, "settings.bots.seconds", { seconds })
+                      text(t, "app.settings.bots.seconds.label", {
+                        seconds: Number(seconds),
+                      })
                     }
                     onChange={setLlmTimeout}
                   />
                   <span css={{ gridColumn: "1 / -1" }}>
                     <label htmlFor={memoryId}>
-                      {copy(t, "settings.llm.memory")}
+                      {text(t, "app.settings.llm.memory.label")}
                     </label>
                     <HelpTip
-                      label={copy(t, "settings.llm.memoryHelp")}
-                      text={copy(t, "settings.llm.memoryHint")}
+                      label={text(t, "app.settings.llm.memoryHelp.hint")}
+                      text={text(t, "app.settings.llm.memory.hint")}
                     />
                     <input
                       id={memoryId}
@@ -283,11 +287,11 @@ export function LlmSettings<P>({
                       }
                     />
                     <label css={{ marginLeft: spacing.md }} htmlFor={chatId}>
-                      {copy(t, "settings.llm.chatEnabled")}
+                      {text(t, "app.settings.llm.chatEnabled.label")}
                     </label>
                     <HelpTip
-                      label={copy(t, "settings.llm.chatHelp")}
-                      text={copy(t, "settings.llm.chatHint")}
+                      label={text(t, "app.settings.llm.chatHelp.hint")}
+                      text={text(t, "app.settings.llm.chat.hint")}
                     />
                     <input
                       id={chatId}
@@ -307,12 +311,12 @@ export function LlmSettings<P>({
                   <>
                     <aside>
                       <strong role="status">
-                        {copy(t, `settings.llm.${status.kind}`)}
+                        {text(t, `app.settings.llm.${status.kind}.status`)}
                         {status.kind === "loading" &&
                           status.progress !== undefined &&
                           ` ${status.progress}%`}
                       </strong>
-                      <p>{copy(t, guidance[status.kind])}</p>
+                      <p>{text(t, guidance[status.kind])}</p>
                       {(status.kind === "missingApi" ||
                         status.kind === "unavailable") && (
                         <ul
@@ -328,7 +332,7 @@ export function LlmSettings<P>({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {copy(t, "settings.llm.chrome")}
+                              {text(t, "app.settings.llm.chrome.label")}
                             </a>
                           </li>
                           <li>
@@ -337,14 +341,17 @@ export function LlmSettings<P>({
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {copy(t, "settings.llm.edge")}
+                              {text(t, "app.settings.llm.edge.label")}
                             </a>
                           </li>
                         </ul>
                       )}
                       {status.kind === "loading" && (
                         <progress
-                          aria-label={copy(t, "settings.llm.progress")}
+                          aria-label={text(
+                            t,
+                            "app.settings.llm.progress.label",
+                          )}
                           max={100}
                           value={status.progress}
                         />
@@ -371,7 +378,7 @@ export function LlmSettings<P>({
                     aria-pressed={tab === "battleStyle"}
                     onClick={() => setTab("battleStyle")}
                   >
-                    {copy(t, "settings.llm.battleStyle")}
+                    {text(t, "app.settings.llm.battleStyle.label")}
                   </button>
                   {llmProfile.chat && (
                     <button
@@ -379,7 +386,7 @@ export function LlmSettings<P>({
                       aria-pressed={tab === "chatStyle"}
                       onClick={() => setTab("chatStyle")}
                     >
-                      {copy(t, "settings.llm.chatStyle")}
+                      {text(t, "app.settings.llm.chatStyle.label")}
                     </button>
                   )}
                   <button
@@ -387,7 +394,7 @@ export function LlmSettings<P>({
                     aria-pressed={tab === "probe"}
                     onClick={() => setTab("probe")}
                   >
-                    {copy(t, "settings.llm.probe")}
+                    {text(t, "app.settings.llm.probe.label")}
                   </button>
                 </nav>
                 {tab === "probe" ? (

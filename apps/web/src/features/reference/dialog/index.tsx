@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import archives from "../../../../../../docs/user/archives.md?raw";
 import rules from "../../../../../../docs/user/rules.md?raw";
-import { copy, referenceLabels } from "../../../game/messages";
+import { referenceLabels } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { scrollBody } from "../../../shared/styles/mixins";
 import { radius, spacing, typography } from "../../../shared/styles/tokens";
 import { CloseButton } from "../../../shared/ui/Button";
@@ -179,9 +180,9 @@ export default function ReferenceDialog<P>({
         onClose={onClose}
       >
         <PanelHeader>
-          <h2 id={titleId}>{copy(t, referenceLabels[reference])}</h2>
+          <h2 id={titleId}>{text(t, referenceLabels[reference].title)}</h2>
           <CloseButton
-            label={copy(t, "common.close")}
+            label={text(t, "shared.close.action")}
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
@@ -190,15 +191,15 @@ export default function ReferenceDialog<P>({
             <nav
               data-region="contents"
               css={[scrollArea, contents]}
-              aria-label={copy(t, "menu.contents")}
+              aria-label={text(t, "reference.contents.title")}
             >
-              <strong>{copy(t, "menu.contents")}</strong>
+              <strong>{text(t, "reference.contents.title")}</strong>
               <input
                 type="search"
                 data-region="search"
                 css={{ width: "100%", marginBlock: 8, padding: 6 }}
-                aria-label={copy(t, "menu.searchContents")}
-                placeholder={copy(t, "menu.searchContents")}
+                aria-label={text(t, "reference.contents.search.label")}
+                placeholder={text(t, "reference.contents.search.label")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />

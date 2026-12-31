@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
 import { bossShortcut, bossUrl } from "../../../game/preferences";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { shortcutName } from "../../../shared/input/bossKey";
 import { textField } from "../../../shared/styles/textField";
 import { spacing } from "../../../shared/styles/tokens";
@@ -52,8 +52,8 @@ export function BossKey<P>({
   const dialog = useRef<HTMLDialogElement>(null);
   const historyId = useId();
   const hintId = useId();
-  const historyLabel = copy(t, "settings.boss.replaceHistory");
-  const title = copy(t, "settings.boss.configure");
+  const historyLabel = text(t, "app.settings.boss.replaceHistory.label");
+  const title = text(t, "app.settings.boss.configure.action");
   const url = bossUrl(bossKey);
   return (
     <>
@@ -71,7 +71,7 @@ export function BossKey<P>({
         <PanelHeader>
           <strong>{title}</strong>
           <CloseButton
-            label={copy(t, "common.close")}
+            label={text(t, "shared.close.action")}
             onClick={() => dialog.current?.close()}
           />
         </PanelHeader>
@@ -91,7 +91,7 @@ export function BossKey<P>({
             }}
           >
             <div data-recording={recording ? "" : undefined}>
-              {copy(t, "settings.boss.shortcut")}
+              {text(t, "app.settings.boss.shortcut.label")}
               <Button
                 type="button"
                 onClick={(e) => {
@@ -104,27 +104,29 @@ export function BossKey<P>({
                 }}
               >
                 {recording
-                  ? copy(t, "settings.boss.record")
+                  ? text(t, "app.settings.boss.record.label")
                   : bossKey.shortcut
                       .replace("Backquote", "`")
                       .replaceAll("+", " + ")}
               </Button>
             </div>
             {invalid && (
-              <small role="alert">{copy(t, "settings.boss.unsupported")}</small>
+              <small role="alert">
+                {text(t, "app.settings.boss.unsupported.error")}
+              </small>
             )}
             <div>
-              {copy(t, "settings.boss.destination")}
+              {text(t, "app.settings.boss.destination.label")}
               <SettingChoice
                 name="bossTarget"
-                label={copy(t, "settings.boss.destination")}
+                label={text(t, "app.settings.boss.destination.label")}
                 value={bossKey.target}
                 format={(key) =>
-                  copy(
+                  text(
                     t,
                     key === "custom"
-                      ? "settings.boss.customUrl"
-                      : `settings.boss.${key}`,
+                      ? "app.settings.boss.customUrl.option"
+                      : `app.settings.boss.${key}.option`,
                   )
                 }
                 onChange={(target) => setBossKey({ target })}
@@ -132,7 +134,7 @@ export function BossKey<P>({
             </div>
             <input
               type="url"
-              aria-label={copy(t, "settings.boss.customUrl")}
+              aria-label={text(t, "app.settings.boss.customUrl.option")}
               placeholder="https://"
               css={textField}
               aria-invalid={!url}
@@ -142,7 +144,9 @@ export function BossKey<P>({
               }
             />
             {!url && (
-              <small role="alert">{copy(t, "settings.boss.invalidUrl")}</small>
+              <small role="alert">
+                {text(t, "app.settings.boss.invalidUrl.error")}
+              </small>
             )}
             <div>
               <span
@@ -151,8 +155,10 @@ export function BossKey<P>({
                 <label htmlFor={historyId}>{historyLabel}</label>
                 <HelpTip
                   id={hintId}
-                  label={copy(t, "settings.help", { label: historyLabel })}
-                  text={copy(t, "settings.boss.replaceHint")}
+                  label={text(t, "app.settings.help.accessibleName", {
+                    label: historyLabel,
+                  })}
+                  text={text(t, "app.settings.boss.replace.hint")}
                 />
               </span>
               <input
@@ -169,7 +175,7 @@ export function BossKey<P>({
                 disabled={!url}
                 onClick={() => jumpToWork(bossKey)}
               >
-                {copy(t, "settings.boss.jump")}
+                {text(t, "app.settings.boss.jump.action")}
               </Button>
             </footer>
           </div>

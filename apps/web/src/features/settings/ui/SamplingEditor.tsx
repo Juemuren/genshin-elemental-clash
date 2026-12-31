@@ -1,10 +1,21 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Sampling, SamplingCapabilities } from "../../../game/ai/model";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import type { ProfileProps } from "./ModelStyle";
 import { SettingChoice } from "./SettingChoice";
+
+const samplingLabels = {
+  balanced: "app.settings.llm.balanced.option",
+  creative: "app.settings.llm.creative.option",
+  default: "app.settings.llm.default.option",
+  "most-creative": "app.settings.llm.mostCreative.option",
+  "most-predictable": "app.settings.llm.mostPredictable.option",
+  predictable: "app.settings.llm.predictable.option",
+  "slightly-creative": "app.settings.llm.slightlyCreative.option",
+  "slightly-predictable": "app.settings.llm.slightlyPredictable.option",
+} as const;
 export function SamplingEditor<P>({
   llmProfile,
   setLlmProfile,
@@ -26,19 +37,21 @@ export function SamplingEditor<P>({
   return (
     <>
       {(modes?.length || limits) && (
-        <span data-caption="">{copy(t, "settings.llm.sampling")}</span>
+        <span data-caption="">
+          {text(t, "app.settings.llm.sampling.label")}
+        </span>
       )}
       {modes?.length ? (
         <SettingChoice
           name="sampling"
-          label={copy(t, "settings.llm.sampling")}
+          label={text(t, "app.settings.llm.sampling.label")}
           value={
             current && "samplingMode" in current
               ? current.samplingMode
               : "default"
           }
           allowed={["default", ...modes]}
-          format={(key) => copy(t, `settings.llm.${key}`)}
+          format={(key) => text(t, samplingLabels[key])}
           onChange={(mode) =>
             apply(mode === "default" ? undefined : { samplingMode: mode })
           }
@@ -52,7 +65,7 @@ export function SamplingEditor<P>({
           }}
         >
           <label>
-            {copy(t, "settings.llm.temperature")}
+            {text(t, "app.settings.llm.temperature.label")}
             <input
               type="number"
               required
@@ -64,7 +77,7 @@ export function SamplingEditor<P>({
             />
           </label>
           <label>
-            {copy(t, "settings.llm.topK")}
+            {text(t, "app.settings.llm.topK.label")}
             <input
               type="number"
               required
@@ -75,12 +88,14 @@ export function SamplingEditor<P>({
               onChange={(e) => setTopK(e.target.value)}
             />
           </label>
-          <button type="submit">{copy(t, "settings.llm.apply")}</button>
+          <button type="submit">
+            {text(t, "app.settings.llm.apply.action")}
+          </button>
         </form>
       )}
       {current && (
         <button type="button" onClick={() => apply()}>
-          {copy(t, "settings.llm.resetSampling")}
+          {text(t, "app.settings.llm.resetSampling.action")}
         </button>
       )}
     </>

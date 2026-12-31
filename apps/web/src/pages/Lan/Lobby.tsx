@@ -18,7 +18,8 @@ import { Selection } from "../../features/room/selection.styles";
 import * as L from "../../features/room/styles";
 import type { useRoom } from "../../features/session/multiplayer";
 import { modes, sizes } from "../../features/session/multiplayer";
-import { cardFace, copy, entity } from "../../game/messages";
+import { cardFace, entity } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { useControls } from "../../shared/input/controls";
 import { useCommands } from "../../shared/input/scene";
 import { Button, ButtonIcon } from "../../shared/ui/Button";
@@ -26,9 +27,9 @@ import { Choice } from "../../shared/ui/Choice";
 import * as S from "./styles";
 
 const blockedLabels = {
-  missing: "lan.room.missing",
-  offline: "lan.room.offline",
-  pendingSwap: "lan.room.pendingSwap",
+  missing: "multiplayer.room.waitForPlayers.status",
+  offline: "multiplayer.room.offline.status",
+  pendingSwap: "multiplayer.seatSwap.pending.status",
 } as const;
 
 type Session = ReturnType<typeof useRoom>;
@@ -55,28 +56,45 @@ export function RoomPanel({
     state;
   const host = id === 0;
   const name = (player: number) =>
-    copy(t, player === 0 ? "lan.room.host" : "lan.room.player", {
-      id: player + 1,
-    });
+    text(
+      t,
+      player === 0
+        ? "multiplayer.room.host.label"
+        : "multiplayer.room.player.label",
+      {
+        id: player + 1,
+      },
+    );
   const number = (n: number) =>
-    copy(t, "match.fighter.seatNumber", { seat: n + 1 });
+    text(t, "match.fighter.seatNumber.label", { seat: n + 1 });
   if (frames[0]) {
     const done = frames[0].game.result;
     return (
       <S.Tools data-region="room">
-        {paused && <strong role="status">{copy(t, "lan.room.pause")}</strong>}
+        {paused && (
+          <strong role="status">
+            {text(t, "multiplayer.room.pause.status")}
+          </strong>
+        )}
         {(paused || done) && host && (
           <Button
             type="button"
             variant="primary"
             onClick={() => send({ kind: "return" })}
           >
-            {copy(t, paused ? "lan.room.endMatch" : "lan.room.returnToLobby")}
+            {text(
+              t,
+              paused
+                ? "multiplayer.room.endMatch.action"
+                : "multiplayer.room.return.action",
+            )}
           </Button>
         )}
         {frames.length > 1 && (
           <details>
-            <summary>{copy(t, "lan.room.hands")}</summary>
+            <summary>
+              {text(t, "multiplayer.room.controlledSeats.action")}
+            </summary>
             {frames.map(({ game }) => (
               <p key={game.seat}>
                 {number(game.seat)} · {game.player.character} ·{" "}
@@ -102,10 +120,10 @@ export function RoomPanel({
     const status = (seat: (typeof draft)[number]) => {
       if (seat.character != null) return seat.character;
       if (seat.confirmed) {
-        return copy(t, "lan.room.confirmed");
+        return text(t, "multiplayer.room.character.confirmed.status");
       }
       if (seat.active) {
-        return copy(t, "lan.room.choosing");
+        return text(t, "multiplayer.room.character.choosing.status");
       }
       return "—";
     };
@@ -116,11 +134,11 @@ export function RoomPanel({
             {mode} · {draft.filter((d) => d.confirmed).length} / {draft.length}
           </p>
           <h1>
-            {copy(
+            {text(
               t,
               active < 0
-                ? "lan.room.waitingSelection"
-                : "lobby.character.chooseCharacter",
+                ? "multiplayer.room.character.waiting.status"
+                : "setup.character.choose.title",
             )}
             {active >= 0 && mode === "国战模式" && <GeneralHelp />}
           </h1>
@@ -140,7 +158,7 @@ export function RoomPanel({
         ) : (
           <L.RoomSeats
             data-region="seats"
-            aria-label={copy(t, "lobby.roomSeats")}
+            aria-label={text(t, "setup.seats.label")}
           >
             {draft.map((seat, i) => (
               <RoomSeat
@@ -180,11 +198,14 @@ export function RoomPanel({
   const pending = swaps.find((s) => s.from === own);
   return (
     <L.LobbyLayout>
-      <L.Modes data-region="modes" aria-label={copy(t, "lobby.chooseMode")}>
+      <L.Modes
+        data-region="modes"
+        aria-label={text(t, "setup.mode.choose.title")}
+      >
         {host && count === 1 && (
           <Button type="button" onClick={back}>
             <ButtonIcon icon={ArrowLeft} />
-            {copy(t, "common.back")}
+            {text(t, "shared.back.action")}
           </Button>
         )}
         {host &&
@@ -208,7 +229,7 @@ export function RoomPanel({
           ))}
         <S.Diagnose type="button" onClick={diagnose}>
           <ButtonIcon icon={Activity} />
-          {copy(t, "lan.diagnostics.title")}
+          {text(t, "multiplayer.diagnostics.title")}
         </S.Diagnose>
       </L.Modes>
       <ModeHeading mode={mode}>
@@ -221,9 +242,9 @@ export function RoomPanel({
         <L.RoomControls data-region="setup">
           {host && sizes(mode).length > 1 && (
             <div>
-              {copy(t, "lobby.playerCount")}
+              {text(t, "setup.players.label")}
               <Choice
-                label={copy(t, "lobby.playerCount")}
+                label={text(t, "setup.players.label")}
                 options={options.map((n) => [n, String(n)] as const)}
                 value={seats.length}
                 disabled={options.length === 1}
@@ -243,29 +264,34 @@ export function RoomPanel({
         </L.RoomControls>
         <L.RoomSeats
           data-region="seats"
-          aria-label={copy(t, "lobby.roomSeats")}
+          aria-label={text(t, "setup.seats.label")}
         >
           {seats.map(({ player, roles, offline }, i) => {
             const request = swaps.find((s) => s.from === i && s.to === own);
             const target =
-              player === null ? copy(t, "lan.room.empty") : name(player);
+              player === null
+                ? text(t, "multiplayer.room.seat.empty.label")
+                : name(player);
             const seatAction = () => {
               if (player === null) {
-                return "lan.room.move";
+                return "multiplayer.room.seat.move.action";
               }
               if (pending?.to === i) {
-                return "lan.room.requested";
+                return "multiplayer.seatSwap.requested.status";
               }
-              return "lan.room.swap";
+              return "multiplayer.seatSwap.request.action";
             };
-            const action = copy(t, seatAction());
+            const action = text(t, seatAction());
             const renderSeatAction = () => {
               if (state.randomSeats && i !== own) {
                 return null;
               }
               if (i === own) {
                 return (
-                  <S.Self aria-label={copy(t, "lan.room.me")} role="img">
+                  <S.Self
+                    aria-label={text(t, "multiplayer.room.self.accessibleName")}
+                    role="img"
+                  >
                     <UserRoundCheck size={22} />
                   </S.Self>
                 );
@@ -276,14 +302,18 @@ export function RoomPanel({
                     <Button
                       type="button"
                       variant="primary"
-                      aria-label={copy(t, "lan.room.acceptSwap", {
-                        name: target,
-                      })}
+                      aria-label={text(
+                        t,
+                        "multiplayer.seatSwap.accept.accessibleName",
+                        {
+                          name: target,
+                        },
+                      )}
                       onClick={() =>
                         send({ kind: "reply", from: i, accept: true })
                       }
                     >
-                      {copy(t, "lan.room.accept")}
+                      {text(t, "multiplayer.seatSwap.accept.action")}
                       <span data-key-slot="" />
                     </Button>
                     <Button
@@ -292,7 +322,7 @@ export function RoomPanel({
                         send({ kind: "reply", from: i, accept: false })
                       }
                     >
-                      {copy(t, "lan.room.reject")}
+                      {text(t, "multiplayer.seatSwap.reject.action")}
                       <span data-key-slot="" />
                     </Button>
                   </S.Reply>
@@ -329,9 +359,11 @@ export function RoomPanel({
                     {player !== null && (
                       <S.Dot
                         role="img"
-                        aria-label={copy(
+                        aria-label={text(
                           t,
-                          offline ? "lan.room.offline" : "lan.room.online",
+                          offline
+                            ? "multiplayer.room.offline.status"
+                            : "multiplayer.room.online.status",
                         )}
                         data-offline={offline}
                       />
@@ -346,12 +378,14 @@ export function RoomPanel({
         </L.RoomSeats>
         <L.RoomActions data-region="start">
           {!host && !blocked && (
-            <span role="status">{copy(t, "lan.room.waitingStart")}</span>
+            <span role="status">
+              {text(t, "multiplayer.room.waitForHost.status")}
+            </span>
           )}
           {host && available && (
             <Button type="button" onClick={invite}>
               <ButtonIcon icon={UserRoundPlus} />
-              {copy(t, "lan.room.invitePlayer")}
+              {text(t, "multiplayer.room.invitation.create.action")}
               <span data-key-slot="" />
             </Button>
           )}
@@ -361,10 +395,10 @@ export function RoomPanel({
               type="button"
               variant="primary"
               disabled={!!blocked}
-              title={blocked ? copy(t, blockedLabels[blocked]) : undefined}
+              title={blocked ? text(t, blockedLabels[blocked]) : undefined}
               onClick={() => send({ kind: "start" })}
             >
-              {copy(t, "lan.room.start")}
+              {text(t, "multiplayer.room.start.action")}
               <span data-key-slot="" />
             </Button>
           )}

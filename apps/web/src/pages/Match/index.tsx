@@ -1,8 +1,9 @@
 import { fighterAt, type GameEvent } from "@gec/engine/types";
 import { useMemo, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useMatch } from "../../features/session";
-import { copy, entity, formatMessage } from "../../game/messages";
+import { entity, formatMessage } from "../../game/messages";
+import { rich, text } from "../../shared/i18n/translator";
 import { ActionBar } from "./ActionBar";
 import { DuelPanel } from "./Board/DuelPanel";
 import { Effects } from "./Board/Effects";
@@ -70,7 +71,7 @@ export function MatchScreen(props: MatchProps) {
             <div>
               <h2>
                 {game.winners?.length
-                  ? copy(t, "match.winnerSeats", {
+                  ? text(t, "match.winner.status", {
                       seats: game.winners.join("、"),
                     })
                   : entity(t, "results", game.result)}
@@ -169,24 +170,30 @@ function PlayerView({
             inert={distributing}
             as={game.editablePiles ? "button" : "div"}
             aria-label={
-              game.editablePiles ? copy(t, "match.pile.management") : undefined
+              game.editablePiles
+                ? text(t, "match.pile.management.title")
+                : undefined
             }
             onClick={game.editablePiles ? managePiles : undefined}
             data-guide="counters"
             data-cursor={nav.at("pile")}
           >
-            <span>{copy(t, "match.round", { round: game.round })}</span>
+            <span>{text(t, "match.round.label", { round: game.round })}</span>
             <span data-zone="deck">
-              <Trans
-                i18nKey="ui.match.deck"
-                values={{ count: game.deckCount }}
-              />
+              {rich(
+                t,
+                "match.drawPile.label",
+                { count: game.deckCount },
+                { strong: <strong /> },
+              )}
             </span>
             <span data-zone="discard">
-              <Trans
-                i18nKey="ui.match.discard"
-                values={{ count: game.discardCount }}
-              />
+              {rich(
+                t,
+                "match.discardPile.label",
+                { count: game.discardCount },
+                { strong: <strong /> },
+              )}
             </span>
           </S.MatchCounters>
         }

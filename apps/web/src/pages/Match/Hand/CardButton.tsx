@@ -3,8 +3,9 @@ import { type Card, isKnownCard, type PreviewCard } from "@gec/engine/types";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../../assets/card-back.svg";
-import { cardFace, copy, entity } from "../../../game/messages";
+import { cardFace, entity } from "../../../game/messages";
 import { suitAppearance } from "../../../game/presentation/suit-appearance";
+import { text } from "../../../shared/i18n/translator";
 import { SuitText } from "../SuitText";
 import * as S from "../styles";
 import type { DetailBinding } from "../useDetails";
@@ -13,9 +14,13 @@ export function cardMetric(t: TFunction, kind: string, cost?: number) {
   const template = cards[kind]?.template;
   if (!template) return;
   if ("攻击范围" in template)
-    return copy(t, "card.range", { range: template.攻击范围 });
-  if ("费用" in template)
-    return copy(t, "card.cost", { cost: cost ?? template.费用 });
+    return text(t, "card.range.label", { range: template.攻击范围 });
+  if ("费用" in template) {
+    const value = cost ?? template.费用;
+    return value === "x"
+      ? text(t, "card.cost.variable.label")
+      : text(t, "card.cost.label", { cost: value });
+  }
 }
 
 function CardCategory({ kind }: { kind: string }) {
@@ -36,7 +41,7 @@ export function cardDetails(
   card?: Card,
   cost?: number,
 ) {
-  if (!cards[kind]) return copy(t, "card.faceDownCard");
+  if (!cards[kind]) return text(t, "card.faceDown.name");
   const metric = cardMetric(t, kind, cost);
   return {
     header: (
@@ -60,7 +65,7 @@ export function cardDetails(
 export function CardFace({ card, cost }: { card: PreviewCard; cost?: number }) {
   const { t } = useTranslation();
   if (!isKnownCard(card))
-    return <S.CardBack src={cardBack} alt={copy(t, "card.faceDownCard")} />;
+    return <S.CardBack src={cardBack} alt={text(t, "card.faceDown.name")} />;
   const template = cards[card.kind]?.template;
   const metric = cardMetric(t, card.kind, cost);
   const appearance = suitAppearance(card.suit);
@@ -102,7 +107,7 @@ export function CardButton({
   const { t } = useTranslation();
   const details = isKnownCard(card)
     ? cardDetails(t, card.kind, card, cost)
-    : copy(t, "card.faceDownCard");
+    : text(t, "card.faceDown.name");
   return (
     <S.PlayCard
       data-nav-id={card.id}

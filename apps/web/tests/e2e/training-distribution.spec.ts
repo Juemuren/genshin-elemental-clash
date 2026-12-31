@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
-import labels from "../../src/features/settings/locales/zh-CN.json" with {
-  type: "json",
-};
 import { settingSpecs } from "../../src/game/preferences";
+import labels from "../../src/locales/zh-CN/app.json" with { type: "json" };
 import { openApp, reloadApp } from "./app";
 import { enableControls } from "./controls";
 import { screenBox, screenBoxes } from "./geometry";
@@ -225,7 +223,7 @@ test("操作偏好独立保存，键盘分配、撤回和手柄确认共用草�
   await gamepad.check();
   await hints.click();
   await expect(page.getByRole("option")).toHaveText(
-    settingSpecs.hints.values.map((key) => labels[`hint_${key}`]),
+    settingSpecs.hints.values.map((key) => labels.settings.hints[key].option),
   );
   await page.getByRole("option", { name: "自动", exact: true }).click();
   await page.keyboard.press("Tab");

@@ -150,20 +150,25 @@
 
 ## 文案
 
-使用 i18next 管理文案。
+使用 i18next 管理文案。新增固定文案按操作对象和表达用途归入 [语言资源](../src/locales/zh-CN/)，每个领域一个 JSON 文件，文件名提供键的首段。两处措辞需要独立调整时分配不同的键。例如主菜单从存档继续使用 `history.save.resume.action`，暂停后继续使用 `match.resume.action`。
 
-界面文案与无障碍名称放在所属模块的 `locales/zh-CN.json`，由 [资源清单](../src/app/resources.ts) 挂载到 `ui`。例如 [对局资源](../src/pages/Match/locales/zh-CN.json) 中的 `action.endPlay.label` 使用 `copy(t, "match.action.endPlay.label")`。确认和取消按钮复用 `common.confirm` 和 `common.cancel`，取消选择保留独立文案。
+在 [资源清单](../src/app/resources.ts) 的 `fixed` 中注册新领域。新增键、插值或具名插槽后，运行 `pnpm generate:i18n` 更新类型声明。普通插值 `{{name}}` 生成 `string` 参数。数值使用 i18next 原生格式 `{{count, number}}`，生成 `number` 参数并按当前语言格式化。用 `pnpm check:ui-keys` 核对生成结果与引用。
 
-[键名类型](../src/shared/i18n/copy.ts) 和 [未使用文案检查](../../../scripts/check-ui-keys.ts) 递归读取同一份清单。动态键用字面量映射或保留具体联合类型的模板字符串。JSON 导入将文案值推导为 `string`，无法直接提取插值参数名。新增插值时检查实际渲染和无障碍名称。
+```tsx
+text(t, "history.save.resume.action");
+text(t, "setup.initialHand.seat.label", { seat: 2 });
+rich(t, "match.drawPile.label", { count: 12 }, { strong: <strong /> });
+```
 
-游戏文案单独维护。
+动态键使用字面量映射或保留具体联合类型的模板字符串。[引用检查](../../../scripts/check-ui-keys.ts) 支持用 `node scripts/check-ui-keys.ts --report` 查看调用位置、译文和参数。
+
+元素附着事件已迁至 [对局资源](../src/locales/zh-CN/match.json)。其余游戏文案仍单独维护。
 
 - [messages.json](../src/game/messages/locales/zh-CN/messages.json)：引擎消息，按用途分组。
   - `events`：对局记录及结算原因。用陈述句说明发生了什么。
   - `prompts`：操作提示。说明当前处境、可选响应或下一步操作。
   - `options`：操作选项。用简短的动宾短语或选项名称。
 - `rules.json`：规则术语
-- [training.json](../src/pages/Lobby/training.json)：训练设置界面专属文案
 
 其余部分的文案见：
 

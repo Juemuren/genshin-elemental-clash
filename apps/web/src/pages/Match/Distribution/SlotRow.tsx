@@ -1,7 +1,7 @@
 import type { PreviewCard } from "@gec/engine/types";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { observeLayout } from "../../../shared/layout/observeLayout";
 import { CardRow, rowWidth } from "../Hand/CardRow";
 import * as S from "./styles";
@@ -38,7 +38,7 @@ export function SlotRow({
         onClick={activate}
         aria-label={
           position === undefined
-            ? copy(t, "match.distribution.append", { label })
+            ? text(t, "match.distribution.append.action", { label })
             : `${label} · ${position}`
         }
       >

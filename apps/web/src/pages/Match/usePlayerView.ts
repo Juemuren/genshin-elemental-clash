@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Match } from "../../features/session";
 import { tableControls, useMatch } from "../../features/session";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { useInteraction } from "./interaction/hooks";
 import { useNavigation } from "./navigation";
 import { type Detail, useDetails } from "./useDetails";
@@ -90,7 +90,7 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
       rows = [
         {
           area: "row:preview",
-          label: copy(t, "match.action.preview"),
+          label: text(t, "match.selection.preview.action"),
           cards: preview,
         },
       ];

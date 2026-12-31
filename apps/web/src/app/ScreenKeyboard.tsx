@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../game/messages";
 import type { ExactProps } from "../shared/exactProps";
+import { text } from "../shared/i18n/translator";
 import type { TextField } from "../shared/input/controls";
 import { Panel, PanelScrollBody } from "../shared/ui/Panel";
 
@@ -19,7 +19,7 @@ export function ScreenKeyboard<P>({
 >) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [text, setText] = useState(field.value);
+  const [draft, setText] = useState(field.value);
   const [hex, setHex] = useState<string>();
   useLayoutEffect(() => {
     const panel = dialog.current;
@@ -47,7 +47,7 @@ export function ScreenKeyboard<P>({
       field instanceof HTMLInputElement
         ? HTMLInputElement.prototype
         : HTMLTextAreaElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, text);
+    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, draft);
     field.dispatchEvent(new Event("input", { bubbles: true }));
     close();
   }
@@ -72,7 +72,7 @@ export function ScreenKeyboard<P>({
           }}
         >
           <output data-scroll="" data-region="text">
-            {text}
+            {draft}
             {hex !== undefined && ` U+${hex}`}
           </output>
           <div
@@ -108,7 +108,7 @@ export function ScreenKeyboard<P>({
               type="button"
               onClick={() =>
                 hex === undefined
-                  ? setText(Array.from(text).slice(0, -1).join(""))
+                  ? setText(Array.from(draft).slice(0, -1).join(""))
                   : setHex(hex.slice(0, -1))
               }
             >
@@ -125,16 +125,16 @@ export function ScreenKeyboard<P>({
             </button>
             <button
               type="button"
-              disabled={field.maxLength >= 0 && text.length > field.maxLength}
+              disabled={field.maxLength >= 0 && draft.length > field.maxLength}
               data-hint-keys="accept"
               data-confirm=""
               onClick={apply}
             >
-              {copy(t, "common.confirm")}
+              {text(t, "shared.confirm.action")}
               <span data-key-slot="" />
             </button>
             <button type="button" onClick={close}>
-              {copy(t, "common.cancel")}
+              {text(t, "shared.cancel.action")}
             </button>
           </div>
         </div>

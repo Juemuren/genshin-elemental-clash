@@ -2,7 +2,7 @@ import type { GameEvent } from "@gec/engine/types";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { JudgmentPanel } from "../Board/JudgmentPanel";
 import { CardFace } from "../Hand/CardButton";
 import * as S from "../styles";
@@ -109,7 +109,7 @@ export function Broadcast({
           </AnimatedCard>
         ))}
         {cards.length > 4 && (
-          <span>{copy(t, "card.moreCards", { count: cards.length - 4 })}</span>
+          <span>{text(t, "card.more.label", { count: cards.length - 4 })}</span>
         )}
       </S.CenterCards>
     </S.Broadcast>

@@ -16,8 +16,8 @@ import {
   updateService,
 } from "../../../game/ai/llm-runtime";
 import { availablePresets } from "../../../game/ai/service-presets";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { spacing } from "../../../shared/styles/tokens";
 import { IconButton } from "../../../shared/ui/Button";
@@ -36,7 +36,8 @@ function ServiceModelField<P>({
   const { t } = useTranslation();
   const [models, setModels] = useState<string[]>();
   const [error, setError] = useState<
-    "settings.llm.modelFailed" | "settings.llm.modelAuthError"
+    | "app.settings.llm.modelFailed.error"
+    | "app.settings.llm.modelAuthError.error"
   >();
   const [manual, setManual] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,8 +57,8 @@ function ServiceModelField<P>({
         setModels([]);
         setError(
           cause instanceof ChatFailure && cause.kind === "authError"
-            ? "settings.llm.modelAuthError"
-            : "settings.llm.modelFailed",
+            ? "app.settings.llm.modelAuthError.error"
+            : "app.settings.llm.modelFailed.error",
         );
       }
     } finally {
@@ -83,7 +84,7 @@ function ServiceModelField<P>({
     };
   }, [local, valid, load]);
   const available = !!models?.length;
-  const label = copy(t, "settings.llm.modelName");
+  const label = text(t, "app.settings.llm.modelName.label");
   return (
     <>
       <div
@@ -105,7 +106,7 @@ function ServiceModelField<P>({
           {models?.length && !manual ? (
             <ModelChoice
               label={label}
-              placeholder={copy(t, "settings.llm.modelChoose")}
+              placeholder={text(t, "app.settings.llm.modelChoose.label")}
               value={model}
               models={models}
               onChange={(value) => updateService({ model: value })}
@@ -116,7 +117,7 @@ function ServiceModelField<P>({
               value={model}
               placeholder={
                 models && !available && (local || !error)
-                  ? copy(t, error ?? "settings.llm.modelEmpty")
+                  ? text(t, error ?? "app.settings.llm.modelEmpty.error")
                   : undefined
               }
               onChange={(e) => {
@@ -129,21 +130,23 @@ function ServiceModelField<P>({
         {available && (
           <IconButton
             icon={manual ? List : Pencil}
-            label={copy(
+            label={text(
               t,
-              manual ? "settings.llm.modelChoose" : "settings.llm.modelManual",
+              manual
+                ? "app.settings.llm.modelChoose.label"
+                : "app.settings.llm.modelManual.label",
             )}
             onClick={() => setManual(!manual)}
           />
         )}
         <IconButton
           icon={RefreshCw}
-          label={copy(t, "settings.llm.modelRefresh")}
+          label={text(t, "app.settings.llm.modelRefresh.action")}
           disabled={!valid || busy}
           onClick={() => void load()}
         />
       </div>
-      {!local && error && <small role="alert">{copy(t, error)}</small>}
+      {!local && error && <small role="alert">{text(t, error)}</small>}
     </>
   );
 }
@@ -158,29 +161,31 @@ export function ServiceEditor() {
   return (
     <aside>
       <div data-fields="">
-        <span>{copy(t, "settings.llm.servicePreset")}</span>
+        <span>{text(t, "app.settings.llm.servicePreset.label")}</span>
         <SettingChoice
           name="servicePreset"
-          label={copy(t, "settings.llm.servicePreset")}
+          label={text(t, "app.settings.llm.servicePreset.label")}
           value={draft.preset}
-          format={(key) => copy(t, `settings.llm.${key}`)}
+          format={(key) => text(t, `app.settings.llm.${key}.option`)}
           allowed={availablePresets(local)}
           onChange={selectServicePreset}
         />
         <span>
-          {copy(t, "settings.llm.baseUrl")}
+          {text(t, "app.settings.llm.baseUrl.label")}
           <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "settings.llm.baseUrl"),
+            label={text(t, "shared.help.accessibleName", {
+              label: text(t, "app.settings.llm.baseUrl.label"),
             })}
-            text={copy(
+            text={text(
               t,
-              local ? "settings.llm.localHelp" : "settings.llm.baseHelp",
+              local
+                ? "app.settings.llm.localHelp.hint"
+                : "app.settings.llm.baseHelp.hint",
             )}
           />
         </span>
         <input
-          aria-label={copy(t, "settings.llm.baseUrl")}
+          aria-label={text(t, "app.settings.llm.baseUrl.label")}
           aria-invalid={invalidBase}
           aria-describedby={invalidBase ? errorId : undefined}
           readOnly={draft.preset !== "customApi"}
@@ -191,13 +196,15 @@ export function ServiceEditor() {
         />
         {invalidBase && (
           <small id={errorId} role="alert">
-            {copy(
+            {text(
               t,
-              local ? "settings.llm.invalidLocal" : "settings.llm.invalidBase",
+              local
+                ? "app.settings.llm.invalidLocal.error"
+                : "app.settings.llm.invalidBase.error",
             )}
           </small>
         )}
-        <span>{copy(t, "settings.llm.modelName")}</span>
+        <span>{text(t, "app.settings.llm.modelName.label")}</span>
         <ServiceModelField
           base={base}
           model={model}
@@ -207,51 +214,51 @@ export function ServiceEditor() {
         {!local && (
           <>
             <span>
-              {copy(t, "settings.llm.apiKey")}
+              {text(t, "app.settings.llm.apiKey.label")}
               <HelpTip
-                label={copy(t, "common.helpLabel", {
-                  label: copy(t, "settings.llm.apiKey"),
+                label={text(t, "shared.help.accessibleName", {
+                  label: text(t, "app.settings.llm.apiKey.label"),
                 })}
-                text={copy(t, "settings.llm.keyHelp")}
+                text={text(t, "app.settings.llm.keyHelp.hint")}
               />
             </span>
             <input
-              aria-label={copy(t, "settings.llm.apiKey")}
+              aria-label={text(t, "app.settings.llm.apiKey.label")}
               type="password"
               autoComplete="off"
               value={key}
               onChange={(e) => updateService({ key: e.target.value })}
             />
             <span>
-              {copy(t, "settings.llm.effort")}
+              {text(t, "app.settings.llm.effort.label")}
               <HelpTip
-                label={copy(t, "common.helpLabel", {
-                  label: copy(t, "settings.llm.effort"),
+                label={text(t, "shared.help.accessibleName", {
+                  label: text(t, "app.settings.llm.effort.label"),
                 })}
-                text={copy(t, "settings.llm.effortHelp")}
+                text={text(t, "app.settings.llm.effortHelp.hint")}
               />
             </span>
             <SettingChoice
               name="effort"
-              label={copy(t, "settings.llm.effort")}
+              label={text(t, "app.settings.llm.effort.label")}
               value={draft.effort}
               allowed={draft.efforts}
-              format={(key) => copy(t, `settings.llm.${key}`)}
+              format={(key) => text(t, `app.settings.llm.${key}.option`)}
               onChange={(effort) => updateService({ effort })}
             />
           </>
         )}
         <span>
-          {copy(t, "settings.llm.tokenLimit")}
+          {text(t, "app.settings.llm.tokenLimit.label")}
           <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "settings.llm.tokenLimit"),
+            label={text(t, "shared.help.accessibleName", {
+              label: text(t, "app.settings.llm.tokenLimit.label"),
             })}
-            text={copy(t, "settings.llm.limitHelp")}
+            text={text(t, "app.settings.llm.limitHelp.hint")}
           />
         </span>
         <input
-          aria-label={copy(t, "settings.llm.tokenLimit")}
+          aria-label={text(t, "app.settings.llm.tokenLimit.label")}
           type="number"
           min={1}
           step={1}
@@ -259,16 +266,16 @@ export function ServiceEditor() {
           onChange={(e) => updateService({ tokenLimit: e.target.value })}
         />
         <span>
-          {copy(t, "settings.llm.temperature")}
+          {text(t, "app.settings.llm.temperature.label")}
           <HelpTip
-            label={copy(t, "common.helpLabel", {
-              label: copy(t, "settings.llm.temperature"),
+            label={text(t, "shared.help.accessibleName", {
+              label: text(t, "app.settings.llm.temperature.label"),
             })}
-            text={copy(t, "settings.llm.tempHelp")}
+            text={text(t, "app.settings.llm.tempHelp.hint")}
           />
         </span>
         <input
-          aria-label={copy(t, "settings.llm.temperature")}
+          aria-label={text(t, "app.settings.llm.temperature.label")}
           type="number"
           min={0}
           max={2}
@@ -283,7 +290,7 @@ export function ServiceEditor() {
             role="status"
             css={{ alignSelf: "center", marginRight: "auto" }}
           >
-            {copy(t, "settings.llm.ready")}
+            {text(t, "app.settings.llm.ready.status")}
           </strong>
         )}
         {!local && (
@@ -292,7 +299,7 @@ export function ServiceEditor() {
             disabled={!key}
             onClick={() => updateService({ key: "" })}
           >
-            {copy(t, "settings.llm.clearKey")}
+            {text(t, "app.settings.llm.clearKey.action")}
           </button>
         )}
         <button
@@ -300,7 +307,7 @@ export function ServiceEditor() {
           disabled={ready || !serviceConfig(draft)}
           onClick={() => void applyServiceConfig()}
         >
-          {copy(t, "settings.llm.applyConfig")}
+          {text(t, "app.settings.llm.applyConfig.action")}
         </button>
       </footer>
     </aside>

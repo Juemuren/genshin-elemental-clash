@@ -2,7 +2,7 @@ import { ClipboardPaste, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { validAddress } from "../../features/session/multiplayer";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { Button } from "../../shared/ui/Button";
 import { Panel, PanelFooter, PanelScrollBody } from "../../shared/ui/Panel";
 import { DialogHeader, exchangeLayout, type Session } from "./DialogHeader";
@@ -14,24 +14,28 @@ export function Details({ room, host }: { room: Session; host: boolean }) {
   const [ip, setIp] = useState(room.address);
   const manual = room.modal === "manual";
   const settings = room.modal === "settings";
-  const sendKey = host ? "lan.exchange.offer" : "lan.exchange.answer";
+  const sendKey = host
+    ? "multiplayer.exchange.offer.title"
+    : "multiplayer.exchange.answer.title";
   const receiveKey = host
-    ? "lan.exchange.receiveAnswer"
-    : "lan.exchange.receiveOffer";
-  const label = copy(t, manual ? receiveKey : sendKey);
+    ? "multiplayer.exchange.answer.receive.title"
+    : "multiplayer.exchange.offer.receive.title";
+  const label = text(t, manual ? receiveKey : sendKey);
   const transfer = room.modal === "transfer";
   let title: string;
   if (transfer) {
-    title = copy(t, "lan.exchange.transfer");
+    title = text(t, "multiplayer.exchange.manual.title");
   } else if (settings) {
-    title = copy(t, "lan.settings.title");
+    title = text(t, "multiplayer.connection.settings.title");
   } else {
     title = label;
   }
   const hints = {
-    manual: copy(t, "lan.help.manualPaste"),
-    text: copy(t, "lan.help.manualCopy"),
-    settings: room.canOverride ? copy(t, "lan.help.addressHint") : undefined,
+    manual: text(t, "multiplayer.exchange.manualPaste.hint"),
+    text: text(t, "multiplayer.exchange.manualCopy.hint"),
+    settings: room.canOverride
+      ? text(t, "multiplayer.lan.address.hint")
+      : undefined,
   };
   const hint =
     room.modal === "manual" ||
@@ -51,18 +55,18 @@ export function Details({ room, host }: { room: Session; host: boolean }) {
     if (transfer) {
       return (
         <>
-          <p>{copy(t, "lan.exchange.privacy")}</p>
+          <p>{text(t, "multiplayer.exchange.privacy.hint")}</p>
           <S.Actions data-region="actions" data-hint-area="compact">
             {room.output && (
               <Button type="button" onClick={() => room.setModal("text")}>
                 <Copy />
-                {copy(t, "lan.exchange.manualCopy")}
+                {text(t, "multiplayer.exchange.manualCopy.action")}
               </Button>
             )}
             {room.status === "ready" && (
               <Button type="button" onClick={room.openManual}>
                 <ClipboardPaste />
-                {copy(t, "lan.exchange.manualPaste")}
+                {text(t, "multiplayer.exchange.manualPaste.action")}
               </Button>
             )}
           </S.Actions>
@@ -87,7 +91,7 @@ export function Details({ room, host }: { room: Session; host: boolean }) {
           }}
         />
         {manual && room.invalid && (
-          <p role="alert">{copy(t, "lan.exchange.invalid")}</p>
+          <p role="alert">{text(t, "multiplayer.exchange.invalid.error")}</p>
         )}
       </>
     );
@@ -127,7 +131,7 @@ function Settings({
       {room.canOverride && (
         <>
           <label>
-            {copy(t, "lan.settings.address")}
+            {text(t, "multiplayer.lan.address.label")}
             <input
               value={ip}
               maxLength={15}
@@ -137,9 +141,9 @@ function Settings({
             />
           </label>
           {!valid ? (
-            <p role="alert">{copy(t, "lan.settings.badAddress")}</p>
+            <p role="alert">{text(t, "multiplayer.lan.address.error")}</p>
           ) : (
-            ip.trim() && <p>{copy(t, "lan.settings.shareAddress")}</p>
+            ip.trim() && <p>{text(t, "multiplayer.lan.address.share.hint")}</p>
           )}
         </>
       )}
@@ -153,7 +157,7 @@ function Settings({
             close();
           }}
         >
-          {copy(t, "common.done")}
+          {text(t, "shared.done.action")}
         </Button>
       </PanelFooter>
     </>

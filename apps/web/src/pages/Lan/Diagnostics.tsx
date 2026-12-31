@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { Button } from "../../shared/ui/Button";
 import { Panel, PanelFooter, PanelScrollBody } from "../../shared/ui/Panel";
 import { DialogHeader, exchangeLayout, type Session } from "./DialogHeader";
 import * as S from "./styles";
 export const failureLabels = {
-  timeout: "lan.error.timeout",
-  unreachable: "lan.error.unreachable",
-  disconnected: "lan.error.disconnected",
-  resolutionError: "lan.error.resolutionError",
-  signalError: "lan.error.signalError",
-  gatherError: "lan.error.gatherError",
+  timeout: "multiplayer.connection.timeout.error",
+  unreachable: "multiplayer.connection.unreachable.error",
+  disconnected: "multiplayer.disconnect.error",
+  resolutionError: "multiplayer.match.resolve.error",
+  signalError: "multiplayer.connection.signal.error",
+  gatherError: "multiplayer.connection.gather.error",
 } as const;
 
 export function Diagnostics({
@@ -69,18 +69,22 @@ export function Diagnostics({
       layout={exchangeLayout}
       ref={dialog}
       onCancel={close}
-      aria-label={copy(t, "lan.diagnostics.title")}
+      aria-label={text(t, "multiplayer.diagnostics.title")}
     >
       <PanelScrollBody>
         <S.DialogContent>
           <DialogHeader
-            title={copy(t, "lan.diagnostics.title")}
-            hint={allowConnect ? copy(t, "lan.help.connectHint") : undefined}
+            title={text(t, "multiplayer.diagnostics.title")}
+            hint={
+              allowConnect
+                ? text(t, "multiplayer.diagnostics.connect.hint")
+                : undefined
+            }
             close={close}
           />
-          <p>{copy(t, "lan.diagnostics.privacy")}</p>
+          <p>{text(t, "multiplayer.diagnostics.privacy.hint")}</p>
           <textarea
-            aria-label={copy(t, "lan.diagnostics.title")}
+            aria-label={text(t, "multiplayer.diagnostics.title")}
             readOnly
             ref={field}
             value={log}
@@ -88,11 +92,11 @@ export function Diagnostics({
           />
           {feedback && (
             <p role="status">
-              {copy(
+              {text(
                 t,
                 feedback === "copied"
-                  ? "lan.copied"
-                  : "lan.diagnostics.selectLog",
+                  ? "multiplayer.code.copied.status"
+                  : "multiplayer.diagnostics.selectLog.hint",
               )}
             </p>
           )}
@@ -105,11 +109,11 @@ export function Diagnostics({
                   room.connect();
                 }}
               >
-                {copy(t, "lan.diagnostics.connectGuest")}
+                {text(t, "multiplayer.diagnostics.connect.action")}
               </Button>
             )}
             <Button type="button" onClick={copyLog}>
-              {copy(t, "lan.diagnostics.copyLog")}
+              {text(t, "multiplayer.diagnostics.copyLog.action")}
             </Button>
           </PanelFooter>
         </S.DialogContent>

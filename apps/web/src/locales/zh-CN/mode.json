@@ -1,0 +1,58 @@
+{
+  "training": {
+    "initialHand": {
+      "error": "请填写非负整数，双方合计不能超过 {{limit, number}} 张。"
+    },
+    "start": {
+      "action": "开始训练"
+    }
+  },
+  "nationWar": {
+    "general": {
+      "assign": {
+        "hint": "主将和副将必须属于同一势力。可将角色拖入槽位，或先选角色再选槽位。"
+      },
+      "deputy": {
+        "name": "副将"
+      },
+      "help": {
+        "title": "国战选角说明"
+      },
+      "main": {
+        "name": "主将"
+      },
+      "remove": {
+        "accessibleName": "移出{{slot}}"
+      },
+      "swap": {
+        "action": "交换主副将"
+      }
+    }
+  },
+  "story": {
+    "defeat": {
+      "description": "击败所有敌人"
+    },
+    "level": {
+      "title": "{{id}} {{name}} · 轮数上限 {{limit, number}}"
+    },
+    "locked": {
+      "status": "未解锁"
+    },
+    "reaction": {
+      "description": "对敌方触发{{reaction}}"
+    },
+    "required": {
+      "description": "{{label}} {{times, number}} 次"
+    },
+    "retry": {
+      "action": "已通关 · 再次挑战"
+    },
+    "start": {
+      "action": "挑战"
+    },
+    "summary": {
+      "description": "{{limit, number}} 轮内{{tasks}}"
+    }
+  }
+}

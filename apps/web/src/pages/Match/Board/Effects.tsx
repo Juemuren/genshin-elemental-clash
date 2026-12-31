@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Match } from "../../../features/session";
-import { copy, entity } from "../../../game/messages";
+import { entity } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { matchLayers, radius } from "../../../shared/styles/tokens";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { localPointer } from "../navigation/localPointer";
@@ -182,14 +183,17 @@ export function Effects({
           float(seat, entity(t, "skills", m.skill, "name"));
           break;
         case "phase":
-          if (m.phase === "prepare") float(seat, copy(t, "match.turnStart"));
+          if (m.phase === "prepare")
+            float(seat, text(t, "match.turn.start.title"));
 
           float(
             seat,
-            copy(t, "match.stage", { phase: entity(t, "phases", m.phase) }),
+            text(t, "match.phase.label", {
+              phase: entity(t, "phases", m.phase),
+            }),
             "#fff2c8",
           );
-          if (m.phase === "end") float(seat, copy(t, "match.turnEnd"));
+          if (m.phase === "end") float(seat, text(t, "match.turn.end.title"));
           break;
       }
     }

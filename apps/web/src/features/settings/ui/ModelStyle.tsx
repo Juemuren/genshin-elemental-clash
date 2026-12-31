@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { battleStyles, chatStyles } from "../../../game/ai/presets";
-import { copy } from "../../../game/messages";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import type { SettingsState } from "../useSettings";
 import { SettingChoice } from "./SettingChoice";
 
@@ -14,37 +14,39 @@ export function BattleStyle<P>({
   const { t } = useTranslation();
   const { battleStyle, customBattleStyle } = llmProfile;
 
-  const text =
+  const prompt =
     battleStyle === "custom" ? customBattleStyle : battleStyles[battleStyle];
   return (
     <>
       <div data-fields="">
-        <span>{copy(t, "settings.llm.stylePreset")}</span>
+        <span>{text(t, "app.settings.llm.stylePreset.label")}</span>
         <SettingChoice
           name="battleStyle"
-          label={copy(t, "settings.llm.stylePreset")}
+          label={text(t, "app.settings.llm.stylePreset.label")}
           value={battleStyle}
-          format={(key) => copy(t, `settings.llm.${key}`)}
+          format={(key) => text(t, `app.settings.llm.${key}.option`)}
           onChange={(battleStyle) => setLlmProfile({ battleStyle })}
         />
       </div>
-      <strong data-caption="">{copy(t, "settings.llm.battlePrompt")}</strong>
+      <strong data-caption="">
+        {text(t, "app.settings.llm.battlePrompt.label")}
+      </strong>
       <textarea
         rows={8}
-        aria-label={copy(t, "settings.llm.battlePrompt")}
-        value={text}
+        aria-label={text(t, "app.settings.llm.battlePrompt.label")}
+        value={prompt}
         readOnly={battleStyle !== "custom"}
-        placeholder={copy(t, "settings.llm.battlePlaceholder")}
+        placeholder={text(t, "app.settings.llm.battlePlaceholder.placeholder")}
         onChange={(e) => setLlmProfile({ customBattleStyle: e.target.value })}
       />
       {battleStyle !== "custom" && (
         <button
           type="button"
           onClick={() =>
-            setLlmProfile({ battleStyle: "custom", customBattleStyle: text })
+            setLlmProfile({ battleStyle: "custom", customBattleStyle: prompt })
           }
         >
-          {copy(t, "settings.llm.editCopy")}
+          {text(t, "app.settings.llm.editCopy.action")}
         </button>
       )}
     </>
@@ -63,19 +65,21 @@ export function ChatStyle<P>({
     <>
       {" "}
       <div data-fields="">
-        <span>{copy(t, "settings.llm.stylePreset")}</span>
+        <span>{text(t, "app.settings.llm.stylePreset.label")}</span>
         <SettingChoice
           name="chatStyle"
-          label={copy(t, "settings.llm.stylePreset")}
+          label={text(t, "app.settings.llm.stylePreset.label")}
           value={chatStyle}
-          format={(key) => copy(t, `settings.llm.${key}`)}
+          format={(key) => text(t, `app.settings.llm.${key}.option`)}
           onChange={(chatStyle) => setLlmProfile({ chatStyle })}
         />
       </div>
-      <strong data-caption="">{copy(t, "settings.llm.chatPrompt")}</strong>
+      <strong data-caption="">
+        {text(t, "app.settings.llm.chatPrompt.label")}
+      </strong>
       <textarea
         rows={8}
-        aria-label={copy(t, "settings.llm.chatPrompt")}
+        aria-label={text(t, "app.settings.llm.chatPrompt.label")}
         readOnly={chatStyle !== "custom"}
         value={chatText}
         onChange={(event) =>
@@ -89,7 +93,7 @@ export function ChatStyle<P>({
             setLlmProfile({ chatStyle: "custom", customChatStyle: chatText })
           }
         >
-          {copy(t, "settings.llm.editCopy")}
+          {text(t, "app.settings.llm.editCopy.action")}
         </button>
       )}
     </>

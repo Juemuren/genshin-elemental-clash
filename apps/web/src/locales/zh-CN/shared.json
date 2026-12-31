@@ -1,0 +1,20 @@
+{
+  "back": {
+    "action": "返回"
+  },
+  "cancel": {
+    "action": "取消"
+  },
+  "close": {
+    "action": "关闭"
+  },
+  "confirm": {
+    "action": "确认"
+  },
+  "done": {
+    "action": "完成"
+  },
+  "help": {
+    "accessibleName": "{{label}}操作提示"
+  }
+}

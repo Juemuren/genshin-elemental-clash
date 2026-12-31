@@ -2,7 +2,8 @@ import type { GameEvent } from "@gec/engine/types";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy, entity } from "../../../game/messages";
+import { entity } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { CardFace } from "../Hand/CardButton";
 import * as S from "../styles";
 
@@ -36,15 +37,15 @@ export function JudgmentPanel({
   return (
     <S.Duel role="status">
       <strong>
-        {copy(
+        {text(
           t,
-          replaced ? "match.judgment.replaced" : "match.judgment.title",
+          replaced ? "match.judgment.replaced.event" : "match.judgment.title",
           { source },
         )}
       </strong>
       <figure>
         <figcaption>
-          {copy(t, "match.fighter.seatNumber", {
+          {text(t, "match.fighter.seatNumber.label", {
             seat: message.character.seat + 1,
           })}
         </figcaption>

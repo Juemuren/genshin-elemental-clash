@@ -10,6 +10,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "generate": "node apps/publication/src/run.ts all",
+    "generate:i18n": "node scripts/generate-i18n.ts",
     "generate:preview": "node apps/publication/src/run.ts preview",
     "generate:docs": "node apps/publication/src/run.ts docs",
     "generate:cards": "node apps/publication/src/run.ts cards",
@@ -29,7 +30,7 @@
     "check:markdown:syntax": "rumdl check . && node scripts/check-markdown.ts",
     "check:terminology": "node scripts/terminology.ts",
     "format:terminology": "node scripts/terminology.ts --fix",
-    "check:ui-keys": "node scripts/check-ui-keys.ts",
+    "check:ui-keys": "node scripts/generate-i18n.ts --check && node scripts/check-ui-keys.ts",
     "check:workspaces": "node scripts/check-workspaces.ts",
     "format": "pnpm format:terminology && biome format --fix && rumdl fmt .",
     "lint": "biome lint && pnpm lint:content",

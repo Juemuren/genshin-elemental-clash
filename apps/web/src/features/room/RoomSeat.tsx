@@ -1,8 +1,9 @@
 import { ArrowLeftRight, UserRound, UserRoundMinus } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { botLabels, copy } from "../../game/messages";
+import { botLabels } from "../../game/messages";
 import type { BotType } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 import { IconButton } from "../../shared/ui/Button";
 import { BotPicker } from "./BotPicker";
 import * as S from "./styles";
@@ -13,7 +14,7 @@ export function LocalSeats({ children }: { children: ReactNode }) {
     <S.RoomSeats
       data-local=""
       data-region="seats"
-      aria-label={copy(t, "lobby.roomSeats")}
+      aria-label={text(t, "setup.seats.label")}
     >
       {children}
     </S.RoomSeats>
@@ -43,12 +44,12 @@ export function RoomSeat({
   const title = useId();
   const occupantLabel = () => {
     if (occupant === "player") {
-      return "match.fighter.localSeat";
+      return "setup.controller.player.name";
     }
     if (occupant === "bot") {
       return botLabels[bot];
     }
-    return "lobby.emptyRoomSeat";
+    return "setup.seat.empty.label";
   };
   return (
     <S.RoomSeat
@@ -59,22 +60,24 @@ export function RoomSeat({
       <span>
         <span id={number === undefined ? undefined : title}>
           {number !== undefined &&
-            copy(t, "match.fighter.seatNumber", { seat: number })}
+            text(t, "match.fighter.seatNumber.label", { seat: number })}
           {detail}
         </span>
         {onMove && (
           <IconButton
             icon={ArrowLeftRight}
-            label={copy(
+            label={text(
               t,
-              occupant === "bot" ? "lobby.swapSeat" : "lan.room.move",
+              occupant === "bot"
+                ? "setup.seat.swap.action"
+                : "multiplayer.room.seat.move.action",
             )}
             onClick={onMove}
           />
         )}
       </span>
       <strong id={number === undefined ? title : undefined}>
-        {name ?? copy(t, occupantLabel())}
+        {name ?? text(t, occupantLabel())}
       </strong>
       {children}
     </S.RoomSeat>
@@ -123,7 +126,7 @@ export function LocalSeat({
         {onRemoveBot && (
           <S.SeatButton type="button" onClick={onRemoveBot}>
             <UserRoundMinus aria-hidden="true" />
-            {copy(t, "lobby.removeBot")}
+            {text(t, "setup.bot.remove.action")}
             <span data-key-slot="" />
           </S.SeatButton>
         )}
@@ -134,7 +137,7 @@ export function LocalSeat({
             onClick={onChooseCharacter}
           >
             <UserRound aria-hidden="true" />
-            {copy(t, "lobby.character.chooseCharacter")}
+            {text(t, "setup.character.choose.title")}
             <span data-key-slot="" />
           </S.SeatButton>
         )}

@@ -8,8 +8,9 @@ import {
 import { useBotConfirmation } from "../../features/room/ConfirmBasic";
 import * as S from "../../features/room/selection.styles";
 import { useMatch } from "../../features/session";
-import { copy, formatMessage } from "../../game/messages";
+import { formatMessage } from "../../game/messages";
 import type { RoomDraft } from "../../game/room";
+import { text } from "../../shared/i18n/translator";
 
 type Pick = { character: string; deputy?: string };
 
@@ -37,11 +38,11 @@ export function CharacterSelection({ draft }: { draft: RoomDraft }) {
       <header data-region="instructions">
         <p>
           {draft.mode} ·{" "}
-          {copy(t, "match.fighter.seatNumber", { seat: index + 1 })}
+          {text(t, "match.fighter.seatNumber.label", { seat: index + 1 })}
           {seat.label && ` · ${seat.label}`}
         </p>
         <h1>
-          {copy(t, "lobby.character.chooseCharacter")}
+          {text(t, "setup.character.choose.title")}
           {seat.paired && <GeneralHelp />}
         </h1>
       </header>

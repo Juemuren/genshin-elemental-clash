@@ -2,7 +2,7 @@ import jsQR from "jsqr";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../game/messages";
+import { text } from "../../shared/i18n/translator";
 import { CloseButton } from "../../shared/ui/Button";
 
 import { Modal } from "./codeStyles";
@@ -25,7 +25,8 @@ function Codes({ value, title }: { value: string; title: string }) {
     };
   }, [value]);
   if (code === undefined) return null;
-  if (!code) return <p role="alert">{copy(t, "lan.error.qrTooLarge")}</p>;
+  if (!code)
+    return <p role="alert">{text(t, "multiplayer.code.qr.capacity.error")}</p>;
   return (
     <QRCodeSVG
       role="img"
@@ -115,7 +116,7 @@ function Camera({ onCode }: { onCode: (text: string) => void }) {
     };
   }, [onCode]);
   return failed ? (
-    <p role="alert">{copy(t, "lan.error.cameraError")}</p>
+    <p role="alert">{text(t, "multiplayer.camera.error")}</p>
   ) : (
     <video ref={video} muted playsInline />
   );
@@ -144,17 +145,17 @@ export function LanCode({
   const exchangeLabel = () => {
     if (value) {
       if (host) {
-        return "lan.exchange.offer";
+        return "multiplayer.exchange.offer.title";
       }
-      return "lan.exchange.answer";
+      return "multiplayer.exchange.answer.title";
     }
-    return "lan.exchange.scan";
+    return "multiplayer.exchange.scan.action";
   };
-  const title = copy(t, exchangeLabel());
+  const title = text(t, exchangeLabel());
   return (
     <Modal data-show={!!value} ref={ref} aria-label={title} onCancel={close}>
       <header>
-        <CloseButton label={copy(t, "common.close")} onClick={close} />
+        <CloseButton label={text(t, "shared.close.action")} onClick={close} />
       </header>
       {value ? (
         <Codes key={value} value={value} title={title} />

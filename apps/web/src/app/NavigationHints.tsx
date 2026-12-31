@@ -2,8 +2,8 @@ import type { TFunction } from "i18next";
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { copy } from "../game/messages";
 import type { ExactProps } from "../shared/exactProps";
+import { text } from "../shared/i18n/translator";
 import { useControls } from "../shared/input/controls";
 import type { createRouter } from "../shared/input/scene";
 import {
@@ -22,43 +22,51 @@ function showRegionHint(state: Context) {
 }
 
 function commands(t: TFunction, state: Context, pad: boolean): HintItem[] {
-  const { node, modal, hints, text, editing, inspecting, inserting, back } =
-    state;
-  const cancel: HintItem = [["back"], copy(t, "common.back")];
+  const {
+    node,
+    modal,
+    hints,
+    text: isTextInput,
+    editing,
+    inspecting,
+    inserting,
+    back,
+  } = state;
+  const cancel: HintItem = [["back"], text(t, "shared.back.action")];
   const regions: HintItem = showRegionHint(state) && [
     ["prev", "next"],
-    copy(t, "control.region"),
+    text(t, "app.input.region.action"),
   ];
-  if (inspecting) return [[["back"], copy(t, "common.close")]];
+  if (inspecting) return [[["back"], text(t, "shared.close.action")]];
   if (hints) return hints;
   if (editing && !pad)
-    return [[["back"], copy(t, "control.exitEdit")], regions];
+    return [[["back"], text(t, "app.input.exitEdit.action")], regions];
   const scroll = node?.matches("[data-scroll],[role=log],textarea[readonly]");
   const grid = !!node?.closest("[data-grid]");
   const keyboard = !!modal?.querySelector("[data-confirm]");
   const detail = node?.matches("[data-inspect],[title],[aria-describedby]");
   function action() {
-    if (text) return copy(t, "control.input");
-    if (inserting) return copy(t, "control.exchange");
+    if (isTextInput) return text(t, "app.input.edit.action");
+    if (inserting) return text(t, "app.input.exchange.action");
     if (node?.matches("[type=checkbox],[type=radio]"))
-      return copy(t, "control.toggle");
+      return text(t, "app.input.toggle.action");
     if (node?.matches("[aria-haspopup],a,summary"))
-      return copy(t, "control.open");
-    return copy(t, "control.select");
+      return text(t, "app.input.open.action");
+    return text(t, "app.input.select.action");
   }
   return [
     regions,
     [
       grid ? ["left", "right", "up", "down"] : ["left", "right"],
-      copy(t, "control.move"),
+      text(t, "app.input.move.action"),
     ],
-    !!scroll && [["up", "down"], copy(t, "control.scroll")],
+    !!scroll && [["up", "down"], text(t, "app.input.scroll.action")],
     !!node?.matches(
       "button:not(:disabled,[aria-disabled=true]),a,summary,input:not(:disabled,[readonly],[type=range]),textarea:not([readonly])",
     ) && [["pick"], action()],
-    !!detail && [["details"], copy(t, "control.details")],
-    inserting && [["accept"], copy(t, "control.insert")],
-    keyboard && [["accept"], copy(t, "common.confirm")],
+    !!detail && [["details"], text(t, "app.input.details.action")],
+    inserting && [["accept"], text(t, "app.input.insert.action")],
+    keyboard && [["accept"], text(t, "shared.confirm.action")],
     back && cancel,
   ];
 }
@@ -110,23 +118,23 @@ function MenuHints({ state, menu }: { state: Context; menu: HTMLElement }) {
           }}
         >
           <KeyGroup keys={pick ? ["up", "down"] : ["left", "right"]} />
-          {copy(t, "control.move")}
+          {text(t, "app.input.move.action")}
           {!cancel && showRegionHint(state) && (
             <>
               <KeyHint command="prev" />/<KeyHint command="next" />
-              {copy(t, "control.region")}
+              {text(t, "app.input.region.action")}
             </>
           )}
           {!pick && (
             <>
               <KeyHint command="pick" />
-              {copy(t, "control.select")}
+              {text(t, "app.input.select.action")}
             </>
           )}
           {!cancel && back && (
             <>
               <KeyHint command="back" />
-              {copy(t, "common.back")}
+              {text(t, "shared.back.action")}
             </>
           )}
         </span>,
@@ -224,13 +232,19 @@ function cursorReading(t: TFunction, { node, hints }: Context) {
     (item.textContent?.trim() || item.querySelector("img")?.alt);
   return [
     node.closest("[data-lane]")?.getAttribute("aria-label"),
-    position && copy(t, "control.cardPosition", { position }),
-    node.matches("[data-guide=log]") ? copy(t, "match.info.log") : label,
+    position &&
+      text(t, "match.hand.position.label", { position: Number(position) }),
+    node.matches("[data-guide=log]") ? text(t, "match.info.log.label") : label,
     node.querySelector("[data-point=HP]")?.getAttribute("aria-label"),
     pressed !== null &&
-      copy(t, pressed === "true" ? "control.selected" : "control.unselected"),
+      text(
+        t,
+        pressed === "true"
+          ? "app.input.selected.status"
+          : "app.input.unselected.status",
+      ),
     item.matches(":disabled,[aria-disabled=true]") &&
-      copy(t, "control.disabled"),
+      text(t, "app.input.disabled.status"),
     ...actions,
   ]
     .filter(Boolean)

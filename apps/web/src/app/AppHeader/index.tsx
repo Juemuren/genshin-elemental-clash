@@ -15,8 +15,9 @@ import { useMatch } from "../../features/session";
 import { Playback } from "../../features/session/replay/Playback";
 import { Settings } from "../../features/settings/ui";
 import type { SettingsState } from "../../features/settings/useSettings";
-import { copy, referenceLabels } from "../../game/messages";
+import { referenceLabels } from "../../game/messages";
 import type { ExactProps } from "../../shared/exactProps";
+import { text } from "../../shared/i18n/translator";
 import { stageSize } from "../../shared/styles/mixins";
 import { spacing } from "../../shared/styles/tokens";
 import { ButtonIcon, IconButton } from "../../shared/ui/Button";
@@ -85,10 +86,12 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
     case "records":
       return (
         <>
-          {scene === "lan" && busy && copy(t, "lan.pending")}
+          {scene === "lan" &&
+            busy &&
+            text(t, "multiplayer.connection.pending.status")}
           <button data-home-link="" type="button" onClick={onHome}>
             <ButtonIcon icon={House} />
-            {copy(t, "menu.mainMenu")}
+            {text(t, "navigation.home.action")}
           </button>
         </>
       );
@@ -96,7 +99,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
       return (
         <IconButton
           icon={Pause}
-          label={copy(t, "match.pause")}
+          label={text(t, "match.pause.action")}
           variant="pause"
           onClick={onPause}
         />
@@ -107,7 +110,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
       return (
         <IconButton
           icon={ArrowLeft}
-          label={copy(t, "common.back")}
+          label={text(t, "shared.back.action")}
           hint={scene === "playback" ? "back" : undefined}
           variant="return"
           onClick={onBack}
@@ -143,11 +146,11 @@ export function AppHeader<P>({
   const renderTitle = () => {
     switch (scene) {
       case "lan":
-        return <span>{copy(t, "lan.title")}</span>;
+        return <span>{text(t, "multiplayer.title")}</span>;
       case "lobby":
-        return <span>{copy(t, "menu.newMatch")}</span>;
+        return <span>{text(t, "setup.title")}</span>;
       case "records":
-        return <span>{copy(t, "records.title")}</span>;
+        return <span>{text(t, "history.title")}</span>;
       default:
         return null;
     }
@@ -166,7 +169,7 @@ export function AppHeader<P>({
           <>
             <strong>
               <FourPointStar />
-              {copy(t, "menu.brand")}
+              {text(t, "app.name")}
             </strong>
             {renderTitle()}
           </>
@@ -177,21 +180,21 @@ export function AppHeader<P>({
           <>
             <button type="button" onClick={onRestart}>
               <ButtonIcon icon={RotateCw} />
-              {copy(t, "match.again")}
+              {text(t, "match.restart.action")}
             </button>
             <button type="button" onClick={onWatch}>
-              {copy(t, "records.watch")}
+              {text(t, "history.replay.watch.action")}
             </button>
             <button data-home-link="" type="button" onClick={onHome}>
               <ButtonIcon icon={House} />
-              {copy(t, "match.home")}
+              {text(t, "match.home.action")}
             </button>
           </>
         )}
         {(scene === "match" || scene === "result") && !paused && (
           <button type="button" aria-expanded={help} onClick={onHelp}>
             <ButtonIcon icon={CircleQuestionMark} />
-            {copy(t, "match.help.title")}
+            {text(t, "match.help.title")}
           </button>
         )}
 
@@ -206,7 +209,7 @@ export function AppHeader<P>({
               }}
             >
               <ButtonIcon icon={item === "rules" ? BookOpen : LibraryBig} />
-              {copy(t, referenceLabels[item])}
+              {text(t, referenceLabels[item].open)}
             </button>
           ))}
 

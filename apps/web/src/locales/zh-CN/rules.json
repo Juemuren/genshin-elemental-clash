@@ -1,0 +1,10 @@
+{
+  "damage": {
+    "elemental": {
+      "name": "{{element}}元素"
+    },
+    "physical": {
+      "name": "物理"
+    }
+  }
+}

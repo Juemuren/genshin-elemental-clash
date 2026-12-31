@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import * as S from "../../features/room/styles";
 import { useSaves } from "../../features/saves/index";
 import { useMatch } from "../../features/session";
-import { copy, formatMessage } from "../../game/messages";
+import { formatMessage } from "../../game/messages";
 import { storyConfig } from "../../game/story";
+import { text } from "../../shared/i18n/translator";
 import { Button } from "../../shared/ui/Button";
 
 export function StorySetup({ mode }: { mode: string }) {
@@ -23,12 +24,12 @@ export function StorySetup({ mode }: { mode: string }) {
             !completed.includes(previous.编号);
           const storyAction = () => {
             if (locked) {
-              return "lobby.story.locked";
+              return "mode.story.locked.status";
             }
             if (done) {
-              return "lobby.story.retry";
+              return "mode.story.retry.action";
             }
-            return "lobby.story.start";
+            return "mode.story.start.action";
           };
           return (
             <S.RoomSeat
@@ -49,14 +50,14 @@ export function StorySetup({ mode }: { mode: string }) {
                   .join(" VS ")}
               </span>
               <div>
-                {copy(t, "lobby.story.summary", {
+                {text(t, "mode.story.summary.description", {
                   limit: level.轮数上限,
                   tasks: level.通关条件
                     .map((c) =>
                       c.类型 === "击败敌方"
-                        ? copy(t, "lobby.story.defeat")
-                        : copy(t, "lobby.story.required", {
-                            label: copy(t, "lobby.story.reaction", {
+                        ? text(t, "mode.story.defeat.description")
+                        : text(t, "mode.story.required.description", {
+                            label: text(t, "mode.story.reaction.description", {
                               reaction: c.反应,
                             }),
                             times: c.次数,
@@ -70,7 +71,7 @@ export function StorySetup({ mode }: { mode: string }) {
                 disabled={busy || locked}
                 onClick={() => start(storyConfig(mode, level))}
               >
-                {copy(t, storyAction())}
+                {text(t, storyAction())}
                 <span data-key-slot="" />
               </Button>
             </S.RoomSeat>

@@ -4,10 +4,11 @@ import { ArrowLeftRight, ChevronLeft, X } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ElementIcon } from "../../../game/elements/ElementIcon";
-import { copy, entity } from "../../../game/messages";
+import { entity } from "../../../game/messages";
 import { elementAppearance } from "../../../game/presentation/element-appearance";
 import { SkillList } from "../../../game/skills/SkillList";
 import type { ExactProps } from "../../../shared/exactProps";
+import { text } from "../../../shared/i18n/translator";
 import { useControls } from "../../../shared/input/controls";
 import { useCommands } from "../../../shared/input/scene";
 import { Button, ButtonIcon } from "../../../shared/ui/Button";
@@ -18,8 +19,8 @@ import * as S from "./styles";
 type Slot = "character" | "deputy";
 type Choice = { character: string; deputy?: string };
 const slots = {
-  character: "lobby.character.mainGeneral",
-  deputy: "lobby.character.deputyGeneral",
+  character: "mode.nationWar.general.main.name",
+  deputy: "mode.nationWar.general.deputy.name",
 } as const;
 const dragType = "application/x-elemental-clash-general";
 
@@ -41,8 +42,8 @@ export function GeneralHelp<P>(_props: ExactProps<unknown, P>) {
   const { t } = useTranslation();
   return (
     <HelpTip
-      label={copy(t, "lobby.character.generalHelp")}
-      text={copy(t, "lobby.character.assignGeneral")}
+      label={text(t, "mode.nationWar.general.help.title")}
+      text={text(t, "mode.nationWar.general.assign.hint")}
     />
   );
 }
@@ -137,16 +138,18 @@ export function CharacterPicker<P>({
   useCommands(true, {
     scene: "picker",
     hints: [
-      [["prev", "next"], copy(t, "control.region")],
+      [["prev", "next"], text(t, "app.input.region.action")],
       !busy &&
         view === "list" && [
           ["left", "right", "up", "down"],
-          copy(t, "control.move"),
+          text(t, "app.input.move.action"),
         ],
-      !busy && view === "list" && [["pick"], copy(t, "control.select")],
-      paginated && view === "list" && [["details"], copy(t, "control.details")],
-      view === "detail" && [["up", "down"], copy(t, "control.scroll")],
-      [["back"], copy(t, "common.back")],
+      !busy &&
+        view === "list" && [["pick"], text(t, "app.input.select.action")],
+      paginated &&
+        view === "list" && [["details"], text(t, "app.input.details.action")],
+      view === "detail" && [["up", "down"], text(t, "app.input.scroll.action")],
+      [["back"], text(t, "shared.back.action")],
     ],
     run: (key) => {
       if (busy) {
@@ -221,7 +224,7 @@ export function CharacterPicker<P>({
       data-picker-confirm=""
       onClick={finish}
     >
-      {copy(t, "lobby.character.confirmCharacter")}
+      {text(t, "setup.character.confirm.action")}
       <span data-key-slot="" />
     </Button>
   );
@@ -233,7 +236,7 @@ export function CharacterPicker<P>({
             <S.Cards
               ref={grid}
               data-picker-grid=""
-              aria-label={copy(t, "lobby.character.chooseCharacter")}
+              aria-label={text(t, "setup.character.choose.title")}
             >
               {candidates.map((name) => (
                 <S.Card
@@ -291,24 +294,27 @@ export function CharacterPicker<P>({
             <Button
               ref={backButton}
               type="button"
-              aria-label={copy(t, "lobby.character.backToList")}
+              aria-label={text(t, "setup.character.back.action")}
               onClick={returnToList}
             >
               <ButtonIcon icon={ChevronLeft} />
-              {copy(t, "common.back")}
+              {text(t, "shared.back.action")}
             </Button>
           ) : (
             paired && (
               <S.Slots>
                 {(Object.keys(slots) as Slot[]).map((slot) => {
                   const name = assigned[slot];
-                  const label = copy(t, slots[slot]);
+                  const label = text(t, slots[slot]);
                   return (
                     <Fragment key={slot}>
                       {slot === "deputy" && (
                         <S.Swap
                           type="button"
-                          aria-label={copy(t, "lobby.character.swapGenerals")}
+                          aria-label={text(
+                            t,
+                            "mode.nationWar.general.swap.action",
+                          )}
                           disabled={!main || !deputy}
                           onClick={() =>
                             assign({ character: deputy, deputy: main })
@@ -352,9 +358,9 @@ export function CharacterPicker<P>({
                         {name && (
                           <S.Remove
                             type="button"
-                            aria-label={copy(
+                            aria-label={text(
                               t,
-                              "lobby.character.removeGeneral",
+                              "mode.nationWar.general.remove.accessibleName",
                               {
                                 slot: label,
                               },
@@ -401,7 +407,7 @@ function CharacterFace({
       <strong>{entity(t, "characters", name, "name")}</strong>
       {faction && <span>{character.template.子势力}</span>}
       <span>
-        {copy(t, "lobby.character.limits", {
+        {text(t, "character.limits.label", {
           hp: character.hp,
           ap: character.ap,
         })}

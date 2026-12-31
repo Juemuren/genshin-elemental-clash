@@ -1,5 +1,6 @@
 import { isKnownCard } from "@gec/engine/types";
-import { copy, entity, formatMessage } from "../../../game/messages";
+import { entity, formatMessage } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { EquipmentSlots } from "../Board/EquipmentSlots";
 import { FighterPanel } from "../Board/FighterPanel";
 import { FighterPiles } from "../Board/FighterPiles";
@@ -70,7 +71,7 @@ export function PlayerFooter({
   return (
     <S.Footer inert={help || distributing || nav.ending}>
       <S.Equipment
-        aria-label={copy(t, "match.zone.equipment")}
+        aria-label={text(t, "match.zone.equipment.label")}
         data-guide="equipment"
       >
         {(surrender || truce) && !game.result && (
@@ -83,13 +84,13 @@ export function PlayerFooter({
                     type="button"
                     onClick={() => choose(surrender)}
                   >
-                    {copy(t, "match.confirmSurrender")}
+                    {text(t, "match.surrender.confirm.action")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingSurrender(undefined)}
                   >
-                    {copy(t, "match.action.cancel")}
+                    {text(t, "match.selection.cancel.action")}
                   </button>
                 </>
               ) : (
@@ -98,7 +99,7 @@ export function PlayerFooter({
                   data-cursor={nav.at("other", surrender.key)}
                   onClick={() => setPendingSurrender(game)}
                 >
-                  {copy(t, "match.surrender")}
+                  {text(t, "match.surrender.action")}
                 </button>
               ))}
             {truce && !leaving && (
@@ -121,18 +122,18 @@ export function PlayerFooter({
       <S.HandArea
         data-review=""
         data-guide="hand"
-        aria-label={copy(t, "match.zone.handLabel")}
+        aria-label={text(t, "match.zone.handLabel.label")}
       >
         <S.Judgments
           data-guide="judge"
-          aria-label={copy(t, "match.zone.judgment")}
+          aria-label={text(t, "match.zone.judgment.label")}
         >
           <FighterPiles
             piles={game.player.fighter.piles}
             inspect={details.bind}
           />
         </S.Judgments>
-        {hand.length === 0 && <p>{copy(t, "match.zone.emptyHand")}</p>}
+        {hand.length === 0 && <p>{text(t, "match.zone.emptyHand.status")}</p>}
         <CardRow
           cards={hand}
           reorder={nav.order}

@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, StepBack, StepForward } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { useControls } from "../../../shared/input/controls";
 import { useCommands } from "../../../shared/input/scene";
 import { choiceField } from "../../../shared/styles/choiceField";
@@ -37,12 +37,20 @@ function Player({
   useCommands(true, {
     scene: "playback",
     hints: [
-      [["prev", "next"], copy(t, "control.region")],
-      [["left"], copy(t, "playback.prev")],
-      [["right"], copy(t, "playback.next")],
-      [["up", "down"], copy(t, "control.speed")],
-      [["pick"], copy(t, playing ? "match.pause" : "playback.play")],
-      [["back"], copy(t, "common.back")],
+      [["prev", "next"], text(t, "app.input.region.action")],
+      [["left"], text(t, "history.replay.previous.action")],
+      [["right"], text(t, "history.replay.next.action")],
+      [["up", "down"], text(t, "app.input.speed.action")],
+      [
+        ["pick"],
+        text(
+          t,
+          playing
+            ? "history.replay.pause.action"
+            : "history.replay.play.action",
+        ),
+      ],
+      [["back"], text(t, "shared.back.action")],
     ],
     run: (key) => {
       if (key === "back") back();
@@ -83,12 +91,12 @@ function Player({
     >
       {playback.failedAt !== undefined && (
         <span role="alert">
-          {copy(t, "playback.error", { step: playback.failedAt })}
+          {text(t, "history.replay.step.error", { step: playback.failedAt })}
         </span>
       )}
       <IconButton
         icon={RotateCcw}
-        label={copy(t, "playback.restart")}
+        label={text(t, "history.replay.restart.action")}
         onClick={() => {
           seek(0);
           setPlaying(true);
@@ -97,14 +105,19 @@ function Player({
       <IconButton
         hint="left"
         icon={StepBack}
-        label={copy(t, "playback.prev")}
+        label={text(t, "history.replay.previous.action")}
         disabled={!index}
         onClick={() => step(index - 1)}
       />
       <IconButton
         hint="pick"
         icon={playing ? Pause : Play}
-        label={copy(t, playing ? "match.pause" : "playback.play")}
+        label={text(
+          t,
+          playing
+            ? "history.replay.pause.action"
+            : "history.replay.play.action",
+        )}
         variant="primary"
         disabled={index === total}
         onClick={() => setPlaying(!playing)}
@@ -112,7 +125,7 @@ function Player({
       <IconButton
         hint="right"
         icon={StepForward}
-        label={copy(t, "playback.next")}
+        label={text(t, "history.replay.next.action")}
         disabled={index === total}
         onClick={() => step(index + 1)}
       />
@@ -121,7 +134,7 @@ function Player({
         min={0}
         max={total}
         value={index}
-        aria-label={copy(t, "playback.timeline")}
+        aria-label={text(t, "history.replay.progress.label")}
         onChange={(e) => step(e.target.valueAsNumber)}
       />
       <span>
@@ -133,7 +146,7 @@ function Player({
         css={{ "&:empty": { display: "none" } }}
       />
       <Choice
-        label={copy(t, "playback.speed")}
+        label={text(t, "history.replay.speed.label")}
         value={speed}
         options={speeds.map((n) => [n, `${n}×`] as const)}
         onChange={setSpeed}

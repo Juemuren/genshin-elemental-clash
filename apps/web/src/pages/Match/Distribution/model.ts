@@ -1,6 +1,6 @@
 import type { Distribution, Offer, Seat } from "@gec/engine/types";
 import type { TFunction } from "i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { zoneLabel } from "../zoneLabel";
 
 export function describeDistribution(
@@ -10,33 +10,34 @@ export function describeDistribution(
 ) {
   let origin: string;
   if (source === "top") {
-    origin = copy(t, "match.zone.deckTop");
+    origin = text(t, "match.zone.deckTop.label");
   } else if (source === "shown") {
-    origin = copy(t, "match.zone.revealedCards");
+    origin = text(t, "match.zone.revealedCards.label");
   } else {
     origin = source.zones
       .map((zone) => zoneLabel(t, seat, zone, source.owner, source.name))
       .join(" / ");
   }
   return {
-    source: copy(t, "match.distribution.source", { source: origin }),
+    source: text(t, "match.distribution.source.label", { source: origin }),
     labels: lanes
       .map(({ zone, owner, name, order, faceDown }) => {
         if (order)
-          return copy(t, "match.distribution.toDeck", {
-            position: copy(
+          return text(t, "match.distribution.toDeck.action", {
+            position: text(
               t,
               order === "bottom"
-                ? "match.zone.deckBottom"
-                : "match.zone.deckTop",
+                ? "match.zone.deckBottom.label"
+                : "match.zone.deckTop.label",
             ),
           });
-        if (owner === "other") return copy(t, "match.distribution.other");
+        if (owner === "other")
+          return text(t, "match.distribution.other.action");
         if (zone === "手牌区" && owner === seat)
-          return copy(t, "match.distribution.hand");
+          return text(t, "match.distribution.hand.action");
         const label = zoneLabel(t, seat, zone, owner, name);
         return faceDown
-          ? copy(t, "match.zone.faceDown", { zone: label })
+          ? text(t, "match.zone.faceDown.label", { zone: label })
           : label;
       })
       .map((label, i, all) =>

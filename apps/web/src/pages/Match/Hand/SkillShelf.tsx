@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { copy } from "../../../game/messages";
+import { text } from "../../../shared/i18n/translator";
 import { observeLayout } from "../../../shared/layout/observeLayout";
 import * as S from "../styles";
 
@@ -32,7 +32,7 @@ export function SkillShelf({ children }: { children: ReactNode }) {
         ref={view}
         onScroll={update}
         role="group"
-        aria-label={copy(t, "match.skill.skills")}
+        aria-label={text(t, "match.skill.skills.title")}
       >
         <S.Skills ref={content}>{children}</S.Skills>
       </S.SkillViewport>

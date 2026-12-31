@@ -1,20 +1,20 @@
 import type { Phase } from "@gec/engine/types";
-import type { UiKey } from "../../shared/i18n/copy";
+import type { TextKey } from "../../shared/i18n/translator";
 
 interface PhasePresentation {
-  heading: UiKey;
-  help?: UiKey | undefined;
+  heading: TextKey;
+  help?: TextKey | undefined;
 }
 const play = {
-  heading: "match.playHeading",
+  heading: "match.phase.play.title",
   help: undefined,
 } satisfies PhasePresentation;
 export const phasePresentation = {
   prepare: play,
   start: play,
   judgment: play,
-  draw: { heading: "match.drawHeading", help: "match.drawHelp" },
+  draw: { heading: "match.phase.draw.title", help: "match.phase.draw.hint" },
   play,
-  discard: { heading: "match.discardHeading", help: undefined },
+  discard: { heading: "match.phase.discard.title", help: undefined },
   end: play,
 } satisfies Record<Phase, PhasePresentation>;
