@@ -52,7 +52,9 @@ test("远程预设切换清除密钥，宽窄屏字段对齐，按服务选择 J
     const context = page.getByRole("combobox", { name: "上下文档位" });
     const help = page.getByRole("button", { name: "对局记忆说明" });
     await help.click();
-    await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toBeInViewport({ ratio: 1 });
+    expect(await tip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     await help.click();
     const chat = page.getByRole("checkbox", { name: "对局聊天" });
     expectWithin(

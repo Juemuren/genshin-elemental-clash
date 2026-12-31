@@ -1,4 +1,4 @@
-import { css } from "@emotion/react";
+import { type CSSObject, css } from "@emotion/react";
 import { CircleQuestionMark } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ExactProps } from "../../exactProps";
@@ -30,12 +30,20 @@ const trigger = css({
   color: "var(--text-muted)",
   "&:hover, &[aria-expanded=true]": { color: "var(--accent)" },
 });
+// 顶层提示仍继承父级的排版，必须独立限制宽度并允许长文本断行。
+type BubbleStyle = CSSObject & {
+  maxInlineSize: string;
+  whiteSpace: "normal";
+  overflowWrap: "anywhere";
+};
 const bubble = css({
   position: "fixed",
   inset: 0,
   margin: "auto",
   width: "max-content",
   maxInlineSize: floatingWidth(320, 12),
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
   padding: "10px 14px",
   border: "1px solid var(--control-border)",
   borderRadius: 10,
@@ -48,7 +56,7 @@ const bubble = css({
   lineHeight: 1.6,
   boxShadow: "0 6px 22px var(--shadow-strong)",
   pointerEvents: "none",
-});
+} satisfies BubbleStyle);
 
 function positionTip(button: HTMLButtonElement, node: HTMLSpanElement) {
   // 顶层浮层继承了选角面板的 zoom，却不再随舞台缩放。
