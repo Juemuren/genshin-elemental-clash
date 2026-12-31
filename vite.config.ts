@@ -2,12 +2,14 @@ import { pageMetadata } from "@gec/web/resources";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { buildInfo } from "./scripts/vite/build-info.ts";
+import { webFonts } from "./scripts/vite/web-fonts.ts";
 
 export default defineConfig({
   base: "./",
   publicDir: "assets/pwa",
   plugins: [
     buildInfo(),
+    webFonts(),
     {
       name: "page-metadata",
       transformIndexHtml() {

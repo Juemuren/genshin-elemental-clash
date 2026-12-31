@@ -9,6 +9,10 @@ node_modules/
 # Build
 dist/
 /artifacts/
+/assets/fonts/NotoSansSC-Menu.woff2
+/assets/fonts/NotoSansSC-Game.woff2
+/assets/fonts/*.cache
+/assets/fonts/ranges.json
 
 # Local artwork
 /assets/resources/

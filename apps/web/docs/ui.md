@@ -144,9 +144,11 @@
 
 界面和出版物共用 [Noto Sans SC 可变字体](../../../assets/fonts/index.ts)，许可证见 [OFL-NotoSansSC.txt](../../../assets/fonts/OFL-NotoSansSC.txt)。出版系统使用完整字体测量和渲染。Web 在 [全局样式](../src/shared/styles/global.tsx) 通过互不重叠的 `unicode-range` 分配字符。首页只预加载主菜单分片，[离线缓存](../../../vite.config.ts) 包含主菜单和游戏正文分片。昵称等文本用到分片外的字符时才请求完整字体，由已接管页面的 Service Worker 缓存。离线时尚未缓存的字符可能使用系统字体。
 
-更换字体或修改文案后，在仓库根目录执行 `pnpm generate:fonts`，将有变化的分片和 `ranges.json` 一起提交。[生成器](../../../scripts/generate-fonts.ts) 从 [menu.json](../src/locales/zh-CN/menu.json) 静态收集无存档首屏文案，保留基本拉丁字符、数字和空格。主菜单和外层工具栏在首次进入时显示的文字都放在这个文件中，其它页面可以复用相同的键。继续对局和存档摘要使用正文分片。
+[Vite 字体插件](../../../scripts/vite/web-fonts.ts) 在开发和生产构建时自动生成分片。主菜单和外层工具栏在无存档首屏显示的文字统一放入 [menu.json](../src/locales/zh-CN/menu.json)，其它页面可复用相同的键。菜单分片还保留基本拉丁字符、数字和空格。继续对局和存档摘要使用正文分片。
 
-正文来自 [译文](../src/app/resources.ts)、[其它界面文本](../src/app/font-text.ts)、[共享符号](../src/shared/symbols.ts)、游戏模板以及规则和图鉴。新增独立文案来源时，检查 [正文采集](../../../scripts/font-text.ts) 是否覆盖。更换字体时复核裁剪选项 `keepFeatures`，保留排版所需的 OpenType 特性。生成器在内存中核对两个分片的字符映射和字重轴，通过后才写入文件。运行 `pnpm test:e2e main-menu.spec.ts` 可验证无存档首屏只请求菜单分片。
+正文来自 [译文](../src/app/resources.ts)、[其它界面文本](../src/app/font-text.ts)、[共享符号](../src/shared/symbols.ts)、游戏模板以及规则和图鉴。新增独立文案来源时，检查 [正文采集](../../../scripts/font-text.ts) 是否覆盖。更换字体时复核裁剪选项 `keepFeatures`，保留排版所需的 OpenType 特性。
+
+两个分片、`ranges.json` 和缓存摘要由插件维护，无需提交。输入和产物都未变化时跳过采集。修改文案后，插件按字符集复用各自的分片，重新裁剪的分片通过字符映射和字重轴校验后才写入。运行 `pnpm test:e2e main-menu.spec.ts` 可验证无存档首屏只请求菜单分片。
 
 新增文本或装饰符号需要使用字体覆盖的字符，否则改用已覆盖字符或图标；端到端测试在导航或刷新后等待字体加载完成再测量布局。
 
