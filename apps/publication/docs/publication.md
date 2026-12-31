@@ -17,11 +17,25 @@ pnpm exec playwright install chromium
 ### 主要生成命令
 
 - `pnpm generate:check` 对比仓库中的生成物，发现差异时报告文件名。只想检查是否过期时用这条命令。
-- `pnpm generate:docs` 更新 [模板类型索引](../../../packages/data/src/registry.generated.d.ts)、游戏图鉴、规则正文中的插图引用和 [示例 SVG](../../../assets/cards/examples/)。
+- `pnpm generate:docs` 更新 [模板类型索引](../../../packages/data/src/registry.generated.d.ts)、两份文档的目录、图鉴条目、规则插图引用和 [示例 SVG](../../../assets/cards/examples/)。
 - `pnpm generate` 同时更新文档并生成全部 PDF。只需要 PDF 时见 [完整出版物](#完整出版物)。
 - 需要嵌入图片时，先配置 [本地插图](#本地插图)，再生成样张检查裁切和换行。
 
 [生成入口](../src/main.ts) 在生成文档和检查文档时都使用当前模板。若检查失败，先核对 [数据来源](../README.md#按产物排查)。涉及规则或图鉴的改动须事先确认，再重新生成并复查差异。生成物一致仍需通过样张检查排版。
+
+### 文档生成区域
+
+在规则和图鉴中直接维护文件开头的 YAML 元数据、一级标题和手写说明。将成对标记独占一行，移动内容时连同标记一起移动。下次生成时，标记之间的修改会被覆盖。
+
+```markdown
+<!-- generate:toc -->
+
+<!-- /generate:toc -->
+```
+
+两份文档都使用 `toc`。生成器先更新正文，再按最终标题顺序生成目录。图鉴的 `cards`、`characters`、`reactions`、`statuses` 和 `points` 分别对应手牌、角色、元素反应、状态和积分。规则插图使用 `example:模板名`，例如 `example:角色牌模板`，调整附近标题时保留标记名。
+
+每个区域在对应文件中只出现一次，不允许嵌套。运行 `pnpm generate:docs` 后检查差异，再用 `pnpm generate:check` 核对结果。
 
 ### 样张
 

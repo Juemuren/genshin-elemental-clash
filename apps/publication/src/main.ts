@@ -3,8 +3,9 @@ import { dirname } from "node:path";
 import { templateFiles } from "@gec/data/registry";
 import { measure } from "./card/layout";
 import { artwork } from "./content/artwork";
-import { archive, characters, effectText, hands } from "./content/catalog";
-import { backs, deck, examples, rulesWithImages } from "./deck";
+import { characters, effectText, hands } from "./content/catalog";
+import { archive, rulesWithImages } from "./content/documents";
+import { backs, deck, examples } from "./deck";
 import { archiveBook, rulesBook } from "./print/book";
 import { preview } from "./print/preview";
 import { render } from "./print/render";
@@ -35,8 +36,8 @@ export async function generate(mode: string, local: boolean) {
   }
   const files = examples();
   const source = "docs/user/rules.md";
-  const rules = rulesWithImages(read(source), files);
-  const archives = archive();
+  const rules = rulesWithImages(readFileSync(source, "utf8"), files);
+  const archives = archive(readFileSync("docs/user/archives.md", "utf8"));
   const docs = new Map([
     ["packages/data/src/registry.generated.d.ts", registry()],
     [source, rules],
@@ -47,7 +48,7 @@ export async function generate(mode: string, local: boolean) {
   if (!local && ["all", "cards", "docs", "check"].includes(mode)) {
     for (const [file, text] of docs) {
       if (mode === "check") {
-        if (!existsSync(file) || read(file) !== text)
+        if (!existsSync(file) || read(file) !== text.replaceAll("\r\n", "\n"))
           throw new Error(`请重新生成 ${file}`);
       } else write(file, text);
     }

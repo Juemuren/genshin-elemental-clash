@@ -17,12 +17,7 @@ function book(
     markdown: md,
     tokens,
     title,
-  } = readBook(
-    source.replace(/<!--[\s\S]*?-->/g, (comment) =>
-      comment.replace(/[^\r\n]/g, ""),
-    ),
-    file,
-  );
+  } = readBook(source, file, { hideComments: true });
   md.renderer.rules.image = (tokens, i) => {
     const token = tokens[i];
     if (!token) throw new Error("缺少插图标记");

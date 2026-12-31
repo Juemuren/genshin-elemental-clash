@@ -13,14 +13,21 @@ const archive = readFileSync(
   new URL("../../../../docs/user/archives.md", import.meta.url),
   "utf8",
 ).replaceAll("\r", "");
-for (const [section, templates] of [
-  ["元素反应", reactionTemplates],
-  ["状态", statusTemplates],
-  ["积分", pointTemplates],
+// 独立核对生成内容，避免将区域外的手写说明计入条目。
+function region(key: string) {
+  const content = archive
+    .split(`<!-- generate:${key} -->`)[1]
+    ?.split(`<!-- /generate:${key} -->`)[0];
+  if (!content) throw new Error(`图鉴缺少生成区域 ${key}`);
+  return content;
+}
+for (const [section, key, templates] of [
+  ["元素反应", "reactions", reactionTemplates],
+  ["状态", "statuses", statusTemplates],
+  ["积分", "points", pointTemplates],
 ] as const) {
   test(`图鉴中的${section}与 DSL 一一对应`, () => {
-    const chapter = archive.split(`\n# ${section}\n`)[1]?.split(/^# /m)[0];
-    if (!chapter) throw new Error(`图鉴缺少章节：${section}`);
+    const chapter = region(key);
     const entries = chapter
       .split(/^## /m)
       .slice(1)
@@ -34,7 +41,8 @@ for (const [section, templates] of [
   });
 }
 
-const entries = archive
+const catalog = [region("cards"), region("characters")].join("\n");
+const entries = catalog
   .split(/^#### /m)
   .slice(1)
   .map((section) => {
@@ -45,7 +53,7 @@ const entries = archive
     return {
       name,
       body: lines.join("\n"),
-      headings: archive.slice(0, archive.indexOf(`#### ${name}\n`)),
+      headings: catalog.slice(0, catalog.indexOf(`#### ${name}\n`)),
     };
   })
   .filter(({ name }) => name !== "待定");

@@ -3,13 +3,9 @@ import { expect, test } from "vitest";
 import { wrap } from "../../src/card/layout";
 import { face, marker, sizes } from "../../src/card/svg";
 import { artwork } from "../../src/content/artwork";
-import {
-  archive,
-  characters,
-  effectText,
-  hands,
-} from "../../src/content/catalog";
-import { deck, examples, rulesWithImages } from "../../src/deck";
+import { characters, effectText, hands } from "../../src/content/catalog";
+import { archive, rulesWithImages } from "../../src/content/documents";
+import { deck, examples } from "../../src/deck";
 import { archiveBook, rulesBook } from "../../src/print/book";
 import { inventory, reverseColumns, sheets } from "../../src/print/sheets";
 
@@ -36,7 +32,8 @@ test("提交的文档及插图与当前模板同步", () => {
   const rules = read("docs/user/rules.md");
   const files = examples();
   expect(rulesWithImages(rules, files)).toBe(rules);
-  expect(archive()).toBe(read("docs/user/archives.md"));
+  const catalog = read("docs/user/archives.md");
+  expect(archive(catalog)).toBe(catalog);
   for (const [name, { svg }] of files)
     expect(read(`assets/cards/examples/${name}.svg`)).toBe(svg);
 });
@@ -192,11 +189,15 @@ test("阅读版内嵌牌面和规则插图，目录指向正文并忽略编辑�
     readFileSync("docs/user/rules.md", "utf8"),
     examples(),
   );
-  const catalog = archiveBook(archive(), cards);
+  const catalog = archiveBook(
+    archive(readFileSync("docs/user/archives.md", "utf8")),
+    cards,
+  );
   for (const html of [rules, catalog]) {
     expect(html).toContain("<img ");
     expect(html).toContain('src="data:image/svg+xml;base64,');
     expect(html).not.toContain("待定");
+    expect(html).not.toContain("generate:");
     const links = [...html.matchAll(/href="#([^"]+)"/g)];
     expect(links.length).toBeGreaterThan(0);
     for (const [, id] of links) {

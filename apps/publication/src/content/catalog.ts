@@ -6,8 +6,6 @@ import {
 import { pointTemplates } from "@gec/data/templates/points";
 import { reactionTemplates } from "@gec/data/templates/reactions";
 import { statusTemplates } from "@gec/data/templates/statuses";
-import { frontMatter } from "@gec/markdown";
-import GithubSlugger from "github-slugger";
 import { order } from "./order";
 
 function skills(names: readonly string[]) {
@@ -108,19 +106,17 @@ function ordered(entries: Entry[], names: readonly string[]) {
   });
   return [...result, ...pending.values()];
 }
-export function archive() {
-  const toc: string[] = [],
-    body: string[] = [];
-  const slugger = new GithubSlugger();
+export function archiveRegions() {
+  const sections = new Map<string, string>();
+  const body: string[] = [];
   function heading(level: number, name: string) {
-    toc.push(`${"  ".repeat(level - 1)}- [${name}](#${slugger.slug(name)})`);
     body.push(`${"#".repeat(level)} ${name}`);
   }
-  for (const [section, items] of [
-    ["手牌", hands],
-    ["角色", characters],
+  for (const [section, key, items] of [
+    ["手牌", "cards", hands],
+    ["角色", "characters", characters],
   ] as const) {
-    heading(1, section);
+    body.length = 0;
     const branch: Record<string, Record<string, readonly string[]>> = order[
       section
     ];
@@ -171,13 +167,14 @@ export function archive() {
           );
       }
     }
+    sections.set(key, body.join("\n\n"));
   }
   for (const [section, templates] of [
-    ["元素反应", reactionTemplates],
-    ["状态", statusTemplates],
-    ["积分", pointTemplates],
+    ["reactions", reactionTemplates],
+    ["statuses", statusTemplates],
+    ["points", pointTemplates],
   ] as const) {
-    heading(1, section);
+    body.length = 0;
     for (const { 名称, 描述 } of Object.values(templates)) {
       heading(2, 名称);
       for (const paragraph of 描述.split("\n\n")) {
@@ -185,6 +182,7 @@ export function archive() {
         else body.push(paragraph);
       }
     }
+    sections.set(section, body.join("\n\n"));
   }
-  return `${[frontMatter("原神杀 · 游戏图鉴"), toc.join("\n"), ...body].join("\n\n")}\n`;
+  return sections;
 }

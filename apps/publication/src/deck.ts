@@ -178,31 +178,22 @@ export function examples() {
   return files;
 }
 
-// 只替换指定标题下紧邻的图片段落，保留手写正文。
 // 链接以 docs/user/rules.md 所在目录为基准，阅读版也用它匹配内嵌插图。
 export function exampleLink(path: string) {
   return `../../assets/cards/examples/${path}.svg`;
 }
 
-export function rulesWithImages(source: string, files: Map<string, Example>) {
+export function imageRegions(files: Map<string, Example>) {
   const sections = new Map<string, string[]>();
   for (const [path, { title, name }] of files) {
     const lines = sections.get(title) ?? [];
     lines.push(`![${name}](${exampleLink(path)})`);
     sections.set(title, lines);
   }
-  let result = source;
-  for (const [title, lines] of sections) {
-    const heading = `##### ${title}\n\n`;
-    const parts = result.split(heading);
-    if (parts.length !== 2 || !parts[1]?.startsWith("!["))
-      throw new Error(`无法定位规则插图 ${title}`);
-    result =
-      parts[0] +
-      heading +
-      lines.join("\n") +
-      "\n" +
-      parts[1].replace(/^(?:!\[.*\n)+/, "");
-  }
-  return result;
+  return new Map(
+    Array.from(sections, ([title, lines]) => [
+      `example:${title}`,
+      lines.join("\n"),
+    ]),
+  );
 }

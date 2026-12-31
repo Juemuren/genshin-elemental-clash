@@ -1,15 +1,13 @@
 import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
-import { isNode, parseDocument, stringify } from "yaml";
+import { isNode, parseDocument } from "yaml";
 import { z } from "zod";
+
+import { regions, replaceRegions } from "./regions";
 
 const metadata = z.object({ title: z.string().trim().min(1) });
 
-export function frontMatter(title: string) {
-  return `---\n${stringify(metadata.parse({ title }))}---`;
-}
-
-export function readBook(source: string, file: string) {
+function header(source: string, file: string) {
   const opening = /^\uFEFF?---[ \t]*\r?\n/.exec(source);
   if (!opening) throw new Error(`${file}:1 缺少 front matter`);
   const content = source.slice(opening[0].length);
@@ -31,13 +29,45 @@ export function readBook(source: string, file: string) {
     );
   }
   const start = end.index + end[0].length;
-  const parsed = indexMarkdown(
-    content.slice(start),
-    content.slice(0, start).split("\n").length,
-    true,
+  return {
+    title: result.data.title,
+    body: content.slice(start),
+    offset: content.slice(0, start).split("\n").length,
+  };
+}
+
+export function updateBook(
+  source: string,
+  file: string,
+  values: ReadonlyMap<string, string>,
+) {
+  const { body, offset } = header(source, file);
+  return (
+    source.slice(0, source.length - body.length) +
+    replaceRegions(body, file, values, offset)
   );
+}
+
+export function readBook(
+  source: string,
+  file: string,
+  { hideComments = false } = {},
+) {
+  const { title, body, offset } = header(source, file);
+  const { lines, hidden } = regions(body, file, offset, hideComments);
+  const numbers: number[] = [];
+  const clean = lines
+    .filter((_, i) => {
+      if (hidden.has(i)) return false;
+      numbers.push(i + offset + 1);
+      return true;
+    })
+    .join("");
+  const parsed = indexMarkdown(clean, true);
+  for (const section of parsed.sections)
+    section.line = numbers[section.line - 1] ?? section.line;
   if (!parsed.sections.length) throw new Error(`${file} 缺少一级标题`);
-  return { ...parsed, title: result.data.title };
+  return { ...parsed, title };
 }
 
 export interface Section {
@@ -65,10 +95,10 @@ export function original(
 }
 
 export function parseMarkdown(source: string) {
-  return indexMarkdown(source, 0, false);
+  return indexMarkdown(source, false);
 }
 
-function indexMarkdown(source: string, lineOffset: number, book: boolean) {
+function indexMarkdown(source: string, book: boolean) {
   const markdown = new MarkdownIt({ html: false });
   const tokens = markdown.parse(source, {});
   const lines = [
@@ -103,7 +133,7 @@ function indexMarkdown(source: string, lineOffset: number, book: boolean) {
       anchor,
       tokenIndex: i - first,
       level,
-      line: from + lineOffset + 1,
+      line: from + 1,
       start,
       bodyStart: lines[to] ?? source.length,
       directEnd: source.length,
