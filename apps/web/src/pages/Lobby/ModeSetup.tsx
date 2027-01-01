@@ -8,7 +8,7 @@ import { useBotConfirmation } from "../../features/room/ConfirmBasic";
 import { LocalSeat, LocalSeats } from "../../features/room/RoomSeat";
 import { SeatOrder } from "../../features/room/SeatOrder";
 import * as S from "../../features/room/styles";
-import { useMatch } from "../../features/session";
+import { useSetup } from "../../features/session";
 import { assignBots, type BotType, type RoomDraft } from "../../game/room";
 import { text } from "../../shared/i18n/translator";
 import { nextSeed } from "../../shared/runtime/services";
@@ -29,8 +29,7 @@ export function ModeSetup({
   const [randomSeats, setRandomSeats] = useState(false);
   const [controller, setController] = useState<BotType>();
   const watch = !!controller;
-  const start = useMatch((s) => s.start);
-  const busy = useMatch((s) => s.busy);
+  const { start, busy } = useSetup();
   const { confirmBots, confirmation } = useBotConfirmation();
   const [group, setGroup] = useState(0);
   const [bots, setBots] = useState<(BotType | undefined)[]>([]);

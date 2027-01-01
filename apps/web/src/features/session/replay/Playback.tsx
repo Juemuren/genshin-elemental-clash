@@ -9,17 +9,16 @@ import { stageSize } from "../../../shared/styles/mixins";
 import symbols from "../../../shared/symbols.json";
 import { IconButton } from "../../../shared/ui/Button";
 import { Choice } from "../../../shared/ui/Choice";
-import { useMatch } from "..";
-import { tableControls } from "../controls";
+import { useTableControls } from "..";
 export function Playback() {
-  const controls = tableControls(useMatch());
+  const controls = useTableControls();
   if (controls.kind !== "replay") return null;
   return <Player {...controls} />;
 }
 function Player({
   playback,
   seek,
-}: Extract<ReturnType<typeof tableControls>, { kind: "replay" }>) {
+}: Extract<ReturnType<typeof useTableControls>, { kind: "replay" }>) {
   const { t } = useTranslation();
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);

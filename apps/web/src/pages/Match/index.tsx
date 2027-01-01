@@ -1,7 +1,7 @@
 import { fighterAt, type GameEvent } from "@gec/engine/types";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../features/session";
+import { useEventLog } from "../../features/session";
 import { entity, formatMessage } from "../../game/messages";
 import { rich, text } from "../../shared/i18n/translator";
 import { ActionBar } from "./ActionBar";
@@ -27,10 +27,9 @@ import {
 export function MatchScreen(props: MatchProps) {
   const { game } = props;
   const { t } = useTranslation();
-  const events = useMatch((state) => state.events);
+  const { events, restoredEventCount } = useEventLog();
   const [revealed, reveal] = useState(-1);
   const lastEvent = events.at(-1);
-  const restoredEventCount = useMatch((state) => state.restoredEventCount);
   const liveEvents = useMemo(
     () => (restoredEventCount ? events.slice(restoredEventCount) : events),
     [events, restoredEventCount],
@@ -104,7 +103,7 @@ function PlayerView({
   ...props
 }: MatchProps & { log: readonly GameEvent[] }) {
   const view = usePlayerView(props);
-  const observation = useMatch((s) => s.observation);
+  const { observation } = view;
   const {
     game,
     help,
@@ -159,7 +158,7 @@ function PlayerView({
         )}
       </S.Arena>
       {observation ? (
-        <Observation game={game} observation={observation} />
+        <Observation game={game} controls={observation} />
       ) : (
         <DecisionControls key={`controls:${game.seat}`} view={view} />
       )}
@@ -217,11 +216,7 @@ function PlayerView({
         />
       ) : null}
       {pilesOpen && game.editablePiles && (
-        <TrainingPiles
-          piles={game.editablePiles}
-          locked={!!game.result || game.preview.length > 0}
-          close={closePile}
-        />
+        <TrainingPiles piles={game.editablePiles} close={closePile} />
       )}
     </>
   );

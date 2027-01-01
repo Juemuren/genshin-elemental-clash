@@ -22,10 +22,11 @@
 | [game](src/game/)         | 执行、记录格式、座位视角、人机与搜索线程、游戏展示 | 通用能力                   |
 | [shared](src/shared/)     | 控件、输入、布局、样式、文案工具和任务运行         | 其它通用能力               |
 
-同级页面通过场景交接，独立功能由应用或页面组合。模块外通过具名操作和只读查询协作。单机、联机和回放共用一个牌桌，只有一个来源可以发布当前画面，因此由同一个 [会话](src/features/session/store.ts) 协调切换。[操作能力](src/features/session/controls.ts) 区分实时操作、观察和回放。界面通过 [useMatch](src/features/session/index.ts) 订阅，测试可直接构造独立会话。
+同级页面通过场景交接，独立功能由应用或页面组合。模块外通过具名操作和只读查询协作。单机、联机和回放共用一个牌桌，只有一个来源可以发布当前画面，因此由同一个 [会话](src/features/session/store.ts) 协调切换。[操作能力](src/features/session/controls.ts) 区分实时操作、观察和回放。界面通过 [会话入口](src/features/session/index.ts) 按场景订阅。牌桌使用 `useTableControls` 获取当前模式的操作，训练牌堆使用 `usePileMove` 获取可用的移牌命令。页面保留选牌和确认草稿，测试可通过 `createSession` 构造独立会话。
 
 ### 修改与验证入口
 
+- 调整忙碌或暂停条件时，检查 [操作能力](src/features/session/controls.ts) 和执行入口。用 [记录测试](tests/integration/modes/record.test.ts) 验证切换后旧操作失效，用 [训练牌堆测试](tests/e2e/training-piles.spec.ts) 核对移牌交互。
 - 结束出牌的可用条件由 [endPlay](src/pages/Match/interaction/endPlay.ts) 判断，按钮和导航共用交互命令。用 [交互测试](tests/unit/controls.test.ts) 核对过期决策，用 [设备测试](tests/e2e/training-controls.spec.ts) 核对按键和提示。
 - [联机房间](src/features/session/multiplayer/room.ts) 校验版本和提交序号，通过 `connectRoom` 发布座位可见帧。退出使旧接收端失效。[联机测试](tests/integration/modes/lan.test.ts) 可直接投递晚到结果，检查新会话与存档。
 - [播放器](src/features/session/replay/player.ts) 独占迭代器、事件前缀和跳转队列。调整跳转行为时，用 [记录测试](tests/integration/modes/record.test.ts) 比较相同座位和进度的局面，无需启动联机或人机。

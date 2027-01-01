@@ -20,7 +20,6 @@ export function ActionBar({
     | "help"
     | "t"
     | "perspectives"
-    | "switchSeat"
     | "events"
     | "error"
     | "details"
@@ -45,7 +44,6 @@ export function ActionBar({
     help,
     t,
     perspectives,
-    switchSeat,
     events,
     error,
     details,
@@ -158,7 +156,6 @@ export function ActionBar({
         waitingFor={game.waitingFor}
         t={t}
         perspectives={perspectives}
-        switchSeat={switchSeat}
         lastEvent={lastEvent}
         error={error}
         preview={previewRows}
@@ -422,15 +419,11 @@ function Waiting({
   waitingFor,
   t,
   perspectives,
-  switchSeat,
   lastEvent,
   error,
   preview,
   hasPreview,
-}: Pick<
-  PlayerViewModel,
-  "t" | "perspectives" | "switchSeat" | "error" | "hasPreview"
-> & {
+}: Pick<PlayerViewModel, "t" | "perspectives" | "error" | "hasPreview"> & {
   seat: number;
   waitingFor: number;
   lastEvent?: PlayerViewModel["events"][number];
@@ -457,7 +450,7 @@ function Waiting({
               type="button"
               aria-pressed={seat === currentSeat}
               disabled={seat === currentSeat}
-              onClick={() => switchSeat(seat)}
+              onClick={() => perspectives.switchSeat(seat)}
             >
               {text(t, "match.viewSeat.action", { seat: seat + 1 })}
             </Button>

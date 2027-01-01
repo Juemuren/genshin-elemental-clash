@@ -11,7 +11,7 @@ import { useRoomDraft } from "../features/room/useRoomDraft";
 import { reportSettingFailure } from "../features/saves";
 import { autoSave, type Entry, useSaves } from "../features/saves/index";
 import { useSaveProtection } from "../features/saves/SaveProtection";
-import { sessionActions, useMatch } from "../features/session";
+import { sessionActions, useSessionShell } from "../features/session";
 import { useLanEntry } from "../features/session/multiplayer/useLanEntry";
 import { useSettings } from "../features/settings/useSettings";
 import { Lobby } from "../pages/Lobby";
@@ -172,12 +172,8 @@ export function App() {
     else requestLanExit();
   }
   const viewportProps = useViewport(settings);
-  const game = useMatch((state) => state.game);
-  const leave = useMatch((state) => state.leave);
+  const { game, leave, paused, setPaused, playback } = useSessionShell();
   const [help, setHelp] = useState(false);
-  const paused = useMatch((s) => s.paused);
-  const setPaused = useMatch((s) => s.pause);
-  const playback = useMatch((s) => s.playback);
 
   const scene = currentScene(page, !!draft, { game, playback });
   const [saved, setSaved] = useState(false);

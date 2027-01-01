@@ -1,7 +1,8 @@
 import { isKnownCard, type Offer, type PreviewCard } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match } from "../../../features/session";
+import type { Game } from "../../../game/perspective";
+
 import { type TextKey, text } from "../../../shared/i18n/translator";
 import { useControls } from "../../../shared/input/controls";
 import {
@@ -17,7 +18,6 @@ import { cardDetails } from "../Hand/CardButton";
 import type { useInteraction } from "../interaction/hooks";
 import type { DetailContent, useDetails } from "../useDetails";
 
-type Game = NonNullable<Match["game"]>;
 type Area =
   | "hand"
   | "skill"

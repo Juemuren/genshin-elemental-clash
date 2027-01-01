@@ -2,7 +2,7 @@ import { cards as cardRules } from "@gec/content/cards";
 import type { Card } from "@gec/engine/types";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { tableControls, useMatch } from "../../features/session";
+import { usePileMove } from "../../features/session";
 import { entity } from "../../game/messages";
 import {
   cardTypeOrder,
@@ -24,18 +24,13 @@ const categories = templates.map((item) => [item.类型, item.子类型] as cons
 
 export function TrainingPiles({
   piles,
-  locked,
   close,
 }: {
   piles: Record<Zone, readonly Card[]>;
-  locked: boolean;
   close: () => void;
 }) {
   const { t } = useTranslation();
-  const session = useMatch();
-  const controls = tableControls(session);
-  const move = controls.kind === "live" ? controls.movePileCard : undefined;
-  const busy = session.busy || !move;
+  const move = usePileMove();
   const [zone, setZone] = useState<Zone>("deck");
   const [id, select] = useState<number>();
   const [query, setQuery] = useState("");
@@ -62,7 +57,7 @@ export function TrainingPiles({
     details.clear();
     select(undefined);
   }
-  const disabled = busy || locked;
+  const disabled = !move;
   function insert(source: number, index: number) {
     if (disabled || !cards.some((card) => card.id === source) || !cards[index])
       return;

@@ -7,7 +7,7 @@ import {
 } from "../../features/room/CharacterPicker";
 import { useBotConfirmation } from "../../features/room/ConfirmBasic";
 import * as S from "../../features/room/selection.styles";
-import { useMatch } from "../../features/session";
+import { useSetup } from "../../features/session";
 import { formatMessage } from "../../game/messages";
 import type { RoomDraft } from "../../game/room";
 import { text } from "../../shared/i18n/translator";
@@ -17,10 +17,8 @@ type Pick = { character: string; deputy?: string };
 export function CharacterSelection({ draft }: { draft: RoomDraft }) {
   const { t } = useTranslation();
   const [picks, setPicks] = useState<Pick[]>([]);
-  const start = useMatch((state) => state.start);
+  const { start, busy, error } = useSetup();
   const { confirmBots, confirmation } = useBotConfirmation();
-  const busy = useMatch((state) => state.busy);
-  const error = useMatch((state) => state.error);
   const localSeats = draft.seats.flatMap(({ local }, index) =>
     local ? [index] : [],
   );

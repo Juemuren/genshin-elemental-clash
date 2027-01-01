@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { About } from "../../features/about";
 import type { Reference } from "../../features/reference/dialog";
-import { useMatch } from "../../features/session";
+import { useSessionBusy } from "../../features/session";
 import { Playback } from "../../features/session/replay/Playback";
 import { Settings } from "../../features/settings/ui";
 import type { SettingsState } from "../../features/settings/useSettings";
@@ -76,7 +76,7 @@ interface NavigationProps {
 }
 function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
   const { t } = useTranslation();
-  const busy = useMatch((s) => s.busy);
+  const busy = useSessionBusy();
   switch (scene) {
     case "home":
       return null;

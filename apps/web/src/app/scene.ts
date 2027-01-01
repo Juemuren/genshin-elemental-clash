@@ -1,4 +1,4 @@
-import type { Match } from "../features/session";
+import type { SceneState } from "../features/session";
 export type Page = "home" | "lobby" | "records";
 export type Scene = Page | "selection" | "match" | "result" | "playback";
 
@@ -6,7 +6,7 @@ export type Scene = Page | "selection" | "match" | "result" | "playback";
 export function currentScene(
   page: Page,
   selecting: boolean,
-  { game, playback }: Pick<Match, "game" | "playback">,
+  { game, playback }: SceneState,
 ): Scene {
   if (playback) return "playback";
   if (game) return game.result ? "result" : "match";

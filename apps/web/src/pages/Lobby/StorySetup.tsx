@@ -2,7 +2,7 @@ import { stories } from "@gec/data/stories";
 import { useTranslation } from "react-i18next";
 import * as S from "../../features/room/styles";
 import { useSaves } from "../../features/saves/index";
-import { useMatch } from "../../features/session";
+import { useSetup } from "../../features/session";
 import { formatMessage } from "../../game/messages";
 import { storyConfig } from "../../game/story";
 import { text } from "../../shared/i18n/translator";
@@ -11,7 +11,7 @@ import { Button } from "../../shared/ui/Button";
 export function StorySetup({ mode }: { mode: string }) {
   const { t } = useTranslation();
   const completed = useSaves((s) => s.completed);
-  const { start, busy, error } = useMatch();
+  const { start, busy, error } = useSetup();
   return (
     <S.Setup>
       <S.RoomSeats data-region="seats">

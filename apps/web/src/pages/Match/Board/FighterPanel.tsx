@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import apIcon from "../../../../../../assets/icons/points/AP.svg";
 import hpIcon from "../../../../../../assets/icons/points/HP.svg";
 import spIcon from "../../../../../../assets/icons/points/SP.svg";
-import { useMatch } from "../../../features/session";
+import { useLastMessage } from "../../../features/session";
 import { ElementIcon } from "../../../game/elements/ElementIcon";
 import { entity } from "../../../game/messages";
 import { elementAppearance } from "../../../game/presentation/element-appearance";
@@ -22,9 +22,7 @@ import { CharacterPiles, FighterPiles } from "./FighterPiles";
 const pointIcons = { HP: hpIcon, AP: apIcon, SP: spIcon };
 
 function SpeechBubble({ seat }: { seat: number }) {
-  const message = useMatch((state) =>
-    state.messages.findLast((item) => item.seat === seat),
-  );
+  const message = useLastMessage(seat);
   const [visible, setVisible] = useState<typeof message>();
   useEffect(() => {
     if (!message) return;

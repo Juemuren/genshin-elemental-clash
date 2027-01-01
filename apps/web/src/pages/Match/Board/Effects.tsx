@@ -3,15 +3,14 @@ import type { GameEvent } from "@gec/engine/types";
 import { motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match } from "../../../features/session";
 import { entity } from "../../../game/messages";
+import type { Game } from "../../../game/perspective";
 import { text } from "../../../shared/i18n/translator";
 import { matchLayers, radius } from "../../../shared/styles/tokens";
 import symbols from "../../../shared/symbols.json";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { localPointer } from "../navigation/localPointer";
 
-type Game = NonNullable<Match["game"]>;
 type Position = { x: number; y: number };
 type Cue = {
   from: Position;

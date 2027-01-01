@@ -608,9 +608,9 @@ export function createSession() {
     });
   }
 
-  return { matchStore, connectRoom, onCheckpoint, receiveChat };
+  return { matchStore, connectRoom, onCheckpoint, sendChat };
 }
-export const { matchStore, connectRoom, onCheckpoint, receiveChat } =
+export const { matchStore, connectRoom, onCheckpoint, sendChat } =
   createSession();
 export function sessionActions() {
   const { watch, restore, snapshot, start, leave } = matchStore.getState();

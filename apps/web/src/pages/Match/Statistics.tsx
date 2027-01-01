@@ -2,7 +2,7 @@ import { css } from "@emotion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useMatch } from "../../features/session";
+import { useStatistics } from "../../features/session";
 import {
   calls,
   type DecisionStat,
@@ -373,7 +373,7 @@ function StatisticsPanel({
 
 export function StatisticsButton() {
   const { t } = useTranslation();
-  const stats = useMatch((s) => s.statistics);
+  const stats = useStatistics();
   const [host, setHost] = useState<HTMLElement | null>(null);
   if (!stats) return null;
   return (

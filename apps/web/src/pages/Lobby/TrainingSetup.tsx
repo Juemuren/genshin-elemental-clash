@@ -8,7 +8,7 @@ import { CharacterPicker } from "../../features/room/CharacterPicker";
 import { useBotConfirmation } from "../../features/room/ConfirmBasic";
 import { LocalSeat, LocalSeats } from "../../features/room/RoomSeat";
 import * as Room from "../../features/room/styles";
-import { useMatch } from "../../features/session";
+import { useSetup } from "../../features/session";
 import { botLabels, entity, formatMessage } from "../../game/messages";
 import {
   factionOrder,
@@ -43,10 +43,8 @@ export function TrainingSetup({
     bot: setup.默认对手,
   });
   const [seat, setSeat] = useState<"player" | "bot">();
-  const start = useMatch((state) => state.start);
+  const { start, error, busy } = useSetup();
   const { confirmBots, confirmation } = useBotConfirmation();
-  const error = useMatch((state) => state.error);
-  const busy = useMatch((state) => state.busy);
   const candidates = characterPool(setup.选角[seat === "player" ? 0 : 1].牌池);
   const heading =
     seat === "player"

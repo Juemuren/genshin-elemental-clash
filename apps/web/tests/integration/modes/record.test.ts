@@ -3,6 +3,11 @@ import type { Answer } from "@gec/engine/types";
 import { fighterAt, requireAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
 import { decodeSave } from "../../../src/features/saves/index";
+import {
+  editableGame,
+  pileMove,
+  tableControls,
+} from "../../../src/features/session/controls";
 import { matchStore } from "../../../src/features/session/store";
 import {
   applyServiceConfig,
@@ -217,6 +222,28 @@ test("智谋等待分牌时可读入缺少归属的旧快照，拒绝错误引�
   );
   await expect(decodeSave(invalid)).rejects.toThrow("存档与指令不一致");
 });
+test("训练移牌在忙碌和暂停时不可用，重开后旧操作失效", async () => {
+  await store().start(config, { 1: decideIdle });
+  const top = requireAt(saved().state.deck, 0, "训练牌堆");
+  const live = tableControls(store(), store);
+  if (live.kind !== "live" || !live.submit) throw new Error("缺少实时提交操作");
+  const game = editableGame(store());
+  const move = pileMove(game, store);
+  expect(move).toBeDefined();
+  expect(editableGame({ ...store(), busy: true })).toBeUndefined();
+  store().pause(true);
+  expect(editableGame(store())).toBeUndefined();
+  move?.("deck", top.id, "hand");
+  store().pause(false);
+  expect(editableGame(store())).toBe(game);
+  store().leave();
+  expect(editableGame(store())).toBeUndefined();
+  await store().start(config, { 1: decideIdle });
+  move?.("deck", top.id, "hand");
+  await live.submit({ kind: "draw", count: 0 });
+  expect(saved().record.commands).toHaveLength(0);
+});
+
 test("固定种子与指定初始局面保留牌实例，牌堆操作和双方指令可逐步重放", async () => {
   await store().start(config, { 1: decideIdle });
   const { state, record } = saved();
@@ -427,7 +454,9 @@ test("连续定位只发布最后一帧，退出后丢弃未完成的回放", as
   const snapshot = saved();
   store().leave();
   await store().watch(snapshot);
-  const first = store().seek(1);
+  const replayControls = tableControls(store(), store);
+  if (replayControls.kind !== "replay") throw new Error("缺少回放操作");
+  const first = replayControls.seek(1);
   await Promise.resolve();
   await Promise.all([first, store().seek(0), store().seek(1), store().seek(0)]);
   expect(store().playback?.index).toBe(0);
@@ -438,6 +467,9 @@ test("连续定位只发布最后一帧，退出后丢弃未完成的回放", as
   await pending;
   expect(store().game).toBeUndefined();
   expect(store().playback).toBeUndefined();
+  await store().watch(snapshot);
+  await replayControls.seek(1);
+  expect(store().playback?.index).toBe(0);
 });
 test("指令无效时停在已发布的帧，仍能回退和再次定位", async () => {
   await store().start(config);

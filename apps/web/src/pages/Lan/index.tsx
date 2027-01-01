@@ -10,7 +10,7 @@ import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import cardBack from "../../../../../assets/card-back.svg";
-import { useMatch } from "../../features/session";
+import { useTableGame } from "../../features/session";
 import { useRoom } from "../../features/session/multiplayer";
 import { MenuScene } from "../../game/presentation/MenuScene";
 import { text } from "../../shared/i18n/translator";
@@ -83,7 +83,7 @@ function Room({
   retry: () => void;
 }) {
   const { t } = useTranslation();
-  const game = useMatch((s) => s.game);
+  const game = useTableGame();
 
   const room = useRoom(host);
   const [diagnose, setDiagnose] = useState(false);

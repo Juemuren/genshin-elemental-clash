@@ -1,15 +1,15 @@
 import type { Action, Seat } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Match } from "../../features/session";
-import { tableControls, useMatch } from "../../features/session";
+import { usePlayerStatus, useTableControls } from "../../features/session";
+import type { Game } from "../../game/perspective";
 import { text } from "../../shared/i18n/translator";
 import { useInteraction } from "./interaction/hooks";
 import { useNavigation } from "./navigation";
 import { type Detail, useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
 export interface MatchProps {
-  game: NonNullable<Match["game"]>;
+  game: Game;
   help: boolean;
   closeHelp: () => void;
   autoSelectTarget: boolean;
@@ -17,12 +17,11 @@ export interface MatchProps {
 export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
   const { t } = useTranslation();
 
-  const session = useMatch();
-  const { perspectives, switchSeat, decisionId, events, error } = session;
+  const { decisionId, events, error } = usePlayerStatus();
   // 手动换座不会推进对局指令，但选择草稿和导航都属于当前座位。
   const revision =
     decisionId === undefined ? undefined : `${game.seat}:${decisionId}`;
-  const controls = tableControls(session);
+  const controls = useTableControls();
   const locked = controls.kind === "replay" || controls.locked;
 
   const [dialog, setDialog] = useState<
@@ -143,8 +142,8 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     game,
     help,
     t,
-    perspectives,
-    switchSeat,
+    observation: controls.kind === "observe" ? controls : undefined,
+    perspectives: controls.kind === "live" ? controls.perspectives : undefined,
     revision,
     locked,
     events,

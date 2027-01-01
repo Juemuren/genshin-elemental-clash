@@ -9,9 +9,10 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { type Match, receiveChat, useMatch } from "../../../features/session";
+import { useChat } from "../../../features/session";
 import { cardFace, entity, formatMessage } from "../../../game/messages";
 import type { MessageEntity } from "../../../game/messages/format-message";
+import type { Game } from "../../../game/perspective";
 import { text } from "../../../shared/i18n/translator";
 import { characterDetails, ruleDetails } from "../EntityDetails";
 import { cardDetails } from "../Hand/CardButton";
@@ -116,7 +117,6 @@ export function EventMessage({
   return <>{parts}</>;
 }
 
-type Game = NonNullable<Match["game"]>;
 const seatDigits = [..."一二三四五六七八"];
 
 export function MatchInfo({
@@ -139,8 +139,8 @@ export function MatchInfo({
   useEffect(() => {
     if (browsing) setTab("matchLog");
   }, [browsing]);
-  const messages = useMatch((state) => state.messages);
-  const sendChat = useMatch((state) => state.sendChat) ?? receiveChat;
+  const { messages, send } = useChat();
+
   const [draft, setDraft] = useState("");
   const chat = useRef<HTMLDivElement>(null);
   const [seat, setSeat] = useState<Seat>();
@@ -304,7 +304,7 @@ export function MatchInfo({
               event.preventDefault();
               const text = draft.trim();
               if (!text) return;
-              sendChat(game.seat, text);
+              send(text);
               setDraft("");
             }}
           >
