@@ -1,13 +1,21 @@
 import { css } from "@emotion/react";
-import { Check, Download, ExternalLink, Info, RefreshCw } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { Check, Download, ExternalLink, RefreshCw } from "lucide-react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { ExactProps } from "../../shared/exactProps";
 import { text } from "../../shared/i18n/translator";
 import { radius, spacing, typography } from "../../shared/styles/tokens";
 import { Button, ButtonIcon, CloseButton } from "../../shared/ui/Button";
 import { Panel, PanelHeader, PanelScrollBody } from "../../shared/ui/Panel";
-import { useInstall, useUpdate } from "./hooks";
+import { useUpdate } from "./hooks";
+import { useInstall } from "./install";
+import { AboutTrigger } from "./Trigger";
 import { buildLabel } from "./update";
 
 const repository = "https://github.com/Juemuren/genshin-elemental-clash";
@@ -94,9 +102,14 @@ const messages = {
 
 const noticeTitle = "app.update.check.title";
 
-export function About<P>(_props: ExactProps<unknown, P>) {
+export function About<P>({
+  initiallyOpen,
+}: ExactProps<{ initiallyOpen?: boolean }, P>) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (initiallyOpen) dialog.current?.showModal();
+  }, [initiallyOpen]);
   const guide = useRef<HTMLDialogElement>(null);
   const resources = useRef<HTMLDialogElement>(null);
   const notice = useRef<HTMLDialogElement>(null);
@@ -179,14 +192,7 @@ export function About<P>(_props: ExactProps<unknown, P>) {
   };
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <ButtonIcon icon={Info} />
-        {text(t, "menu.openAbout.action")}
-      </button>
+      <AboutTrigger open={() => dialog.current?.showModal()} />
       <AboutPanel dialog={dialog} title={title}>
         <img src="./icon-192.png" width={64} height={64} alt="" />
         <div>

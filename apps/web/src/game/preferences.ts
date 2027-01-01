@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { samplingModes, samplingSchema } from "./ai/model";
+import { defaultViewport, ratios } from "./ratios";
 
 export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
@@ -63,16 +64,6 @@ const storedProfile = z.preprocess(
   },
   profile.catch(() => profile.parse({})),
 );
-
-export const ratios = {
-  "4:3": 960,
-  "3:2": 1080,
-  "16:10": 1152,
-  "16:9": 1280,
-  "2:1": 1440,
-  "20:9": 1600,
-  "21:9": 1680,
-} as const;
 
 const ratioKeys = Object.keys(ratios) as (keyof typeof ratios)[];
 const ratioValues = ["auto", ...ratioKeys] as const;
@@ -183,8 +174,11 @@ export const settingSpecs = {
     ["none", "browser", "local", "remote"],
     "none",
   ),
-  ratio: enumSpec("display-ratio", ratioValues, "auto"),
-  landscape: spec("display-landscape", z.stringbool().catch(true)),
+  ratio: enumSpec("display-ratio", ratioValues, defaultViewport.ratio),
+  landscape: spec(
+    "display-landscape",
+    z.stringbool().catch(defaultViewport.landscape),
+  ),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
   bossKey: spec(
     "boss-key",

@@ -1,6 +1,12 @@
-import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Reference } from "../features/reference/dialog";
@@ -8,6 +14,7 @@ import { ReferenceDialog } from "../features/reference/dialog/lazy";
 import { LobbyLayout } from "../features/room/styles";
 import { useRoomDraft } from "../features/room/useRoomDraft";
 import { reportSettingFailure } from "../features/saves";
+import { Summary } from "../features/saves/Summary";
 import { sessionActions, useSessionShell } from "../features/session";
 import { LanMenu } from "../features/session/multiplayer/LanMenu";
 import { useLanEntry } from "../features/session/multiplayer/useLanEntry";
@@ -20,19 +27,15 @@ import { PausePanel } from "../pages/Match/PausePanel";
 import { Records } from "../pages/Records";
 import { text } from "../shared/i18n/translator";
 import { Controls } from "../shared/input/controls";
-import { openMenuSelector, Scenes } from "../shared/input/scene";
+import { Scenes } from "../shared/input/scene";
 import { GlobalStyles } from "../shared/styles/global";
-import {
-  rotatedDialogViewport,
-  stageSize,
-  stageTouchSize,
-} from "../shared/styles/mixins";
 import { AppHeader } from "./AppHeader";
 import { ErrorNotice } from "./ErrorNotice";
 import { jumpToWork } from "./jumpToWork";
 import { NavigationHints } from "./NavigationHints";
 import { ScreenKeyboard } from "./ScreenKeyboard";
 import { currentScene, type Page } from "./scene";
+import { stage, viewport } from "./stage";
 import { useDevices } from "./useDevices";
 import { useMatchTransitions } from "./useMatchTransitions";
 import { useViewport } from "./useViewport";
@@ -41,45 +44,9 @@ const Lan = lazy(() =>
   import("../pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
 
-const viewport = css({
-  position: "fixed",
-  inset: 0,
-  overflow: "clip",
-  background:
-    "radial-gradient(ellipse at center, var(--canvas-glow), var(--canvas-edge) 75%)",
-});
-const stage = css({
-  [`&:has(${openMenuSelector}) [data-command-hints]`]: { visibility: "hidden" },
-  "& [data-key-slot]": { display: "contents" },
-  "& [data-moving=true]": { boxShadow: "inset 0 0 0 4px var(--accent)" },
-  "& [data-nav-focus]:is(:focus,:disabled), &[data-navigating=true]:not(:has([data-nav-focus]:is(:focus,:disabled))) [data-cursor=true]":
-    { outline: "3px solid #ffcf55 !important", outlineOffset: -3, zIndex: 4 },
-  "&[data-navigating=true] [data-cursor=true] > button": { opacity: 1 },
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  height: 720,
-  // 原生模态框和弹出层位于浏览器顶层，不随舞台的 transform 旋转。
-  '&[data-rotated="true"]': {
-    ...rotatedDialogViewport,
-    "& dialog:modal, & :popover-open": {
-      positionArea: "none",
-      inset: "50% auto auto 50%",
-      margin: 0,
-      maxWidth: "none",
-      transform: "translate(-50%, -50%) rotate(90deg)",
-    },
-  },
-  background: "var(--canvas)",
-  display: "grid",
-  "--header-height": "46px",
-  "@media (pointer: coarse)": {
-    "--header-height": `max(${stageSize({ base: 46, limit: 58 })}, ${stageTouchSize})`,
-  },
-  gridTemplateRows: "var(--header-height) minmax(0, 1fr)",
-  overflow: "clip",
-});
-export function App() {
+export type Destination = Page | Reference | "lan" | "about" | "settings";
+export function App({ initial }: { initial: Destination }) {
+  const [destination, consume] = useState(initial);
   const { t, i18n } = useTranslation();
   useEffect(() => {
     document.title = text(t, "menu.name");
@@ -136,6 +103,36 @@ export function App() {
       selectMode(mode);
     },
   });
+  function newGame() {
+    protect(() => setPage("lobby"));
+  }
+  const startNewGame = useEffectEvent(newGame);
+  // 启动期间其它标签页可能写入存档，首次新建也要走覆盖保护。
+  useLayoutEffect(() => {
+    switch (destination) {
+      case "home":
+        return;
+      case "lobby":
+        startNewGame();
+        break;
+      case "records":
+        setPage("records");
+        break;
+      case "lan":
+        setLan("entry");
+        break;
+      case "rules":
+      case "archives":
+        setReference(destination);
+        break;
+      case "settings":
+      case "about":
+        break;
+      default:
+        return destination satisfies never;
+    }
+    consume("home");
+  }, [destination, setLan]);
   const renderMatch = () => {
     if (game) {
       return (
@@ -211,6 +208,11 @@ export function App() {
                   input.description.closest("dialog,main") ?? document.body,
                 )}
               <AppHeader
+                initialDialog={
+                  destination === "settings" || destination === "about"
+                    ? destination
+                    : undefined
+                }
                 scene={headerScene()}
                 settings={settings}
                 paused={paused}
@@ -253,9 +255,13 @@ export function App() {
               {!lan && scene === "home" && !protection && (
                 <MainMenu
                   onLan={() => setLan("entry")}
-                  onStart={() => protect(() => setPage("lobby"))}
-                  auto={auto?.snapshot}
-                  resume={() => auto && openEntry(auto)}
+                  onStart={newGame}
+                  auto={
+                    auto && {
+                      summary: <Summary snapshot={auto.snapshot} />,
+                      resume: () => openEntry(auto),
+                    }
+                  }
                   records={() => {
                     setShowUnreadable(false);
                     setPage("records");

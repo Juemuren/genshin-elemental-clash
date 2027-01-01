@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SettingsState } from "../features/settings/useSettings";
-import { type Ratio, ratios } from "../game/preferences";
+import type { Ratio } from "../game/preferences";
+import { ratios } from "../game/ratios";
 
 const stageHeight = 720;
 const minStageWidth = Math.min(...Object.values(ratios));
@@ -27,7 +28,10 @@ export function stageLayout(
   };
 }
 
-export function useViewport({ ratio, landscape }: SettingsState) {
+export function useViewport({
+  ratio,
+  landscape,
+}: Pick<SettingsState, "ratio" | "landscape">) {
   const [size, setSize] = useState<[number, number]>(() => [
     innerWidth,
     innerHeight,

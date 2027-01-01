@@ -1,13 +1,12 @@
 import { css } from "@emotion/react";
-import { Settings as SettingsIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ExactProps } from "../../../shared/exactProps";
 import { text } from "../../../shared/i18n/translator";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { panelQueries } from "../../../shared/styles/contracts";
 import { radius, spacing, typography } from "../../../shared/styles/tokens";
-import { ButtonIcon, CloseButton } from "../../../shared/ui/Button";
+import { CloseButton } from "../../../shared/ui/Button";
 import { Panel, PanelHeader, PanelScrollBody } from "../../../shared/ui/Panel";
 import type { SettingsState } from "../useSettings";
 import { BossKey } from "./BossKey";
@@ -16,6 +15,7 @@ import { LlmSettings } from "./LlmSettings";
 import { MctsSettings } from "./MctsSettings";
 import { SettingChoice } from "./SettingChoice";
 import { SettingToggle } from "./SettingToggle";
+import { SettingsTrigger } from "./Trigger";
 
 const tabs = ["interfaceSettings", "controlSettings", "aiSettings"] as const;
 
@@ -142,6 +142,7 @@ const settings = css({
 });
 
 export function Settings<P>({
+  initiallyOpen,
   ratio,
   landscape,
   keyboard,
@@ -168,24 +169,20 @@ export function Settings<P>({
   setLlmTimeout,
   llmProfile,
   setLlmProfile,
-}: ExactProps<SettingsState, P>) {
+}: ExactProps<SettingsState & { initiallyOpen?: boolean }, P>) {
   const { t } = useTranslation();
   const fullscreen = useFullscreen();
   const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (initiallyOpen) dialog.current?.showModal();
+  }, [initiallyOpen]);
   const id = useId();
   const [active, setActive] =
     useState<(typeof tabs)[number]>("interfaceSettings");
   const title = text(t, "app.settings.title");
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <ButtonIcon icon={SettingsIcon} />
-        {text(t, "menu.openSettings.action")}
-      </button>
+      <SettingsTrigger open={() => dialog.current?.showModal()} />
       <Panel
         layout={{ width: 560, height: 448, scroll: "body" }}
         ref={dialog}

@@ -1,10 +1,7 @@
-import { css } from "@emotion/react";
 import {
   ArrowLeft,
-  BookOpen,
   CircleQuestionMark,
   House,
-  LibraryBig,
   Pause,
   RotateCw,
 } from "lucide-react";
@@ -15,58 +12,13 @@ import { useSessionBusy } from "../../features/session";
 import { Playback } from "../../features/session/replay/Playback";
 import { Settings } from "../../features/settings/ui";
 import type { SettingsState } from "../../features/settings/useSettings";
-import { referenceLabels } from "../../game/messages";
 import type { ExactProps } from "../../shared/exactProps";
 import { text } from "../../shared/i18n/translator";
-import { stageSize } from "../../shared/styles/mixins";
-import { spacing } from "../../shared/styles/tokens";
 import { ButtonIcon, IconButton } from "../../shared/ui/Button";
 import { FourPointStar } from "../../shared/ui/FourPointStar";
 import type { Scene } from "../scene";
-
-const header = css({
-  position: "relative",
-  fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
-  "@media (pointer: coarse)": {
-    "& > div > button": {
-      minHeight: "var(--header-height)",
-      minWidth: "var(--header-height)",
-    },
-  },
-  display: "flex",
-  alignItems: "center",
-  gap: spacing.md,
-  padding: "0 18px",
-  background: "var(--header)",
-  zIndex: 6,
-  "&[data-home=true]": {
-    background: "transparent",
-    padding: "24px 4%",
-    alignSelf: "start",
-  },
-  "& > strong": {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.3em",
-    color: "var(--accent)",
-  },
-  "& > span": {
-    color: "var(--text)",
-    borderLeft: "1px solid var(--border)",
-    paddingLeft: 16,
-  },
-});
-const topActions = css({
-  marginLeft: "auto",
-  display: "flex",
-  alignItems: "center",
-  gap: spacing.md,
-  "& > button:where(:not([data-icon-button]))": {
-    background: "transparent",
-    border: 0,
-    padding: "5px 7px",
-  },
-});
+import { References } from "./References";
+import { header, topActions } from "./styles";
 
 interface NavigationProps {
   scene: Scene | "lan" | "lanEntry";
@@ -121,6 +73,7 @@ function Navigation({ scene, onHome, onBack, onPause }: NavigationProps) {
   }
 }
 interface HeaderProps extends NavigationProps {
+  initialDialog?: "about" | "settings";
   settings: SettingsState;
   paused: boolean;
   protecting: boolean;
@@ -131,6 +84,7 @@ interface HeaderProps extends NavigationProps {
   onWatch: () => void;
 }
 export function AppHeader<P>({
+  initialDialog,
   settings,
   paused,
   protecting,
@@ -198,23 +152,12 @@ export function AppHeader<P>({
           </button>
         )}
 
-        {scene !== "playback" &&
-          (["rules", "archives"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => {
-                onReference(item);
-              }}
-            >
-              <ButtonIcon icon={item === "rules" ? BookOpen : LibraryBig} />
-              {text(t, referenceLabels[item].open)}
-            </button>
-          ))}
+        {scene !== "playback" && <References onReference={onReference} />}
 
-        <Settings {...settings} />
-        {scene === "home" && <About />}
+        <Settings {...settings} initiallyOpen={initialDialog === "settings"} />
+        {scene === "home" && (
+          <About initiallyOpen={initialDialog === "about"} />
+        )}
         <Navigation {...navigation} />
       </div>
     </header>

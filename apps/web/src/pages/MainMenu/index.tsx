@@ -1,9 +1,8 @@
 import { History, Network, Play, Swords } from "lucide-react";
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Summary } from "../../features/saves/Summary";
 import { MenuScene } from "../../game/presentation/MenuScene";
-import type { Snapshot } from "../../game/record";
 import { text } from "../../shared/i18n/translator";
 import { ButtonIcon } from "../../shared/ui/Button";
 
@@ -11,13 +10,11 @@ export function MainMenu({
   onStart,
   onLan,
   auto,
-  resume,
   records,
 }: {
   onLan: () => void;
   onStart: () => void;
-  auto?: Snapshot;
-  resume: () => void;
+  auto?: { summary: ReactNode; resume: () => void };
   records: () => void;
 }) {
   const { t } = useTranslation();
@@ -29,14 +26,12 @@ export function MainMenu({
         <motion.button
           aria-label={text(t, "history.save.resume.action")}
           type="button"
-          onClick={resume}
+          onClick={auto.resume}
           whileHover={{ x: 6 }}
         >
           <ButtonIcon icon={Play} size="menu" />
           {text(t, "history.save.resume.action")}
-          <small>
-            <Summary snapshot={auto} />
-          </small>
+          <small>{auto.summary}</small>
           <span data-key-slot="" />
         </motion.button>
       )}
