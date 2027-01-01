@@ -38,7 +38,7 @@ export function ScreenKeyboard<P>({
         point <= 0x10ffff &&
         !(point >= 0xd800 && point <= 0xdfff)
       ) {
-        setText(text + String.fromCodePoint(point));
+        setText(draft + String.fromCodePoint(point));
         setHex(undefined);
       }
       return;
@@ -93,7 +93,7 @@ export function ScreenKeyboard<P>({
                   key={letter}
                   onClick={() => {
                     if (hex !== undefined) setHex((hex + letter).slice(0, 6));
-                    else setText(text + letter);
+                    else setText(draft + letter);
                   }}
                 >
                   {letter === " " ? symbols.space : letter}
