@@ -1,17 +1,15 @@
 import { css } from "@emotion/react";
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Reference } from "../features/reference/dialog";
 import { ReferenceDialog } from "../features/reference/dialog/lazy";
-import { useBotConfirmation } from "../features/room/ConfirmBasic";
 import { LobbyLayout } from "../features/room/styles";
 import { useRoomDraft } from "../features/room/useRoomDraft";
 import { reportSettingFailure } from "../features/saves";
-import { autoSave, type Entry, useSaves } from "../features/saves/index";
-import { useSaveProtection } from "../features/saves/SaveProtection";
 import { sessionActions, useSessionShell } from "../features/session";
+import { LanMenu } from "../features/session/multiplayer/LanMenu";
 import { useLanEntry } from "../features/session/multiplayer/useLanEntry";
 import { useSettings } from "../features/settings/useSettings";
 import { Lobby } from "../pages/Lobby";
@@ -29,7 +27,6 @@ import {
   stageSize,
   stageTouchSize,
 } from "../shared/styles/mixins";
-import { Panel, PanelScrollBody } from "../shared/ui/Panel";
 import { AppHeader } from "./AppHeader";
 import { ErrorNotice } from "./ErrorNotice";
 import { jumpToWork } from "./jumpToWork";
@@ -37,72 +34,12 @@ import { NavigationHints } from "./NavigationHints";
 import { ScreenKeyboard } from "./ScreenKeyboard";
 import { currentScene, type Page } from "./scene";
 import { useDevices } from "./useDevices";
+import { useMatchTransitions } from "./useMatchTransitions";
 import { useViewport } from "./useViewport";
 
 const Lan = lazy(() =>
   import("../pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
-
-function LocalMenu({
-  resume,
-  leave,
-  confirm,
-  requestLeave,
-}: {
-  resume: () => void;
-  leave: () => void;
-  confirm: boolean;
-  requestLeave: () => void;
-}) {
-  const { t } = useTranslation();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  return (
-    <Panel
-      layout={{ width: 360, height: "content", scroll: "body" }}
-      ref={dialog}
-      onClose={resume}
-    >
-      <PanelScrollBody>
-        <div
-          css={{
-            display: "grid",
-            gap: 12,
-            button: {
-              position: "relative",
-              padding: 12,
-              "@media (pointer: coarse)": { minHeight: 44 },
-            },
-          }}
-        >
-          {confirm && <p>{text(t, "multiplayer.room.leave.prompt")}</p>}
-          <div data-menu-hints="" css={{ textAlign: "center" }} />
-          <button type="button" data-cancel="" onClick={resume}>
-            {confirm
-              ? text(t, "shared.cancel.action")
-              : text(t, "match.resume.action")}
-            <span data-key-slot="" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm) leave();
-              else {
-                requestLeave();
-                dialog.current?.querySelector("button")?.focus();
-              }
-            }}
-          >
-            {text(t, "navigation.home.action")}
-            <span data-key-slot="" />
-          </button>
-        </div>
-      </PanelScrollBody>
-    </Panel>
-  );
-}
 
 const viewport = css({
   position: "fixed",
@@ -150,78 +87,30 @@ export function App() {
   }, [t, i18n]);
 
   const { mode, selectMode, draft, enter, clear } = useRoomDraft();
-  const { lan, setLan, lanDraft, setLanDraft, exit } = useLanEntry();
+
   const [page, setPage] = useState<Page>("home");
   const [showUnreadable, setShowUnreadable] = useState(false);
   const settings = useSettings(reportSettingFailure, jumpToWork);
   const input = useDevices(settings);
   const hints = settings.hints === "auto" ? input.device : settings.hints;
 
-  const [localMenu, showMenu] = useState<"menu" | "confirm">();
-  function exitLan() {
-    showMenu(undefined);
-    exit();
-  }
-  function requestLanExit() {
-    if (lanDraft || (game && !game.result)) showMenu("confirm");
-    else exitLan();
-  }
-  function menu() {
-    if (!lan) return setPaused(true);
-    if (game && !game.result) showMenu("menu");
-    else requestLanExit();
-  }
   const viewportProps = useViewport(settings);
   const { game, leave, paused, setPaused, playback } = useSessionShell();
+  const {
+    lan,
+    setLan,
+    setLanDraft,
+    requestExit,
+    openMenu,
+    menu: lanMenu,
+  } = useLanEntry(game);
+  const menu = lan ? openMenu : () => setPaused(true);
   const [help, setHelp] = useState(false);
 
   const scene = currentScene(page, !!draft, { game, playback });
-  const [saved, setSaved] = useState(false);
-  const { save, remove } = useSaves();
-  const { protect, auto, protection } = useSaveProtection();
-  const { confirmBots, confirmation } = useBotConfirmation();
-  function openEntry({ id, snapshot }: Entry) {
-    if (snapshot.state.result) {
-      setPage("records");
-      void sessionActions().watch(snapshot);
-      return;
-    }
-    const { record } = snapshot;
-    confirmBots(record.config.mode, record.config.bots ?? {}, (bots) => {
-      function open() {
-        setPage("lobby");
-        selectMode(record.config.mode);
-        const config =
-          bots === record.config.bots || !record.config.bots
-            ? record.config
-            : { ...record.config, bots };
-        sessionActions().restore({
-          ...snapshot,
-          record: { ...record, config },
-        });
-      }
-      if (id === "auto") open();
-      else protect(open);
-    });
-  }
-  function saveProgress(exit: boolean, id?: string, name?: string) {
-    const current = sessionActions().snapshot();
-    if (!current) return false;
-    if (exit) {
-      if (autoSave(current)) {
-        leaveScene();
-        setPage("home");
-      }
-      return false;
-    }
-    if (!save(current, id, name)) return false;
-    setSaved(true);
-    return true;
-  }
   const [reference, setReference] = useState<Reference>();
   function leaveScene() {
     setHelp(false);
-    setSaved(false);
     clear();
     leave();
   }
@@ -230,22 +119,23 @@ export function App() {
     if (scene === "result") leaveScene();
     setPage("home");
   }
-  function restart() {
-    const current = sessionActions().snapshot();
-    if (!current) return;
-    const { config } = current.record;
-    confirmBots(config.mode, config.bots ?? {}, (bots) => {
-      leaveScene();
-      void sessionActions().start({ ...config, bots });
-    });
-  }
-  function watchResult() {
-    const current = sessionActions().snapshot();
-    if (!current) return;
-    leaveScene();
-    setPage("records");
-    void sessionActions().watch(current);
-  }
+  const {
+    openEntry,
+    restart,
+    watchResult,
+    confirmation,
+    protection,
+    auto,
+    protect,
+  } = useMatchTransitions({
+    scope: lan ?? scene,
+    leaveScene,
+    showRecords: () => setPage("records"),
+    showLobby(mode) {
+      setPage("lobby");
+      selectMode(mode);
+    },
+  });
   const renderMatch = () => {
     if (game) {
       return (
@@ -330,11 +220,10 @@ export function App() {
                 onReference={setReference}
                 onRestart={restart}
                 onWatch={watchResult}
-                onHome={lan ? requestLanExit : goHome}
+                onHome={lan ? requestExit : goHome}
                 onBack={leaveScene}
                 onPause={() => {
                   setHelp(false);
-                  setSaved(false);
                   setPaused(true);
                 }}
               />
@@ -347,24 +236,18 @@ export function App() {
                   />
                 </Suspense>
               )}
-              {lan && localMenu && (
-                <LocalMenu
-                  confirm={localMenu === "confirm"}
-                  requestLeave={requestLanExit}
-                  resume={() => showMenu(undefined)}
-                  leave={exitLan}
-                />
-              )}
+              {lanMenu && <LanMenu {...lanMenu} />}
               {game && paused && (
                 <PausePanel
                   mode={game.mode}
                   round={game.round}
-                  saved={saved}
+                  snapshot={sessionActions().snapshot}
                   resume={() => setPaused(false)}
-                  save={saveProgress}
-                  abandon={() => {
-                    if (remove("auto")) leaveScene();
+                  onSavedExit={() => {
+                    leaveScene();
+                    setPage("home");
                   }}
+                  onAbandon={leaveScene}
                 />
               )}
               {!lan && scene === "home" && !protection && (

@@ -2,6 +2,8 @@ import { css } from "@emotion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSaves } from "../../features/saves/index";
+import { usePausedSaves } from "../../features/saves/usePausedSaves";
+import type { Snapshot } from "../../game/record";
 import { text } from "../../shared/i18n/translator";
 import { choiceField } from "../../shared/styles/choiceField";
 import { scrollBody, stageZoom } from "../../shared/styles/mixins";
@@ -116,19 +118,20 @@ const panel = css({
 export function PausePanel({
   mode,
   round,
-  saved,
+  snapshot,
   resume,
-  save,
-  abandon,
+  onSavedExit,
+  onAbandon,
 }: {
   mode: string;
   round: number;
-  saved: boolean;
+  snapshot: () => Snapshot | undefined;
   resume: () => void;
-  save: (exit: boolean, id?: string, name?: string) => boolean;
-  abandon: () => void;
+  onSavedExit: () => void;
+  onAbandon: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { saved, manual, saveAndExit, abandon } = usePausedSaves(snapshot);
   const entries = useSaves((s) => s.entries).filter(
     (e) => e.id !== "auto" && !e.snapshot.state.result,
   );
@@ -177,7 +180,8 @@ export function PausePanel({
               data-hint-area=""
               onSubmit={(e) => {
                 e.preventDefault();
-                if (save(false, id || undefined, name)) setEditing(false);
+                if (manual(id || undefined, name) === "saved")
+                  setEditing(false);
               }}
             >
               {entries.length > 0 && (
@@ -254,7 +258,12 @@ export function PausePanel({
                 <span data-key-slot="" />
               </Button>
               <StatisticsButton />
-              <Button type="button" onClick={() => save(true)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (saveAndExit() === "saved") onSavedExit();
+                }}
+              >
                 {text(t, "history.save.exit.action")}
                 <span data-key-slot="" />
               </Button>
@@ -264,7 +273,9 @@ export function PausePanel({
                   type="button"
                   variant="danger"
                   aria-describedby={warning}
-                  onClick={abandon}
+                  onClick={() => {
+                    if (abandon() === "removed") onAbandon();
+                  }}
                 >
                   {text(t, "match.abandon.action")}
                   <span data-key-slot="" />

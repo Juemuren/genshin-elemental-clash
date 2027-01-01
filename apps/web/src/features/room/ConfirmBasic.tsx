@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type BotType, resolveBots } from "../../game/room";
 import { text } from "../../shared/i18n/translator";
 import { spacing } from "../../shared/styles/tokens";
 import { Button } from "../../shared/ui/Button";
 import { Panel, PanelScrollBody } from "../../shared/ui/Panel";
+import { usePendingAction } from "../../shared/usePendingAction";
 
 type Bots = Readonly<Record<number, BotType>>;
 
-export function useBotConfirmation() {
-  const [pending, setPending] = useState<{ proceed: () => void }>();
+export function useBotConfirmation(scope?: string) {
+  const { pending, request, cancel, confirm } = usePendingAction(scope);
   function confirmBots(
     mode: string,
     bots: Bots,
@@ -17,16 +18,10 @@ export function useBotConfirmation() {
   ) {
     const next = resolveBots(mode, bots);
     if (next === bots) proceed(bots);
-    else setPending({ proceed: () => proceed(next) });
+    else request(() => proceed(next));
   }
   const confirmation = pending && (
-    <ConfirmBasic
-      cancel={() => setPending(undefined)}
-      confirm={() => {
-        setPending(undefined);
-        pending.proceed();
-      }}
-    />
+    <ConfirmBasic cancel={cancel} confirm={() => confirm()} />
   );
   return { confirmBots, confirmation };
 }

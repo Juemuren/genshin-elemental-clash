@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 import { openApp, reloadApp } from "./app";
 import { enableControls } from "./controls";
 import { expectWithin, screenBox } from "./geometry";
-import { selectTrainingCharacters, setSeed } from "./training-setup";
+import {
+  selectTrainingCharacters,
+  setSeed,
+  startTrainingFromLobby,
+} from "./training-setup";
 
 test("进行中的对局可以继续或确认返回大厅", async ({ page }) => {
   await openApp(page);
@@ -21,6 +25,26 @@ test("进行中的对局可以继续或确认返回大厅", async ({ page }) => 
   await pause.click();
   await confirm.click();
   await expect(start).toBeVisible();
+});
+
+test("结算后再来一局保留训练配置并重新进入首轮", async ({ page }) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await openApp(page);
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await startTrainingFromLobby(page);
+  for (let round = 1; round < 3; round++) {
+    await button("摸 0 张").click();
+    await button("结束出牌").click();
+    await button("确认").click();
+  }
+  await button("投降").click();
+  await button("确认投降").click();
+  await button("再来一局").click();
+  await expect(button("黎明")).toBeVisible();
+  await expect(button("摸 0 张")).toBeVisible();
+  await expect(button("再来一局")).toHaveCount(0);
+  await expect(button("投降")).toHaveCount(0);
 });
 
 test("在浏览器中选择角色、发动技能、出牌并完成对局", async ({ page }) => {

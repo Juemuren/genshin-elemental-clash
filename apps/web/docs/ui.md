@@ -38,7 +38,10 @@
 ## 状态
 
 - 控件状态留在组件内。共享临时草稿放在共同父组件或所属流程的 Hook 中。需要独立订阅或脱离 React 运行时，使用模块自己的 Zustand 存储。派生值从快照计算。
-- [房间草稿](../src/features/room/useRoomDraft.ts) 随建房流程保留，离开选角时清除选择草稿，大厅继续保留模式和有效配置。[存档保护](../src/features/saves/SaveProtection/index.tsx) 独占待执行操作，取消或卸载后不能继续。
+- [房间草稿](../src/features/room/useRoomDraft.ts) 随建房流程保留，离开选角时清除选择草稿，大厅继续保留模式和有效配置。
+- [对局切换](../src/app/useMatchTransitions.ts) 协调读档、重开与观看结算。已结算记录直接回放。续局先确认人机配置，再由 [存档保护](../src/features/saves/SaveProtection/index.tsx) 判断是否需要备份自动存档。重开和观看结算都在离开前取得快照。
+- [暂停存档](../src/features/saves/usePausedSaves.ts) 区分手动保存和保存退出。手动保存成功只更新暂停面板，自动存档成功后才通知外壳返回主菜单。没有快照或写入失败时保留当前对局。
+- [联机入口](../src/features/session/multiplayer/useLanEntry.ts) 管理菜单和退出确认。建房草稿与未结算对局需要确认离开。联机退出、人机替换和存档保护共用 [待确认操作](../src/shared/usePendingAction.ts)，确认成功只执行一次，取消、切换场景或卸载后旧回调失效。
 - [会话](../src/features/session/store.ts) 负责提交、暂停、回滚和退出。界面不得直接写入其它模块的存储。
 
 ## 组件

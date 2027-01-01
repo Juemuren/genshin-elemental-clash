@@ -1,10 +1,10 @@
 import { css } from "@emotion/react";
-import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ExactProps } from "../../../shared/exactProps";
 import { text } from "../../../shared/i18n/translator";
 import { scrollBody, stageZoom } from "../../../shared/styles/mixins";
 import { Button } from "../../../shared/ui/Button";
+import { usePendingAction } from "../../../shared/usePendingAction";
 import { useSaves } from "..";
 
 const overlay = css({
@@ -78,34 +78,24 @@ export function SaveProtection<P>({
   );
 }
 
-export function useSaveProtection() {
+export function useSaveProtection(scope: string) {
   const auto = useSaves((s) => s.entries.find((entry) => entry.id === "auto"));
-  const [pending, setPending] = useState<{ proceed: () => void }>();
-  const current = useRef<typeof pending>(undefined);
-  useLayoutEffect(
-    () => () => {
-      current.current = undefined;
-    },
-    [],
-  );
+  const { pending, request, cancel, confirm } = usePendingAction(scope);
   function protect(proceed: () => void) {
-    if (!auto) return proceed();
-    current.current = { proceed };
-    setPending(current.current);
+    if (auto) request(proceed);
+    else proceed();
   }
-  function cancel() {
-    current.current = undefined;
-    setPending(undefined);
+  function protectEntry(id: string, proceed: () => void) {
+    if (id === "auto") proceed();
+    else protect(proceed);
   }
-  function confirm(keep: boolean) {
-    if (!pending || current.current !== pending) return;
-    if (keep && auto && !useSaves.getState().save(auto.snapshot)) return;
-    cancel();
-    pending.proceed();
+  function replace(keep: boolean) {
+    confirm(() => !keep || !auto || useSaves.getState().save(auto.snapshot));
   }
   return {
     auto,
     protect,
-    protection: pending && <SaveProtection cancel={cancel} confirm={confirm} />,
+    protectEntry,
+    protection: pending && <SaveProtection cancel={cancel} confirm={replace} />,
   };
 }
