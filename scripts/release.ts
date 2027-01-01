@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 const git = (...args: string[]) =>
@@ -94,12 +100,19 @@ function createTag(version: string) {
 }
 
 function prepareArtifacts() {
-  const { GITHUB_REF_NAME: tag, RUNNER_TEMP: temp } = process.env;
-  assert(tag && temp, "准备发行产物需要 GITHUB_REF_NAME 和 RUNNER_TEMP");
+  const { GITHUB_OUTPUT: output, RUNNER_TEMP: temp } = process.env;
+  assert(output && temp, "准备发行产物需要 GITHUB_OUTPUT 和 RUNNER_TEMP");
   parts(current);
-  assert.equal(tag, `v${current}`, "标签与根版本不一致");
-  const body = notes(tag);
+  const tag = `v${current}`;
   const commit = git("rev-parse", "HEAD");
+  const ref = `refs/tags/${tag}`;
+  // 轻量标签直接指向提交，附注标签由 ^{} 解引用到提交。
+  const refs = git("ls-remote", "--tags", "origin", ref, `${ref}^{}`);
+  if (!refs.split("\n").some((line) => line.startsWith(`${commit}\t`))) {
+    return;
+  }
+
+  const body = notes(tag);
   const dir = join(temp, "publication");
   mkdirSync(dir, { recursive: true });
   for (const file of ["rules.pdf", "archives.pdf", "deck.pdf"]) {
@@ -107,6 +120,7 @@ function prepareArtifacts() {
   }
   writeFileSync(join(dir, "notes.md"), `${body}\n`);
   writeFileSync(join(dir, "commit"), `${commit}\n`);
+  appendFileSync(output, `tag=${tag}\n`);
 }
 
 if (input === "--prepare" && args.length === 1) {

@@ -1,6 +1,6 @@
 # 持续集成
 
-[Build](../../.github/workflows/build.yml) 在拉取请求中检查代码、运行测试并构建 Web。[Deploy](../../.github/workflows/deploy.yml) 和 [Release](../../.github/workflows/release.yml) 复用该工作流，同时生成并验证 PDF。检查通过后，调用方使用本次构建的产物部署站点或发布附件。
+[CI](../../.github/workflows/ci.yml) 统一编排构建、部署和发行。[Build](../../.github/workflows/build.yml) 在拉取请求中检查代码、运行测试并构建 Web。推送到 `main` 或在该分支手动运行 CI 时，Build 还会生成并验证 PDF。[Deploy](../../.github/workflows/deploy.yml) 使用完整站点，[Release](../../.github/workflows/release.yml) 使用同一次构建生成的三份 PDF。
 
 ## 复现检查
 
@@ -10,7 +10,7 @@
 
 ## 部署
 
-推送到 `main` 或在该分支手动运行 Deploy 会部署到 GitHub Pages。自行托管时将整个 `dist/` 发布到支持 HTTPS 的静态站点，更新时沿用原部署路径。
+推送到 `main` 或在该分支手动运行 CI 会部署到 GitHub Pages。手动部署不会触发发行。自行托管时将整个 `dist/` 发布到支持 HTTPS 的静态站点，更新时沿用原部署路径。
 
 ## 版本与发行
 
@@ -28,6 +28,8 @@ pnpm release minor
 
 [发行脚本](../../scripts/release.ts) 接受 `patch`、`minor`、`major` 或更高的具体版本（如 `0.3.0`）。它检查分支、工作区、标签和日志，更新根版本号，提交版本与日志并创建附注标签。核对本地提交后执行脚本输出的推送命令，如 `git push --atomic origin main v0.3.0`。
 
-推送 `v*` 标签触发 [Release 工作流](../../.github/workflows/release.yml)。Build 从标签构建站点并验证下载后，运行 `pnpm release:prepare` 核对标签和版本，将本版日志、提交哈希和三份 PDF 收集到 `$RUNNER_TEMP/publication`。Release 核对远端标签仍指向该提交后，发布到 [GitHub Releases](https://github.com/Juemuren/genshin-elemental-clash/releases)。站点仍由 `main` 独立部署。
+发行时请用上述命令一起推送 `main` 和版本标签。CI 只响应主分支推送，单独推送标签不会触发发行。Build 检查根版本对应的标签是否指向本次推送的分支最新提交。匹配时，CI 在构建完成后并行部署和发行，否则只部署。
+
+`pnpm release:prepare` 查询远端版本标签。只有标签指向当前提交时，脚本才将本版日志、提交哈希和三份 PDF 收集到 `$RUNNER_TEMP/publication`，并向 CI 输出标签名。发行任务核对远端标签仍指向该提交后，发布到 [GitHub Releases](https://github.com/Juemuren/genshin-elemental-clash/releases)。
 
 自动发行使用标签所指提交中的工作流和脚本。发行标题与标签一致，例如 `v0.3.0`。

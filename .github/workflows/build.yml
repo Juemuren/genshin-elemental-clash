@@ -1,19 +1,19 @@
 name: Build
 
 on:
-  pull_request:
   workflow_call:
-    inputs:
-      artifact:
-        description: Build output requested by the caller
-        required: true
-        type: string
+    outputs:
+      tag:
+        description: Version tag pointing to the pushed main commit
+        value: ${{ jobs.build.outputs.tag }}
 
 permissions:
   contents: read
 
 jobs:
   build:
+    outputs:
+      tag: ${{ steps.prepare.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,19 +27,20 @@ jobs:
       - run: pnpm build
         if: github.event_name == 'pull_request'
       - name: Build site and verify downloads
-        if: inputs.artifact
+        if: github.event_name != 'pull_request'
         run: |
           pnpm build:site
           pnpm check:downloads
       - uses: actions/upload-pages-artifact@v5
-        if: inputs.artifact == 'pages'
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
       - name: Prepare release artifacts
-        if: inputs.artifact == 'publication'
+        id: prepare
+        if: github.event_name == 'push'
         run: pnpm release:prepare
       - uses: actions/upload-artifact@v4
-        if: inputs.artifact == 'publication'
+        if: steps.prepare.outputs.tag
         with:
           name: publication
           path: ${{ runner.temp }}/publication
