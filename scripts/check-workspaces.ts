@@ -3,7 +3,16 @@ import { dirname, relative, resolve, sep } from "node:path";
 import { parseSync, Visitor } from "vite";
 
 const allowed: Record<string, string[]> = {
-  root: ["web", "data", "dsl", "content", "ai", "controllers", "engine"],
+  root: [
+    "web",
+    "data",
+    "dsl",
+    "content",
+    "ai",
+    "controllers",
+    "engine",
+    "markdown",
+  ],
   dsl: [],
   data: ["dsl"],
   engine: ["dsl"],

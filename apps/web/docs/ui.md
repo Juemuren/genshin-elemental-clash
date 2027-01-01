@@ -146,7 +146,7 @@
 
 [Vite 字体插件](../../../scripts/vite/web-fonts.ts) 在开发和生产构建时自动生成分片。主菜单和外层工具栏在无存档首屏显示的文字统一放入 [menu.json](../src/locales/zh-CN/menu.json)，其它页面可复用相同的键。菜单分片还保留基本拉丁字符、数字和空格。继续对局和存档摘要使用正文分片。
 
-正文来自 [译文](../src/app/resources.ts)、[其它界面文本](../src/app/font-text.ts)、[共享符号](../src/shared/symbols.ts)、游戏模板以及规则和图鉴。新增独立文案来源时，检查 [正文采集](../../../scripts/font-text.ts) 是否覆盖。更换字体时复核裁剪选项 `keepFeatures`，保留排版所需的 OpenType 特性。
+正文来自界面和消息的中文 JSON 资源、[共享符号](../src/shared/symbols.json)、规则和图鉴。[采集器](../../../scripts/font-text.ts) 直接读取这些文件。新增仅在游戏数据中出现的文字（如关卡名称）时，需确认规则、图鉴或译文已覆盖所用字符，否则显示时可能额外下载完整字体。更换字体时复核裁剪选项 `keepFeatures`，保留排版所需的 OpenType 特性。
 
 两个分片、`ranges.json` 和缓存摘要由插件维护，无需提交。输入和产物都未变化时跳过采集。修改文案后，插件按字符集复用各自的分片，重新裁剪的分片通过字符映射和字重轴校验后才写入。运行 `pnpm test:e2e main-menu.spec.ts` 可验证无存档首屏只请求菜单分片。
 
@@ -156,7 +156,7 @@
 
 使用 i18next 管理文案。新增固定文案按操作对象和表达用途归入 [语言资源](../src/locales/zh-CN/)，每个领域一个 JSON 文件，文件名提供键的首段。两处措辞需要独立调整时分配不同的键。例如主菜单从存档继续使用 `history.save.resume.action`，暂停后继续使用 `match.resume.action`。
 
-在 [资源清单](../src/app/resources.ts) 的 `fixed` 中注册新领域。新增键、插值或具名插槽后，运行 `pnpm generate:i18n` 更新类型声明。普通插值 `{{name}}` 生成 `string` 参数。数值使用 i18next 原生格式 `{{count, number}}`，生成 `number` 参数并按当前语言格式化。用 `pnpm check:ui-keys` 核对生成结果与引用。
+在 [资源清单](../src/locales/resources.ts) 的 `fixed` 中注册新领域。新增键、插值或具名插槽后，运行 `pnpm generate:i18n` 更新类型声明。普通插值 `{{name}}` 生成 `string` 参数。数值使用 i18next 原生格式 `{{count, number}}`，生成 `number` 参数并按当前语言格式化。用 `pnpm check:ui-keys` 核对生成结果与引用。
 
 ```tsx
 text(t, "history.save.resume.action");

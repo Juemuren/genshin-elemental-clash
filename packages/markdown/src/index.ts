@@ -3,7 +3,7 @@ import MarkdownIt from "markdown-it";
 import { isNode, parseDocument } from "yaml";
 import { z } from "zod";
 
-import { regions, replaceRegions } from "./regions";
+import { regions, replaceRegions } from "./regions.ts";
 
 const metadata = z.object({ title: z.string().trim().min(1) });
 

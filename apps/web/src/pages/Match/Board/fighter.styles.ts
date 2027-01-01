@@ -6,7 +6,7 @@ import {
   spacing,
   typography,
 } from "../../../shared/styles/tokens";
-import { symbols } from "../../../shared/symbols";
+import symbols from "../../../shared/symbols.json";
 import { seatWidth } from "../layout";
 
 export const Speech = styled.div({

@@ -6,7 +6,7 @@ import { useControls } from "../../../shared/input/controls";
 import { useCommands } from "../../../shared/input/scene";
 import { choiceField } from "../../../shared/styles/choiceField";
 import { stageSize } from "../../../shared/styles/mixins";
-import { symbols } from "../../../shared/symbols";
+import symbols from "../../../shared/symbols.json";
 import { IconButton } from "../../../shared/ui/Button";
 import { Choice } from "../../../shared/ui/Choice";
 import { useMatch } from "..";

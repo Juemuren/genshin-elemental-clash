@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ExactProps } from "../shared/exactProps";
 import { text } from "../shared/i18n/translator";
 import type { TextField } from "../shared/input/controls";
-import { symbols } from "../shared/symbols";
+import symbols from "../shared/symbols.json";
 import { Panel, PanelScrollBody } from "../shared/ui/Panel";
 
 const alphabet =

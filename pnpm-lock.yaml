@@ -302,6 +302,9 @@ importers:
       '@gec/engine':
         specifier: workspace:*
         version: link:packages/engine
+      '@gec/markdown':
+        specifier: workspace:*
+        version: link:packages/markdown
       '@gec/web':
         specifier: workspace:*
         version: link:apps/web

@@ -7,7 +7,7 @@ import type { Match } from "../../../features/session";
 import { entity } from "../../../game/messages";
 import { text } from "../../../shared/i18n/translator";
 import { matchLayers, radius } from "../../../shared/styles/tokens";
-import { symbols } from "../../../shared/symbols";
+import symbols from "../../../shared/symbols.json";
 import { FourPointStar } from "../../../shared/ui/FourPointStar";
 import { localPointer } from "../navigation/localPointer";
 

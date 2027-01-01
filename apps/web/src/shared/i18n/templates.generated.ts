@@ -1,5 +1,53 @@
 // 由 pnpm generate:i18n 生成。
 export interface Templates {
+  "ai.chat.friendly": {
+    values: never;
+    slots: never;
+  };
+  "ai.chat.witty": {
+    values: never;
+    slots: never;
+  };
+  "ai.chat.calm": {
+    values: never;
+    slots: never;
+  };
+  "ai.battle.sport": {
+    values: never;
+    slots: never;
+  };
+  "ai.battle.business": {
+    values: never;
+    slots: never;
+  };
+  "ai.battle.offensive": {
+    values: never;
+    slots: never;
+  };
+  "ai.battle.defensive": {
+    values: never;
+    slots: never;
+  };
+  "ai.example.draw": {
+    values: never;
+    slots: never;
+  };
+  "ai.example.discard": {
+    values: never;
+    slots: never;
+  };
+  "ai.example.play": {
+    values: never;
+    slots: never;
+  };
+  "ai.example.answer": {
+    values: never;
+    slots: never;
+  };
+  "ai.example.output": {
+    values: never;
+    slots: never;
+  };
   "rules.damage.elemental.name": {
     values: {
       element: string;

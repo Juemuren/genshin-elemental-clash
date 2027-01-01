@@ -3,7 +3,7 @@ import type { Match } from "../../features/session";
 import { useMatch } from "../../features/session";
 import { botLabels } from "../../game/messages";
 import { text } from "../../shared/i18n/translator";
-import { symbols } from "../../shared/symbols";
+import symbols from "../../shared/symbols.json";
 import { Button } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import * as S from "./styles";

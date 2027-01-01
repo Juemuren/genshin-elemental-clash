@@ -13,7 +13,7 @@ import {
 import { contextLevels } from "../../game/preferences";
 import { text } from "../../shared/i18n/translator";
 import { radius, spacing } from "../../shared/styles/tokens";
-import { symbols } from "../../shared/symbols";
+import symbols from "../../shared/symbols.json";
 import { Button, CloseButton } from "../../shared/ui/Button";
 import { Choice } from "../../shared/ui/Choice";
 import { HelpTip } from "../../shared/ui/HelpTip";
@@ -228,7 +228,7 @@ function RecordDetails({ row, index }: { row: DecisionStat; index: number }) {
                   .map((a) =>
                     text(t, `app.settings.llm.context.${a.detail}.option`),
                   )
-                  .join(" → ") || symbols.unavailable}
+                  .join(` ${symbols.arrows.right} `) || symbols.unavailable}
               </dd>
             </div>
           </dl>

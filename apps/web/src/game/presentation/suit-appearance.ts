@@ -1,13 +1,14 @@
 import type { Suit } from "@gec/content/cards";
+import symbols from "../../shared/symbols.json";
 
 const black = { color: "#000000" };
 const red = { color: "#bf1632" };
 
 const suits = {
-  club: { symbol: "♣", style: black },
-  spade: { symbol: "♠", style: black },
-  diamond: { symbol: "♦", style: red },
-  heart: { symbol: "♥", style: red },
+  club: { symbol: symbols.suits.club, style: black },
+  spade: { symbol: symbols.suits.spade, style: black },
+  diamond: { symbol: symbols.suits.diamond, style: red },
+  heart: { symbol: symbols.suits.heart, style: red },
 } satisfies Record<Suit, { symbol: string; style: { color: string } }>;
 
 export function suitAppearance(id: string) {

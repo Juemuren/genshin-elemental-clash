@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
-import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
-import { normalizePath, type Plugin, runnerImport } from "vite";
-import type * as FontText from "../font-text.ts";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { normalizePath, type Plugin } from "vite";
+import { collectText, fontInputs } from "../font-text.ts";
 
 const sourcePath = "assets/fonts/NotoSansSC-Variable.woff2";
 const manifest = "assets/fonts/inputs.cache";
@@ -54,31 +54,36 @@ function cached(path: string) {
   return existsSync(path) ? readFileSync(path) : undefined;
 }
 
-// 上次的依赖列表看不到 import.meta.glob 新匹配的模板，另计入当前文件名。
 function fingerprint(files: string[]) {
-  const paths = globSync("packages/data/src/**/*.ts").sort();
   const parts = [...files, menuFile, gameFile, mappingFile].map((file) => {
     const bytes = cached(file);
     return [file, bytes && hash("sha256", bytes)];
   });
-  return hash("sha256", JSON.stringify([paths, parts]));
+  return hash("sha256", JSON.stringify(parts));
 }
 
 async function generate() {
-  const [digest, ...files] = cached(manifest)?.toString().split("\n") ?? [];
-  if (digest && digest === fingerprint(files)) return files;
+  const textFiles = fontInputs();
+  const files = [
+    ...textFiles,
+    sourcePath,
+    "pnpm-lock.yaml",
+    "scripts/vite/web-fonts.ts",
+    "scripts/font-text.ts",
+    "packages/markdown/src/index.ts",
+    "packages/markdown/src/regions.ts",
+  ];
+  if (cached(manifest)?.toString() === fingerprint(files)) return files;
 
-  const { create } = await import("fontkit");
+  const [{ create }, { sources, menuChars }] = await Promise.all([
+    import("fontkit"),
+    collectText(textFiles),
+  ]);
   function parse(bytes: Buffer) {
     const face = create(bytes);
     assert("characterSet" in face);
     return face;
   }
-  const { module, dependencies } = await runnerImport<typeof FontText>(
-    "./scripts/font-text.ts",
-    { resolve: { noExternal: [/^@gec\//] } },
-  );
-  const { sources, menuChars } = module.collectText();
   const source = readFileSync(sourcePath);
   const original = parse(source);
   const available = new Set(original.characterSet);
@@ -140,18 +145,8 @@ async function generate() {
   }
   if (cached(mappingFile)?.toString() !== mapping)
     writeFileSync(mappingFile, mapping);
-  const inputsFiles = [
-    sourcePath,
-    "pnpm-lock.yaml",
-    "scripts/vite/web-fonts.ts",
-    "scripts/font-text.ts",
-    ...dependencies.map((file) => normalizePath(relative(process.cwd(), file))),
-  ];
-  writeFileSync(
-    manifest,
-    [fingerprint(inputsFiles), ...inputsFiles].join("\n"),
-  );
-  return inputsFiles;
+  writeFileSync(manifest, fingerprint(files));
+  return files;
 }
 
 export function webFonts(): Plugin {
@@ -167,9 +162,13 @@ export function webFonts(): Plugin {
       await refresh();
       for (const file of dependencies) this.addWatchFile(file);
     },
-    async hotUpdate({ file }) {
+    async hotUpdate({ file, type }) {
       if (this.environment.name !== "client") return;
-      if (dependencies.has(file) || file.includes("/packages/data/src/"))
+      if (
+        dependencies.has(file) ||
+        (type === "create" &&
+          fontInputs().some((input) => normalizePath(resolve(input)) === file))
+      )
         await refresh();
     },
   };

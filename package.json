@@ -51,6 +51,7 @@
     "@gec/data": "workspace:*",
     "@gec/dsl": "workspace:*",
     "@gec/engine": "workspace:*",
+    "@gec/markdown": "workspace:*",
     "@gec/web": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/markdown-it": "catalog:",

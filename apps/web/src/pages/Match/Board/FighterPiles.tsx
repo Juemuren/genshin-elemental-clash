@@ -3,7 +3,7 @@ import { isKnownCard } from "@gec/engine/types";
 import { useTranslation } from "react-i18next";
 import { entity } from "../../../game/messages";
 import { text } from "../../../shared/i18n/translator";
-import { symbols } from "../../../shared/symbols";
+import symbols from "../../../shared/symbols.json";
 import { cardDetails } from "../Hand/CardButton";
 import * as S from "../styles";
 import type { DetailBinding } from "../useDetails";

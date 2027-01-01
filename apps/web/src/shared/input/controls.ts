@@ -1,9 +1,10 @@
 import { createContext, useContext } from "react";
+import symbols from "../symbols.json";
 export const bindings = {
-  left: ["ArrowLeft", 14, "←"],
-  right: ["ArrowRight", 15, "→"],
-  up: ["ArrowUp", 12, "↑"],
-  down: ["ArrowDown", 13, "↓"],
+  left: ["ArrowLeft", 14, symbols.arrows.left],
+  right: ["ArrowRight", 15, symbols.arrows.right],
+  up: ["ArrowUp", 12, symbols.arrows.up],
+  down: ["ArrowDown", 13, symbols.arrows.down],
   pick: ["Space", 0, "A"],
   accept: ["Enter", 3, "Y"],
   back: ["Escape", 1, "B"],
