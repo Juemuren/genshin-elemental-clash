@@ -39,7 +39,7 @@ jobs:
         id: prepare
         if: github.event_name == 'push'
         run: pnpm release:prepare
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.prepare.outputs.tag
         with:
           name: publication
