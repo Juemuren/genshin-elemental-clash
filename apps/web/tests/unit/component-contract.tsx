@@ -23,13 +23,14 @@ const override = { className: "override" };
 const close = () => {};
 // @ts-expect-error 懒加载入口同样拒绝样式透传。
 <LazyDialog reference="rules" onClose={close} {...override} />;
-<About />;
+const aboutDialog = { current: null };
+<About dialog={aboutDialog} />;
 <GeneralHelp />;
 <ErrorNotice openUnreadable={undefined} />;
 <ReferenceDialog reference="rules" onClose={close} />;
 <SaveProtection confirm={close} cancel={close} />;
-// @ts-expect-error 无参数入口也拒绝变量展开。
-<About {...override} />;
+// @ts-expect-error 拒绝额外的外部样式。
+<About dialog={aboutDialog} {...override} />;
 // @ts-expect-error 不允许替换帮助按钮样式。
 <GeneralHelp {...override} />;
 // @ts-expect-error 错误提示管理自身布局。

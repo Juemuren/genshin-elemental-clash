@@ -1,66 +1,26 @@
-import { MotionConfig } from "motion/react";
 import { createRoot } from "react-dom/client";
 import { listenForInstall } from "../features/about/install";
-import { AboutTrigger } from "../features/about/Trigger";
-import { SettingsTrigger } from "../features/settings/ui/Trigger";
-import { defaultViewport } from "../game/ratios";
-import { MainMenu } from "../pages/MainMenu";
-import { GlobalStyles } from "../shared/styles/global";
-import type { Destination } from "./App";
-import { References } from "./AppHeader/References";
-import { header, topActions } from "./AppHeader/styles";
+import { isSaveKey } from "../features/saves/keys";
+import { menuSettingKeys } from "../game/menuPreferences";
 import "./i18n";
-import { stage, viewport } from "./stage";
-import { useViewport } from "./useViewport";
+import { type MenuAction, Shell } from "./Shell";
 
 function loadGame() {
   return import("./start");
 }
-
-function prepareGame(event: React.SyntheticEvent) {
-  if (event.target instanceof Element && event.target.closest("button")) {
-    // 预加载失败时，点击仍会重试。
-    void loadGame().catch(() => {});
-  }
+function prepareGame() {
+  void loadGame().catch(() => {});
 }
-
-function FirstVisit({ open }: { open: (destination: Destination) => void }) {
-  const layout = useViewport(defaultViewport);
-  return (
-    <MotionConfig reducedMotion="user">
-      <GlobalStyles />
-      <div css={viewport}>
-        <main
-          onPointerOver={prepareGame}
-          onFocus={prepareGame}
-          css={stage}
-          data-scene="home"
-          data-navigating={false}
-          {...layout}
-        >
-          <header css={header} data-region="header" data-home={true}>
-            <div css={topActions}>
-              <References onReference={open} />
-              <SettingsTrigger open={() => open("settings")} />
-              <AboutTrigger open={() => open("about")} />
-            </div>
-          </header>
-          <MainMenu
-            onLan={() => open("lan")}
-            onStart={() => open("lobby")}
-            records={() => open("records")}
-          />
-        </main>
-      </div>
-    </MotionConfig>
-  );
-}
-
-function firstVisit() {
+function needsSession() {
   try {
-    return localStorage.length === 0;
+    return (
+      Object.keys(localStorage).some(isSaveKey) ||
+      Object.values(menuSettingKeys).some(
+        (key) => localStorage.getItem(key) !== null,
+      )
+    );
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -69,11 +29,18 @@ function mount(element: HTMLElement) {
   listenForInstall(lifetime.signal);
   const root = createRoot(element);
   let pending = false;
-  function open(destination: Destination) {
+  function open(action?: MenuAction) {
     if (pending) return;
     pending = true;
+    // 会话挂载会替换舞台。先恢复顶栏焦点，让原生弹窗关闭后能返回触发按钮。
+    const focusId = document.activeElement?.id;
+    const onReady: MenuAction = (menu) => {
+      if (focusId)
+        document.getElementById(focusId)?.focus({ preventScroll: true });
+      action?.(menu);
+    };
     void loadGame()
-      .then(({ start }) => start(lifetime.signal, destination))
+      .then(({ start }) => start(lifetime.signal, onReady))
       .then((app) => {
         if (app && !lifetime.signal.aborted) root.render(app);
       })
@@ -82,8 +49,8 @@ function mount(element: HTMLElement) {
         console.error(error);
       });
   }
-  if (firstVisit()) root.render(<FirstVisit open={open} />);
-  else open("home");
+  if (needsSession()) open();
+  else root.render(<Shell run={open} prepare={prepareGame} />);
   return () => {
     lifetime.abort();
     root.unmount();

@@ -9,3 +9,12 @@ export const ratios = {
 } as const;
 
 export const defaultViewport = { ratio: "auto", landscape: true } as const;
+
+export const menuSettingKeys = {
+  ratio: "display-ratio",
+  landscape: "display-landscape",
+  bossKey: "boss-key",
+  keyboard: "control-keyboard",
+  gamepad: "control-gamepad",
+  hints: "control-hints",
+} as const;

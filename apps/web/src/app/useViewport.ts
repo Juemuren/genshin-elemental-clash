@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SettingsState } from "../features/settings/useSettings";
+import { ratios } from "../game/menuPreferences";
 import type { Ratio } from "../game/preferences";
-import { ratios } from "../game/ratios";
 
 const stageHeight = 720;
 const minStageWidth = Math.min(...Object.values(ratios));

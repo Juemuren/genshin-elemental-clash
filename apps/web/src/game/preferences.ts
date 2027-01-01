@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { samplingModes, samplingSchema } from "./ai/model";
-import { defaultViewport, ratios } from "./ratios";
+import { defaultViewport, menuSettingKeys, ratios } from "./menuPreferences";
 
 export const contextLevels = ["full", "focused", "core", "minimal"] as const;
 export const workbenchChoices = {
@@ -174,14 +174,14 @@ export const settingSpecs = {
     ["none", "browser", "local", "remote"],
     "none",
   ),
-  ratio: enumSpec("display-ratio", ratioValues, defaultViewport.ratio),
+  ratio: enumSpec(menuSettingKeys.ratio, ratioValues, defaultViewport.ratio),
   landscape: spec(
-    "display-landscape",
+    menuSettingKeys.landscape,
     z.stringbool().catch(defaultViewport.landscape),
   ),
   autoSelectTarget: spec("auto-select-target", z.stringbool().catch(true)),
   bossKey: spec(
-    "boss-key",
+    menuSettingKeys.bossKey,
     z.preprocess((raw) => {
       if (typeof raw === "string")
         try {
@@ -192,9 +192,9 @@ export const settingSpecs = {
       return undefined;
     }, bossKey.catch(defaultBossKey)),
   ),
-  keyboard: spec("control-keyboard", z.stringbool().catch(false)),
-  gamepad: spec("control-gamepad", z.stringbool().catch(false)),
-  hints: enumSpec("control-hints", hintValues, "none"),
+  keyboard: spec(menuSettingKeys.keyboard, z.stringbool().catch(false)),
+  gamepad: spec(menuSettingKeys.gamepad, z.stringbool().catch(false)),
+  hints: enumSpec(menuSettingKeys.hints, hintValues, "none"),
 } as const;
 
 type Specs = typeof settingSpecs;

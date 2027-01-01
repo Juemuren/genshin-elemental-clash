@@ -1,26 +1,32 @@
-import { MotionConfig } from "motion/react";
 import {
   lazy,
   Suspense,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { About } from "../features/about";
 import type { Reference } from "../features/reference/dialog";
 import { ReferenceDialog } from "../features/reference/dialog/lazy";
 import { LobbyLayout } from "../features/room/styles";
 import { useRoomDraft } from "../features/room/useRoomDraft";
 import { reportSettingFailure } from "../features/saves";
 import { Summary } from "../features/saves/Summary";
-import { sessionActions, useSessionShell } from "../features/session";
+import {
+  sessionActions,
+  useSessionBusy,
+  useSessionShell,
+} from "../features/session";
 import { LanMenu } from "../features/session/multiplayer/LanMenu";
 import { useLanEntry } from "../features/session/multiplayer/useLanEntry";
+import { Playback } from "../features/session/replay/Playback";
+import { Settings } from "../features/settings/ui";
 import { useSettings } from "../features/settings/useSettings";
 import { Lobby } from "../pages/Lobby";
-import { MainMenu } from "../pages/MainMenu";
 import { MatchScreen } from "../pages/Match";
 import { CharacterSelection } from "../pages/Match/CharacterSelection";
 import { PausePanel } from "../pages/Match/PausePanel";
@@ -28,25 +34,23 @@ import { Records } from "../pages/Records";
 import { text } from "../shared/i18n/translator";
 import { Controls } from "../shared/input/controls";
 import { Scenes } from "../shared/input/scene";
-import { GlobalStyles } from "../shared/styles/global";
-import { AppHeader } from "./AppHeader";
 import { ErrorNotice } from "./ErrorNotice";
 import { jumpToWork } from "./jumpToWork";
 import { NavigationHints } from "./NavigationHints";
 import { ScreenKeyboard } from "./ScreenKeyboard";
+import { type MenuAction, type MenuActions, Shell } from "./Shell";
 import { currentScene, type Page } from "./scene";
-import { stage, viewport } from "./stage";
 import { useDevices } from "./useDevices";
 import { useMatchTransitions } from "./useMatchTransitions";
-import { useViewport } from "./useViewport";
 
 const Lan = lazy(() =>
   import("../pages/Lan/index").then(({ Lan }) => ({ default: Lan })),
 );
 
-export type Destination = Page | Reference | "lan" | "about" | "settings";
-export function App({ initial }: { initial: Destination }) {
-  const [destination, consume] = useState(initial);
+export function App({ onReady }: { onReady?: MenuAction }) {
+  const about = useRef<HTMLDialogElement>(null);
+  const preferences = useRef<HTMLDialogElement>(null);
+  const busy = useSessionBusy();
   const { t, i18n } = useTranslation();
   useEffect(() => {
     document.title = text(t, "menu.name");
@@ -61,7 +65,6 @@ export function App({ initial }: { initial: Destination }) {
   const input = useDevices(settings);
   const hints = settings.hints === "auto" ? input.device : settings.hints;
 
-  const viewportProps = useViewport(settings);
   const { game, leave, paused, setPaused, playback } = useSessionShell();
   const {
     lan,
@@ -103,36 +106,24 @@ export function App({ initial }: { initial: Destination }) {
       selectMode(mode);
     },
   });
-  function newGame() {
-    protect(() => setPage("lobby"));
-  }
-  const startNewGame = useEffectEvent(newGame);
-  // 启动期间其它标签页可能写入存档，首次新建也要走覆盖保护。
+
+  const actions: MenuActions = {
+    start: () => protect(() => setPage("lobby")),
+    lan: () => setLan("entry"),
+    records() {
+      setShowUnreadable(false);
+      setPage("records");
+    },
+    reference: setReference,
+    settings: () => preferences.current?.showModal(),
+    about: () => about.current?.showModal(),
+  };
+  // 存档和弹窗就绪后，首个操作也经过正常的会话保护。
+  const ready = useEffectEvent(() => onReady?.(actions));
   useLayoutEffect(() => {
-    switch (destination) {
-      case "home":
-        return;
-      case "lobby":
-        startNewGame();
-        break;
-      case "records":
-        setPage("records");
-        break;
-      case "lan":
-        setLan("entry");
-        break;
-      case "rules":
-      case "archives":
-        setReference(destination);
-        break;
-      case "settings":
-      case "about":
-        break;
-      default:
-        return destination satisfies never;
-    }
-    consume("home");
-  }, [destination, setLan]);
+    ready();
+  }, []);
+
   const renderMatch = () => {
     if (game) {
       return (
@@ -170,149 +161,126 @@ export function App({ initial }: { initial: Destination }) {
           back: lan ? menu : leaveScene,
         }}
       >
-        <MotionConfig reducedMotion="user">
-          <GlobalStyles />
-          <div css={viewport}>
-            <main
-              data-navigating={input.navigating}
-              data-scene={headerScene()}
-              css={stage}
-              {...viewportProps}
-            >
-              {input.navigation && (hints !== "none" || input.navigating) && (
-                <NavigationHints
-                  router={input.navigation}
-                  inlineOnly={settings.hints === "auto" && input.mouse}
-                />
-              )}
-              {input.description &&
-                createPortal(
-                  <div
-                    role="tooltip"
-                    css={{
-                      position: "absolute",
-                      bottom: 12,
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      zIndex: 100,
-                      padding: 12,
-                      borderRadius: 8,
-                      background: "var(--panel)",
-                      color: "var(--text)",
-                      border: "1px solid var(--accent)",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    {input.description.title}
-                  </div>,
-                  input.description.closest("dialog,main") ?? document.body,
-                )}
-              <AppHeader
-                initialDialog={
-                  destination === "settings" || destination === "about"
-                    ? destination
-                    : undefined
-                }
-                scene={headerScene()}
-                settings={settings}
-                paused={paused}
-                protecting={!!protection}
-                help={help}
-                onHelp={() => setHelp(!help)}
-                onReference={setReference}
-                onRestart={restart}
-                onWatch={watchResult}
-                onHome={lan ? requestExit : goHome}
-                onBack={leaveScene}
-                onPause={() => {
-                  setHelp(false);
-                  setPaused(true);
+        <Shell
+          run={(action) => action(actions)}
+          navigating={input.navigating}
+          display={settings}
+          auto={
+            auto && {
+              summary: <Summary snapshot={auto.snapshot} />,
+              resume: () => openEntry(auto),
+            }
+          }
+          session={{
+            scene: headerScene(),
+            busy,
+            playback: <Playback />,
+            paused,
+            protecting: !!protection,
+            help,
+            onHelp: () => setHelp(!help),
+            onRestart: restart,
+            onWatch: watchResult,
+            onHome: lan ? requestExit : goHome,
+            onBack: leaveScene,
+            onPause() {
+              setHelp(false);
+              setPaused(true);
+            },
+          }}
+        >
+          <Settings {...settings} dialog={preferences} />
+          {headerScene() === "home" && <About dialog={about} />}
+          {input.navigation && (hints !== "none" || input.navigating) && (
+            <NavigationHints
+              router={input.navigation}
+              inlineOnly={settings.hints === "auto" && input.mouse}
+            />
+          )}
+          {input.description &&
+            createPortal(
+              <div
+                role="tooltip"
+                css={{
+                  position: "absolute",
+                  bottom: 12,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 100,
+                  padding: 12,
+                  borderRadius: 8,
+                  background: "var(--panel)",
+                  color: "var(--text)",
+                  border: "1px solid var(--accent)",
+                  pointerEvents: "none",
                 }}
-              />
-              {lan && (
-                <Suspense fallback={null}>
-                  <Lan
-                    screen={lan}
-                    change={setLan}
-                    onDraftChange={setLanDraft}
-                  />
-                </Suspense>
-              )}
-              {lanMenu && <LanMenu {...lanMenu} />}
-              {game && paused && (
-                <PausePanel
-                  mode={game.mode}
-                  round={game.round}
-                  snapshot={sessionActions().snapshot}
-                  resume={() => setPaused(false)}
-                  onSavedExit={() => {
-                    leaveScene();
-                    setPage("home");
-                  }}
-                  onAbandon={leaveScene}
-                />
-              )}
-              {!lan && scene === "home" && !protection && (
-                <MainMenu
-                  onLan={() => setLan("entry")}
-                  onStart={newGame}
-                  auto={
-                    auto && {
-                      summary: <Summary snapshot={auto.snapshot} />,
-                      resume: () => openEntry(auto),
-                    }
-                  }
-                  records={() => {
-                    setShowUnreadable(false);
+              >
+                {input.description.title}
+              </div>,
+              input.description.closest("dialog,main") ?? document.body,
+            )}
+          {lan && (
+            <Suspense fallback={null}>
+              <Lan screen={lan} change={setLan} onDraftChange={setLanDraft} />
+            </Suspense>
+          )}
+          {lanMenu && <LanMenu {...lanMenu} />}
+          {game && paused && (
+            <PausePanel
+              mode={game.mode}
+              round={game.round}
+              snapshot={sessionActions().snapshot}
+              resume={() => setPaused(false)}
+              onSavedExit={() => {
+                leaveScene();
+                setPage("home");
+              }}
+              onAbandon={leaveScene}
+            />
+          )}
+          {scene === "records" && !protection && (
+            <Records
+              key={showUnreadable ? "unreadable" : "all"}
+              initialFilter={showUnreadable ? "unreadable" : "all"}
+              open={openEntry}
+            />
+          )}
+          {confirmation}
+          {protection}
+          <ErrorNotice
+            openUnreadable={
+              !lan &&
+              !protection &&
+              (scene === "home" || scene === "lobby" || scene === "records")
+                ? () => {
+                    setShowUnreadable(true);
                     setPage("records");
-                  }}
-                />
-              )}
-              {scene === "records" && !protection && (
-                <Records
-                  key={showUnreadable ? "unreadable" : "all"}
-                  initialFilter={showUnreadable ? "unreadable" : "all"}
-                  open={openEntry}
-                />
-              )}
-              {confirmation}
-              {protection}
-              <ErrorNotice
-                openUnreadable={
-                  !lan &&
-                  !protection &&
-                  (scene === "home" || scene === "lobby" || scene === "records")
-                    ? () => {
-                        setShowUnreadable(true);
-                        setPage("records");
-                      }
-                    : undefined
-                }
+                  }
+                : undefined
+            }
+          />
+          <LobbyLayout hidden={scene !== "lobby"}>
+            <Lobby
+              active={scene === "lobby"}
+              selected={mode}
+              select={selectMode}
+              enter={enter}
+            />
+          </LobbyLayout>
+          {renderMatch()}
+          <Suspense fallback={null}>
+            {reference && (
+              <ReferenceDialog
+                key={reference}
+                reference={reference}
+                onClose={() => setReference(undefined)}
               />
-              <LobbyLayout hidden={scene !== "lobby"}>
-                <Lobby
-                  active={scene === "lobby"}
-                  selected={mode}
-                  select={selectMode}
-                  enter={enter}
-                />
-              </LobbyLayout>
-              {renderMatch()}
-              <Suspense fallback={null}>
-                {reference && (
-                  <ReferenceDialog
-                    key={reference}
-                    reference={reference}
-                    onClose={() => setReference(undefined)}
-                  />
-                )}
-              </Suspense>
-              {input.field && (
-                <ScreenKeyboard field={input.field} close={input.close} />
-              )}
-            </main>
-          </div>
-        </MotionConfig>
+            )}
+          </Suspense>
+          {input.field && (
+            <ScreenKeyboard field={input.field} close={input.close} />
+          )}
+        </Shell>
       </Controls.Provider>
     </Scenes.Provider>
   );

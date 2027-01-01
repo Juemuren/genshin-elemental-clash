@@ -18,6 +18,7 @@ import {
   StorageFailure,
 } from "../../shared/runtime/services";
 import { runSync, runTask } from "../../shared/runtime/tasks";
+import { isolated, isSaveKey, prefix } from "./keys";
 
 const index = z.int().nonnegative();
 const character = z.string().refine((name) => Object.hasOwn(characters, name));
@@ -160,8 +161,6 @@ interface Unreadable {
   raw: string;
   auto: boolean;
 }
-const prefix = "clash:records:";
-const isolated = "clash:unreadable:";
 const auto = "auto";
 function writeEntry(entry: Entry) {
   return Effect.flatMap(Storage, (storage) =>
@@ -201,7 +200,7 @@ export const loadSaves = Effect.gen(function* () {
   const scan = Effect.gen(function* () {
     completed = yield* readProgress;
     for (const key of yield* storage.keys) {
-      if (!key.startsWith(prefix) && !key.startsWith(isolated)) continue;
+      if (!isSaveKey(key)) continue;
       const raw = yield* storage.getItem(key);
       if (raw === null) continue;
       if (key.startsWith(isolated)) {
