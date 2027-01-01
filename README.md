@@ -1,38 +1,48 @@
-<p align="center">
-  <img src="assets/icons/favicon.svg" width="96" height="96" alt="">
-</p>
+<div align="center">
 
-<h1 align="center">原神杀 · Genshin: Elemental Clash</h1>
+<br>
 
-<p align="center">原神杀是《原神》的非官方同人策略卡牌游戏，支持单机和局域网联机，可直接在浏览器中游玩。</p>
+<img src="assets/icons/favicon.svg" width="96" height="96" alt="">
 
-<p align="center">
-  <a href="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml"><img src="https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/Juemuren/genshin-elemental-clash/deployments/github-pages"><img src="https://img.shields.io/github/deployments/Juemuren/genshin-elemental-clash/github-pages?label=Deploy" alt="Deploy"></a>
-  <a href="https://github.com/Juemuren/genshin-elemental-clash/releases/latest"><img src="https://img.shields.io/github/v/release/Juemuren/genshin-elemental-clash?label=Release" alt="Release"></a>
-  <br>
-  <a href="package.json"><img src="https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&amp;query=$.engines.node&amp;label=Node.js&amp;logo=nodedotjs&amp;logoColor=white&amp;color=5FA04E" alt="Node.js"></a>
-  <a href="package.json"><img src="https://img.shields.io/badge/dynamic/regex?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&amp;search=pnpm%40%28%5B0-9.%5D%2B%29&amp;replace=%241&amp;label=pnpm&amp;logo=pnpm&amp;logoColor=white&amp;color=F69220" alt="pnpm"></a>
-  <br>
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-5366a3" alt="PolyForm Noncommercial 1.0.0"></a>
-</p>
+<br>
 
-<p align="center">
-  <a href="https://juemuren.github.io/genshin-elemental-clash/"><img src="assets/icons/play-online.svg" width="184" height="48" alt="在线游玩"></a>
-</p>
+# <ruby>原神杀<rt>Genshin: Elemental Clash</rt></ruby>
 
-<p align="center">
-  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/rules.pdf"><img src="https://img.shields.io/badge/PDF-游戏规则-B4534B?logo=files&amp;logoColor=white" alt="游戏规则 PDF"></a>
-  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/archives.pdf"><img src="https://img.shields.io/badge/PDF-游戏图鉴-B4534B?logo=files&amp;logoColor=white" alt="游戏图鉴 PDF"></a>
-  <a href="https://juemuren.github.io/genshin-elemental-clash/downloads/deck.pdf"><img src="https://img.shields.io/badge/PDF-实体卡套装-B4534B?logo=files&amp;logoColor=white" alt="实体卡套装 PDF"></a>
-</p>
+原神同人卡牌游戏
+
+**支持单机与局域网联机** · **打开网页即可游玩**
+
+<a href="https://juemuren.github.io/genshin-elemental-clash/">
+  <img src="assets/icons/play-online.svg" width="184" height="48" alt="在线游玩">
+</a>
+
+<br>
+
+[![游戏规则 PDF](https://img.shields.io/badge/PDF-游戏规则-B4534B?logo=files&logoColor=white)](https://juemuren.github.io/genshin-elemental-clash/downloads/rules.pdf)
+[![游戏图鉴 PDF](https://img.shields.io/badge/PDF-游戏图鉴-B4534B?logo=files&logoColor=white)](https://juemuren.github.io/genshin-elemental-clash/downloads/archives.pdf)
+[![实体卡套装 PDF](https://img.shields.io/badge/PDF-实体卡套装-B4534B?logo=files&logoColor=white)](https://juemuren.github.io/genshin-elemental-clash/downloads/deck.pdf)
+
+<br>
+
+[![CI](https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml)
+[![Deploy](https://img.shields.io/github/deployments/Juemuren/genshin-elemental-clash/github-pages?label=Deploy)](https://github.com/Juemuren/genshin-elemental-clash/deployments/github-pages)
+[![Release](https://img.shields.io/github/v/release/Juemuren/genshin-elemental-clash?label=Release)](https://github.com/Juemuren/genshin-elemental-clash/releases/latest)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&query=$.engines.node&label=Node.js&logo=nodedotjs&logoColor=white&color=5FA04E)](package.json)
+[![pnpm](https://img.shields.io/badge/dynamic/regex?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&search=pnpm%40%28%5B0-9.%5D%2B%29&replace=%241&label=pnpm&logo=pnpm&logoColor=white&color=F69220)](package.json)
+[![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-5366a3)](LICENSE.md)
+
+<br>
+
+</div>
+
+---
 
 ## 玩家文档
 
-- [游戏规则](docs/user/rules.md) 介绍对局流程和结算规则。
-- [游戏图鉴](docs/user/archives.md) 可供查阅角色、技能和卡牌。
-- [无障碍说明](ACCESSIBILITY.md) 介绍键盘、手柄及屏幕阅读器的使用方法。
-- [更新日志](CHANGELOG.md) 介绍各版变化。补印实体卡时，可从 [历次发行](https://github.com/Juemuren/genshin-elemental-clash/releases) 下载同版规则、图鉴和卡牌。
+- [游戏规则](docs/user/rules.md)：对局流程和结算规则。
+- [游戏图鉴](docs/user/archives.md)：角色、技能和卡牌。
+- [无障碍说明](ACCESSIBILITY.md)：键盘、手柄及屏幕阅读器的使用方法。
+- [更新日志](CHANGELOG.md)：各版变化。补印实体卡时，可从 [历次发行](https://github.com/Juemuren/genshin-elemental-clash/releases) 下载同版规则、图鉴和卡牌。
 
 ## 本地运行
 
