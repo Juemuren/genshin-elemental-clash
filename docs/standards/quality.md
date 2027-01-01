@@ -124,3 +124,17 @@ pnpm test:e2e
 - [模型服务](../../apps/web/tests/e2e/llm-services.spec.ts)、[浏览器模型](../../apps/web/tests/e2e/llm-bot.spec.ts) 和 [模型工作台](../../apps/web/tests/e2e/llm-workbench.spec.ts) 共用 [模型准备步骤](../../apps/web/tests/e2e/llm-setup.ts)。
 - [存档与回放](../../apps/web/tests/e2e/records.spec.ts) 覆盖等待响应时刷新续局、导入导出、暂停人机和回放控制。
 - [联机单挑](../../apps/web/tests/e2e/lan.spec.ts) 通过两个页面验证信令交换、回合外响应和双方结算。跨设备连接和相机扫码另按 [联机验证](../../apps/web/docs/multiplayer.md#验证) 实测。
+
+## 首屏性能测试
+
+修改主菜单、启动依赖或资源加载策略后，可在项目根目录单独运行移动端 Lighthouse 测试。首次使用时按 [端到端测试](#端到端测试) 安装 Chromium。
+
+```sh
+pnpm test:performance
+```
+
+命令构建生产版本并启动本地预览。每轮使用新的浏览器配置访问主菜单，避免存档、偏好设置和离线缓存影响冷启动。测试连续运行三轮，对每项指标分别取中位数。任一指标超出 [性能预算](../../scripts/performance.ts)、采集失败或主菜单未显示，命令都会以非零状态退出。
+
+在 `test-results/performance/` 查看三轮 HTML 和 JSON 报告及汇总文件 `summary.json`。若首屏传输量增长，先对比报告中的网络请求，检查是否提前加载了对局模块。若传输量稳定但耗时波动，可在机器空闲时复测。
+
+在 GitHub Actions 中手动运行 [Performance](../../.github/workflows/performance.yml) 后，可下载 `lighthouse` 产物。该工作流独立于常规构建和端到端测试。
