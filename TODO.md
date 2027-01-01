@@ -8,6 +8,10 @@
 
 ## 想法
 
+- [ ] scripts 目录有点乱，可能需要适当整理
+- [ ] page-metadata 提取为 vite 插件吧，PWA 也考虑一下移到 scripts\vite 下，这样看着更加干净；然后 `pnpm build` 考虑一下是否提供启用/禁用特定模式的构建，比如提供不包含 PWA 和 字体 的构建？
+- [ ] README.md 的 `原神杀是...` 考虑一下是否要改为从 `app.json` 中提取文案生成，即合并到 `pnpm generate:docs` 中
+
 ## 提案
 
 提案状态：
