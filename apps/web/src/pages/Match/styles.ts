@@ -70,12 +70,12 @@ export const Controls = styled.section({
   },
   "&:not([data-card-preview=true])": {
     fontSize: stageSize({ base: 14, limit: 22 }),
-    "& [data-actions] > button": { minHeight: actionSize.normal },
+    "& > [data-actions]": { "--action-height": actionSize.normal },
     "@media (pointer: coarse)": {
       fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
-      "& [data-actions] > button": {
-        minHeight: `max(${actionSize.touch}, ${stageTouchSize})`,
-        minWidth: stageTouchSize,
+      "& > [data-actions]": {
+        "--action-height": `max(${actionSize.touch}, ${stageTouchSize})`,
+        "--action-width": stageTouchSize,
       },
     },
     h2: { fontSize: stageSize({ base: 16, limit: 24 }) },
@@ -115,8 +115,13 @@ export const Controls = styled.section({
     boxShadow: shadow.floating,
   },
 });
+const actionTarget = {
+  minHeight: "var(--action-height)",
+  minWidth: "var(--action-width)",
+};
 export const Actions = styled.div({
-  "& > button:where(:not([data-icon-button]))": { padding: "5px 9px" },
+  "& > [data-text-button]": { padding: "5px 9px" },
+  "&[data-actions] > [data-text-button]": actionTarget,
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
@@ -124,13 +129,12 @@ export const Actions = styled.div({
   gap: 5,
 });
 export const DrawButton = styled.button({
-  "&&": {
-    width: actionSize.normal,
-    "@media (pointer: coarse)": { width: actionSize.touch },
-    height: actionSize.base,
-    padding: 0,
-    fontVariantNumeric: typography.numeric,
-  },
+  ...actionTarget,
+  width: actionSize.normal,
+  "@media (pointer: coarse)": { width: actionSize.touch },
+  height: actionSize.base,
+  padding: 0,
+  fontVariantNumeric: typography.numeric,
 });
 export const Footer = styled.footer({
   zIndex: matchLayers.content,

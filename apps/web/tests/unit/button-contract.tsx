@@ -24,3 +24,12 @@ const decorated = { icon: X, className: "large" };
 const custom = { type: "button", className: "custom" } as const;
 // @ts-expect-error 按钮不接受任意类名。
 <Button {...custom}>操作</Button>;
+
+<Button type="button">操作</Button>;
+const marked = { ...close, "data-text-button": "" };
+// @ts-expect-error 图标按钮不能通过展开属性冒充文字按钮。
+<IconButton {...marked} icon={X} />;
+// @ts-expect-error 文字按钮的布局标记由组件提供。
+<Button type="button" data-text-button="">
+  操作
+</Button>;

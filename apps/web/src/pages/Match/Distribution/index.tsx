@@ -219,15 +219,15 @@ export function Distribution(props: DistributionProps) {
             css={{ display: "flex", "&:empty": { display: "none" } }}
           />
           {pass && (
-            <button
+            <Button
               data-cursor={controls.enabled && !inert && skip}
               type="button"
               onClick={() => submit(pass.action)}
             >
               {text(t, "match.selection.skip.action")}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
             disabled={
               remaining.length === cards.length &&
@@ -236,7 +236,7 @@ export function Distribution(props: DistributionProps) {
             onClick={reset}
           >
             {text(t, "match.distribution.reset.action")}
-          </button>
+          </Button>
           <Button
             type="button"
             disabled={!match || held !== undefined}

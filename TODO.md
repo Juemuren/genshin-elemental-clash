@@ -23,7 +23,6 @@
 ### 工程与维护
 
 - [ ] [语言资源的组织方式](docs/proposals/语言资源的组织方式.md)
-- [ ] [按交互场景收窄对局组件与样式接口](docs/proposals/按交互场景收窄对局组件与样式接口.md)
 - [ ] [无障碍评估与改进](docs/proposals/无障碍评估与改进.md)
 - [ ] [模式插件注册机制](docs/proposals/模式插件注册机制.md)
 - [ ] [美术资源管理与发布](docs/proposals/美术资源管理与发布.md)

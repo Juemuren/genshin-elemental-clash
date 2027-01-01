@@ -1,47 +1,50 @@
 import {
+  type Card,
   fighterAt,
   type GameMessage,
-  isKnownCard,
+  type Offer,
   type Seat,
 } from "@gec/engine/types";
+import type { TFunction } from "i18next";
 import { entity, formatMessage } from "../../../game/messages";
+import type { Game } from "../../../game/perspective";
 import { phasePresentation } from "../../../game/presentation/phases";
 import { rich, text } from "../../../shared/i18n/translator";
 import { offerTargets } from "../interaction/model";
 import { EventMessage } from "../Log/MatchInfo";
-import type { PlayerViewModel } from "../usePlayerView";
+
 export function actionLabels(
-  view: Pick<
-    PlayerViewModel,
-    | "game"
-    | "t"
-    | "interaction"
-    | "activation"
-    | "choosing"
-    | "response"
-    | "hand"
-  >,
-) {
-  const { game, t, interaction, activation, choosing, response, hand } = view;
-  const {
-    available,
-    selectedSkill,
-    cardPlay,
-    direct,
+  t: TFunction,
+  {
+    phase: currentPhase,
+    decision,
+    rescueTarget,
+    fighters,
+    ap,
+    responseCard,
     conversion,
-    apOptions,
+    selectedSkill,
+    choosing,
     fixed,
-  } = interaction;
+    chooseSkill,
+    confirmSkill,
+  }: Pick<Game, "phase" | "decision" | "rescueTarget" | "fighters"> & {
+    ap: number;
+    responseCard?: Card;
+    conversion?: string;
+    selectedSkill?: string;
+    choosing: boolean;
+    fixed?: Offer;
+    chooseSkill: boolean;
+    confirmSkill: boolean;
+  },
+) {
   function apPreview(action: string, cost: number) {
     return text(t, "match.ap.preview.hint", {
       action,
-      remaining: game.player.fighter.ap - cost,
+      remaining: ap - cost,
     });
   }
-  const knownHand = hand.filter(isKnownCard);
-  const selectedCard = knownHand.find(({ id }) => id === cardPlay.card);
-  const selectedKind = selectedCard?.kind;
-  const responseCard = knownHand.find(({ id }) => id === response);
   const renderPrompt = (message: GameMessage, seats?: Seat[]) => {
     if (
       !(
@@ -54,11 +57,11 @@ export function actionLabels(
     )
       return formatMessage(t, message);
     const shown = seats?.map(
-      (seat) => fighterAt(game.fighters, seat).generals?.shown ?? 3,
+      (seat) => fighterAt(fighters, seat).generals?.shown ?? 3,
     );
     return <EventMessage event={{ message, seats, shown }} />;
   };
-  const phase = phasePresentation[game.phase];
+  const phase = phasePresentation[currentPhase];
 
   const renderConfirmation = () => {
     if (fixed) {
@@ -67,7 +70,7 @@ export function actionLabels(
     if (choosing) {
       return text(t, "match.selection.confirmSelection.action");
     }
-    if (selectedSkill && !direct && !apOptions.length) {
+    if (selectedSkill && confirmSkill) {
       return text(t, "match.skill.useSkill.action", {
         skill: entity(t, "skills", selectedSkill, "name"),
       });
@@ -78,8 +81,8 @@ export function actionLabels(
     if (responseCard) {
       return rich(
         t,
-        game.decision?.kind === "guardPrompt" ||
-          game.decision?.kind === "useTrickResponse"
+        decision?.kind === "guardPrompt" ||
+          decision?.kind === "useTrickResponse"
           ? "match.selection.confirmUseResponse.prompt"
           : "match.selection.confirmCardResponse.prompt",
         {},
@@ -105,13 +108,13 @@ export function actionLabels(
         skill: entity(t, "skills", selectedSkill, "name"),
       });
     }
-    if (activation && available.length > 1) {
+    if (chooseSkill) {
       return text(t, "match.skill.chooseSkill.title");
     }
-    if (game.decision) {
+    if (decision) {
       return renderPrompt(
-        game.decision,
-        game.rescueTarget === undefined ? undefined : [game.rescueTarget],
+        decision,
+        rescueTarget === undefined ? undefined : [rescueTarget],
       );
     }
     return text(t, phase.heading);
@@ -122,7 +125,5 @@ export function actionLabels(
     renderConfirmation,
     apPreview,
     phase,
-    selectedKind,
-    selectedCard,
   };
 }

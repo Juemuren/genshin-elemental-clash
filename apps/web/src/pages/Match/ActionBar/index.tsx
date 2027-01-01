@@ -1,4 +1,11 @@
-import { cards } from "@gec/content/cards";
+import type {
+  Card,
+  GameEvent,
+  GameMessage,
+  Offer,
+  PreviewCard,
+} from "@gec/engine/types";
+import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { entity, formatMessage } from "../../../game/messages";
 import { rich, text } from "../../../shared/i18n/translator";
@@ -6,104 +13,72 @@ import { Button } from "../../../shared/ui/Button";
 import { CardButton } from "../Hand/CardButton";
 import { CardRow, rowWidth } from "../Hand/CardRow";
 import { offerTargets } from "../interaction/model";
+import type { actionScene } from "../interaction/scene";
 import { EventMessage } from "../Log/MatchInfo";
 import * as S from "../styles";
-import type { PlayerViewModel } from "../usePlayerView";
+import type { Detail, DetailBinding } from "../useDetails";
 import { actionLabels } from "./actionLabels";
 import { OptionButton } from "./OptionButton";
+
+type Perspectives = {
+  seats: readonly number[];
+  switchSeat: (seat: number) => void;
+};
+type RowArea = `row:${string}`;
+
 export function ActionBar({
-  view,
+  scene,
+  help,
+  t,
+  perspectives,
+  lastEvent,
+  error,
+  clear,
+  optionProps,
+  hasPreview,
+  rows,
+  orderedSelection,
+  picked,
+  selectableCards,
+  at,
+  selectAp,
+  selectChoice,
+  cursor,
+  selectCard,
+  choose,
+  selectSkill,
 }: {
-  view: Pick<
-    PlayerViewModel,
-    | "game"
-    | "help"
-    | "t"
-    | "perspectives"
-    | "events"
-    | "error"
-    | "details"
-    | "interaction"
-    | "activation"
-    | "choosingTarget"
-    | "optionProps"
-    | "hasPreview"
-    | "response"
-    | "distributing"
-    | "rows"
-    | "orderedSelection"
-    | "nav"
-    | "choose"
-    | "selectSkill"
-    | "choosing"
-    | "hand"
-  >;
+  scene: ReturnType<typeof actionScene>;
+  help: boolean;
+  t: TFunction;
+  perspectives?: Perspectives;
+  lastEvent?: GameEvent;
+  error?: GameMessage;
+  clear: () => void;
+  optionProps: { inspect: DetailBinding; onPreview: (detail?: Detail) => void };
+  hasPreview: boolean;
+  rows: { area: RowArea; label: string; cards: PreviewCard[] }[];
+  orderedSelection: boolean;
+  picked: number[];
+  selectableCards?: readonly number[];
+  at: (
+    area: RowArea | "skill" | "action" | "ap" | "choice",
+    id?: string | number,
+  ) => boolean;
+  cursor?: number;
+  selectCard: (id: number, area: RowArea) => void;
+  choose: (offer: Offer) => void;
+  selectSkill: (skill: string) => void;
+  selectAp: (count: number) => void;
+  selectChoice: (key: string) => void;
 }) {
-  const {
-    game,
-    help,
-    t,
-    perspectives,
-    events,
-    error,
-    details,
-    interaction,
-    activation,
-    choosingTarget,
-    optionProps,
-    hasPreview,
-    response,
-    distributing,
-    rows,
-    orderedSelection,
-    nav,
-    choose,
-    selectSkill,
-  } = view;
-  const {
-    state,
-    available,
-    selectedSkill,
-    prompt,
-    actions,
-    selectable,
-    picked,
-    cardPlay,
-    targetOffers,
-    direct,
-    confirmation,
-    conversion,
-    confirm,
-    choices,
-    selectChoice,
-    apOptions,
-    selectedAp,
-    selectAp,
-    fixed,
-    reset,
-    counts,
-  } = interaction;
-  const lastEvent = events.at(-1);
-  const {
-    renderHeading,
-    renderPrompt,
-    renderConfirmation,
-    apPreview,
-    phase,
-    selectedKind,
-    selectedCard,
-  } = actionLabels(view);
-  if (interaction.ending)
+  if (scene.kind === "end")
     return (
-      <EndConfirmation
-        t={t}
-        confirm={interaction.confirmEnd}
-        cancel={interaction.cancelEnd}
-      />
+      <EndConfirmation t={t} confirm={scene.confirm} cancel={scene.cancel} />
     );
-  if (game.result || distributing) {
-    return null;
-  }
+  if (scene.kind === "hidden") return null;
+  if (scene.kind === "target")
+    return <CardTarget help={help} t={t} error={error} {...scene} />;
   const previewRows = hasPreview && (
     <S.PreviewCards
       style={{
@@ -112,7 +87,7 @@ export function ActionBar({
           ...rows.map((row) => rowWidth(row.cards.length) + 32),
         ),
       }}
-      onScroll={details.clear}
+      onScroll={clear}
     >
       {rows.map(({ area, label, cards }) => (
         <S.PreviewZone data-review="" key={area} aria-label={label}>
@@ -124,24 +99,19 @@ export function ActionBar({
           </strong>
           <CardRow
             cards={cards}
-            cursor={nav.at(area) ? nav.cursor : undefined}
-            onDrag={details.clear}
+            cursor={at(area) ? cursor : undefined}
+            onDrag={clear}
             onBrowse={(id) => {
-              if (selectable?.selection?.cards.includes(id))
-                nav.selectCard(id, area);
+              if (selectableCards?.includes(id)) selectCard(id, area);
             }}
             render={(card) => (
               <CardButton
                 card={card}
-                enabled={
-                  selectable?.selection?.cards.includes(card.id) ?? false
-                }
+                enabled={selectableCards?.includes(card.id) ?? false}
                 index={orderedSelection ? picked.indexOf(card.id) : -1}
                 selected={picked.includes(card.id)}
-                showDetails={details.bind}
-                onClick={() => {
-                  nav.selectCard(card.id, area);
-                }}
+                showDetails={optionProps.inspect}
+                onClick={() => selectCard(card.id, area)}
               />
             )}
           />
@@ -149,11 +119,11 @@ export function ActionBar({
       ))}
     </S.PreviewCards>
   );
-  if (game.waitingFor !== undefined)
+  if (scene.kind === "waiting")
     return (
       <Waiting
-        seat={game.seat}
-        waitingFor={game.waitingFor}
+        seat={scene.seat}
+        waitingFor={scene.waitingFor}
         t={t}
         perspectives={perspectives}
         lastEvent={lastEvent}
@@ -162,19 +132,21 @@ export function ActionBar({
         hasPreview={hasPreview}
       />
     );
-  if (choosingTarget)
-    return (
-      <CardTarget
-        help={help}
-        t={t}
-        error={error}
-        cardPlay={cardPlay}
-        selectedCard={selectedCard}
-        selectedKind={selectedKind}
-        multi={nav.multi}
-        count={nav.selected.length}
-      />
-    );
+  const {
+    activation,
+    selectedSkill,
+    apOptions,
+    selectedAp,
+    choices,
+    conversion,
+    prompt,
+    counts,
+    selectionCount,
+    confirm,
+    cancel,
+  } = scene;
+  const { renderHeading, renderPrompt, renderConfirmation, apPreview, phase } =
+    actionLabels(t, scene.labels);
   return (
     <S.Controls
       data-hint-area="controls"
@@ -186,34 +158,22 @@ export function ActionBar({
       }
     >
       <h2 aria-live="polite">{renderHeading()}</h2>
-      {response !== undefined &&
-        state.kind === "response" &&
-        state.reason.kind === "auraResponse" && (
-          <p>{formatMessage(t, state.reason)}</p>
-        )}
-      {selectedSkill && !direct && conversion && !choices.length && (
+      {scene.aura && <p>{formatMessage(t, scene.aura)}</p>}
+      {conversion && (
         <p>
           {text(t, "match.skill.conversion.label", {
             card: entity(t, "cards", conversion, "name"),
           })}
         </p>
       )}
-      {game.responseContext && <p>{renderPrompt(game.responseContext)}</p>}
-      {selectedSkill && prompt && prompt.kind !== "skill" && (
-        <p>{renderPrompt(prompt)}</p>
-      )}
-      {activation && !selectedSkill && (
-        <p>{text(t, "match.skill.selectSkill.prompt")}</p>
-      )}
-      {phase.help && !game.decision && !selectedSkill && (
+      {scene.responseContext && <p>{renderPrompt(scene.responseContext)}</p>}
+      {prompt && <p>{renderPrompt(prompt)}</p>}
+      {activation && <p>{text(t, "match.skill.selectSkill.prompt")}</p>}
+      {phase.help && !scene.labels.decision && !selectedSkill && (
         <p>{text(t, phase.help)}</p>
       )}
-      {(targetOffers.seats.length > 1 ||
-        (targetOffers.seats.length === 1 &&
-          targetOffers.selected.length === 0)) && (
-        <p>{text(t, "match.selection.pickSeat.prompt")}</p>
-      )}
-      {selectable?.selection && (
+      {scene.pickSeat && <p>{text(t, "match.selection.pickSeat.prompt")}</p>}
+      {selectionCount !== undefined && (
         <p>
           {counts.length > 1
             ? text(t, "match.selection.allowedCounts.status", {
@@ -227,25 +187,23 @@ export function ActionBar({
                   : "match.selection.selected.status",
                 {
                   count: picked.length,
-                  total: selectable.selection.count,
+                  total: selectionCount,
                 },
               )}
         </p>
       )}
       {previewRows}
       <S.Actions data-actions="">
-        {activation &&
-          !selectedSkill &&
-          available.map((skill) => (
-            <Button
-              key={skill}
-              data-cursor={nav.at("skill", skill)}
-              type="button"
-              onClick={() => selectSkill(skill)}
-            >
-              {entity(t, "skills", skill, "name")}
-            </Button>
-          ))}
+        {activation?.map((skill) => (
+          <Button
+            key={skill}
+            data-cursor={at("skill", skill)}
+            type="button"
+            onClick={() => selectSkill(skill)}
+          >
+            {entity(t, "skills", skill, "name")}
+          </Button>
+        ))}
         {selectedSkill &&
           apOptions.map((count) => (
             <OptionButton
@@ -256,14 +214,10 @@ export function ActionBar({
               )}
               type="button"
               key={count}
-              cursor={nav.at("ap", count)}
+              cursor={at("ap", count)}
               aria-pressed={selectedAp === count}
               variant={selectedAp === count ? "primary" : undefined}
-              onClick={() => {
-                details.clear();
-                nav.point("ap", count);
-                selectAp(count);
-              }}
+              onClick={() => selectAp(count)}
             >
               {formatMessage(t, {
                 kind: "skillApOption",
@@ -284,16 +238,10 @@ export function ActionBar({
                   : formatMessage(t, offer.label)
               }
               key={offer.key}
-              cursor={nav.at("choice", offer.key)}
+              cursor={at("choice", offer.key)}
               type="button"
-              aria-pressed={
-                confirmation.kind === "ready" && confirmation.offer === offer
-              }
-              onClick={() => {
-                details.clear();
-                nav.point("choice", offer.key);
-                selectChoice(offer.key);
-              }}
+              aria-pressed={scene.selectedOffer === offer}
+              onClick={() => selectChoice(offer.key)}
             >
               {as
                 ? text(t, "match.skill.conversion.label", {
@@ -303,11 +251,11 @@ export function ActionBar({
             </OptionButton>
           );
         })}
-        {(direct || selectedSkill || fixed) && (
+        {scene.showConfirm && (
           <Button
             type="button"
-            disabled={confirmation.kind !== "ready"}
-            variant={confirmation.kind === "ready" ? "primary" : undefined}
+            disabled={!confirm}
+            variant={confirm ? "primary" : undefined}
             data-hint-keys="accept"
             onClick={confirm}
           >
@@ -315,7 +263,7 @@ export function ActionBar({
             <span data-key-slot="" />
           </Button>
         )}
-        {interaction.buttons.map((offer) => {
+        {scene.buttons.map((offer) => {
           const renderOffer = () => {
             if (offer.label.kind === "targetOption") {
               return text(t, "match.selection.confirmTarget.action");
@@ -339,7 +287,7 @@ export function ActionBar({
                 {...optionProps}
                 draw
                 preview={apPreview(label, count)}
-                cursor={nav.at("action", offer.key)}
+                cursor={at("action", offer.key)}
                 type="button"
                 aria-label={label}
                 onClick={() => choose(offer)}
@@ -352,8 +300,8 @@ export function ActionBar({
             <Button
               type="button"
               key={offer.key}
-              data-hint-keys={offer === interaction.finish ? "end" : undefined}
-              data-cursor={nav.at("action", offer.key)}
+              data-hint-keys={offer === scene.finish ? "end" : undefined}
+              data-cursor={at("action", offer.key)}
               onClick={() => choose(offer)}
             >
               {renderOffer()}
@@ -361,28 +309,20 @@ export function ActionBar({
             </Button>
           );
         })}
-        {(selectedSkill ||
-          (fixed &&
-            state.kind === "selection" &&
-            actions.some((o) => o.selection))) && (
-          <button type="button" onClick={reset}>
+        {cancel && (
+          <Button type="button" onClick={cancel}>
             {text(t, "match.selection.cancel.action")}
-          </button>
+          </Button>
         )}
       </S.Actions>
-      {nav.multi && (
+      {scene.targetCount !== undefined && (
         <span>
           {text(t, "match.selection.selectedTargets.status", {
-            count: nav.selected.length,
+            count: scene.targetCount,
           })}
         </span>
       )}
-      {selectable &&
-        picked.length > 0 &&
-        !counts.includes(picked.length) &&
-        confirmation.kind === "pending" && (
-          <small>{text(t, "match.selection.adjust.hint")}</small>
-        )}
+      {scene.adjust && <small>{text(t, "match.selection.adjust.hint")}</small>}
 
       {error && <p role="alert">{formatMessage(t, error)}</p>}
     </S.Controls>
@@ -393,7 +333,7 @@ function EndConfirmation({
   confirm,
   cancel,
 }: {
-  t: PlayerViewModel["t"];
+  t: TFunction;
   confirm: () => void;
   cancel: () => void;
 }) {
@@ -405,10 +345,10 @@ function EndConfirmation({
           {text(t, "shared.confirm.action")}
           <span data-key-slot="" />
         </Button>
-        <button data-hint-keys="back" type="button" onClick={cancel}>
+        <Button data-hint-keys="back" type="button" onClick={cancel}>
           {text(t, "shared.cancel.action")}
           <span data-key-slot="" />
-        </button>
+        </Button>
       </S.Actions>
     </S.Controls>
   );
@@ -423,10 +363,14 @@ function Waiting({
   error,
   preview,
   hasPreview,
-}: Pick<PlayerViewModel, "t" | "perspectives" | "error" | "hasPreview"> & {
+}: {
+  t: TFunction;
+  perspectives?: Perspectives;
+  error?: GameMessage;
+  hasPreview: boolean;
   seat: number;
   waitingFor: number;
-  lastEvent?: PlayerViewModel["events"][number];
+  lastEvent?: GameEvent;
   preview: ReactNode;
 }) {
   return (
@@ -471,21 +415,25 @@ function CardTarget({
   help,
   t,
   error,
-  cardPlay,
-  selectedCard,
-  selectedKind,
-  multi,
+  face,
+  cost,
   count,
-}: Pick<PlayerViewModel, "help" | "t" | "error"> &
-  Pick<ReturnType<typeof actionLabels>, "selectedCard" | "selectedKind"> & {
-    cardPlay: PlayerViewModel["interaction"]["cardPlay"];
-    multi: boolean;
-    count: number;
-  }) {
+  confirm,
+  cancel,
+}: {
+  help: boolean;
+  t: TFunction;
+  error?: GameMessage;
+  face?: Card;
+  cost?: number;
+  count?: number;
+  confirm?: () => void;
+  cancel: () => void;
+}) {
   return (
     <S.Controls data-hint-area="controls" data-guide="controls" inert={help}>
       <h2 aria-live="polite">
-        {cardPlay.ready || !selectedCard
+        {confirm || !face
           ? text(t, "match.selection.confirmCardUse.action")
           : rich(
               t,
@@ -493,41 +441,37 @@ function CardTarget({
               {},
               {
                 face: (
-                  <EventMessage
-                    event={{ message: { kind: "card", face: selectedCard } }}
-                  />
+                  <EventMessage event={{ message: { kind: "card", face } }} />
                 ),
               },
             )}
       </h2>
       <S.Actions data-actions="">
-        {multi && (
+        {count !== undefined && (
           <span>
             {text(t, "match.selection.selectedTargets.status", {
               count,
             })}
           </span>
         )}
-        {cardPlay.cost !== undefined &&
-          selectedKind &&
-          cards[selectedKind]?.template.类型 !== "装备牌" && (
-            <span aria-live="polite">
-              {text(t, "match.ap.cost.label", { cost: cardPlay.cost })}
-            </span>
-          )}
+        {cost !== undefined && (
+          <span aria-live="polite">
+            {text(t, "match.ap.cost.label", { cost })}
+          </span>
+        )}
         <Button
           type="button"
-          variant={cardPlay.ready ? "primary" : undefined}
-          disabled={!cardPlay.ready}
+          variant={confirm ? "primary" : undefined}
+          disabled={!confirm}
           data-hint-keys="accept"
-          onClick={cardPlay.confirm}
+          onClick={confirm}
         >
           {text(t, "match.selection.useSelectedCard.action")}
           <span data-key-slot="" />
         </Button>
-        <button type="button" onClick={cardPlay.cancel}>
+        <Button type="button" onClick={cancel}>
           {text(t, "match.selection.cancel.action")}
-        </button>
+        </Button>
       </S.Actions>
 
       {error && <p role="alert">{formatMessage(t, error)}</p>}

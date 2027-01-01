@@ -1,5 +1,5 @@
 import { fighterAt, type GameEvent } from "@gec/engine/types";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEventLog } from "../../features/session";
 import { entity, formatMessage } from "../../game/messages";
@@ -19,11 +19,7 @@ import { FloatingDetails, Help } from "./Overlays";
 import { StatisticsButton } from "./Statistics";
 import * as S from "./styles";
 import { TrainingPiles } from "./TrainingPiles";
-import {
-  type MatchProps,
-  type PlayerViewModel,
-  usePlayerView,
-} from "./usePlayerView";
+import { type MatchProps, usePlayerView } from "./usePlayerView";
 export function MatchScreen(props: MatchProps) {
   const { game } = props;
   const { t } = useTranslation();
@@ -160,7 +156,15 @@ function PlayerView({
       {observation ? (
         <Observation game={game} controls={observation} />
       ) : (
-        <DecisionControls key={`controls:${game.seat}`} view={view} />
+        <Fragment key={`controls:${game.seat}`}>
+          <ActionBar {...view.bar} />
+          {view.distribution && (
+            <Distribution
+              key={view.distribution.identity}
+              {...view.distribution.props}
+            />
+          )}
+        </Fragment>
       )}
       <MatchInfo
         browsing={nav.at("log")}
@@ -201,7 +205,7 @@ function PlayerView({
         events={log}
         inert={help}
       />
-      <PlayerFooter key={`footer:${game.seat}`} view={view} />
+      <PlayerFooter key={`footer:${game.seat}`} {...view.footer} />
       {!help && !locked && detail && <FloatingDetails detail={detail} />}
     </div>
   );
@@ -217,42 +221,6 @@ function PlayerView({
       ) : null}
       {pilesOpen && game.editablePiles && (
         <TrainingPiles piles={game.editablePiles} close={closePile} />
-      )}
-    </>
-  );
-}
-
-function DecisionControls({ view }: { view: PlayerViewModel }) {
-  const {
-    game,
-    help,
-    t,
-    revision,
-    locked,
-    error,
-    details,
-    continuingSkill,
-    preview,
-    distributing,
-    interaction,
-  } = view;
-  const { actions, submitAction } = interaction;
-  return (
-    <>
-      <ActionBar view={view} />
-      {distributing && continuingSkill && (
-        <Distribution
-          inert={help || locked}
-          key={revision ?? preview.map((card) => card.id).join("-")}
-          seat={game.seat}
-          cards={preview}
-          offers={actions}
-          title={entity(t, "skills", continuingSkill, "name")}
-          inspect={details.bind}
-          clear={details.clear}
-          submit={submitAction}
-          error={error && formatMessage(t, error)}
-        />
       )}
     </>
   );

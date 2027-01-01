@@ -1,112 +1,108 @@
+import type { GameMessage, Phase, PreviewCard } from "@gec/engine/types";
 import { isKnownCard } from "@gec/engine/types";
+import type { TFunction } from "i18next";
+import type { ComponentProps } from "react";
 import { entity, formatMessage } from "../../../game/messages";
+import type { Game } from "../../../game/perspective";
 import { text } from "../../../shared/i18n/translator";
 import { EquipmentSlots } from "../Board/EquipmentSlots";
 import { FighterPanel } from "../Board/FighterPanel";
 import { FighterPiles } from "../Board/FighterPiles";
 import { ruleDetails } from "../EntityDetails";
 import * as S from "../styles";
-import type { PlayerViewModel } from "../usePlayerView";
+import type { DetailBinding } from "../useDetails";
 import { CardButton } from "./CardButton";
 import { CardRow } from "./CardRow";
 import { SkillShelf } from "./SkillShelf";
 export function PlayerFooter({
-  view,
-}: {
-  view: Pick<
-    PlayerViewModel,
-    | "game"
-    | "help"
-    | "t"
-    | "openPile"
-    | "setPendingSurrender"
-    | "leaving"
-    | "details"
-    | "continuingSkill"
-    | "hasPreview"
-    | "truce"
-    | "distributing"
-    | "orderedSelection"
-    | "hand"
-    | "nav"
-    | "choose"
-    | "selectSkill"
-    | "targeting"
-    | "targetSeats"
-    | "targetControl"
-    | "interaction"
+  player,
+  seat,
+  cost,
+  showSeat,
+  phase,
+  fighterCursor,
+  t,
+  inert,
+  openPile,
+  inspect,
+  clear,
+  surrender,
+  truce,
+  hand,
+  order,
+  moving,
+  onOrder,
+  cursor,
+  cardProps,
+  target,
+  dimmed,
+  skills,
+}: Pick<Game, "player" | "seat" | "cost" | "showSeat"> & {
+  t: TFunction;
+  phase?: Phase;
+  fighterCursor: boolean;
+  inert: boolean;
+  openPile: (name: string) => void;
+  inspect: DetailBinding;
+  clear: () => void;
+  surrender?: { cursor: boolean; act: () => void; cancel?: () => void };
+  truce?: { cursor: boolean; act: () => void; label: GameMessage };
+  hand: PreviewCard[];
+  order: number[];
+  moving?: number;
+  onOrder: (order: number[]) => void;
+  cursor?: number;
+  cardProps: (
+    id: number,
+  ) => Pick<
+    ComponentProps<typeof CardButton>,
+    "enabled" | "index" | "selected" | "onClick"
   >;
+  target?: ComponentProps<typeof FighterPanel>["target"];
+  dimmed: boolean;
+  skills: {
+    skill: string;
+    active: boolean;
+    cursor: boolean;
+    select?: () => void;
+  }[];
 }) {
-  const {
-    game,
-    help,
-    t,
-    openPile,
-    setPendingSurrender,
-    leaving,
-    details,
-    continuingSkill,
-    hasPreview,
-    truce,
-    distributing,
-    orderedSelection,
-    hand,
-    nav,
-    choose,
-    selectSkill,
-    targeting,
-    targetSeats,
-    targetControl,
-    interaction,
-  } = view;
-  const {
-    available,
-    selectedSkill,
-    actions,
-    surrender,
-    selectable,
-    picked,
-    cardPlay,
-  } = interaction;
   return (
-    <S.Footer inert={help || distributing || nav.ending}>
+    <S.Footer inert={inert}>
       <S.Equipment
         aria-label={text(t, "match.zone.equipment.label")}
         data-guide="equipment"
       >
-        {(surrender || truce) && !game.result && (
+        {(surrender || truce) && (
           <S.Surrender>
             {surrender &&
-              (leaving ? (
+              (surrender.cancel ? (
                 <>
                   <button
-                    data-cursor={nav.at("other", surrender.key)}
+                    data-cursor={surrender.cursor}
                     type="button"
-                    onClick={() => choose(surrender)}
+                    onClick={surrender.act}
                   >
                     {text(t, "match.surrender.confirm.action")}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingSurrender(undefined)}
-                  >
+                  <button type="button" onClick={surrender.cancel}>
                     {text(t, "match.selection.cancel.action")}
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
-                  data-cursor={nav.at("other", surrender.key)}
-                  onClick={() => setPendingSurrender(game)}
+                  data-cursor={surrender.cursor}
+                  onClick={surrender.act}
                 >
                   {text(t, "match.surrender.action")}
                 </button>
               ))}
-            {truce && !leaving && (
+            {truce && (
               <button
-                data-cursor={nav.at("other", truce.key)}
+                data-cursor={truce.cursor}
                 type="button"
-                onClick={() => choose(truce)}
+                onClick={truce.act}
               >
                 {formatMessage(t, truce.label)}
               </button>
@@ -114,9 +110,9 @@ export function PlayerFooter({
           </S.Surrender>
         )}
         <EquipmentSlots
-          equipment={game.player.fighter.piles.装备区 ?? []}
-          wingSlots={game.player.fighter.wingSlots}
-          inspect={details.bind}
+          equipment={player.fighter.piles.装备区 ?? []}
+          wingSlots={player.fighter.wingSlots}
+          inspect={inspect}
         />
       </S.Equipment>
       <S.HandArea
@@ -128,80 +124,54 @@ export function PlayerFooter({
           data-guide="judge"
           aria-label={text(t, "match.zone.judgment.label")}
         >
-          <FighterPiles
-            piles={game.player.fighter.piles}
-            inspect={details.bind}
-          />
+          <FighterPiles piles={player.fighter.piles} inspect={inspect} />
         </S.Judgments>
         {hand.length === 0 && <p>{text(t, "match.zone.emptyHand.status")}</p>}
         <CardRow
           cards={hand}
-          reorder={nav.order}
-          moving={nav.moving}
-          onOrder={nav.onOrder}
-          cursor={nav.at("hand") ? nav.cursor : undefined}
-          onDrag={details.clear}
-          render={(card) => {
-            const play = actions.find(
-              (offer) =>
-                offer.action.kind === "play" && offer.action.card === card.id,
-            );
-            const enabled =
-              !hasPreview &&
-              (selectable
-                ? (selectable.selection?.cards.includes(card.id) ?? false)
-                : Boolean(play));
-            return (
-              <CardButton
-                key={card.id}
-                card={card}
-                cost={isKnownCard(card) ? game.cost(card) : undefined}
-                enabled={enabled}
-                index={
-                  !hasPreview && orderedSelection ? picked.indexOf(card.id) : -1
-                }
-                selected={
-                  (!hasPreview && picked.includes(card.id)) ||
-                  cardPlay.card === card.id
-                }
-                showDetails={details.bind}
-                onClick={() => nav.selectCard(card.id)}
-              />
-            );
-          }}
+          reorder={order}
+          moving={moving}
+          onOrder={onOrder}
+          cursor={cursor}
+          onDrag={clear}
+          render={(card) => (
+            <CardButton
+              key={card.id}
+              card={card}
+              cost={isKnownCard(card) ? cost(card) : undefined}
+              {...cardProps(card.id)}
+              showDetails={inspect}
+            />
+          )}
         />
       </S.HandArea>
       <S.LocalFighter data-guide="fighter">
         <FighterPanel
-          {...game.player}
-          cursor={nav.at("seat", game.seat) || nav.at("public", game.seat)}
-          openPile={(name) => openPile(game.seat, name)}
-          seat={game.seat}
-          phase={
-            game.turn === game.seat && !game.result ? game.phase : undefined
-          }
+          {...player}
+          cursor={fighterCursor}
+          openPile={openPile}
+          seat={seat}
+          phase={phase}
           focused
-          showSeat={game.showSeat}
-          target={targetControl(game.seat)}
-          dimmed={targeting && !targetSeats.includes(game.seat)}
-          inspect={details.bind}
+          showSeat={showSeat}
+          target={target}
+          dimmed={dimmed}
+          inspect={inspect}
         >
           <SkillShelf>
-            {game.player.skills.map((skill) => {
+            {skills.map(({ skill, active, select, cursor }) => {
               const name = entity(t, "skills", skill, "name");
               const text = ruleDetails(t, skill, "skills");
               return (
                 <button
                   key={skill}
                   data-region="skills"
-                  data-cursor={nav.at("skill", skill)}
+                  data-cursor={cursor}
                   type="button"
-                  aria-disabled={!available.includes(skill)}
-                  aria-pressed={(selectedSkill ?? continuingSkill) === skill}
-                  {...details.bind(text)}
-                  onClick={() => {
-                    if (available.includes(skill)) selectSkill(skill);
-                  }}
+                  aria-disabled={!select}
+                  aria-pressed={active}
+                  {...inspect(text)}
+                  onClick={select}
                 >
                   {name}
                 </button>

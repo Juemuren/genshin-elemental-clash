@@ -513,7 +513,16 @@ export function useNavigation(
   });
   return {
     at,
-    point,
+    selectAp(count: number) {
+      details.clear();
+      point("ap", count);
+      view.selectAp(count);
+    },
+    selectChoice(key: string) {
+      details.clear();
+      point("choice", key);
+      view.selectChoice(key);
+    },
     order: sorted,
     moving,
     onOrder: (ids: number[]) => {

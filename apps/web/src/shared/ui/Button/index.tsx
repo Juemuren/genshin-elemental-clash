@@ -55,7 +55,9 @@ type ButtonProps = Pick<
 };
 
 export function Button<P>({ variant, ...props }: ExactProps<ButtonProps, P>) {
-  return <button {...props} css={variant && variants[variant]} />;
+  return (
+    <button {...props} data-text-button="" css={variant && variants[variant]} />
+  );
 }
 
 type IconProps = { icon: LucideIcon; size?: keyof typeof iconSize };

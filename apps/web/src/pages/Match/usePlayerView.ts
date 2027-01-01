@@ -2,9 +2,11 @@ import type { Action, Seat } from "@gec/engine/types";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlayerStatus, useTableControls } from "../../features/session";
+import { entity, formatMessage } from "../../game/messages";
 import type { Game } from "../../game/perspective";
 import { text } from "../../shared/i18n/translator";
 import { useInteraction } from "./interaction/hooks";
+import { actionScene, handCard } from "./interaction/scene";
 import { useNavigation } from "./navigation";
 import { type Detail, useDetails } from "./useDetails";
 import { zoneLabel } from "./zoneLabel";
@@ -60,7 +62,6 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     picked,
     cardPlay,
     targetOffers,
-    direct,
   } = interaction;
   const activation = game?.activationSkill;
   const continuingSkill =
@@ -71,10 +72,6 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     visible.find((offer) => offer.preview)?.preview ??
     (activation && !selectedSkill ? [] : (game?.preview ?? []));
   const hasPreview = preview.length > 0;
-  const choosing = state.kind === "chooseCards";
-  const response = direct && !choosing ? picked[0] : undefined;
-  const { truce } = interaction;
-
   const distributing = hasPreview && state.kind === "distribution";
   const zones = visible.find((offer) => offer.previewZones)?.previewZones;
   let rows: { area: `row:${string}`; label: string; cards: typeof preview }[];
@@ -108,6 +105,9 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
           .flat()
           .filter((card) => selectable?.selection?.cards.includes(card.id)),
       ];
+  const { surrender, truce } = interaction;
+  const requestLeave = (value: boolean) =>
+    setPendingSurrender(value ? game : undefined);
   const nav = useNavigation(
     game,
     interaction,
@@ -118,7 +118,7 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     revision ?? game,
     managePiles,
     leaving,
-    (value) => setPendingSurrender(value ? game : undefined),
+    requestLeave,
   );
   const { choose, skill: selectSkill, target: selectTarget } = nav;
   const choosingTarget = cardPlay.card !== undefined;
@@ -143,41 +143,107 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
     help,
     t,
     observation: controls.kind === "observe" ? controls : undefined,
-    perspectives: controls.kind === "live" ? controls.perspectives : undefined,
-    revision,
     locked,
-    events,
-    error,
     pile,
     openPile,
     pilesOpen: dialog?.kind === "training",
     managePiles,
     closePile: () => setDialog(undefined),
-    setPendingSurrender,
-    leaving,
     details,
     detail,
-    interaction,
-    activation,
-    continuingSkill,
-    preview,
-    hasPreview,
-    choosing,
-    response,
-    truce,
     distributing,
-    rows,
-    orderedSelection,
-    hand,
-    nav,
-    choose,
-    selectSkill,
+    nav: { at: nav.at, ending: nav.ending },
     targeting,
-    choosingTarget,
-    optionProps,
     targetSeats,
     targetControl,
     pileCards,
+    distribution:
+      distributing && continuingSkill
+        ? {
+            identity: revision ?? preview.map((card) => card.id).join("-"),
+            props: {
+              inert: help || locked,
+              seat: game.seat,
+              cards: preview,
+              offers: interaction.actions,
+              title: entity(t, "skills", continuingSkill, "name"),
+              inspect: details.bind,
+              clear: details.clear,
+              submit: interaction.submitAction,
+              error: error && formatMessage(t, error),
+            },
+          }
+        : undefined,
+    bar: {
+      scene: actionScene(game, interaction, hand, distributing),
+      perspectives:
+        controls.kind === "live" ? controls.perspectives : undefined,
+      lastEvent: events.at(-1),
+      help,
+      t,
+      error,
+      rows,
+      orderedSelection,
+      hasPreview,
+      picked,
+      selectableCards: selectable?.selection.cards,
+      optionProps,
+      clear: details.clear,
+      at: nav.at,
+      selectAp: nav.selectAp,
+      selectChoice: nav.selectChoice,
+      cursor: nav.cursor,
+      selectCard: nav.selectCard,
+      choose,
+      selectSkill,
+    },
+    footer: {
+      player: game.player,
+      seat: game.seat,
+      cost: game.cost,
+      showSeat: game.showSeat,
+      phase: game.turn === game.seat && !game.result ? game.phase : undefined,
+      fighterCursor: nav.at("seat", game.seat) || nav.at("public", game.seat),
+      t,
+      inert: help || distributing || nav.ending,
+      hand,
+      openPile: (name: string) => openPile(game.seat, name),
+      inspect: details.bind,
+      clear: details.clear,
+      surrender:
+        !game.result && surrender
+          ? {
+              cursor: nav.at("other", surrender.key),
+              act: () => (leaving ? choose(surrender) : requestLeave(true)),
+              cancel: leaving ? () => requestLeave(false) : undefined,
+            }
+          : undefined,
+      truce:
+        !game.result && !leaving && truce
+          ? {
+              cursor: nav.at("other", truce.key),
+              label: truce.label,
+              act: () => choose(truce),
+            }
+          : undefined,
+      order: nav.order,
+      moving: nav.moving,
+      onOrder: nav.onOrder,
+      cursor: nav.at("hand") ? nav.cursor : undefined,
+      cardProps: (id: number) => ({
+        ...handCard(interaction, id, hasPreview, orderedSelection),
+        onClick: () => nav.selectCard(id),
+      }),
+      target: targetControl(game.seat),
+      dimmed: targeting && !targetSeats.includes(game.seat),
+      skills: game.player.skills.map((skill) => ({
+        skill,
+        cursor: nav.at("skill", skill),
+        active: (selectedSkill ?? continuingSkill) === skill,
+        select: interaction.available.includes(skill)
+          ? () => selectSkill(skill)
+          : undefined,
+      })),
+    },
   };
 }
-export type PlayerViewModel = ReturnType<typeof usePlayerView>;
