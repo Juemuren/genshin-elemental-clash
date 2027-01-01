@@ -10,6 +10,7 @@ export interface Playback {
   failedAt?: number;
 }
 type Frame = { playback: Playback } & (
+  | { playback: { index: 0; total: number } }
   | {
       game: ReturnType<typeof view>;
       events: GameEvent[];
@@ -91,7 +92,10 @@ export function createPlayer(saved: Snapshot, publish: (frame: Frame) => void) {
 
   return {
     kind: "replay" as const,
-    total,
+    start() {
+      publish({ playback: { index: 0, total } });
+      return seek(0);
+    },
     seek,
     close() {
       closed = true;

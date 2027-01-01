@@ -2,7 +2,7 @@ import { decideBasic, decideIdle } from "@gec/ai";
 import { createModeMatch } from "@gec/content/mode-match";
 import { fighterAt } from "@gec/engine/types";
 import { afterEach, expect, test, vi } from "vitest";
-import { matchStore } from "../../../src/features/session/store";
+import { createSession, matchStore } from "../../../src/features/session/store";
 import { createMatch } from "../../../src/game/execution/session";
 import { basic, idle } from "../../../src/game/execution/thinking-time";
 import { playerState, view } from "../../../src/game/execution/view";
@@ -64,6 +64,57 @@ test("退出能中断未返回的控制器，晚到的结果不能覆盖新对�
   await Promise.resolve();
   expect(store().snapshot()).toEqual(saved);
   expect(store().failure).toBeUndefined();
+});
+
+test("两个会话分别取消任务和发布检查点", async () => {
+  function start(seed: number) {
+    const { matchStore, onCheckpoint } = createSession();
+    const started = Promise.withResolvers<AbortSignal>();
+    const gate = Promise.withResolvers<void>();
+    const saved: number[] = [];
+    const stop = onCheckpoint((snapshot) =>
+      saved.push(snapshot.record.config.seed),
+    );
+    const task = matchStore.getState().start(
+      { mode: "单挑模式", setup: duel, seed },
+      {
+        0: async (request, signal) => {
+          if (!signal) throw new Error("缺少取消信号");
+          started.resolve(signal);
+          await gate.promise;
+          return decideIdle(request);
+        },
+      },
+    );
+    return {
+      started: started.promise,
+      release: gate.resolve,
+      task,
+      saved,
+      stop,
+      leave: matchStore.getState().leave,
+    };
+  }
+  const first = start(11);
+  const second = start(17);
+  try {
+    const [a, b] = await Promise.all([first.started, second.started]);
+    first.leave();
+    expect(a.aborted).toBe(true);
+    expect(b.aborted).toBe(false);
+    expect(second.saved).toEqual([]);
+    first.release();
+    second.release();
+    await Promise.all([first.task, second.task]);
+    expect(first.saved).toEqual([]);
+    expect(second.saved).toEqual([17]);
+  } finally {
+    for (const session of [first, second]) {
+      session.stop();
+      session.leave();
+      session.release();
+    }
+  }
 });
 
 test("开局人机异常时撤回等待画面", async () => {
