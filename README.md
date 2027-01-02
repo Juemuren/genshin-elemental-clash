@@ -27,8 +27,8 @@
 [![CI](https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Juemuren/genshin-elemental-clash/actions/workflows/ci.yml)
 [![Deploy](https://img.shields.io/github/deployments/Juemuren/genshin-elemental-clash/github-pages?label=Deploy)](https://github.com/Juemuren/genshin-elemental-clash/deployments/github-pages)
 [![Release](https://img.shields.io/github/v/release/Juemuren/genshin-elemental-clash?label=Release)](https://github.com/Juemuren/genshin-elemental-clash/releases/latest)
-[![Node.js](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&query=$.engines.node&label=Node.js&logo=nodedotjs&logoColor=white&color=5FA04E)](package.json)
-[![pnpm](https://img.shields.io/badge/dynamic/regex?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&search=pnpm%40%28%5B0-9.%5D%2B%29&replace=%241&label=pnpm&logo=pnpm&logoColor=white&color=F69220)](package.json)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&query=$.devEngines.runtime.version&label=Node.js&logo=nodedotjs&logoColor=white&color=5FA04E)](package.json)
+[![pnpm](https://img.shields.io/badge/dynamic/json?url=https://raw.githubusercontent.com/Juemuren/genshin-elemental-clash/main/package.json&query=$.devEngines.packageManager.version&label=pnpm&logo=pnpm&logoColor=white&color=F69220)](package.json)
 [![PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-5366a3)](LICENSE.md)
 
 <br>
