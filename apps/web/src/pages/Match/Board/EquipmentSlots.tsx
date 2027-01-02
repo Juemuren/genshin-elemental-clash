@@ -83,6 +83,7 @@ export function EquipmentSlots({
           return (
             <S.EmptySlot
               key={key}
+              role="img"
               aria-label={text(t, "match.slot.empty.label", { slot })}
               data-region="equipment"
               title={slot}

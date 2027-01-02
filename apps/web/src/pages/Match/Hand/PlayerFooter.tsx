@@ -121,6 +121,7 @@ export function PlayerFooter({
         aria-label={text(t, "match.zone.handLabel.label")}
       >
         <S.Judgments
+          role="group"
           data-guide="judge"
           aria-label={text(t, "match.zone.judgment.label")}
         >

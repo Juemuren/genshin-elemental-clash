@@ -142,7 +142,8 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   await page.getByRole("button", { name: "摸 0 张", exact: true }).click();
 
   const equipment = page.getByRole("region", { name: "装备区" });
-  await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(5);
+  const emptySlots = equipment.getByRole("img", { name: /槽空置$/ });
+  await expect(emptySlots).toHaveCount(5);
   const weapon = page
     .getByRole("region", { name: "卡牌区" })
     .getByRole("button", { name: /狼的末路/ });
@@ -177,7 +178,7 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
     .hover();
   await expect(tip).toContainText("Range 3");
   await expect(tip).toContainText("♠ K");
-  await expect(equipment.locator('[aria-label$="槽空置"]')).toHaveCount(4);
+  await expect(emptySlots).toHaveCount(4);
   const skill = page.getByRole("button", { name: "如狼", exact: true });
   await expect(skill).toBeVisible();
   await skill.hover();
