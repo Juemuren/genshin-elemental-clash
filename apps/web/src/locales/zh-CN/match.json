@@ -95,6 +95,15 @@
     }
   },
   "hand": {
+    "sort": {
+      "label": "排序"
+    },
+    "take": {
+      "hint": "点选要移动的牌"
+    },
+    "place": {
+      "hint": "点选放置位置"
+    },
     "position": {
       "label": "第 {{position, number}} 张"
     }

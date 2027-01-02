@@ -1,5 +1,9 @@
 import styled from "@emotion/styled";
-import { panelScrollbar, stageSize } from "../../../shared/styles/mixins";
+import {
+  panelScrollbar,
+  stageSize,
+  stageTouchSize,
+} from "../../../shared/styles/mixins";
 import {
   cardLayers,
   cardSize,
@@ -73,12 +77,27 @@ export const FilledSlot = styled.button({
     whiteSpace: "nowrap",
   },
 });
-export const HandArea = styled.section({
+export const HandArea = styled.section({ minWidth: 0 });
+export const HandViewport = styled.div({
   minWidth: 0,
   "@media (pointer: coarse)": {
     overflowX: "auto",
     scrollbarWidth: "none",
     "& [data-zone=hand]": { minWidth: "var(--hand-width)" },
+  },
+});
+export const HandTools = styled.div({
+  display: "flex",
+  alignItems: "center",
+  gap: spacing.sm,
+  fontSize: typography.size.caption,
+  "& label": {
+    display: "flex",
+    alignItems: "center",
+    gap: spacing.xs,
+    cursor: "pointer",
+    minHeight: stageTouchSize,
+    whiteSpace: "nowrap",
   },
 });
 export const Judgments = styled.div({

@@ -1632,6 +1632,18 @@ export interface Templates {
     values: never;
     slots: never;
   };
+  "match.hand.sort.label": {
+    values: never;
+    slots: never;
+  };
+  "match.hand.take.hint": {
+    values: never;
+    slots: never;
+  };
+  "match.hand.place.hint": {
+    values: never;
+    slots: never;
+  };
   "match.hand.position.label": {
     values: {
       position: number;

@@ -31,6 +31,8 @@ export function PlayerFooter({
   hand,
   order,
   moving,
+  sorting,
+  toggleSort,
   onOrder,
   cursor,
   cardProps,
@@ -50,6 +52,8 @@ export function PlayerFooter({
   hand: PreviewCard[];
   order: number[];
   moving?: number;
+  sorting: boolean;
+  toggleSort?: () => void;
   onOrder: (order: number[]) => void;
   cursor?: number;
   cardProps: (
@@ -120,31 +124,51 @@ export function PlayerFooter({
         data-guide="hand"
         aria-label={text(t, "match.zone.handLabel.label")}
       >
-        <S.Judgments
-          role="group"
-          data-guide="judge"
-          aria-label={text(t, "match.zone.judgment.label")}
-        >
-          <FighterPiles piles={player.fighter.piles} inspect={inspect} />
-        </S.Judgments>
-        {hand.length === 0 && <p>{text(t, "match.zone.emptyHand.status")}</p>}
-        <CardRow
-          cards={hand}
-          reorder={order}
-          moving={moving}
-          onOrder={onOrder}
-          cursor={cursor}
-          onDrag={clear}
-          render={(card) => (
-            <CardButton
-              key={card.id}
-              card={card}
-              cost={isKnownCard(card) ? cost(card) : undefined}
-              {...cardProps(card.id)}
-              showDetails={inspect}
-            />
+        <S.HandTools>
+          {toggleSort && (
+            <label>
+              <input type="checkbox" checked={sorting} onChange={toggleSort} />
+              {text(t, "match.hand.sort.label")}
+            </label>
           )}
-        />
+          {sorting && (
+            <span role="status">
+              {text(
+                t,
+                moving === undefined
+                  ? "match.hand.take.hint"
+                  : "match.hand.place.hint",
+              )}
+            </span>
+          )}
+          <S.Judgments
+            role="group"
+            data-guide="judge"
+            aria-label={text(t, "match.zone.judgment.label")}
+          >
+            <FighterPiles piles={player.fighter.piles} inspect={inspect} />
+          </S.Judgments>
+        </S.HandTools>
+        {hand.length === 0 && <p>{text(t, "match.zone.emptyHand.status")}</p>}
+        <S.HandViewport>
+          <CardRow
+            cards={hand}
+            reorder={order}
+            moving={moving}
+            onOrder={onOrder}
+            cursor={cursor}
+            onDrag={clear}
+            render={(card) => (
+              <CardButton
+                key={card.id}
+                card={card}
+                cost={isKnownCard(card) ? cost(card) : undefined}
+                {...cardProps(card.id)}
+                showDetails={inspect}
+              />
+            )}
+          />
+        </S.HandViewport>
       </S.HandArea>
       <S.LocalFighter data-guide="fighter">
         <FighterPanel

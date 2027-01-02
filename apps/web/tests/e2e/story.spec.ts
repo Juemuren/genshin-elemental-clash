@@ -83,7 +83,7 @@ test("完成首关后刷新大厅仍可挑战下一关", async ({ page }) => {
   await expect(next).toBeDisabled();
   await button("挑战").click();
   await button("目标").click();
-  const tasks = page.getByRole("checkbox");
+  const tasks = page.getByRole("listitem").getByRole("checkbox");
   await expect(tasks).toHaveCount(2);
   await expect(tasks.first()).not.toBeChecked();
   await expect(tasks.last()).not.toBeChecked();

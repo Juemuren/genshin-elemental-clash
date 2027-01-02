@@ -60,7 +60,8 @@ export function useNavigation(
     apOptions,
     selectedAp,
   } = view;
-  const [moving, carry] = useState<number>();
+  const [sorting, carry] = useState<number | "pick">();
+  const moving = typeof sorting === "number" ? sorting : undefined;
   const [order, onOrder] = useState<number[]>([]);
   const [memory, remember] = useState<Partial<Record<Area, Position<Item>>>>(
     {},
@@ -93,6 +94,7 @@ export function useNavigation(
     ...ids.filter((id) => !order.includes(id)),
   ];
   if (moving !== undefined && !sorted.includes(moving)) carry(undefined);
+  if (sorting === "pick" && sorted.length < 2) carry(undefined);
   const groups: Group[] = [];
   function add(area: Area, [first, ...rest]: Item[]) {
     if (first !== undefined) groups.push({ area, items: [first, ...rest] });
@@ -113,7 +115,7 @@ export function useNavigation(
       "seat",
       [...targets].sort((a, b) => a - b),
     );
-  if (free || waiting) add("hand", sorted);
+  if (free || waiting || sorting !== undefined) add("hand", sorted);
   else if (!playing && selectable) {
     if (rows.length)
       rows.forEach(({ area, cards }) => {
@@ -189,7 +191,22 @@ export function useNavigation(
       [a]: { id: value, index: Math.max(0, index) },
     }));
   }
+  function placeCard(from: number, to: number) {
+    if (!sorted.includes(from) || !sorted.includes(to)) return;
+    onOrder(insertCard(sorted, from, sorted.indexOf(to)));
+    point("hand", from);
+    carry(undefined);
+  }
   function selectCard(value: number, source: Area = "hand") {
+    if (source === "hand" && sorting !== undefined) {
+      details.clear();
+      if (sorting === "pick") {
+        setFocus("hand");
+        point("hand", value);
+        carry(value);
+      } else placeCard(sorting, value);
+      return;
+    }
     carry(undefined);
     point(source, value);
     setFocus(source.startsWith("row") && !targets.length ? source : undefined);
@@ -358,7 +375,7 @@ export function useNavigation(
     hints: commandHints(),
     boundary: (key) =>
       !ending &&
-      moving === undefined &&
+      sorting === undefined &&
       !leaving &&
       !inspect &&
       (key === "next" ? group === groups.at(-1) : group === groups[0]),
@@ -376,22 +393,15 @@ export function useNavigation(
       }
       details.clear();
       inspectObject(false);
-      if (moving !== undefined) {
+      if (sorting !== undefined) {
         if (key === "back" || key === "next" || key === "prev") {
           carry(undefined);
           point("hand", moving);
           if (key === "back") return;
         } else if (key === "pick" || key === "accept" || key === "sort") {
-          if (
-            area === "hand" &&
-            typeof id === "number" &&
-            position?.id === id &&
-            sorted.includes(moving)
-          ) {
-            onOrder(insertCard(sorted, moving, sorted.indexOf(id)));
-            point("hand", moving);
-          }
-          carry(undefined);
+          if (area === "hand" && typeof id === "number" && position?.id === id)
+            selectCard(id);
+          else carry(undefined);
           return;
         } else if (key !== "left" && key !== "right") return;
       }
@@ -525,6 +535,12 @@ export function useNavigation(
     },
     order: sorted,
     moving,
+    sorting: sorting !== undefined,
+    toggleSort() {
+      details.clear();
+      setFocus("hand");
+      carry(sorting === undefined ? "pick" : undefined);
+    },
     onOrder: (ids: number[]) => {
       carry(undefined);
       onOrder(ids);
