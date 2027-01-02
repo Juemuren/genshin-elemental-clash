@@ -4,6 +4,7 @@
 
 ## 模板与索引
 
+- [`@gec/data/order`](src/order.ts) 定义图鉴中的手牌和角色顺序。对局自动排序共用其中的手牌顺序。
 - [`@gec/data/templates`](src/templates.ts) 通过 Vite 扫描 [手牌](src/templates/cards/)、[角色](src/templates/characters/) 和 [技能](src/templates/skills/)，按名称建立索引。重复名称会导致加载失败。
 - [状态](src/templates/statuses.ts)、[积分](src/templates/points.ts) 和 [元素反应](src/templates/reactions.ts) 使用具名模板。反应模板将状态和积分索引传给 [DSL 校验工厂](../dsl/src/schemas/reactions.ts)。定义时检查名称是否存在，[反应编译](../content/src/elements.ts) 再检查能否直接施加该状态等语义限制。
 - [`@gec/data/modes`](src/modes.ts) 加载 [模式](src/modes/)，按 [大厅顺序](../../docs/DSL/模式.md#大厅顺序) 排列。[`@gec/data/stories`](src/stories.ts) 按编号排列 [关卡](src/stories/)，同时检查重复编号和通关条件引用的元素反应。

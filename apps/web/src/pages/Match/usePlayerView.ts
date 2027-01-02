@@ -228,15 +228,19 @@ export function usePlayerView({ game, help, autoSelectTarget }: MatchProps) {
           : undefined,
       order: nav.order,
       moving: nav.moving,
-      sorting: nav.sorting,
-      toggleSort: !game.result && hand.length > 1 ? nav.toggleSort : undefined,
+      swapping: nav.swapping,
+      sort:
+        !game.result && game.player.hand.length > 1
+          ? { toggle: nav.toggleSort, auto: nav.autoSort }
+          : undefined,
       onOrder: nav.onOrder,
       cursor: nav.at("hand") ? nav.cursor : undefined,
       cardProps: (id: number) => {
         const card = handCard(interaction, id, hasPreview, orderedSelection);
         return {
           ...card,
-          enabled: nav.sorting || card.enabled,
+          enabled: nav.swapping || nav.moving !== undefined || card.enabled,
+          selected: nav.swapping ? nav.moving === id : card.selected,
           onClick: () => nav.selectCard(id),
         };
       },

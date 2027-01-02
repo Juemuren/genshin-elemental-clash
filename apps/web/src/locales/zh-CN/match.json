@@ -98,11 +98,14 @@
     "sort": {
       "label": "排序"
     },
+    "autoSort": {
+      "label": "自动排序"
+    },
     "take": {
-      "hint": "点选要移动的牌"
+      "hint": "选择要交换的手牌"
     },
     "place": {
-      "hint": "点选放置位置"
+      "hint": "选择另一张牌交换位置"
     },
     "position": {
       "label": "第 {{position, number}} 张"

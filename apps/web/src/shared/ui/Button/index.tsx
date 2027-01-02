@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import type { ExactProps } from "../../exactProps";
 import type { Command } from "../../input/controls";
 import { panelQueries } from "../../styles/contracts";
+import { stageSize, stageTouchSize } from "../../styles/mixins";
 import { iconSize, iconStroke, typography } from "../../styles/tokens";
 
 const primary = css({
@@ -91,9 +92,10 @@ type CloseProps = {
 };
 type IconButtonProps = Omit<CloseProps, "ref"> & {
   icon: LucideIcon;
+  "aria-pressed"?: boolean;
   disabled?: boolean;
   hint?: Command;
-  variant?: "primary" | "pause" | "return";
+  variant?: Exclude<keyof typeof iconVariants, "close">;
 };
 
 const largeClose = {
@@ -102,7 +104,27 @@ const largeClose = {
   padding: 0,
   "& > svg": { width: 24, height: 24 },
 };
+const handIconSize = stageSize({ base: 16, limit: 48, screenMin: 16 });
 const iconVariants = {
+  hand: {
+    css: css({
+      minWidth: stageTouchSize,
+      minHeight: stageTouchSize,
+      padding: 0,
+      "& > svg": { width: handIconSize, height: handIconSize },
+      background: "transparent",
+      color: "var(--text-muted)",
+      border: 0,
+      "&:hover, &:focus-visible": {
+        color: "var(--accent)",
+        background: "transparent",
+      },
+      '&[aria-pressed="true"]': {
+        color: "var(--accent)",
+        "& > svg": { filter: "drop-shadow(0 0 4px currentColor)" },
+      },
+    }),
+  },
   primary: { css: primary },
   pause: {
     "data-pause": true,
@@ -137,6 +159,7 @@ const iconLayout = css({
 
 function IconControl({
   icon,
+  "aria-pressed": pressed,
   label,
   onClick,
   ref,
@@ -144,7 +167,7 @@ function IconControl({
   hint,
   variant,
 }: CloseProps &
-  Pick<IconButtonProps, "icon" | "disabled" | "hint"> & {
+  Pick<IconButtonProps, "icon" | "disabled" | "hint" | "aria-pressed"> & {
     variant?: keyof typeof iconVariants;
   }) {
   const { css: appearance, ...markers } = variant
@@ -156,6 +179,7 @@ function IconControl({
       ref={ref}
       title={label}
       aria-label={label}
+      aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
       data-icon-button=""

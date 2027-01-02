@@ -67,6 +67,37 @@ export function CardRow({
   const { navigating } = useControls();
   const [drop, setDrop] = useState<Drop>();
   const hand = useRef<HTMLDivElement>(null);
+  const previous = useRef(reorder);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = reorder;
+    const row = hand.current;
+    if (
+      !row ||
+      !before ||
+      !reorder ||
+      before.length !== reorder.length ||
+      before.every((id, i) => reorder[i] === id) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const positions = new Map(before.map((id, i) => [id, i]));
+    if (reorder.some((id) => !positions.has(id))) return;
+    // 使用牌列本地坐标，舞台缩放和竖屏旋转由父层统一处理。
+    const slots = row.querySelectorAll<HTMLElement>("[data-card-position]");
+    const offsets = Array.from(slots, (slot) => slot.offsetLeft);
+    slots.forEach((slot, index) => {
+      const id = reorder[index];
+      const from = id === undefined ? undefined : positions.get(id);
+      const start = from === undefined ? undefined : offsets[from];
+      const end = offsets[index];
+      if (start === undefined || end === undefined || start === end) return;
+      slot.animate(
+        [{ translate: `${start - end}px 0` }, { translate: "0 0" }],
+        { duration: 260, easing: "cubic-bezier(.22,.8,.25,1)" },
+      );
+    });
+  }, [reorder]);
   const gesture = useRef<Gesture>(null);
   const pending = useRef<Drop>(undefined);
   const suppressClick = useRef(false);
@@ -114,7 +145,8 @@ export function CardRow({
     if (gesture.current?.pointer !== event.pointerId) return;
     if (commit && pending.current) {
       const next = place(pending.current);
-
+      // 拖动预览已把牌移到落点，不重复播放位移动画。
+      previous.current = next;
       onOrder?.(next);
     }
     gesture.current = null;

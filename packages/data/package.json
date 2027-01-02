@@ -5,6 +5,7 @@
   "exports": {
     "./modes": "./src/modes.ts",
     "./modes/身份模式": "./src/modes/身份模式.ts",
+    "./order": "./src/order.ts",
     "./registry": "./src/registry.ts",
     "./registry.generated": "./src/registry.generated.d.ts",
     "./stories": "./src/stories.ts",

@@ -1,10 +1,12 @@
 import type { GameMessage, Phase, PreviewCard } from "@gec/engine/types";
 import { isKnownCard } from "@gec/engine/types";
 import type { TFunction } from "i18next";
+import { ArrowLeftRight, ListOrdered } from "lucide-react";
 import type { ComponentProps } from "react";
 import { entity, formatMessage } from "../../../game/messages";
 import type { Game } from "../../../game/perspective";
 import { text } from "../../../shared/i18n/translator";
+import { IconButton } from "../../../shared/ui/Button";
 import { EquipmentSlots } from "../Board/EquipmentSlots";
 import { FighterPanel } from "../Board/FighterPanel";
 import { FighterPiles } from "../Board/FighterPiles";
@@ -31,8 +33,8 @@ export function PlayerFooter({
   hand,
   order,
   moving,
-  sorting,
-  toggleSort,
+  swapping,
+  sort,
   onOrder,
   cursor,
   cardProps,
@@ -52,8 +54,8 @@ export function PlayerFooter({
   hand: PreviewCard[];
   order: number[];
   moving?: number;
-  sorting: boolean;
-  toggleSort?: () => void;
+  swapping: boolean;
+  sort?: { toggle: () => void; auto: () => void };
   onOrder: (order: number[]) => void;
   cursor?: number;
   cardProps: (
@@ -119,19 +121,16 @@ export function PlayerFooter({
           inspect={inspect}
         />
       </S.Equipment>
-      <S.HandArea
-        data-review=""
-        data-guide="hand"
-        aria-label={text(t, "match.zone.handLabel.label")}
-      >
-        <S.HandTools>
-          {toggleSort && (
-            <label>
-              <input type="checkbox" checked={sorting} onChange={toggleSort} />
-              {text(t, "match.hand.sort.label")}
-            </label>
-          )}
-          {sorting && (
+      <S.HandArea data-review="" data-guide="hand">
+        <S.HandHeader>
+          <S.Judgments
+            role="group"
+            data-guide="judge"
+            aria-label={text(t, "match.zone.judgment.label")}
+          >
+            <FighterPiles piles={player.fighter.piles} inspect={inspect} />
+          </S.Judgments>
+          {swapping && (
             <span role="status">
               {text(
                 t,
@@ -141,16 +140,29 @@ export function PlayerFooter({
               )}
             </span>
           )}
-          <S.Judgments
-            role="group"
-            data-guide="judge"
-            aria-label={text(t, "match.zone.judgment.label")}
-          >
-            <FighterPiles piles={player.fighter.piles} inspect={inspect} />
-          </S.Judgments>
-        </S.HandTools>
+          {sort && (
+            <S.HandTools>
+              <IconButton
+                variant="hand"
+                icon={ArrowLeftRight}
+                label={text(t, "match.hand.sort.label")}
+                aria-pressed={swapping}
+                onClick={sort.toggle}
+              />
+              <IconButton
+                variant="hand"
+                icon={ListOrdered}
+                label={text(t, "match.hand.autoSort.label")}
+                onClick={sort.auto}
+              />
+            </S.HandTools>
+          )}
+        </S.HandHeader>
         {hand.length === 0 && <p>{text(t, "match.zone.emptyHand.status")}</p>}
-        <S.HandViewport>
+        <S.HandViewport
+          aria-label={text(t, "match.zone.handLabel.label")}
+          data-swapping={swapping}
+        >
           <CardRow
             cards={hand}
             reorder={order}

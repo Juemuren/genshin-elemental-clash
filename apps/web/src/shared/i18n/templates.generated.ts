@@ -1636,6 +1636,10 @@ export interface Templates {
     values: never;
     slots: never;
   };
+  "match.hand.autoSort.label": {
+    values: never;
+    slots: never;
+  };
   "match.hand.take.hint": {
     values: never;
     slots: never;

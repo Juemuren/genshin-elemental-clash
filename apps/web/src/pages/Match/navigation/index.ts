@@ -17,6 +17,7 @@ import { characterDetails, ruleDetails } from "../EntityDetails";
 import { cardDetails } from "../Hand/CardButton";
 import type { useInteraction } from "../interaction/hooks";
 import type { DetailContent, useDetails } from "../useDetails";
+import { archiveOrder, swapCards } from "./handOrder";
 
 type Area =
   | "hand"
@@ -32,6 +33,10 @@ type Area =
   | `row:${string}`;
 type Item = string | number;
 type Group = { area: Area; items: [Item, ...Item[]] };
+
+type Sorting =
+  | { kind: "swap"; from?: number }
+  | { kind: "insert"; from: number };
 
 export function useNavigation(
   game: Game,
@@ -60,8 +65,8 @@ export function useNavigation(
     apOptions,
     selectedAp,
   } = view;
-  const [sorting, carry] = useState<number | "pick">();
-  const moving = typeof sorting === "number" ? sorting : undefined;
+  const [sorting, carry] = useState<Sorting>();
+  const moving = sorting?.from;
   const [order, onOrder] = useState<number[]>([]);
   const [memory, remember] = useState<Partial<Record<Area, Position<Item>>>>(
     {},
@@ -93,8 +98,11 @@ export function useNavigation(
     ...order.filter((id) => ids.includes(id)),
     ...ids.filter((id) => !order.includes(id)),
   ];
-  if (moving !== undefined && !sorted.includes(moving)) carry(undefined);
-  if (sorting === "pick" && sorted.length < 2) carry(undefined);
+  if (
+    sorting &&
+    (sorted.length < 2 || (moving !== undefined && !sorted.includes(moving)))
+  )
+    carry(undefined);
   const groups: Group[] = [];
   function add(area: Area, [first, ...rest]: Item[]) {
     if (first !== undefined) groups.push({ area, items: [first, ...rest] });
@@ -191,20 +199,32 @@ export function useNavigation(
       [a]: { id: value, index: Math.max(0, index) },
     }));
   }
-  function placeCard(from: number, to: number) {
-    if (!sorted.includes(from) || !sorted.includes(to)) return;
-    onOrder(insertCard(sorted, from, sorted.indexOf(to)));
-    point("hand", from);
-    carry(undefined);
+  function resetForSort() {
+    details.clear();
+    view.reset();
+    setFocus("hand");
+    requestLeave(false);
   }
   function selectCard(value: number, source: Area = "hand") {
     if (source === "hand" && sorting !== undefined) {
       details.clear();
-      if (sorting === "pick") {
-        setFocus("hand");
-        point("hand", value);
-        carry(value);
-      } else placeCard(sorting, value);
+      if (!sorted.includes(value)) return;
+      point("hand", sorting.from ?? value);
+      switch (sorting.kind) {
+        case "swap":
+          if (sorting.from === undefined) carry({ kind: "swap", from: value });
+          else {
+            onOrder(swapCards(sorted, sorting.from, value));
+            carry({ kind: "swap" });
+          }
+          break;
+        case "insert":
+          onOrder(insertCard(sorted, sorting.from, sorted.indexOf(value)));
+          carry(undefined);
+          break;
+        default:
+          sorting satisfies never;
+      }
       return;
     }
     carry(undefined);
@@ -406,7 +426,7 @@ export function useNavigation(
         } else if (key !== "left" && key !== "right") return;
       }
       if (key === "sort" && area === "hand" && typeof id === "number") {
-        carry(id);
+        carry({ kind: "insert", from: id });
         return;
       }
       if (key === "menu") return menu();
@@ -535,11 +555,15 @@ export function useNavigation(
     },
     order: sorted,
     moving,
-    sorting: sorting !== undefined,
+    swapping: sorting?.kind === "swap",
     toggleSort() {
-      details.clear();
-      setFocus("hand");
-      carry(sorting === undefined ? "pick" : undefined);
+      resetForSort();
+      carry(sorting?.kind === "swap" ? undefined : { kind: "swap" });
+    },
+    autoSort() {
+      resetForSort();
+      carry(undefined);
+      onOrder(archiveOrder(game.player.hand));
     },
     onOrder: (ids: number[]) => {
       carry(undefined);

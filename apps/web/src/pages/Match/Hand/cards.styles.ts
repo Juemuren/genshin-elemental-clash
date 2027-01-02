@@ -1,9 +1,5 @@
 import styled from "@emotion/styled";
-import {
-  panelScrollbar,
-  stageSize,
-  stageTouchSize,
-} from "../../../shared/styles/mixins";
+import { panelScrollbar, stageSize } from "../../../shared/styles/mixins";
 import {
   cardLayers,
   cardSize,
@@ -77,9 +73,21 @@ export const FilledSlot = styled.button({
     whiteSpace: "nowrap",
   },
 });
-export const HandArea = styled.section({ minWidth: 0 });
-export const HandViewport = styled.div({
+export const HandArea = styled.div({ minWidth: 0 });
+export const HandViewport = styled.section({
   minWidth: 0,
+  borderRadius: radius.xl,
+  '&[data-swapping="true"]': {
+    background: "var(--selection)",
+    boxShadow: "0 0 0 2px var(--accent), 0 0 14px var(--selection)",
+    '& [data-moving="true"] button': {
+      boxShadow: "inset 0 0 0 3px var(--accent), inset 0 0 18px var(--accent)",
+      borderColor: "var(--text-inverse)",
+    },
+  },
+  "@media (prefers-reduced-motion: no-preference)": {
+    transition: "box-shadow 160ms, background-color 160ms",
+  },
   "@media (pointer: coarse)": {
     overflowX: "auto",
     scrollbarWidth: "none",
@@ -88,25 +96,26 @@ export const HandViewport = styled.div({
 });
 export const HandTools = styled.div({
   display: "flex",
-  alignItems: "center",
-  gap: spacing.sm,
-  fontSize: typography.size.caption,
-  "& label": {
-    display: "flex",
-    alignItems: "center",
-    gap: spacing.xs,
-    cursor: "pointer",
-    minHeight: stageTouchSize,
-    whiteSpace: "nowrap",
-  },
+  marginLeft: "auto",
+  alignSelf: "flex-end",
+  height: 19,
+  minWidth: "max-content",
+  alignItems: "flex-end",
+  gap: spacing.xs,
 });
-export const Judgments = styled.div({
+export const HandHeader = styled.div({
   display: "flex",
   alignItems: "center",
   gap: 7,
   minHeight: 19,
   color: "var(--text-muted)",
   fontSize: typography.size.caption,
+});
+export const Judgments = styled.div({
+  display: "flex",
+  alignItems: "center",
+  gap: 7,
+  "&:empty": { display: "none" },
 });
 export const CardRow = styled.div({
   containerType: "inline-size",

@@ -1,3 +1,4 @@
+import { order } from "@gec/data/order";
 import {
   cardTemplates,
   characterTemplates,
@@ -6,7 +7,6 @@ import {
 import { pointTemplates } from "@gec/data/templates/points";
 import { reactionTemplates } from "@gec/data/templates/reactions";
 import { statusTemplates } from "@gec/data/templates/statuses";
-import { order } from "./order";
 
 function skills(names: readonly string[]) {
   return names.map((name) => {

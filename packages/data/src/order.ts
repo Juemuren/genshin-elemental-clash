@@ -1,4 +1,4 @@
-import type { Cards, Characters } from "@gec/data/registry.generated";
+import type { Cards, Characters } from "./registry.generated";
 
 type CardOrder = {
   [Type in Cards["类型"]]: {
