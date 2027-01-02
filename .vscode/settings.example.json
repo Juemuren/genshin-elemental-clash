@@ -4,8 +4,12 @@
     "editor.formatOnSave": true
   },
   "i18n-ally.enabledFrameworks": ["react-i18next"],
-  "i18n-ally.localesPaths": ["apps/web/src/game/messages/locales"],
+  "i18n-ally.localesPaths": [
+    "apps/web/src/game/messages/locales",
+    "apps/web/src/locales"
+  ],
   "i18n-ally.sourceLanguage": "zh-CN",
   "i18n-ally.namespace": true,
-  "i18n-ally.pathMatcher": "{locale}/{namespaces}.json"
+  "i18n-ally.pathMatcher": "{locale}/{namespaces}.json",
+  "i18n-ally.keystyle": "nested"
 }
