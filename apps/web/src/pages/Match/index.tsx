@@ -172,11 +172,6 @@ function PlayerView({
           <S.MatchCounters
             inert={distributing}
             as={game.editablePiles ? "button" : "div"}
-            aria-label={
-              game.editablePiles
-                ? text(t, "match.pile.management.title")
-                : undefined
-            }
             onClick={game.editablePiles ? managePiles : undefined}
             data-guide="counters"
             data-cursor={nav.at("pile")}
@@ -198,6 +193,11 @@ function PlayerView({
                 { strong: <strong /> },
               )}
             </span>
+            {game.editablePiles && (
+              <span css={{ position: "absolute", clipPath: "inset(50%)" }}>
+                {text(t, "match.pile.management.title")}
+              </span>
+            )}
           </S.MatchCounters>
         }
         inspect={details.bind}

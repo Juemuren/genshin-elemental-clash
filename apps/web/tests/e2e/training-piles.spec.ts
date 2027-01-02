@@ -81,7 +81,9 @@ test("训练牌堆支持查看详情、拖动、交换和取牌", async ({ page 
   const hand = page.locator('[data-zone="hand"] button');
   await expect(hand.first()).toBeVisible();
   const count = await hand.count();
-  await page.locator('[data-zone="deck"]').click();
+  await page
+    .getByRole("button", { name: /第 1 轮.*牌堆.*\d+.*弃牌堆.*\d+.*牌堆管理/ })
+    .click();
   const dialog = page.getByRole("dialog", { name: "牌堆管理" });
   await dialog.getByRole("button", { name: "牌堆管理操作提示" }).hover();
   await expect(page.getByRole("tooltip")).toContainText("交换位置");
