@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import {
   panelScrollbar,
   stageSize,
+  stageTouchSize,
   stageZoom,
 } from "../../../shared/styles/mixins";
 import {
@@ -62,12 +63,13 @@ export const Sidebar = styled.aside({
   display: "flex",
   flexDirection: "column",
   minHeight: 0,
-  padding: "12px 8px 6px 12px",
+  padding: "12px 6px 6px",
   gap: 9,
   p: { fontSize: typography.size.small },
   h2: { fontSize: 17, marginBottom: 7 },
 });
 export const MatchCounters = styled.div({
+  "&:is(button)": { minHeight: stageTouchSize },
   display: "flex",
   justifyContent: "space-between",
   flexWrap: "wrap",
@@ -97,14 +99,15 @@ export const InfoTabs = styled(Tabs)({
   display: "grid",
   gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   gap: 0,
-  button: { paddingInline: 0 },
+  button: { paddingInline: 0, minHeight: stageTouchSize },
 });
 export const SeatFilters = styled.div({
   display: "grid",
   gridAutoFlow: "column",
   gridAutoColumns: "minmax(0, 1fr)",
-  gap: 2,
+  gap: 0,
   button: {
+    minHeight: stageTouchSize,
     paddingInline: 0,
     borderRadius: radius.md,
     background: "var(--inset)",

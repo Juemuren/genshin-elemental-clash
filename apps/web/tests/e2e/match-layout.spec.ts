@@ -3,6 +3,7 @@ import { openApp } from "./app";
 import { controller } from "./controls";
 import { startEightPlayerMatch } from "./eight-player-setup";
 import { expectWithin, screenBox, screenBoxes, tolerance } from "./geometry";
+import { expectTouchTarget } from "./panel-layout";
 import { selectTrainingCharacters } from "./training-setup";
 
 test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一排", async ({ page }) => {
@@ -183,6 +184,26 @@ test("装备进入武器槽并提供可查看的技能", async ({ page }) => {
   await expect(skill).toBeVisible();
   await skill.hover();
   await expect(tip).toContainText("如狼");
+});
+
+test("窄窗口缩放后仍可点按训练局的密集控件", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "新建对局" }).click();
+  await selectTrainingCharacters(page);
+  await page.getByRole("button", { name: "开始训练" }).click();
+  await page.getByRole("button", { name: "摸 0 张" }).waitFor();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(
+    page.getByRole("button", { name: "暂停", exact: true }),
+  ).toBeInViewport({ ratio: 0.99 });
+  for (const name of ["设置", "暂停", "摸 0 张", "对局", "全"]) {
+    await expectTouchTarget(
+      page.getByRole("button", { name, exact: true }),
+      24,
+    );
+  }
+  await expectTouchTarget(page.getByRole("button", { name: /牌堆管理/ }), 24);
+  await expectTouchTarget(page.locator('[data-region="skills"]').first(), 24);
 });
 
 test("8 AP 摸牌选项排成一行，悬停预览后单击摸牌", async ({ page }) => {

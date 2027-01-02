@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { stageSize } from "../../../shared/styles/mixins";
+import { stageSize, stageTouchSize } from "../../../shared/styles/mixins";
 import {
   cardLayers,
   radius,
@@ -356,6 +356,7 @@ export const Skills = styled.div({
   gap: spacing.xs,
   padding: "2px 4px 2px 2px",
   button: {
+    minHeight: stageTouchSize,
     background: "var(--control)",
     border: "1px solid var(--hud-border)",
     borderRadius: radius.sm,

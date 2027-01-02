@@ -36,7 +36,7 @@ export const stage = css({
   },
   background: "var(--canvas)",
   display: "grid",
-  "--header-height": "46px",
+  "--header-height": `max(46px, ${stageTouchSize})`,
   "@media (pointer: coarse)": {
     "--header-height": `max(${stageSize({ base: 46, limit: 58 })}, ${stageTouchSize})`,
   },

@@ -70,12 +70,14 @@ export const Controls = styled.section({
   },
   "&:not([data-card-preview=true])": {
     fontSize: stageSize({ base: 14, limit: 22 }),
-    "& > [data-actions]": { "--action-height": actionSize.normal },
+    "& > [data-actions]": {
+      "--action-height": `max(${actionSize.normal}, ${stageTouchSize})`,
+      "--action-width": stageTouchSize,
+    },
     "@media (pointer: coarse)": {
       fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
       "& > [data-actions]": {
         "--action-height": `max(${actionSize.touch}, ${stageTouchSize})`,
-        "--action-width": stageTouchSize,
       },
     },
     h2: { fontSize: stageSize({ base: 16, limit: 24 }) },

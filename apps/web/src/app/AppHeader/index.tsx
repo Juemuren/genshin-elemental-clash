@@ -16,7 +16,7 @@ import type { Reference } from "../../features/reference/dialog";
 import { referenceLabels } from "../../game/messages/text";
 import type { ExactProps } from "../../shared/exactProps";
 import { text } from "../../shared/i18n/translator";
-import { stageSize } from "../../shared/styles/mixins";
+import { stageSize, stageTouchSize } from "../../shared/styles/mixins";
 import { spacing } from "../../shared/styles/tokens";
 import { ButtonIcon, IconButton } from "../../shared/ui/Button";
 import { FourPointStar } from "../../shared/ui/FourPointStar";
@@ -25,6 +25,10 @@ import type { Scene } from "../scene";
 const header = css({
   position: "relative",
   fontSize: stageSize({ base: 16, limit: 27, screenMin: 13 }),
+  "& > div > button": {
+    minHeight: stageTouchSize,
+    minWidth: stageTouchSize,
+  },
   "@media (pointer: coarse)": {
     "& > div > button": {
       minHeight: "var(--header-height)",
