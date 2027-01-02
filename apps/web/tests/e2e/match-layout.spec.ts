@@ -37,6 +37,14 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
       game: {
         ...game,
         turn: (game.seat + 2) % 8,
+        player: {
+          ...game.player,
+          fighter: {
+            ...game.player.fighter,
+            points: { ...game.player.fighter.points, 限定积分: 2, 磨损积分: 1 },
+            piles: { ...game.player.fighter.piles, 蓄力: cards.slice(7) },
+          },
+        },
         fighters: game.fighters.map((entry, index) =>
           index === game.seat
             ? entry
@@ -111,6 +119,18 @@ test("八人局逆时针排座，装备和状态无需滚动且不遮挡下一�
     await page.setViewportSize(size);
     await expect(page.locator("main")).toBeInViewport({ ratio: 0.99 });
     const layout = await screenBoxes(seats);
+    const player = page.locator('footer [data-guide="fighter"]');
+    const log = await screenBox(page.locator('[data-guide="log"]'));
+    const pile = await screenBox(
+      player.getByRole("button", { name: "蓄力[1]" }),
+    );
+    const count = await screenBox(
+      player.getByRole("button", { name: /^手牌 \d+$/ }),
+    );
+    const portrait = await screenBox(player.locator("[data-fighter]"));
+    expect(pile.top).toBeGreaterThanOrEqual(log.bottom);
+    expect(count.top).toBeGreaterThanOrEqual(pile.bottom);
+    expect(portrait.top).toBeGreaterThanOrEqual(count.bottom);
     for (const seat of await seats.all())
       await expect(seat).toBeInViewport({ ratio: 0.99 });
     for (const [i, a] of layout.entries())

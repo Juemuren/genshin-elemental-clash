@@ -221,13 +221,26 @@ export const FighterExtras = styled.div({
   '[data-focused="true"] &': {
     gridArea: "meta",
     minWidth: 0,
-    alignItems: "flex-end",
-    textAlign: "right",
-    alignSelf: "end",
-    gap: 5,
-    paddingBottom: spacing.xs,
-    "& > div": { flexWrap: "wrap", justifyContent: "flex-end" },
+    flexFlow: "row wrap",
+    justifyContent: "center",
+    columnGap: spacing.xs,
+    "& > [data-region=piles]": { justifyContent: "center" },
   },
+});
+export const LocalSummary = styled.div({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  flexBasis: "100%",
+  minWidth: 0,
+  "& > *": { fontSize: "inherit" },
+  "& > button": {
+    minHeight: stageTouchSize,
+    minWidth: stageTouchSize,
+  },
+  fontVariantNumeric: typography.numeric,
+  color: "var(--text-muted)",
+  fontSize: stageSize({ base: typography.size.caption, limit: 16 }),
 });
 export const SeatLabel = styled.div({
   color: "var(--text-muted)",

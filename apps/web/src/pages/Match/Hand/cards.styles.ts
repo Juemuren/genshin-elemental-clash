@@ -73,7 +73,7 @@ export const FilledSlot = styled.button({
     whiteSpace: "nowrap",
   },
 });
-export const HandArea = styled.div({ minWidth: 0 });
+export const HandArea = styled.div({ minWidth: 0, marginLeft: spacing.sm });
 export const HandViewport = styled.section({
   minWidth: 0,
   borderRadius: radius.xl,

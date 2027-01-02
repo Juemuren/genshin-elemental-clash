@@ -24,7 +24,8 @@ export const Board = styled.section({
   isolation: "isolate",
   display: "grid",
   gridTemplateColumns: `minmax(0, 1fr) ${boardLayout.sidebarWidth}px`,
-  gridTemplateRows: `minmax(0, 1fr) ${boardLayout.footerHeight}px`,
+  // 中间行容纳本方额外状态，只压缩右侧记录区，不移动牌桌和操作栏。
+  gridTemplateRows: `minmax(0, 1fr) auto ${boardLayout.footerHeight}px`,
   position: "relative",
   background:
     "radial-gradient(ellipse at 42% 38%, var(--arena-glow) 0%, var(--panel) 45%, var(--header) 85%)",
@@ -34,6 +35,7 @@ export const Board = styled.section({
   fontSize: typography.size.compact,
 });
 export const Arena = styled.section({
+  gridArea: "1 / 1 / 3 / 2",
   position: "relative",
 
   "&::before, &::after": {
@@ -84,7 +86,7 @@ export const Controls = styled.section({
     p: { fontSize: stageSize({ base: 12, limit: 18 }) },
   },
   gridColumn: "1 / 2",
-  gridRow: "1 / 2",
+  gridRow: "1 / 3",
   position: "absolute",
   inset: "auto 20% 8px",
   zIndex: matchLayers.controls,
@@ -141,9 +143,12 @@ export const DrawButton = styled.button({
 export const Footer = styled.footer({
   zIndex: matchLayers.content,
   gridColumn: "1 / -1",
+  gridRow: "2 / -1",
+  pointerEvents: "none",
+  "& > *": { pointerEvents: "auto" },
   display: "grid",
-  gridTemplateColumns: `${boardLayout.equipmentWidth}px minmax(0, 1fr) ${boardLayout.localFighterWidth}px`,
-  gap: 20,
+  gridTemplateColumns: `${boardLayout.equipmentWidth}px minmax(0, 1fr) max-content`,
+  gap: spacing.md,
   alignItems: "end",
   padding: "0 10px 6px",
 });
@@ -167,14 +172,14 @@ export const Surrender = styled.div({
 });
 export const LocalFighter = styled.div({
   display: "grid",
-  gridTemplateAreas: '"meta skills card"',
-  gridTemplateColumns: `minmax(0, 1fr) ${boardLayout.skillsWidth}px ${boardLayout.portraitWidth}px`,
+  gridTemplateAreas: '"meta meta" "skills card"',
+  gridTemplateColumns: `${boardLayout.skillsWidth}px ${boardLayout.portraitWidth}px`,
   alignItems: "end",
-  gap: 7,
+  gap: "4px 7px",
 });
 const arrive = keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 export const Center = styled.div({
-  gridArea: "1 / 1 / 2 / 2",
+  gridArea: "1 / 1 / 3 / 2",
   position: "absolute",
   inset: "210px 20% 100px",
   zIndex: matchLayers.status,

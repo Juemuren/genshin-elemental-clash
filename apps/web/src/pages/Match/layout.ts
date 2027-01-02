@@ -6,7 +6,6 @@ export const boardLayout = {
   sidebarWidth: 228,
   footerHeight: 174,
   equipmentWidth: 158,
-  localFighterWidth: 295,
   skillsWidth: 86,
   portraitWidth: 110,
 } as const;

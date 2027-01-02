@@ -178,14 +178,17 @@ export function FighterPanel({
   }));
   const [hand, ...points] = counters;
   if (!hand) throw new Error("缺少手牌计数");
-  const badges = focused
-    ? [...counters, ...statuses]
-    : [...statuses, ...points];
+  const badges = focused ? [...points, ...statuses] : [...statuses, ...points];
   const statusText = [
     ...badges.map(({ label }) => label),
     ...(aura ? [`${text(t, "match.fighter.aura.label")} · ${aura}`] : []),
   ].join("\n");
   const spLabel = text(t, "match.fighter.sp.label", { count: fighter.sp });
+  const phaseLabel = phase && (
+    <S.Phase aria-label={text(t, "match.fighter.activeSeat.status")}>
+      {text(t, "match.phase.label", { phase: entity(t, "phases", phase) })}
+    </S.Phase>
+  );
   const seatLabel = (
     <S.SeatLabel aria-label={seatName}>
       <b>{seat + 1}</b>
@@ -201,7 +204,11 @@ export function FighterPanel({
       <S.Fighter
         data-cursor={cursor}
         data-cursor-label={
-          cursor ? [seatName, name, statusText].join("，") : undefined
+          cursor
+            ? [seatName, name, focused && hand.label, statusText]
+                .filter(Boolean)
+                .join("，")
+            : undefined
         }
         data-fighter={seat}
         {...(focused && !pair && character
@@ -299,15 +306,8 @@ export function FighterPanel({
         )}
       </S.Fighter>
       <S.FighterExtras>
-        {focused && seatLabel}
-        {phase && (
-          <S.Phase aria-label={text(t, "match.fighter.activeSeat.status")}>
-            {text(t, "match.phase.label", {
-              phase: entity(t, "phases", phase),
-            })}
-          </S.Phase>
-        )}
-        {(focused || badges.length > 0 || fighter.aura) && (
+        {!focused && phaseLabel}
+        {(badges.length > 0 || fighter.aura) && (
           <S.Badges
             data-region="status"
             type="button"
@@ -324,6 +324,20 @@ export function FighterPanel({
           </S.Badges>
         )}
         <CharacterPiles piles={fighter.piles} open={openPile} />
+        {focused && (
+          <S.LocalSummary>
+            {seatLabel}
+            {phaseLabel}
+            <S.Badges
+              data-region="status"
+              type="button"
+              aria-label={hand.label}
+              {...inspect(hand.label)}
+            >
+              {hand.icon}
+            </S.Badges>
+          </S.LocalSummary>
+        )}
         {!focused && <FighterPiles piles={fighter.piles} inspect={inspect} />}
       </S.FighterExtras>
       {!focused && <SpeechBubble seat={seat} />}
